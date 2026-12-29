@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"Valora canciones y álbumes"</string>
+    <string name="whats_new_rating_body">"Elige Valorar en el menú de una canción o un álbum para darle de una a cinco estrellas en MusicBrainz, una enciclopedia musical en línea y gratuita. También puedes marcar canciones con «Me encanta» o «La odio» en su sitio hermano, ListenBrainz. Valorar aparece en cuanto conectas una de las dos cuentas en Integraciones, dentro de Ajustes."</string>
+</resources>

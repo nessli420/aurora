@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"गानों और एल्बम को रेटिंग दें"</string>
+    <string name="whats_new_rating_body">"गाने या एल्बम के मेन्यू में “रेटिंग दें” चुनकर उसे MusicBrainz पर एक से पाँच स्टार दें। MusicBrainz एक मुफ़्त ऑनलाइन संगीत विश्वकोश है। इसकी सहयोगी साइट ListenBrainz पर आप गानों के लिए प्यार या नफ़रत भी जता सकते हैं। सेटिंग में इंटीग्रेशन के नीचे इनमें से कोई भी खाता कनेक्ट करने पर “रेटिंग दें” दिखने लगता है।"</string>
+</resources>

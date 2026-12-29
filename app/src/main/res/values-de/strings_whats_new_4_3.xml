@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"Songs und Alben bewerten"</string>
+    <string name="whats_new_rating_body">"Wähle „Bewerten“ im Menü eines Songs oder Albums, um auf MusicBrainz, einer freien Musikenzyklopädie im Internet, einen bis fünf Sterne zu vergeben. Auf der Schwesterseite ListenBrainz kannst du Songs auch mit „Liebe ich“ oder „Hasse ich“ markieren. „Bewerten“ erscheint, sobald du eines der beiden Konten in den Einstellungen unter Integrationen verbindest."</string>
+</resources>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Deine Bewertung"</string>
+    <string name="rating_stars">"%1$d von 5"</string>
+    <string name="rating_none">"Nicht bewertet"</string>
+    <string name="rating_hint">"Tippen oder wischen zum Bewerten"</string>
+    <string name="rating_saved">"Auf MusicBrainz gespeichert"</string>
+    <string name="rating_waiting">"Wartet auf MusicBrainz"</string>
+    <string name="rating_remove">"Bewertung entfernen"</string>
+    <string name="rating_looking">"Wird auf MusicBrainz gesucht"</string>
+    <string name="rating_love">"Liebe ich"</string>
+    <string name="rating_hate">"Hasse ich"</string>
+    <string name="rating_feeling_hint">"Auf ListenBrainz lieben oder hassen"</string>
+    <string name="rating_loved">"„Liebe ich“ auf ListenBrainz gespeichert"</string>
+    <string name="rating_hated">"„Hasse ich“ auf ListenBrainz gespeichert"</string>
+    <string name="rating_feeling_waiting">"Wartet auf ListenBrainz"</string>
+    <string name="rating_found_as">"Auf MusicBrainz gefunden als"</string>
+    <string name="rating_change">"Andere Version wählen"</string>
+    <string name="rating_average">"Im Schnitt %1$.1f bei %2$s"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d Bewertung</item>
+        <item quantity="other">%1$d Bewertungen</item>
+    </plurals>
+    <string name="rating_connect">"MusicBrainz verbinden"</string>
+    <string name="rating_connect_hint">"Songs und Alben mit Sternen bewerten"</string>
+    <string name="rating_refused">"Bei MusicBrainz abgemeldet"</string>
+    <string name="rating_feeling_refused">"Bei ListenBrainz abgemeldet"</string>
+    <string name="rating_connect_again">"Erneut verbinden"</string>
+    <string name="rating_missing">"Nicht auf MusicBrainz"</string>
+    <string name="rating_missing_song">"Du kannst nur Songs bewerten, die dort eingetragen sind. Edits und Uploads fehlen oft."</string>
+    <string name="rating_missing_feeling">"„Liebe ich“ und „Hasse ich“ gehen nur bei Songs, die dort eingetragen sind. Edits und Uploads fehlen oft."</string>
+    <string name="rating_missing_album">"Du kannst nur Alben bewerten, die dort eingetragen sind. Mixtapes und Playlists fehlen oft."</string>
+    <string name="rating_unreachable">"MusicBrainz ist nicht erreichbar"</string>
+    <string name="rating_unreachable_hint">"Du bist offline, oder dort ist gerade viel los."</string>
+    <string name="rating_which">"Welche Version ist es?"</string>
+    <string name="rating_which_hint">"„%1$s“ gibt es auf MusicBrainz mehrmals."</string>
+    <string name="rating_same_length">"genauso lang wie deine"</string>
+    <string name="rating_version_live">"Live"</string>
+    <string name="rating_version_remix">"Remix"</string>
+    <string name="rating_version_demo">"Demo"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ-Mix"</string>
+    <string name="rating_search">"Nach Namen suchen"</string>
+    <string name="rating_search_label">"Titel und Künstler"</string>
+    <string name="rating_search_none">"Nichts gefunden. Versuch es mit weniger Wörtern oder einer anderen Schreibweise."</string>
+    <string name="rating_none_of_these">"Keine davon"</string>
+</resources>

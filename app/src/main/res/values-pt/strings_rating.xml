@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Sua avaliação"</string>
+    <string name="rating_stars">"%1$d de 5"</string>
+    <string name="rating_none">"Sem avaliação"</string>
+    <string name="rating_hint">"Toque ou deslize para avaliar"</string>
+    <string name="rating_saved">"Salva no MusicBrainz"</string>
+    <string name="rating_waiting">"Aguardando envio"</string>
+    <string name="rating_remove">"Remover avaliação"</string>
+    <string name="rating_looking">"Buscando no MusicBrainz"</string>
+    <string name="rating_love">"Amo"</string>
+    <string name="rating_hate">"Odeio"</string>
+    <string name="rating_feeling_hint">"Diga no ListenBrainz se ama ou odeia"</string>
+    <string name="rating_loved">"Marcada como “Amo” no ListenBrainz"</string>
+    <string name="rating_hated">"Marcada como “Odeio” no ListenBrainz"</string>
+    <string name="rating_feeling_waiting">"Aguardando envio"</string>
+    <string name="rating_found_as">"Encontrado no MusicBrainz como"</string>
+    <string name="rating_change">"Escolher outra versão"</string>
+    <string name="rating_average">"Média de %1$.1f em %2$s"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d avaliação</item>
+        <item quantity="many">%1$d avaliações</item>
+        <item quantity="other">%1$d avaliações</item>
+    </plurals>
+    <string name="rating_connect">"Conectar MusicBrainz"</string>
+    <string name="rating_connect_hint">"Avalie músicas e álbuns com estrelas"</string>
+    <string name="rating_refused">"Desconectado do MusicBrainz"</string>
+    <string name="rating_feeling_refused">"Desconectado do ListenBrainz"</string>
+    <string name="rating_connect_again">"Conectar de novo"</string>
+    <string name="rating_missing">"Não está no MusicBrainz"</string>
+    <string name="rating_missing_song">"Só é possível avaliar músicas cadastradas lá. É comum faltarem edits e músicas enviadas por usuários."</string>
+    <string name="rating_missing_feeling">"Só é possível marcar como “Amo” ou “Odeio” músicas cadastradas lá. É comum faltarem edits e músicas enviadas por usuários."</string>
+    <string name="rating_missing_album">"Só é possível avaliar álbuns cadastrados lá. É comum faltarem mixtapes e playlists."</string>
+    <string name="rating_unreachable">"Não foi possível conectar ao MusicBrainz"</string>
+    <string name="rating_unreachable_hint">"Você está offline ou o site está ocupado agora."</string>
+    <string name="rating_which">"Qual é a versão?"</string>
+    <string name="rating_which_hint">"O MusicBrainz tem mais de uma versão de “%1$s”."</string>
+    <string name="rating_same_length">"mesma duração que a sua"</string>
+    <string name="rating_version_live">"Ao vivo"</string>
+    <string name="rating_version_remix">"Remix"</string>
+    <string name="rating_version_demo">"Demo"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"Mix de DJ"</string>
+    <string name="rating_search">"Buscar por nome"</string>
+    <string name="rating_search_label">"Título e artista"</string>
+    <string name="rating_search_none">"Nada encontrado. Tente menos palavras ou outra grafia."</string>
+    <string name="rating_none_of_these">"Nenhuma destas"</string>
+</resources>

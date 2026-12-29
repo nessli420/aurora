@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"\u2067آپ کی ریٹنگ\u2069"</string>
+    <string name="rating_stars">"\u20675 میں سے %1$d\u2069"</string>
+    <string name="rating_none">"\u2067ریٹنگ نہیں دی گئی\u2069"</string>
+    <string name="rating_hint">"\u2067ریٹنگ دینے کے لیے تھپتھپائیں یا سلائیڈ کریں\u2069"</string>
+    <string name="rating_saved">"\u2067MusicBrainz پر محفوظ ہو گئی\u2069"</string>
+    <string name="rating_waiting">"\u2067MusicBrainz کا انتظار ہے\u2069"</string>
+    <string name="rating_remove">"\u2067ریٹنگ ہٹائیں\u2069"</string>
+    <string name="rating_looking">"\u2067MusicBrainz پر تلاش ہو رہی ہے\u2069"</string>
+    <string name="rating_love">"\u2067محبت\u2069"</string>
+    <string name="rating_hate">"\u2067نفرت\u2069"</string>
+    <string name="rating_feeling_hint">"\u2067ListenBrainz پر “محبت” یا “نفرت” چنیں\u2069"</string>
+    <string name="rating_loved">"\u2067ListenBrainz پر “محبت” درج ہو گئی\u2069"</string>
+    <string name="rating_hated">"\u2067ListenBrainz پر “نفرت” درج ہو گئی\u2069"</string>
+    <string name="rating_feeling_waiting">"\u2067ListenBrainz کا انتظار ہے\u2069"</string>
+    <string name="rating_found_as">"\u2067MusicBrainz پر اس نام سے ملا\u2069"</string>
+    <string name="rating_change">"\u2067دوسرا ورژن چنیں\u2069"</string>
+    <string name="rating_average">"\u2067اوسط %1$.1f، کل %2$s\u2069"</string>
+    <plurals name="rating_count">
+        <item quantity="one">\u2067%1$d ریٹنگ\u2069</item>
+        <item quantity="other">\u2067%1$d ریٹنگز\u2069</item>
+    </plurals>
+    <string name="rating_connect">"\u2067MusicBrainz جوڑیں\u2069"</string>
+    <string name="rating_connect_hint">"\u2067گانوں اور البمز کو ستاروں سے ریٹنگ دیں\u2069"</string>
+    <string name="rating_refused">"\u2067آپ MusicBrainz سے سائن آؤٹ ہیں\u2069"</string>
+    <string name="rating_feeling_refused">"\u2067آپ ListenBrainz سے سائن آؤٹ ہیں\u2069"</string>
+    <string name="rating_connect_again">"\u2067دوبارہ جوڑیں\u2069"</string>
+    <string name="rating_missing">"\u2067MusicBrainz پر موجود نہیں\u2069"</string>
+    <string name="rating_missing_song">"\u2067صرف وہاں درج گانوں کو ریٹنگ دی جا سکتی ہے۔ ایڈٹس اور اپ لوڈز اکثر وہاں نہیں ہوتے۔\u2069"</string>
+    <string name="rating_missing_feeling">"\u2067صرف وہاں درج گانوں کے لیے “محبت” یا “نفرت” چنی جا سکتی ہے۔ ایڈٹس اور اپ لوڈز اکثر وہاں نہیں ہوتے۔\u2069"</string>
+    <string name="rating_missing_album">"\u2067صرف وہاں درج البمز کو ریٹنگ دی جا سکتی ہے۔ مکس ٹیپس اور پلے لسٹس اکثر وہاں نہیں ہوتیں۔\u2069"</string>
+    <string name="rating_unreachable">"\u2067MusicBrainz تک رسائی نہیں ہو سکی\u2069"</string>
+    <string name="rating_unreachable_hint">"\u2067یا تو آپ آف لائن ہیں، یا MusicBrainz ابھی مصروف ہے۔\u2069"</string>
+    <string name="rating_which">"\u2067یہ کون سا ورژن ہے؟\u2069"</string>
+    <string name="rating_which_hint">"\u2067MusicBrainz پر ایک سے زیادہ “%1$s” درج ہیں۔\u2069"</string>
+    <string name="rating_same_length">"\u2067آپ کے گانے جتنا دورانیہ\u2069"</string>
+    <string name="rating_version_live">"\u2067لائیو\u2069"</string>
+    <string name="rating_version_remix">"\u2067ریمکس\u2069"</string>
+    <string name="rating_version_demo">"\u2067ڈیمو\u2069"</string>
+    <string name="rating_version_ep">"\u2067EP\u2069"</string>
+    <string name="rating_version_mix">"\u2067DJ مکس\u2069"</string>
+    <string name="rating_search">"\u2067نام سے تلاش کریں\u2069"</string>
+    <string name="rating_search_label">"\u2067عنوان اور فنکار\u2069"</string>
+    <string name="rating_search_none">"\u2067کچھ نہیں ملا۔ کم الفاظ یا مختلف ہجے آزمائیں۔\u2069"</string>
+    <string name="rating_none_of_these">"\u2067ان میں سے کوئی نہیں\u2069"</string>
+</resources>

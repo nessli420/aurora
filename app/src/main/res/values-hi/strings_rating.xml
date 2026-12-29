@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"आपकी रेटिंग"</string>
+    <string name="rating_stars">"5 में से %1$d"</string>
+    <string name="rating_none">"रेटिंग नहीं दी गई"</string>
+    <string name="rating_hint">"रेटिंग देने के लिए टैप या स्लाइड करें"</string>
+    <string name="rating_saved">"MusicBrainz पर सहेजी गई"</string>
+    <string name="rating_waiting">"MusicBrainz का इंतज़ार"</string>
+    <string name="rating_remove">"रेटिंग हटाएँ"</string>
+    <string name="rating_looking">"MusicBrainz पर खोजा जा रहा है"</string>
+    <string name="rating_love">"प्यार"</string>
+    <string name="rating_hate">"नफ़रत"</string>
+    <string name="rating_feeling_hint">"ListenBrainz पर प्यार या नफ़रत जताएँ"</string>
+    <string name="rating_loved">"ListenBrainz पर प्यार जताया"</string>
+    <string name="rating_hated">"ListenBrainz पर नफ़रत जताई"</string>
+    <string name="rating_feeling_waiting">"ListenBrainz का इंतज़ार"</string>
+    <string name="rating_found_as">"MusicBrainz पर इस नाम से मिला"</string>
+    <string name="rating_change">"दूसरा वर्शन चुनें"</string>
+    <string name="rating_average">"%2$s का औसत %1$.1f"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d रेटिंग</item>
+        <item quantity="other">%1$d रेटिंग</item>
+    </plurals>
+    <string name="rating_connect">"MusicBrainz कनेक्ट करें"</string>
+    <string name="rating_connect_hint">"गानों और एल्बम को स्टार रेटिंग दें"</string>
+    <string name="rating_refused">"MusicBrainz से साइन आउट हो गए"</string>
+    <string name="rating_feeling_refused">"ListenBrainz से साइन आउट हो गए"</string>
+    <string name="rating_connect_again">"फिर से कनेक्ट करें"</string>
+    <string name="rating_missing">"MusicBrainz पर नहीं है"</string>
+    <string name="rating_missing_song">"सिर्फ़ वहाँ मौजूद गानों को रेटिंग दी जा सकती है। एडिट और अपलोड अक्सर वहाँ नहीं होते।"</string>
+    <string name="rating_missing_feeling">"सिर्फ़ वहाँ मौजूद गानों के लिए प्यार या नफ़रत जताई जा सकती है। एडिट और अपलोड अक्सर वहाँ नहीं होते।"</string>
+    <string name="rating_missing_album">"सिर्फ़ वहाँ मौजूद एल्बम को रेटिंग दी जा सकती है। मिक्सटेप और प्लेलिस्ट अक्सर वहाँ नहीं होतीं।"</string>
+    <string name="rating_unreachable">"MusicBrainz तक नहीं पहुँचा जा सका"</string>
+    <string name="rating_unreachable_hint">"आप ऑफ़लाइन हैं, या MusicBrainz अभी व्यस्त है।"</string>
+    <string name="rating_which">"यह कौन-सा वर्शन है?"</string>
+    <string name="rating_which_hint">"MusicBrainz पर एक से ज़्यादा “%1$s” हैं।"</string>
+    <string name="rating_same_length">"आपके गाने जितनी अवधि"</string>
+    <string name="rating_version_live">"लाइव"</string>
+    <string name="rating_version_remix">"रीमिक्स"</string>
+    <string name="rating_version_demo">"डेमो"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ मिक्स"</string>
+    <string name="rating_search">"नाम से खोजें"</string>
+    <string name="rating_search_label">"टाइटल और कलाकार"</string>
+    <string name="rating_search_none">"कुछ नहीं मिला। कम शब्द या दूसरी स्पेलिंग आज़माएँ।"</string>
+    <string name="rating_none_of_these">"इनमें से कोई नहीं"</string>
+</resources>

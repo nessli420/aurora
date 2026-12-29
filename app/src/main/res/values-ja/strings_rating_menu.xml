@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_menu_rate">"評価"</string>
+    <string name="rate_menu_stars">"5 つ星のうち %1$d"</string>
+    <string name="rate_menu_yours">"あなたの評価、5 つ星のうち %1$d"</string>
+</resources>

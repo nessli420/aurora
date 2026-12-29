@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="musicbrainz_summary">"곡과 앨범에 별점 주기"</string>
+    <string name="musicbrainz_get_key">"키 만들기"</string>
+    <string name="musicbrainz_why">"MusicBrainz는 앱에 공용 키를 넣어 배포하는 것을 허용하지 않으므로 키를 직접 만들어야 합니다. 키는 클라이언트 ID와 클라이언트 비밀로 이루어집니다. 무료이며 한 번만 하면 됩니다. MusicBrainz 계정이 필요합니다."</string>
+    <string name="musicbrainz_create">"애플리케이션 만들기"</string>
+    <string name="musicbrainz_create_summary">"브라우저에서 metabrainz.org를 엽니다"</string>
+    <string name="musicbrainz_fill_in">"양식 작성"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"%1$s 및 %2$s에는 무엇이든 입력해도 됩니다"</string>
+    <!-- 1 is the name of a field on an english page, the web address stands below -->
+    <string name="musicbrainz_redirect">"복사해서 %1$s에 붙여넣기"</string>
+    <string name="musicbrainz_copy_keys">"클라이언트 ID와 비밀 복사"</string>
+    <string name="musicbrainz_copy_keys_summary">"애플리케이션을 저장하면 metabrainz.org에서 둘 다 확인할 수 있습니다. 비밀은 그곳에서 눈 아이콘을 눌러 표시한 뒤 복사하세요"</string>
+    <string name="musicbrainz_client_secret">"클라이언트 비밀"</string>
+    <string name="musicbrainz_connect">"MusicBrainz 연결"</string>
+    <string name="musicbrainz_connect_summary">"브라우저를 엽니다"</string>
+    <string name="musicbrainz_sign_in_again">"다시 로그인"</string>
+    <string name="musicbrainz_waiting">"브라우저를 기다리는 중"</string>
+    <string name="musicbrainz_open_again">"페이지 다시 열기"</string>
+    <string name="musicbrainz_open_again_summary">"탭을 닫은 경우"</string>
+    <!-- 1 is the name of a field on an english page, 2 is a web address -->
+    <string name="musicbrainz_waiting_note">"페이지에 오류가 표시되면 취소하고 ID를 확인한 뒤, metabrainz.org의 %1$s 항목이 정확히 다음과 같은지 확인하세요:\n%2$s"</string>
+    <string name="musicbrainz_keys_missing">"먼저 클라이언트 ID와 클라이언트 비밀을 입력하세요."</string>
+    <string name="musicbrainz_secret_hidden">"입력한 클라이언트 비밀이 별표(*)로만 되어 있습니다. metabrainz.org에서 비밀 옆의 눈 아이콘을 눌러 표시한 뒤 다시 복사하세요."</string>
+    <string name="musicbrainz_not_allowed">"MusicBrainz에서 Aurora의 액세스가 허용되지 않았습니다. 다시 연결하고 브라우저에서 허용하세요."</string>
+    <string name="musicbrainz_wrong_key">"MusicBrainz에서 이 클라이언트 ID와 비밀을 인식하지 못했습니다. metabrainz.org에서 눈 아이콘을 눌러 비밀을 표시한 뒤 둘 다 다시 복사하세요."</string>
+    <!-- 1 is a port number -->
+    <string name="musicbrainz_port_taken">"로그인에 필요한 %1$s 포트를 다른 프로그램이 사용하고 있습니다. 그 프로그램을 종료한 뒤 다시 연결하세요."</string>
+    <string name="musicbrainz_timed_out">"브라우저의 응답 시간이 초과되었습니다. 다시 연결하면 새 페이지가 열립니다."</string>
+    <string name="musicbrainz_offline">"MusicBrainz에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요."</string>
+    <string name="musicbrainz_refused">"MusicBrainz에서 더 이상 이 로그인을 허용하지 않습니다. 다시 로그인하면 대기 중인 별점이 전송됩니다."</string>
+    <string name="musicbrainz_your_ratings">"내 별점"</string>
+    <string name="musicbrainz_your_ratings_summary">"musicbrainz.org에서 내 프로필을 엽니다"</string>
+    <string name="musicbrainz_send">"별점 보내기"</string>
+    <string name="musicbrainz_send_off">"켤 때까지 새 별점은 전송되지 않고 대기합니다"</string>
+    <string name="musicbrainz_average">"평균 별점 표시"</string>
+    <string name="musicbrainz_average_summary">"MusicBrainz의 다른 사용자가 준 별점"</string>
+    <string name="musicbrainz_ratings">"별점"</string>
+    <string name="musicbrainz_waiting_to_send">"전송 대기 중"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"자동으로 전송됩니다"</string>
+    <string name="musicbrainz_connection">"연결 관리"</string>
+    <string name="musicbrainz_disconnect">"MusicBrainz 연결 해제"</string>
+    <string name="musicbrainz_disconnect_summary">"별점은 MusicBrainz 프로필에 그대로 남습니다. 아직 전송되지 않은 별점은 삭제됩니다"</string>
+    <string name="musicbrainz_public">"별점은 MusicBrainz 프로필에 공개됩니다. 원하지 않으면 MusicBrainz에서 끌 수 있습니다."</string>
+    <string name="musicbrainz_love_hate">"곡에 표시한 ‘최고예요’와 ‘별로예요’도 이 로그인으로 저장됩니다."</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"거의 다 되었습니다"</string>
+    <string name="musicbrainz_page_almost_text">"Aurora로 돌아가 MusicBrainz 연결을 완료하세요."</string>
+    <string name="musicbrainz_page_connected">"MusicBrainz에 연결됨"</string>
+    <string name="musicbrainz_page_connected_text">"이 페이지를 닫고 Aurora로 돌아가도 됩니다."</string>
+    <string name="musicbrainz_page_failed">"연결되지 않음"</string>
+    <string name="musicbrainz_page_failed_text">"Aurora에서 MusicBrainz 계정에 연결하지 못했습니다. Aurora로 돌아가 다시 시도하세요."</string>
+    <string name="musicbrainz_page_open">"Aurora 열기"</string>
+</resources>

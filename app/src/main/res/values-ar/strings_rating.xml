@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"\u2067تقييمك\u2069"</string>
+    <string name="rating_stars">"\u2067%1$d من خمسة\u2069"</string>
+    <string name="rating_none">"\u2067بلا تقييم\u2069"</string>
+    <string name="rating_hint">"\u2067اضغط أو اسحب للتقييم\u2069"</string>
+    <string name="rating_saved">"\u2067تم الحفظ على MusicBrainz\u2069"</string>
+    <string name="rating_waiting">"\u2067بانتظار MusicBrainz\u2069"</string>
+    <string name="rating_remove">"\u2067إزالة التقييم\u2069"</string>
+    <string name="rating_looking">"\u2067جارٍ البحث في MusicBrainz\u2069"</string>
+    <string name="rating_love">"\u2067أحبها\u2069"</string>
+    <string name="rating_hate">"\u2067أكرهها\u2069"</string>
+    <string name="rating_feeling_hint">"\u2067أخبر ListenBrainz إن كنت تحبها أو تكرهها\u2069"</string>
+    <string name="rating_loved">"\u2067أحببتها على ListenBrainz\u2069"</string>
+    <string name="rating_hated">"\u2067كرهتها على ListenBrainz\u2069"</string>
+    <string name="rating_feeling_waiting">"\u2067بانتظار ListenBrainz\u2069"</string>
+    <string name="rating_found_as">"\u2067النسخة المطابقة على MusicBrainz\u2069"</string>
+    <string name="rating_change">"\u2067اختيار نسخة أخرى\u2069"</string>
+    <string name="rating_average">"\u2067المتوسط %1$.1f، %2$s\u2069"</string>
+    <plurals name="rating_count">
+        <item quantity="one">\u2067التقييمات: %1$d\u2069</item>
+        <item quantity="other">\u2067التقييمات: %1$d\u2069</item>
+        <item quantity="zero">\u2067التقييمات: %1$d\u2069</item>
+        <item quantity="two">\u2067التقييمات: %1$d\u2069</item>
+        <item quantity="few">\u2067التقييمات: %1$d\u2069</item>
+        <item quantity="many">\u2067التقييمات: %1$d\u2069</item>
+    </plurals>
+    <string name="rating_connect">"\u2067ربط MusicBrainz\u2069"</string>
+    <string name="rating_connect_hint">"\u2067تقييم الأغاني والألبومات بالنجوم\u2069"</string>
+    <string name="rating_refused">"\u2067تم تسجيل خروجك من MusicBrainz\u2069"</string>
+    <string name="rating_feeling_refused">"\u2067تم تسجيل خروجك من ListenBrainz\u2069"</string>
+    <string name="rating_connect_again">"\u2067إعادة الربط\u2069"</string>
+    <string name="rating_missing">"\u2067لا يوجد تطابق على MusicBrainz\u2069"</string>
+    <string name="rating_missing_song">"\u2067يمكن تقييم الأغاني المدرجة هناك فقط. غالبًا ما تغيب النسخ المعدّلة والأغاني التي يرفعها المستخدمون.\u2069"</string>
+    <string name="rating_missing_feeling">"\u2067لا يمكن اختيار «أحبها» أو «أكرهها» إلا للأغاني المدرجة هناك. غالبًا ما تغيب النسخ المعدّلة والأغاني التي يرفعها المستخدمون.\u2069"</string>
+    <string name="rating_missing_album">"\u2067يمكن تقييم الألبومات المدرجة هناك فقط. غالبًا ما تغيب أشرطة الميكستيب وقوائم التشغيل.\u2069"</string>
+    <string name="rating_unreachable">"\u2067تعذّر الوصول إلى MusicBrainz\u2069"</string>
+    <string name="rating_unreachable_hint">"\u2067أنت غير متصل، أو أن الموقع مشغول الآن.\u2069"</string>
+    <string name="rating_which">"\u2067أي نسخة هي؟\u2069"</string>
+    <string name="rating_which_hint">"\u2067يضم MusicBrainz أكثر من نسخة باسم «%1$s».\u2069"</string>
+    <string name="rating_same_length">"\u2067مدتها مطابقة لنسختك\u2069"</string>
+    <string name="rating_version_live">"\u2067أداء مباشر\u2069"</string>
+    <string name="rating_version_remix">"\u2067ريمكس\u2069"</string>
+    <string name="rating_version_demo">"\u2067ديمو\u2069"</string>
+    <string name="rating_version_ep">"\u2067EP\u2069"</string>
+    <string name="rating_version_mix">"\u2067ميكس دي جي\u2069"</string>
+    <string name="rating_search">"\u2067البحث بالاسم\u2069"</string>
+    <string name="rating_search_label">"\u2067العنوان والفنان\u2069"</string>
+    <string name="rating_search_none">"\u2067لم يُعثر على شيء. جرّب كلمات أقل أو تهجئة أخرى.\u2069"</string>
+    <string name="rating_none_of_these">"\u2067لا شيء مما سبق\u2069"</string>
+</resources>

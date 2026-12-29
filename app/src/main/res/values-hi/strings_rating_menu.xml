@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_menu_rate">"रेटिंग दें"</string>
+    <string name="rate_menu_stars">"5 में से %1$d स्टार"</string>
+    <string name="rate_menu_yours">"आपकी रेटिंग, 5 में से %1$d स्टार"</string>
+</resources>

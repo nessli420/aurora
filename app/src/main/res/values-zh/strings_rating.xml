@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"你的评分"</string>
+    <string name="rating_stars">"%1$d 星，满分 5 星"</string>
+    <string name="rating_none">"未评分"</string>
+    <string name="rating_hint">"点按或滑动即可评分"</string>
+    <string name="rating_saved">"已保存到 MusicBrainz"</string>
+    <string name="rating_waiting">"等待发送到 MusicBrainz"</string>
+    <string name="rating_remove">"移除评分"</string>
+    <string name="rating_looking">"正在 MusicBrainz 上查找"</string>
+    <string name="rating_love">"超爱"</string>
+    <string name="rating_hate">"讨厌"</string>
+    <string name="rating_feeling_hint">"在 ListenBrainz 上标为“超爱”或“讨厌”"</string>
+    <string name="rating_loved">"已在 ListenBrainz 上标为“超爱”"</string>
+    <string name="rating_hated">"已在 ListenBrainz 上标为“讨厌”"</string>
+    <string name="rating_feeling_waiting">"等待发送到 ListenBrainz"</string>
+    <string name="rating_found_as">"MusicBrainz 上的匹配结果"</string>
+    <string name="rating_change">"选择其他版本"</string>
+    <string name="rating_average">"平均 %1$.1f 星，共 %2$s"</string>
+    <plurals name="rating_count">
+        <item quantity="other">%1$d 个评分</item>
+    </plurals>
+    <string name="rating_connect">"连接 MusicBrainz"</string>
+    <string name="rating_connect_hint">"用星级为歌曲和专辑评分"</string>
+    <string name="rating_refused">"MusicBrainz 登录已失效"</string>
+    <string name="rating_feeling_refused">"ListenBrainz 登录已失效"</string>
+    <string name="rating_connect_again">"重新连接"</string>
+    <string name="rating_missing">"MusicBrainz 未收录"</string>
+    <string name="rating_missing_song">"只有已收录的歌曲才能评分。剪辑版和用户上传的歌曲往往没有收录。"</string>
+    <string name="rating_missing_feeling">"只有已收录的歌曲才能标为“超爱”或“讨厌”。剪辑版和用户上传的歌曲往往没有收录。"</string>
+    <string name="rating_missing_album">"只有已收录的专辑才能评分。混音带和播放列表往往没有收录。"</string>
+    <string name="rating_unreachable">"无法连接 MusicBrainz"</string>
+    <string name="rating_unreachable_hint">"你可能已离线，或者 MusicBrainz 正忙。"</string>
+    <string name="rating_which">"是哪个版本？"</string>
+    <string name="rating_which_hint">"MusicBrainz 收录了多个“%1$s”。"</string>
+    <string name="rating_same_length">"与你的版本时长相同"</string>
+    <string name="rating_version_live">"现场版"</string>
+    <string name="rating_version_remix">"混音版"</string>
+    <string name="rating_version_demo">"小样"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ 混音"</string>
+    <string name="rating_search">"按名称搜索"</string>
+    <string name="rating_search_label">"标题和艺人"</string>
+    <string name="rating_search_none">"没有找到结果。请减少关键词或换一种写法。"</string>
+    <string name="rating_none_of_these">"都不是"</string>
+</resources>

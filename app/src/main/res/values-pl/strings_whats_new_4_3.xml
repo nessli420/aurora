@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"Oceniaj utwory i albumy"</string>
+    <string name="whats_new_rating_body">"Wybierz Oceń w menu utworu lub albumu, aby dać mu od jednej do pięciu gwiazdek w MusicBrainz, darmowej internetowej encyklopedii muzyki. Na siostrzanej stronie ListenBrainz możesz też oznaczać utwory jako „Uwielbiam” lub „Nie znoszę”. Opcja Oceń pojawi się, gdy połączysz jedno z tych kont w Ustawieniach, w sekcji Integracje."</string>
+</resources>

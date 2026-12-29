@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"あなたの評価"</string>
+    <string name="rating_stars">"5 段階中 %1$d"</string>
+    <string name="rating_none">"未評価"</string>
+    <string name="rating_hint">"タップまたはスライドで評価"</string>
+    <string name="rating_saved">"MusicBrainz に保存済み"</string>
+    <string name="rating_waiting">"MusicBrainz へ送信待ち"</string>
+    <string name="rating_remove">"評価を削除"</string>
+    <string name="rating_looking">"MusicBrainz で検索中"</string>
+    <string name="rating_love">"大好き"</string>
+    <string name="rating_hate">"大嫌い"</string>
+    <string name="rating_feeling_hint">"「大好き」「大嫌い」を ListenBrainz に保存"</string>
+    <string name="rating_loved">"ListenBrainz に「大好き」で保存済み"</string>
+    <string name="rating_hated">"ListenBrainz に「大嫌い」で保存済み"</string>
+    <string name="rating_feeling_waiting">"ListenBrainz へ送信待ち"</string>
+    <string name="rating_found_as">"MusicBrainz での登録内容"</string>
+    <string name="rating_change">"別のバージョンを選択"</string>
+    <string name="rating_average">"平均 %1$.1f（%2$s）"</string>
+    <plurals name="rating_count">
+        <item quantity="other">%1$d 件の評価</item>
+    </plurals>
+    <string name="rating_connect">"MusicBrainz を接続"</string>
+    <string name="rating_connect_hint">"曲やアルバムを星で評価"</string>
+    <string name="rating_refused">"MusicBrainz からサインアウトされました"</string>
+    <string name="rating_feeling_refused">"ListenBrainz からサインアウトされました"</string>
+    <string name="rating_connect_again">"もう一度接続"</string>
+    <string name="rating_missing">"MusicBrainz にありません"</string>
+    <string name="rating_missing_song">"評価できるのは、登録されている曲だけです。エディット版やユーザーがアップロードした曲は、登録されていないことがよくあります。"</string>
+    <string name="rating_missing_feeling">"「大好き」「大嫌い」を付けられるのは、登録されている曲だけです。エディット版やユーザーがアップロードした曲は、登録されていないことがよくあります。"</string>
+    <string name="rating_missing_album">"評価できるのは、登録されているアルバムだけです。ミックステープやプレイリストは、登録されていないことがよくあります。"</string>
+    <string name="rating_unreachable">"MusicBrainz に接続できませんでした"</string>
+    <string name="rating_unreachable_hint">"オフラインか、MusicBrainz が混み合っています。"</string>
+    <string name="rating_which">"どのバージョンですか？"</string>
+    <string name="rating_which_hint">"MusicBrainz には「%1$s」が複数あります。"</string>
+    <string name="rating_same_length">"この曲と同じ長さ"</string>
+    <string name="rating_version_live">"ライブ"</string>
+    <string name="rating_version_remix">"リミックス"</string>
+    <string name="rating_version_demo">"デモ"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ ミックス"</string>
+    <string name="rating_search">"名前で検索"</string>
+    <string name="rating_search_label">"タイトルとアーティスト"</string>
+    <string name="rating_search_none">"見つかりませんでした。言葉を減らすか、別の表記でお試しください。"</string>
+    <string name="rating_none_of_these">"この中にない"</string>
+</resources>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Il tuo voto"</string>
+    <string name="rating_stars">"%1$d su 5"</string>
+    <string name="rating_none">"Non valutato"</string>
+    <string name="rating_hint">"Tocca o scorri per valutare"</string>
+    <string name="rating_saved">"Salvato su MusicBrainz"</string>
+    <string name="rating_waiting">"In attesa di MusicBrainz"</string>
+    <string name="rating_remove">"Rimuovi voto"</string>
+    <string name="rating_looking">"Ricerca in corso su MusicBrainz"</string>
+    <string name="rating_love">"Lo adoro"</string>
+    <string name="rating_hate">"Lo detesto"</string>
+    <string name="rating_feeling_hint">"Lo adori o lo detesti? Dillo su ListenBrainz"</string>
+    <string name="rating_loved">"Lo adori su ListenBrainz"</string>
+    <string name="rating_hated">"Lo detesti su ListenBrainz"</string>
+    <string name="rating_feeling_waiting">"In attesa di ListenBrainz"</string>
+    <string name="rating_found_as">"Trovato su MusicBrainz come"</string>
+    <string name="rating_change">"Scegli un\'altra versione"</string>
+    <string name="rating_average">"%1$.1f di media su %2$s"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d voto</item>
+        <item quantity="other">%1$d voti</item>
+        <item quantity="many">%1$d voti</item>
+    </plurals>
+    <string name="rating_connect">"Collega MusicBrainz"</string>
+    <string name="rating_connect_hint">"Valuta brani e album con le stelle"</string>
+    <string name="rating_refused">"Disconnesso da MusicBrainz"</string>
+    <string name="rating_feeling_refused">"Disconnesso da ListenBrainz"</string>
+    <string name="rating_connect_again">"Collega di nuovo"</string>
+    <string name="rating_missing">"Non è su MusicBrainz"</string>
+    <string name="rating_missing_song">"Puoi valutare solo i brani presenti lì. Spesso mancano gli edit e i brani caricati dagli utenti."</string>
+    <string name="rating_missing_feeling">"Puoi usare Lo adoro e Lo detesto solo con i brani presenti lì. Spesso mancano gli edit e i brani caricati dagli utenti."</string>
+    <string name="rating_missing_album">"Puoi valutare solo gli album presenti lì. Spesso mancano mixtape e playlist."</string>
+    <string name="rating_unreachable">"Impossibile raggiungere MusicBrainz"</string>
+    <string name="rating_unreachable_hint">"Sei offline o il sito è sovraccarico in questo momento."</string>
+    <string name="rating_which">"Che versione è?"</string>
+    <string name="rating_which_hint">"Su MusicBrainz c\'è più di un “%1$s”."</string>
+    <string name="rating_same_length">"stessa durata del tuo"</string>
+    <string name="rating_version_live">"Live"</string>
+    <string name="rating_version_remix">"Remix"</string>
+    <string name="rating_version_demo">"Demo"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ mix"</string>
+    <string name="rating_search">"Cerca per nome"</string>
+    <string name="rating_search_label">"Titolo e artista"</string>
+    <string name="rating_search_none">"Nessun risultato. Prova con meno parole o con un\'altra grafia."</string>
+    <string name="rating_none_of_these">"Nessuna di queste"</string>
+</resources>

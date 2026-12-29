@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="musicbrainz_summary">"Şarkılara ve albümlere yıldızla puan verin"</string>
+    <string name="musicbrainz_get_key">"Anahtar al"</string>
+    <string name="musicbrainz_why">"MusicBrainz, uygulamaların ortak bir anahtarla gelmesine izin vermiyor. Bu yüzden kendi anahtarınızı oluşturmanız gerekiyor: bir kimlik ve bir gizli anahtar. Ücretsizdir ve yalnızca bir kez yapılır. Bir MusicBrainz hesabınız olmalı."</string>
+    <string name="musicbrainz_create">"Uygulama oluştur"</string>
+    <string name="musicbrainz_create_summary">"Tarayıcınızda metabrainz.org\'u açar"</string>
+    <string name="musicbrainz_fill_in">"Formu doldur"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"%1$s ve %2$s alanlarına istediğinizi yazabilirsiniz"</string>
+    <!-- 1 is the name of a field on an english page, the web address stands below -->
+    <string name="musicbrainz_redirect">"Bunu %1$s alanına kopyala"</string>
+    <string name="musicbrainz_copy_keys">"Kimliği ve gizli anahtarı kopyala"</string>
+    <string name="musicbrainz_copy_keys_summary">"Uygulama kaydedilince ikisi de metabrainz.org\'da yer alır. Gizli anahtarı kopyalamadan önce göstermek için oradaki göz simgesine basın"</string>
+    <string name="musicbrainz_client_secret">"İstemci gizli anahtarı"</string>
+    <string name="musicbrainz_connect">"MusicBrainz\'i bağla"</string>
+    <string name="musicbrainz_connect_summary">"Tarayıcınızı açar"</string>
+    <string name="musicbrainz_sign_in_again">"Yeniden oturum aç"</string>
+    <string name="musicbrainz_waiting">"Tarayıcınız bekleniyor"</string>
+    <string name="musicbrainz_open_again">"Sayfayı yeniden aç"</string>
+    <string name="musicbrainz_open_again_summary">"Sekme kapandıysa"</string>
+    <!-- 1 is the name of a field on an english page, 2 is a web address -->
+    <string name="musicbrainz_waiting_note">"Sayfada bir hata görünüyorsa İptal\'e basın, istemci kimliğini denetleyin ve metabrainz.org\'daki %1$s alanında tam olarak şunun yazdığından emin olun:\n%2$s"</string>
+    <string name="musicbrainz_keys_missing">"Önce istemci kimliğini ve istemci gizli anahtarını girin."</string>
+    <string name="musicbrainz_secret_hidden">"Bu gizli anahtar yalnızca yıldız işaretlerinden oluşuyor. metabrainz.org\'da yanındaki göz simgesine basarak gösterin, sonra yeniden kopyalayın."</string>
+    <string name="musicbrainz_not_allowed">"MusicBrainz, Aurora\'ya erişim izni vermedi. Yeniden bağlanın ve tarayıcıda erişime izin verin."</string>
+    <string name="musicbrainz_wrong_key">"MusicBrainz bu kimliği ve gizli anahtarı tanımıyor. metabrainz.org\'da göz simgesine basarak gizli anahtarı gösterin, sonra ikisini de yeniden kopyalayın."</string>
+    <!-- 1 is a port number -->
+    <string name="musicbrainz_port_taken">"Oturum açmak için gereken %1$s numaralı bağlantı noktasını başka bir program kullanıyor. O programı kapatın, sonra yeniden bağlanın."</string>
+    <string name="musicbrainz_timed_out">"Tarayıcı zamanında yanıt vermedi. Yeni bir sayfa açmak için yeniden bağlanın."</string>
+    <string name="musicbrainz_offline">"MusicBrainz\'e ulaşılamadı. Bağlantınızı denetleyin ve tekrar deneyin."</string>
+    <string name="musicbrainz_refused">"MusicBrainz artık bu oturumu kabul etmiyor. Yeniden oturum açın, bekleyen puanlarınız gönderilsin."</string>
+    <string name="musicbrainz_your_ratings">"Puanlarınız"</string>
+    <string name="musicbrainz_your_ratings_summary">"musicbrainz.org\'daki profilinizi açar"</string>
+    <string name="musicbrainz_send">"Puanları gönder"</string>
+    <string name="musicbrainz_send_off">"Yeni puanlar, siz bunu açana kadar bekler"</string>
+    <string name="musicbrainz_average">"Ortalama puanları göster"</string>
+    <string name="musicbrainz_average_summary">"MusicBrainz\'de başkalarının verdiği puanlar"</string>
+    <string name="musicbrainz_ratings">"Puanlar"</string>
+    <string name="musicbrainz_waiting_to_send">"Gönderilmeyi bekleyenler"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"Kendiliğinden gönderilirler"</string>
+    <string name="musicbrainz_connection">"Bağlantı"</string>
+    <string name="musicbrainz_disconnect">"MusicBrainz bağlantısını kes"</string>
+    <string name="musicbrainz_disconnect_summary">"Puanlarınız MusicBrainz profilinizde kalır. Henüz gönderilmemiş olanlar silinir"</string>
+    <string name="musicbrainz_public">"MusicBrainz profilinizdeki puanlar, oradan kapatmadığınız sürece herkese açıktır."</string>
+    <string name="musicbrainz_love_hate">"“Bayıldım” veya “Nefret ettim” dediğiniz şarkılar da bu hesaba kaydedilir."</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"Neredeyse tamam"</string>
+    <string name="musicbrainz_page_almost_text">"MusicBrainz bağlantısını tamamlamak için Aurora\'ya dönün."</string>
+    <string name="musicbrainz_page_connected">"MusicBrainz\'e bağlandı"</string>
+    <string name="musicbrainz_page_connected_text">"Bu sayfayı kapatıp Aurora\'ya dönebilirsiniz."</string>
+    <string name="musicbrainz_page_failed">"Bağlı değil"</string>
+    <string name="musicbrainz_page_failed_text">"Aurora, MusicBrainz hesabınıza bağlanamadı. Aurora\'ya dönün ve tekrar deneyin."</string>
+    <string name="musicbrainz_page_open">"Aurora\'yı aç"</string>
+</resources>

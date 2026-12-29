@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Ratingmu"</string>
+    <string name="rating_stars">"%1$d dari 5"</string>
+    <string name="rating_none">"Belum diberi rating"</string>
+    <string name="rating_hint">"Ketuk atau geser untuk memberi rating"</string>
+    <string name="rating_saved">"Tersimpan di MusicBrainz"</string>
+    <string name="rating_waiting">"Menunggu MusicBrainz"</string>
+    <string name="rating_remove">"Hapus rating"</string>
+    <string name="rating_looking">"Mencari di MusicBrainz"</string>
+    <string name="rating_love">"Cinta"</string>
+    <string name="rating_hate">"Benci"</string>
+    <string name="rating_feeling_hint">"Pilih Cinta atau Benci di ListenBrainz"</string>
+    <string name="rating_loved">"Ditandai Cinta di ListenBrainz"</string>
+    <string name="rating_hated">"Ditandai Benci di ListenBrainz"</string>
+    <string name="rating_feeling_waiting">"Menunggu ListenBrainz"</string>
+    <string name="rating_found_as">"Ditemukan di MusicBrainz sebagai"</string>
+    <string name="rating_change">"Pilih versi lain"</string>
+    <string name="rating_average">"Rata-rata %1$.1f dari %2$s"</string>
+    <plurals name="rating_count">
+        <item quantity="other">%1$d rating</item>
+    </plurals>
+    <string name="rating_connect">"Sambungkan MusicBrainz"</string>
+    <string name="rating_connect_hint">"Beri rating bintang untuk lagu dan album"</string>
+    <string name="rating_refused">"Sesi MusicBrainz berakhir"</string>
+    <string name="rating_feeling_refused">"Sesi ListenBrainz berakhir"</string>
+    <string name="rating_connect_again">"Sambungkan lagi"</string>
+    <string name="rating_missing">"Tidak ada di MusicBrainz"</string>
+    <string name="rating_missing_song">"Hanya lagu yang terdaftar di sana yang bisa diberi rating. Versi edit dan unggahan sering tidak ada."</string>
+    <string name="rating_missing_feeling">"Hanya lagu yang terdaftar di sana yang bisa ditandai Cinta atau Benci. Versi edit dan unggahan sering tidak ada."</string>
+    <string name="rating_missing_album">"Hanya album yang terdaftar di sana yang bisa diberi rating. Mixtape dan playlist sering tidak ada."</string>
+    <string name="rating_unreachable">"Tidak dapat menjangkau MusicBrainz"</string>
+    <string name="rating_unreachable_hint">"Kamu sedang offline, atau MusicBrainz sedang sibuk."</string>
+    <string name="rating_which">"Ini versi yang mana?"</string>
+    <string name="rating_which_hint">"Ada lebih dari satu “%1$s” di MusicBrainz."</string>
+    <string name="rating_same_length">"durasi sama dengan lagumu"</string>
+    <string name="rating_version_live">"Live"</string>
+    <string name="rating_version_remix">"Remix"</string>
+    <string name="rating_version_demo">"Demo"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"Mix DJ"</string>
+    <string name="rating_search">"Cari berdasarkan nama"</string>
+    <string name="rating_search_label">"Judul dan artis"</string>
+    <string name="rating_search_none">"Tidak ditemukan. Coba kurangi kata atau pakai ejaan lain."</string>
+    <string name="rating_none_of_these">"Tidak ada yang cocok"</string>
+</resources>

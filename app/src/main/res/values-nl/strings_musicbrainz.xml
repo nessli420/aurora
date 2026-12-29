@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="musicbrainz_summary">"Nummers en albums beoordelen met sterren"</string>
+    <string name="musicbrainz_get_key">"Sleutel maken"</string>
+    <string name="musicbrainz_why">"Van MusicBrainz mogen apps geen gedeelde sleutel meeleveren, dus maak je er zelf een: een ID en een geheim. Het is gratis en je hoeft het maar één keer te doen. Je hebt een MusicBrainz-account nodig."</string>
+    <string name="musicbrainz_create">"Applicatie maken"</string>
+    <string name="musicbrainz_create_summary">"Opent metabrainz.org in je browser"</string>
+    <string name="musicbrainz_fill_in">"Formulier invullen"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"Wat je bij %1$s en %2$s invult, maakt niet uit"</string>
+    <!-- 1 is the name of a field on an english page, the web address stands below -->
+    <string name="musicbrainz_redirect">"Kopieer dit naar %1$s"</string>
+    <string name="musicbrainz_copy_keys">"ID en geheim kopiëren"</string>
+    <string name="musicbrainz_copy_keys_summary">"Beide staan op metabrainz.org zodra de applicatie is opgeslagen. Klik daar op het oogje om het geheim te tonen voordat je het kopieert"</string>
+    <string name="musicbrainz_client_secret">"Clientgeheim"</string>
+    <string name="musicbrainz_connect">"MusicBrainz koppelen"</string>
+    <string name="musicbrainz_connect_summary">"Opent je browser"</string>
+    <string name="musicbrainz_sign_in_again">"Opnieuw inloggen"</string>
+    <string name="musicbrainz_waiting">"Wachten op je browser"</string>
+    <string name="musicbrainz_open_again">"Pagina opnieuw openen"</string>
+    <string name="musicbrainz_open_again_summary">"Voor als het tabblad is gesloten"</string>
+    <!-- 1 is the name of a field on an english page, 2 is a web address -->
+    <string name="musicbrainz_waiting_note">"Toont de pagina een fout, annuleer dan, controleer de ID en zorg dat %1$s op metabrainz.org precies dit is:\n%2$s"</string>
+    <string name="musicbrainz_keys_missing">"Vul eerst de client-ID en het clientgeheim in."</string>
+    <string name="musicbrainz_secret_hidden">"Dat geheim bestaat alleen uit sterretjes. Klik op metabrainz.org op het oogje naast het geheim om het te tonen en kopieer het dan opnieuw."</string>
+    <string name="musicbrainz_not_allowed">"MusicBrainz heeft Aurora geen toegang gegeven. Maak opnieuw verbinding en sta het toe in de browser."</string>
+    <string name="musicbrainz_wrong_key">"MusicBrainz kent deze ID en dit geheim niet. Klik op metabrainz.org op het oogje om het geheim te tonen en kopieer beide opnieuw."</string>
+    <!-- 1 is a port number -->
+    <string name="musicbrainz_port_taken">"Een ander programma gebruikt poort %1$s, die nodig is om in te loggen. Sluit dat programma en maak dan opnieuw verbinding."</string>
+    <string name="musicbrainz_timed_out">"De browser reageerde niet op tijd. Maak opnieuw verbinding om een nieuwe pagina te krijgen."</string>
+    <string name="musicbrainz_offline">"Kan MusicBrainz niet bereiken. Controleer je verbinding en probeer het opnieuw."</string>
+    <string name="musicbrainz_refused">"MusicBrainz accepteert deze aanmelding niet meer. Log opnieuw in, dan worden je wachtende beoordelingen verstuurd."</string>
+    <string name="musicbrainz_your_ratings">"Je beoordelingen"</string>
+    <string name="musicbrainz_your_ratings_summary">"Opent je profiel op musicbrainz.org"</string>
+    <string name="musicbrainz_send">"Beoordelingen versturen"</string>
+    <string name="musicbrainz_send_off">"Nieuwe beoordelingen wachten tot je dit aanzet"</string>
+    <string name="musicbrainz_average">"Gemiddelde beoordeling tonen"</string>
+    <string name="musicbrainz_average_summary">"Wat anderen op MusicBrainz ervan vinden"</string>
+    <string name="musicbrainz_ratings">"Beoordelingen"</string>
+    <string name="musicbrainz_waiting_to_send">"Nog te versturen"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"Ze worden vanzelf verstuurd"</string>
+    <string name="musicbrainz_connection">"Verbinding"</string>
+    <string name="musicbrainz_disconnect">"MusicBrainz ontkoppelen"</string>
+    <string name="musicbrainz_disconnect_summary">"Je beoordelingen blijven op je MusicBrainz-profiel staan. Wat nog niet is verstuurd, vervalt"</string>
+    <string name="musicbrainz_public">"Beoordelingen zijn openbaar op je MusicBrainz-profiel, tenzij je dat daar uitzet."</string>
+    <string name="musicbrainz_love_hate">"Met deze aanmelding worden ook de nummers bewaard die je geweldig of vreselijk vindt."</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"Bijna klaar"</string>
+    <string name="musicbrainz_page_almost_text">"Ga terug naar Aurora om het koppelen van MusicBrainz af te ronden."</string>
+    <string name="musicbrainz_page_connected">"Verbonden met MusicBrainz"</string>
+    <string name="musicbrainz_page_connected_text">"Je kunt deze pagina sluiten en teruggaan naar Aurora."</string>
+    <string name="musicbrainz_page_failed">"Niet verbonden"</string>
+    <string name="musicbrainz_page_failed_text">"Aurora kon je MusicBrainz-account niet koppelen. Ga terug naar Aurora en probeer het opnieuw."</string>
+    <string name="musicbrainz_page_open">"Aurora openen"</string>
+</resources>

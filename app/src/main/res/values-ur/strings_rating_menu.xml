@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_menu_rate">"\u2067ریٹنگ دیں\u2069"</string>
+    <string name="rate_menu_stars">"\u20675 ستاروں میں سے %1$d\u2069"</string>
+    <string name="rate_menu_yours">"\u2067آپ کی ریٹنگ، 5 ستاروں میں سے %1$d\u2069"</string>
+</resources>
