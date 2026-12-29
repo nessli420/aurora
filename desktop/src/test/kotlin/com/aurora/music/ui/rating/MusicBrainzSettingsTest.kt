@@ -46,7 +46,7 @@ class MusicBrainzSettingsTest {
 
     private fun page(login: FakeMusicBrainzLogin, keys: Pair<String, String> = "" to "", block: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         val connect = MusicBrainzConnect(login, environment.container.scope)
-        runSkikoComposeUiTest(size = Size(420f, 1400f)) {
+        runSkikoComposeUiTest(size = Size(420f, 1600f)) {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalUriHandler provides browser, LocalClipboardManager provides clipboard) {
@@ -71,11 +71,15 @@ class MusicBrainzSettingsTest {
 
     @Test fun theStepsNameTheFieldsOfTheForm() = page(FakeMusicBrainzLogin()) {
         tap(R.string.musicbrainz_create)
-        assertEquals(listOf("https://metabrainz.org/profile/applications"), opened)
-        listOf("Application Name", "Description", "Homepage", "https://auroraplayer.lol").forEach { assertEquals(it, 1, count(it)) }
-        assertEquals(1, count("http://localhost:43879/"))
-        tap(R.string.musicbrainz_redirect, "Redirect URIs")
-        assertEquals("http://localhost:43879/", clipboard.copied?.text)
+        assertEquals(listOf("https://metabrainz.org/profile/applications/create"), opened)
+        listOf("Application Name", "Description", appString(R.string.musicbrainz_why)).forEach { assertEquals(it, 1, count(it)) }
+        for ((field, address) in listOf("Homepage" to "https://auroraplayer.lol", "Redirect URIs" to "http://localhost:43879/")) {
+            assertEquals(1, count(address))
+            tap(R.string.musicbrainz_redirect, field)
+            assertEquals(address, clipboard.copied?.text)
+        }
+        tap(R.string.musicbrainz_copy_keys)
+        assertEquals("https://metabrainz.org/profile/applications", opened.last())
     }
 
     @Test fun theIdAndTheSecretAreAskedForFirst() {
@@ -87,6 +91,16 @@ class MusicBrainzSettingsTest {
             misses(R.string.musicbrainz_keys_missing)
             tap(R.string.musicbrainz_connect)
             sees(R.string.musicbrainz_keys_missing)
+        }
+        assertTrue(login.tries.isEmpty())
+    }
+
+    @Test fun aRowOfAsterisksIsNotTheSecret() {
+        val login = FakeMusicBrainzLogin()
+        page(login) {
+            fill(secret = "****************")
+            tap(R.string.musicbrainz_connect)
+            sees(R.string.musicbrainz_secret_hidden)
         }
         assertTrue(login.tries.isEmpty())
     }

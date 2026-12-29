@@ -46,7 +46,7 @@ class MusicBrainzShotsTest {
 
     @Before fun gate() = assumeTrue(dir != null)
 
-    private class State(val login: FakeMusicBrainzLogin, val typed: Boolean = true, val outcome: MusicBrainzSignIn? = null, val tap: String? = null)
+    private class State(val login: FakeMusicBrainzLogin, val typed: Boolean = true, val secret: String = "0123456789abcdef", val outcome: MusicBrainzSignIn? = null, val tap: String? = null)
 
     private val states = linkedMapOf(
         "new" to { State(FakeMusicBrainzLogin(), typed = false) },
@@ -55,6 +55,7 @@ class MusicBrainzShotsTest {
         "missing" to { State(FakeMusicBrainzLogin(), typed = false, tap = appString(R.string.musicbrainz_connect)) },
         "waiting" to { State(FakeMusicBrainzLogin(), tap = appString(R.string.musicbrainz_connect)) },
     ) + (MusicBrainzSignIn.entries - MusicBrainzSignIn.DONE).associate { "no-${it.name.lowercase().replace('_', '-')}" to { State(FakeMusicBrainzLogin(), outcome = it, tap = appString(R.string.musicbrainz_connect)) } } + mapOf(
+        "asterisks" to { State(FakeMusicBrainzLogin(), secret = "****************", tap = appString(R.string.musicbrainz_connect)) },
         "connected" to { State(FakeMusicBrainzLogin("alex")) },
         "nameless" to { State(FakeMusicBrainzLogin("")) },
         "refused" to { State(FakeMusicBrainzLogin("alex", refused = true)) },
@@ -62,7 +63,7 @@ class MusicBrainzShotsTest {
 
     private fun EdtScene.settle(millis: Long) { val until = System.currentTimeMillis() + millis; while (System.currentTimeMillis() < until) { Thread.sleep(8); frame(48) } }
 
-    private fun shoot(name: String, prefs: UiPrefs, text: Float = 1f, rtl: Boolean = false, sizes: List<Pair<Int, Int>> = listOf(390 to (900 * text).toInt(), 900 to (860 * text).toInt()),
+    private fun shoot(name: String, prefs: UiPrefs, text: Float = 1f, rtl: Boolean = false, sizes: List<Pair<Int, Int>> = listOf(390 to (1000 * text).toInt(), 900 to (860 * text).toInt()),
                       only: Set<String> = states.keys) = AccountEnvironment().use { environment ->
         for ((width, height) in sizes) {
             var state by mutableStateOf(states.values.first()())
@@ -76,7 +77,7 @@ class MusicBrainzShotsTest {
                         PartLook(AppPart.SETTINGS) {
                             key(state) {
                                 val connect = remember { MusicBrainzConnect(state.login, environment.container.scope) }
-                                MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, if (state.typed) "b7Qx2mLw9Tn4" to "0123456789abcdef" else "" to "")
+                                MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, if (state.typed) "b7Qx2mLw9Tn4" to state.secret else "" to "")
                             }
                         }
                     }

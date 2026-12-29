@@ -2,15 +2,16 @@
 <resources>
     <string name="musicbrainz_summary">"Rate songs and albums with stars"</string>
     <string name="musicbrainz_get_key">"Get A Key"</string>
+    <string name="musicbrainz_why">"MusicBrainz doesn't let apps come with a shared key, so you make your own: an ID and a secret. It's free and you only do it once. You need a MusicBrainz account."</string>
     <string name="musicbrainz_create">"Create An Application"</string>
     <string name="musicbrainz_create_summary">"Opens metabrainz.org in your browser"</string>
     <string name="musicbrainz_fill_in">"Fill In The Form"</string>
-    <!-- 1, 2 and 3 are the names of fields on an english page, 4 is a web address -->
-    <string name="musicbrainz_fill_in_summary">"%1$s and %2$s can be anything. %3$s can be any website, such as\n%4$s"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"%1$s and %2$s can be anything"</string>
     <!-- 1 is the name of a field on an english page, the web address stands below -->
     <string name="musicbrainz_redirect">"Copy This Into %1$s"</string>
     <string name="musicbrainz_copy_keys">"Copy The ID And Secret"</string>
-    <string name="musicbrainz_copy_keys_summary">"metabrainz.org shows both once the application is saved"</string>
+    <string name="musicbrainz_copy_keys_summary">"Both are on metabrainz.org once the application is saved. Press the eye there to show the secret before you copy it"</string>
     <string name="musicbrainz_client_secret">"Client Secret"</string>
     <string name="musicbrainz_connect">"Connect MusicBrainz"</string>
     <string name="musicbrainz_connect_summary">"Opens your browser"</string>
@@ -21,8 +22,9 @@
     <!-- 1 is the name of a field on an english page, 2 is a web address -->
     <string name="musicbrainz_waiting_note">"If the page shows an error, cancel, check the ID, and make sure that %1$s on metabrainz.org is exactly this:\n%2$s"</string>
     <string name="musicbrainz_keys_missing">"Enter the client ID and the client secret first."</string>
+    <string name="musicbrainz_secret_hidden">"That secret is only asterisks. On metabrainz.org, press the eye next to the secret to show it, then copy it again."</string>
     <string name="musicbrainz_not_allowed">"MusicBrainz didn't give Aurora access. Connect again and allow it in the browser."</string>
-    <string name="musicbrainz_wrong_key">"MusicBrainz doesn't know this ID and secret. Copy both again from your application."</string>
+    <string name="musicbrainz_wrong_key">"MusicBrainz doesn't know this ID and secret. On metabrainz.org, press the eye to show the secret, then copy both again."</string>
     <!-- 1 is a port number -->
     <string name="musicbrainz_port_taken">"Another program is using port %1$s, which the sign-in needs. Close that program, then connect again."</string>
     <string name="musicbrainz_timed_out">"The browser didn't answer in time. Connect again to get a new page."</string>

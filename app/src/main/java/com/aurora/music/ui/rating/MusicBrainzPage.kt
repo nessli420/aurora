@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Looks3
 import androidx.compose.material.icons.filled.Looks4
+import androidx.compose.material.icons.filled.Looks5
 import androidx.compose.material.icons.filled.LooksOne
 import androidx.compose.material.icons.filled.LooksTwo
 import androidx.compose.material.icons.filled.Person
@@ -78,6 +79,7 @@ private const val HOMEPAGE = "https://auroraplayer.lol"
 private fun shown(address: String) = "\u2066$address\u2069"
 
 // as the form on metabrainz.org names them
+private const val HOMEPAGE_FIELD = "Homepage"
 private const val REDIRECT_FIELD = "Redirect URIs"
 
 // what the page of both apps shows; [keys] is the id and secret of the last sign-in, [onOpen] shows an address in the browser
@@ -99,23 +101,30 @@ internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, Str
 
 @Composable
 private fun Steps(onOpen: (String) -> Unit) {
-    val clipboard = LocalClipboardManager.current
-    var copied by remember { mutableStateOf(0) }
-    LaunchedEffect(copied) { if (copied > 0) { delay(2_000); copied = 0 } }
     SettingsSectionTitle(appString(R.string.musicbrainz_get_key))
+    Note(appString(R.string.musicbrainz_why))
     SettingsGroup {
-        RowScaffold(Icons.Filled.LooksOne, appString(R.string.musicbrainz_create), appString(R.string.musicbrainz_create_summary), { onOpen(MUSICBRAINZ_APPLICATIONS) }) {
+        RowScaffold(Icons.Filled.LooksOne, appString(R.string.musicbrainz_create), appString(R.string.musicbrainz_create_summary), { onOpen("$MUSICBRAINZ_APPLICATIONS/create") }) {
             Trailing(Icons.AutoMirrored.Filled.OpenInNew)
         }
         SettingsRowDivider()
-        RowScaffold(Icons.Filled.LooksTwo, appString(R.string.musicbrainz_fill_in),
-            appString(R.string.musicbrainz_fill_in_summary, "Application Name", "Description", "Homepage", shown(HOMEPAGE)), null) {}
+        RowScaffold(Icons.Filled.LooksTwo, appString(R.string.musicbrainz_fill_in), appString(R.string.musicbrainz_fill_in_summary, "Application Name", "Description"), null) {}
         SettingsRowDivider()
-        RowScaffold(Icons.Filled.Looks3, appString(R.string.musicbrainz_redirect, REDIRECT_FIELD), shown(MUSICBRAINZ_CALLBACK), {
-            clipboard.setText(AnnotatedString(MUSICBRAINZ_CALLBACK))
-            copied++
-        }) { Trailing(if (copied > 0) Icons.Filled.Check else Icons.Filled.ContentCopy) }
+        CopyRow(Icons.Filled.Looks3, HOMEPAGE_FIELD, HOMEPAGE)
+        SettingsRowDivider()
+        CopyRow(Icons.Filled.Looks4, REDIRECT_FIELD, MUSICBRAINZ_CALLBACK)
     }
+}
+
+@Composable
+private fun CopyRow(icon: ImageVector, field: String, address: String) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(0) }
+    LaunchedEffect(copied) { if (copied > 0) { delay(2_000); copied = 0 } }
+    RowScaffold(icon, appString(R.string.musicbrainz_redirect, field), shown(address), {
+        clipboard.setText(AnnotatedString(address))
+        copied++
+    }) { Trailing(if (copied > 0) Icons.Filled.Check else Icons.Filled.ContentCopy) }
 }
 
 @Composable
@@ -148,6 +157,8 @@ private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, agai
     fun start() {
         problem = when {
             clientId.isBlank() || clientSecret.isBlank() -> appString(R.string.musicbrainz_keys_missing)
+            // all that metabrainz.org shows until its eye is pressed
+            clientSecret.trim().all { it == '*' } -> appString(R.string.musicbrainz_secret_hidden)
             else -> null
         }
         if (problem == null) connect.start(clientId.trim(), clientSecret.trim(), onOpen)
@@ -166,7 +177,7 @@ private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, agai
             SettingsRowDivider()
             RowScaffold(Icons.Filled.Close, appString(R.string.text_cancel_77dfd2), null, connect::cancel) {}
         } else {
-            RowScaffold(if (again) Icons.Filled.Language else Icons.Filled.Looks4, appString(R.string.musicbrainz_copy_keys), appString(R.string.musicbrainz_copy_keys_summary),
+            RowScaffold(if (again) Icons.Filled.Language else Icons.Filled.Looks5, appString(R.string.musicbrainz_copy_keys), appString(R.string.musicbrainz_copy_keys_summary),
                 { onOpen(MUSICBRAINZ_APPLICATIONS) }) { Trailing(Icons.AutoMirrored.Filled.OpenInNew) }
             OutlinedTextField(clientId, { id = it; problem = null }, label = { Text(appString(R.string.text_client_id_a766cd)) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next), modifier = fieldModifier())
