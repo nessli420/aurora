@@ -73,8 +73,11 @@ internal fun Matches.known(seen: Seen, asked: Boolean = false): Matched? {
     // from here on it is a guess by name
     if (!asked && (ids.isNotEmpty() || own == null && seen.canTellMore)) return null
     val shared = alike.shared(seen)
-    return shared?.takeIf { it.picked } ?: own ?: shared
+    return shared?.takeIf { it.picked } ?: own?.takeIf { it.isMeantFor(seen) } ?: shared
 }
+
+// a guess for the album of one song can be another album of that name, by the artist of that song
+private fun Matched.isMeantFor(seen: Seen) = ids.isNotEmpty() || names.any { serverIn(it) == PAGE || it in seen.sharedBy }
 
 // what others of that name have, while nothing tells two of them apart
 private fun List<Matched>.shared(seen: Seen): Matched? {

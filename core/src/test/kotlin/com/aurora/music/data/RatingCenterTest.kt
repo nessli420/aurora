@@ -576,6 +576,25 @@ class RatingCenterTest {
         assertEquals(List(3) { "right" }, listOf(one, two, various).map { ratings.says(it) })
     }
 
+    // sources without ids, and a guest whose own album has the name of the one he is on
+    @Test fun whatWasFoundForAGuestIsNotTheAlbumHeIsOn() = test {
+        fun of(artist: String) = RatingCandidate(RatingKind.ALBUM, "of the $artist", "Duets", artist, listOf(artist), listOf("Duets"), setOf("$artist release"), types = setOf("album"), releases = listOf(CandidateRelease("Duets", setOf("album"))))
+        lookUp = { s -> rankRatings(s, listOf(of("Host"), of("Guest")).filter { it.artist == s.artist }) }
+        val onPage = listed.copy(title = "Duets", artist = "Host")
+        val (guest, another) = listOf("Guest", "Somebody").map { onPage.copy(artist = it, ofSong = true) }
+        val dir = tmp.newFolder()
+        var ratings = open(dir)
+        ratings.find(guest)
+        assertEquals(listOf("of the Guest", null, null), listOf(guest, onPage, another).map { ratings.says(it) })
+        assertEquals("nor when nothing else is found", RatingMatch.Missing, ratings.find(another))
+        ratings.find(onPage)
+        ratings.kill(); ratings = open(dir)
+        assertEquals("the page knows whose it is", List(3) { "of the Host" }, listOf(guest, onPage, another).map { ratings.says(it) })
+        // a pick is no guess
+        ratings.choose(guest, second)
+        assertEquals(List(3) { "second" }, listOf(guest, onPage, another).map { ratings.says(it) })
+    }
+
     @Test fun whatIsSaidAboutTheAlbumOfASongCountsOnItsPageAndInLists() = test {
         lookUp = { RatingMatch.Found(album) }
         val ofIt = listed.copy(ofSong = true)
