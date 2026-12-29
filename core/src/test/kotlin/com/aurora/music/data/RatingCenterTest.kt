@@ -524,6 +524,21 @@ class RatingCenterTest {
         assertEquals(setOf("bob song=1", "bob song:-1"), sent.toSet())
     }
 
+    @Test fun aNameWithADotlessIIsSomebodyElse() = test {
+        login = Login("yildiz"); listens.value = listener("yildiz")
+        online = false
+        val ratings = open()
+        runCurrent()
+        ratings.rate(song, 5); ratings.feel(song, 1)
+        fake.signIn("y\u0131ld\u0131z", "bob-1"); listens.value = listener("y\u0131ld\u0131z", "bob-1")
+        runCurrent()
+        online = true
+        assertEquals(RatingState(), ratings.now())
+        ratings.rate(other, 1); ratings.feel(other, -1)
+        ratings.untilSent(other)
+        assertEquals(setOf("bob other=1", "bob other:-1"), sent.toSet())
+    }
+
     @Test fun aTokenOfSomebodyWhoJustSignedInIsNotUsed() = test {
         for (noticed in listOf(false, true)) {
             sent.clear()
