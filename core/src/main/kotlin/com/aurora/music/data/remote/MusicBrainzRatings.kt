@@ -13,6 +13,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -30,6 +31,8 @@ data class RatingReading(val mine: Int?, val community: CommunityRating?)
 class MusicBrainzRatings(
     private val http: OkHttpClient = AuroraHttp.base.newBuilder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build(),
     private val login: MusicBrainzLogin,
+    // it is often too busy for a moment
+    private val waitsMs: List<Long> = listOf(1000, 1000, 1500, 1500, 2000),
     private val beforeRequest: suspend () -> Unit = { CoverSearchRateLimit.awaitTurn() },
 ) {
     private class Answer(val code: Int, val body: String)
@@ -85,8 +88,15 @@ class MusicBrainzRatings(
 
     private suspend fun ask(builder: Request.Builder): Answer {
         val request = builder.build()
-        beforeRequest()
-        return withContext(Dispatchers.IO) { (if (request.method == "GET") http else sending).answer(request) { Answer(it.code, it.body?.string().orEmpty()) } }
+        val reads = request.method == "GET"
+        // the queue does the waiting for what is sent
+        val waits = (if (reads) waitsMs else emptyList()).iterator()
+        while (true) {
+            beforeRequest()
+            val answer = withContext(Dispatchers.IO) { (if (reads) http else sending).answer(request) { Answer(it.code, it.body?.string().orEmpty()) } }
+            if (answer.code != 429 && answer.code < 500 || !waits.hasNext()) return answer
+            delay(waits.next())
+        }
     }
 
     private fun lookup(target: RatingTarget, inc: String) = request(API.newBuilder().addPathSegment(target.kind.element).addPathSegment(target.mbid)
