@@ -44,6 +44,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,7 +132,8 @@ private const val DOUBLE_CLICK_MS = 500L
 @Composable
 fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, average: Boolean = true, content: @Composable () -> Unit) {
     val accounts by remember(ratings) { ratings?.accounts ?: MutableStateFlow(RatingAccounts()) }.collectAsState()
-    var open by remember { mutableStateOf<RateRequest?>(null) }
+    // android builds the screen anew when a phone is folded or the language changes
+    var open by rememberSaveable(stateSaver = RateRequest.Saved) { mutableStateOf(null) }
     val rate = remember { { request: RateRequest -> open = request } }
     // or it would come back by itself with the next login
     LaunchedEffect(accounts.any) { if (!accounts.any) open = null }
@@ -148,7 +150,7 @@ fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, average:
 internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccounts, request: RateRequest, average: Boolean = true, onConnect: (RatingService) -> Unit) {
     // listenbrainz only knows songs
     val both = request.song != null && request.album != null && accounts.musicBrainz != null
-    var turned by remember(request) { mutableStateOf(false) }
+    var turned by rememberSaveable(request) { mutableStateOf(false) }
     val album = if (both) turned else request.song == null
     val subject = (if (album) request.album else request.song) ?: return
     val matches = remember(request) {

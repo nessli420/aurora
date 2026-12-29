@@ -11,7 +11,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -669,6 +672,37 @@ class RateSheetTest {
             ratings.accounts.value = sample.stars
             waitForIdle()
             onAllNodes(isDialog()).assertCountEquals(0)
+        }
+    }
+
+    // of what android takes, as much as is needed here
+    private fun fits(value: Any): Boolean = value is Int || value is String || value is Boolean || value is MutableState<*> && value.value?.let(::fits) != false
+
+    // what android does when a phone is folded or the language changes
+    @Test fun theSheetIsStillOpenOnAScreenBuiltAnew() {
+        val ratings = StillRatings(found = matched)
+        var kept: Map<String, List<Any?>>? = null
+        for (first in listOf(true, false)) runSkikoComposeUiTest(size = Size(900f, 1000f)) {
+            val registry = SaveableStateRegistry(kept, ::fits)
+            setContent {
+                CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, 1000), LocalSaveableStateRegistry provides registry) {
+                    AuroraTheme(UiPrefs()) { RateHost(ratings, {}) { val rate = LocalRate.current; TextButton({ rate?.invoke(sample.both.copy(artworkUrl = "cover")) }) { Text("Rate") } } }
+                }
+            }
+            if (first) {
+                onNodeWithText("Rate").performClick()
+                settle()
+                onNodeWithText("Album").performClick()
+            }
+            settle()
+            onNodeWithText("Album").assertIsSelected()
+            onNodeWithText("Mara Quinn · 2014").assertExists()
+            onNodeWithText("Song").performClick()
+            settle()
+            onNodeWithText("Low Winter Sun · 2014 · 3:13").assertExists()
+            onNodeWithText("Album").performClick()
+            settle()
+            kept = runOnIdle { registry.performSave() }
         }
     }
 
