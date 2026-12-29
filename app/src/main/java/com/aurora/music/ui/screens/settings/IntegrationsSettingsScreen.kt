@@ -421,7 +421,7 @@ private fun PrivacyNote(text: String) { Text(text, Modifier.padding(20.dp), styl
 private fun SettingsPage(title: String, contentPadding: PaddingValues, onBack: () -> Unit, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         SettingsTopBar(title, onBack)
-        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp), content = content)
+        LazyColumn(Modifier.fillMaxWidth().imePadding(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp), content = content)
     }
 }
 
