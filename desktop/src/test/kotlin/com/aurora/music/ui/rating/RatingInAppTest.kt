@@ -210,4 +210,22 @@ class RatingInAppTest {
             assertEquals(FakeBrainz.INTERLUDES.associateWith { 3 }, brainz.stars.toMap())
         }
     }
+
+    // by itself the queue tries again after 15 seconds at the earliest
+    @Test fun aWaitingRatingGoesOutWhenTheWindowIsBack() {
+        brainz.online = false
+        val song = RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, "Tidewater", "Mara Quinn")
+        app(seed = { signedIn() }) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.await("the login") { scene.container.ratings.accounts.value.musicBrainz == "alice" }
+            scene.container.ratings.rate(song, 4)
+            scene.settle(1_000)
+            assertEquals(emptyMap<String, Int>(), brainz.stars.toMap())
+            brainz.online = true
+            val back = System.nanoTime()
+            scene.refocus()
+            scene.await("the rating") { brainz.stars[song.mbid] == 4 }
+            assertTrue((System.nanoTime() - back) / 1_000_000 < 8_000)
+        }
+    }
 }

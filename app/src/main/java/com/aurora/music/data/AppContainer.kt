@@ -872,6 +872,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             }
         }
         scope.launch { runCatching { finishTagEdits() } }
+        // by itself a waiting rating is tried again only after up to five minutes
+        scope.launch { connection.collect { if (it?.online == true) ratings.flush() } }
         scope.launch {
             settingsStore.alarmPrefs.distinctUntilChanged().collect { com.aurora.music.playback.AlarmScheduler.apply(appContext, it) }
         }
