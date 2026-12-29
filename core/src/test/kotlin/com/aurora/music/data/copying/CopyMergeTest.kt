@@ -263,6 +263,73 @@ class CopyMergeTest {
         assertTrue(computer.take(phone, lists).changesNothing)
     }
 
+    @Test fun theLastNameEndsUpOnBoth() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.local.playlists().single().id
+        fun CopyDevice.title() = local.playlist(id)!!.title
+        phone.local.updatePlaylist(id, "Night road", "")
+        val before = computer.everything()
+        val preview = computer.stores.preview(CopyReader.read(phone.file(lists)))
+        assertEquals(before, computer.everything())
+        val result = computer.take(phone, lists)
+        assertEquals(preview, result)
+        assertEquals(listOf(1, 0, 0), listOf(result.renamed, result.grownPlaylists, result.cutSongs))
+        assertFalse(result.changesNothing)
+        assertEquals(1, computer.local.playlists().size)
+        assertEquals("Night road", computer.title())
+        assertEquals(3, computer.songs(id).size)
+        assertTrue(phone.take(computer, lists).changesNothing)
+        // both rename it, and the later one wins whichever way it is copied first
+        phone.local.updatePlaylist(id, "First", null)
+        Thread.sleep(5)
+        computer.local.updatePlaylist(id, "Second", null)
+        assertTrue(computer.take(phone, lists).changesNothing)
+        assertEquals("Second", computer.title())
+        assertEquals(1, phone.take(computer, lists).renamed)
+        assertEquals("Second", phone.title())
+        // a new name and a new song at once
+        phone.local.updatePlaylist(id, "Third", null)
+        phone.local.addTracks(id, listOf("12"))
+        val both = computer.take(phone, lists)
+        assertEquals(listOf(1, 1, 1), listOf(both.renamed, both.grownPlaylists, both.grownSongs))
+        assertEquals("Third", computer.title())
+        // saving it with the same name is no rename
+        val at = phone.local.playlist(id)!!.named
+        phone.local.updatePlaylist(id, "Third", "About it")
+        assertEquals(at, phone.local.playlist(id)!!.named)
+    }
+
+    @Test fun aGuestPlaylistTakesTheNameAlongToo() = runBlocking {
+        val type = ServerType.SOUNDCLOUD
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.guests.playlists(type).single().id
+        phone.guests.changePlaylist(type, id) { it.copy(name = "Rain clouds") }
+        assertEquals(1, computer.take(phone, lists).renamed)
+        assertEquals("Rain clouds", computer.guests.playlists(type).single().name)
+        assertEquals(listOf("sc1"), computer.guests.playlist(type, id)!!.songIds)
+        assertTrue(phone.take(computer, lists).changesNothing)
+        assertTrue(computer.take(phone, lists).changesNothing)
+    }
+
+    @Test fun aNameWithoutATimeOrWithoutLettersChangesNothing() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.local.playlists().single().id
+        for (p in listOf(LocalPlaylist(id, "Older version"), LocalPlaylist(id, " ", named = now * 2)))
+            assertTrue(computer.stores.merge(CopyPackage("Old", lists, playlists = listOf(p))).changesNothing)
+        assertEquals("Road", computer.local.playlist(id)!!.title)
+        // a clock that runs far ahead doesn't hold on to its name
+        computer.stores.merge(CopyPackage("Ahead", lists, playlists = listOf(LocalPlaylist(id, "Ahead", named = now * 2))))
+        assertEquals("Ahead", computer.local.playlist(id)!!.title)
+        computer.local.updatePlaylist(id, "Mine", null)
+        assertEquals(now * 2 + 1, computer.local.playlist(id)!!.named)
+    }
+
     @Test fun aSmartPlaylistFollowsTheLastChange() = runBlocking {
         val phone = phone()
         val computer = computer()

@@ -34,6 +34,10 @@ internal object SongEdits {
         return out.ifEmpty { null }
     }
 
+    // when a name was last changed, a save without a new one doesn't count
+    fun named(at: Long?, before: String?, after: String?, now: Long = System.currentTimeMillis()): Long? =
+        if (before == after) at else maxOf(now, (at ?: 0L) + 1)
+
     fun trimmed(times: Map<String, Long>, songs: Set<String>): Map<String, Long>? {
         val removed = times.filterKeys { it !in songs }
         val kept = if (removed.size <= MAX_REMOVED) times

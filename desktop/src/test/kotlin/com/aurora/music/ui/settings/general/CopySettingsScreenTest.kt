@@ -106,8 +106,15 @@ class CopySettingsScreenTest {
                 there.dismiss()
                 assertEquals(listOf("s2", "s3"), other.songs())
                 other.takeOut("s2")
+                other.guestLikes.changePlaylist(type, road) { it.copy(name = "Night road") }
                 copy(sent = false)
+                scene.shot("-renamed")
                 assertEquals(listOf("s3"), scene.container.songs())
+                assertEquals("Night road", scene.container.guestLikes.playlists(type).single().name)
+                scene.container.guestLikes.changePlaylist(type, road) { it.copy(name = "Day road") }
+                copy(sent = true)
+                there.dismiss()
+                assertEquals("Day road", other.guestLikes.playlists(type).single().name)
 
                 here.runner.dismiss()
                 here.runner.send(peer, setOf(CopyPart.HISTORY))
