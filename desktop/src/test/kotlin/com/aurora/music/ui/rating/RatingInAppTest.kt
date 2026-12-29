@@ -11,6 +11,7 @@ import com.aurora.music.data.ratingSubject
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.decode.TestAssets
 import com.aurora.music.desktop.audio.decode.taggedFlac
+import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.localization.appString
 import com.aurora.music.navigation.Routes
 import com.aurora.music.ui.shell.ShellFixtures
@@ -144,6 +145,31 @@ class RatingInAppTest {
             scene.tap(rate)
             scene.await("the sheet in layout $style") { scene.shows(appString(R.string.rating_yours)) }
             assertTrue("layout $style", scene.player.state.value.expanded)
+        }
+    }
+
+    // a search typed after the shortcut would rate the song otherwise
+    @Test fun aPageOpenedByItsShortcutClosesTheSheet() {
+        val song = ShellFixtures.queue[0].ratingSubject()
+        val yours = appString(R.string.rating_yours)
+        app(ShellPlayer(ShellFixtures.playing), seed = {
+            signedIn()
+            ratings.choose(song, RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, song.title, song.artist))
+        }) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            for ((shortcut, page) in listOf(Shortcut.SEARCH to Routes.SEARCH, Shortcut.SETTINGS to Routes.SETTINGS)) {
+                edt { scene.player.setExpanded(true) }
+                scene.tap(appString(R.string.text_more_4bab2d))
+                scene.tap(rate)
+                scene.await("the sheet") { scene.shows(yours) }
+                scene.press(shortcut)
+                scene.awaitRoute(page)
+                assertFalse("over $page", scene.shows(yours))
+                if (shortcut != Shortcut.SEARCH) continue
+                scene.type("1979")
+                scene.await("what was typed") { scene.shows("1979") }
+            }
+            assertEquals(emptyMap<String, Int>(), brainz.stars.toMap())
         }
     }
 }

@@ -718,8 +718,10 @@ private fun Shell(
     // a tap jumps, a held key scrubs at a steady rate; repeats arrive faster than the engine reports the new position,
     // so they step on from the last target, and the engine gets at most one seek per interval with the latest target
     val keySeek = remember { object { var target = 0f; var at = 0L; var sentAt = 0L; var song = ""; var pending: kotlinx.coroutines.Job? = null } }
+    var pagesOpened by remember { mutableIntStateOf(0) }
     // these lie over the pages, so a page opened by its shortcut would stay out of sight
     fun uncoverPages() {
+        pagesOpened++
         showMix = false
         showShortcuts = false
         if (whatsNew != null && !whatsNewTrying) closeWhatsNew()
@@ -1171,6 +1173,7 @@ private fun Shell(
     }
     // the sidebar lists playlists too, wherever one was renamed, moved or deleted
     LaunchedEffect(container) { container.repository.playlistChanges.collect { playlistsVersion++ } }
+    CompositionLocalProvider(com.aurora.music.ui.components.LocalPagesOpened provides pagesOpened) {
     RateHost(remember(container) { LiveRatings(container.ratings) }, onConnect = { service ->
         uncoverPages()
         relatedSong = null
@@ -2053,6 +2056,7 @@ private fun Shell(
             onEndOfTrack = { player.setSleepEndOfTrack() },
             onDismiss = { showSleep = false },
         )
+    }
     }
     }
 }

@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -19,10 +22,16 @@ import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.solidColors
 import com.aurora.music.ui.theme.themedCorner
 
+// goes up when a shortcut opens a page, which would stay out of sight behind a dialog
+internal val LocalPagesOpened = compositionLocalOf { 0 }
+
 /** The dialog a playlist is picked in; it stays while a write is on its way. */
 @Composable
 internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
     val maxHeight = (LocalWindowLayout.current.heightDp * .86f).dp
+    val pages = LocalPagesOpened.current
+    val before = remember { pages }
+    LaunchedEffect(pages, busy) { if (pages != before && !busy) onDismiss() }
     Dialog(onDismissRequest = { if (!busy) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(shape = paperSquare(RoundedCornerShape(themedCorner(28.dp))), color = solidColors().surface, tonalElevation = 0.dp,
             modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(24.dp)) {
