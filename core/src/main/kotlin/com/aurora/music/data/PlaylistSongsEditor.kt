@@ -16,6 +16,7 @@ class PlaylistSongsEditor internal constructor(
     val skipped: Int = 0,
     private val isActive: () -> Boolean = { true },
     private val onChanged: (String) -> Unit = {},
+    private val dressed: (Playlist) -> Playlist = { it },
 ) {
     private val writes = Mutex()
     private var allowedIds: Set<String> = emptySet()
@@ -28,7 +29,7 @@ class PlaylistSongsEditor internal constructor(
             kept.filter { it.id in ids }
         }
         allowedIds = shared.mapTo(HashSet()) { it.id }
-        return shared
+        return shared.map(dressed)
     }
 
     suspend fun add(playlistId: String): PlaylistWrite = writes.withLock {

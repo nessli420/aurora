@@ -223,6 +223,7 @@ fun AuroraApp() {
     val playerState by playerVM.state.collectAsStateWithLifecycle()
     val authState by authVM.state.collectAsStateWithLifecycle()
     val sessionReady by container.sessionReady.collectAsStateWithLifecycle()
+    val coversVersion by androidx.compose.runtime.produceState(0, container) { container.repository.playlistChanges.collect { value++ } }
     com.aurora.music.ui.screens.auth.SoundCloudCaptchaDialog(container.soundcloudWriter)
     val onboarding = rememberOnboardingState()
     // versions in the open what's new tour, the page it's on, and whether "Try it" has the real screen up
@@ -1628,7 +1629,7 @@ fun AuroraApp() {
                                 onOpenAudiobooks = { navController.navigate(Routes.AUDIOBOOKS) },
                                 onShuffleCollection = { id, kind -> playCollection(kind, id, shuffle = true) },
                                 canDownload = !onlyDevice,
-                                pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
+                                pins = remember(pins, libraryState.playlists, coversVersion) { pins.current(libraryState.playlists, container.repository::ownCover, ::playlistCountLabel) },
                                 onEditTags = { song -> navController.navigate(Routes.tagEdit(song.id)) },
                                 serverTagEditing = serverTagEditing,
                                 onLoadMoreSongs = libraryVM::loadMoreSongs,

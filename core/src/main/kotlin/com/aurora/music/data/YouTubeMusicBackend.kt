@@ -256,6 +256,20 @@ class YouTubeMusicBackend(
         if (actions.size() == 0) return true
         return mutation("browse/edit_playlist", json("playlistId" to id).apply { add("actions", actions) })
     }
+    override suspend fun playlistCoverHome(id: String, shown: String) = if (!signedIn) CoverHome()
+        else CoverHome(session.type, removable = "/pl_c/" in shown || shown.startsWith("file:"))
+
+    override suspend fun setPlaylistCover(id: String, image: CoverImage?): Boolean {
+        if (!signedIn) return false
+        val key = json("type" to "PLAYLIST_IMAGE_TYPE_CUSTOM_THUMBNAIL", "name" to "studio_square_thumbnail")
+        val action = if (image == null) json("action" to "ACTION_REMOVE_CUSTOM_THUMBNAIL").apply { add("deletedCustomThumbnail", key) }
+            else json("action" to "ACTION_SET_CUSTOM_THUMBNAIL").apply {
+                add("addedCustomThumbnail", json("playlistScottyEncryptedBlobId" to api.picture(image.jpeg)).apply { add("imageKey", key) })
+            }
+        val edit = json("playlistId" to id.removePrefix("VL")).apply { add("actions", JsonArray().apply { add(action) }) }
+        return (api.request("browse/edit_playlist", edit).string("status") == "STATUS_SUCCEEDED").also { if (it) changed() }
+    }
+
     override suspend fun deletePlaylist(id: String) = mutation("playlist/delete", json("playlistId" to id))
     override suspend fun addToPlaylist(playlistId: String, trackIds: List<String>): Boolean {
         if (trackIds.isEmpty()) return true

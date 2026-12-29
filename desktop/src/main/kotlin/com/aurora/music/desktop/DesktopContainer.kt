@@ -150,7 +150,7 @@ class DesktopContainer(
     val tuningDrafts = com.aurora.music.data.tuning.TuningDrafts()
     var separatorsDraft: com.aurora.music.data.ArtistSeparators? = null
     val backupManager = BackupManager(settingsStore, localStore, playHistory, paths.roaming, paths.cache, listeningLevels, { folderLibrary }) {
-        listOf(guestLikes, trackChoices, resumePoints, com.aurora.music.data.SavedMixes(java.io.File(paths.local, "mixes")))
+        listOf(guestLikes, trackChoices, resumePoints, playlistCovers, com.aurora.music.data.SavedMixes(java.io.File(paths.local, "mixes")))
     }
 
     val folderLibrary = FolderLibrary(paths.library, folders = { desktopSettings.musicFolders.first() }, fileUri = ::desktopFileUri,
@@ -166,6 +166,7 @@ class DesktopContainer(
     val soundcloudWriter = com.aurora.music.desktop.web.SoundCloudWebWriter()
     private val soundcloudPendingLikes = com.aurora.music.data.SoundCloudPendingLikes(paths.local)
     val guestLikes = com.aurora.music.data.GuestLikes(paths.local)
+    private val playlistCovers = com.aurora.music.data.PlaylistCovers(paths.local, ::desktopFileUri)
     val spotifyWeb = com.aurora.music.desktop.web.SpotifyWebBridge(java.io.File(paths.local, "web"))
     val trackChoices = com.aurora.music.data.TrackChoices(paths.local)
     private val youTubeLookup = settingsStore.playbackPrefs.map { it.youTubeLookup }
@@ -185,7 +186,9 @@ class DesktopContainer(
     // adds the songs liked while signed out to the account that took the guest's place
     suspend fun acceptsGuestLikes(session: Session): Boolean = runCatching { backends.build(session)?.acceptsLikes() == true }.getOrDefault(false)
 
-    suspend fun moveGuestLikes(session: Session): Int = backends.build(session)?.let { guestLikes.moveTo(it) } ?: 0
+    suspend fun moveGuestLikes(session: Session): Int = backends.build(session)?.let { account ->
+        guestLikes.moveTo(account) { old, id -> playlistCovers.moved(old, id, account) }
+    } ?: 0
     // followed artists, on each service where it can keep them; the local player pulls them with likes
     val follows by lazy {
         com.aurora.music.data.Follows(CoroutineScope(SupervisorJob(scope.coroutineContext.job) + Dispatchers.Main.immediate), repository,
@@ -456,6 +459,7 @@ class DesktopContainer(
         unsentPlaces = unsentPlaces,
         serversLeftOut = { sessions.serversLeftOut },
         outside = { everySource.outside(it) },
+        playlistCovers = playlistCovers,
     )
 
     // everything explore reads, also what the library leaves out

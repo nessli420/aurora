@@ -164,6 +164,7 @@ class MusicRepository(
     private val keptWhole: (Song) -> Boolean = { false },
     // the source of an id the library doesn't hold: explore lists every source, and what it finds opens and plays like the rest
     private val outside: (String) -> MediaBackend? = { null },
+    private val playlistCovers: PlaylistCovers? = null,
 ) {
     private val backend: MediaBackend? get() = backendProvider()
     private fun sourceFor(id: String): MediaBackend? = (if (MERGE_NAMESPACE_SEP in id) outside(id) else null) ?: backend
@@ -219,6 +220,30 @@ class MusicRepository(
 
     private fun artwork(song: Song): Song = song.copy(artworkUrl = coverUrl(song.artworkUrl, song.artist, song.album, song.title, song.durationSec))
     private fun artwork(album: Album): Album = album.copy(artworkUrl = coverUrl(album.artworkUrl, album.artist, album.title, "", 0))
+
+    // [source] can be the account itself or a merged library the id is from
+    private fun coverKey(id: String, source: MediaBackend?): String {
+        val (account, own) = when {
+            source is MergedBackend -> source.sourceOf(id) ?: (null to id)
+            source != null && MERGE_NAMESPACE_SEP in id && id.startsWith(ownPrefix(source).orEmpty()) -> source to stripMergeNamespace(id)
+            else -> source to id
+        }
+        return PlaylistCovers.key(account?.let { runCatching { PlaylistCovers.namespace(it.session) }.getOrNull() }, own)
+    }
+
+    private fun coverKey(collection: DownloadedCollection): String {
+        val namespace = collection.sourceProviderId?.let(::providerNamespace)
+        val open = if (MERGE_NAMESPACE_SEP in collection.id) backend
+            else ((backend as? MergedBackend)?.sources ?: listOfNotNull(backend)).firstOrNull { source -> runCatching { mergeNamespace(source.session) == namespace }.getOrDefault(false) }
+        return if (open != null) coverKey(collection.id, open) else PlaylistCovers.key(namespace, collection.id)
+    }
+
+    /** The cover the listener gave this playlist, if that is the one to show. */
+    fun ownCover(id: String): String? = playlistCovers?.url(coverKey(id, backend))
+
+    // the cover the listener gave a playlist takes the place of the one its source has
+    private fun covered(playlist: Playlist, source: MediaBackend?): Playlist =
+        playlistCovers?.url(coverKey(playlist.id, source))?.let { playlist.copy(coverUrl = it) } ?: playlist
 
     private fun identity(song: Song, source: MediaBackend): PlaybackSourceIdentity? =
         if (downloadedCopy(song) != null || song.playbackSource != null) playbackSourceIdentity(song) else source.playbackSourceIdentity(song)
@@ -426,8 +451,8 @@ class MusicRepository(
         val saved = downloadManager.collections.value.filter { col ->
             col.kind == "playlist" && (col.trackIds.firstNotNullOfOrNull { byId[it] }?.let { inView(it, view) }
                 ?: (view == null || view == ALL_LIBRARY_VIEW))
-        }.map { Playlist(it.id, it.title, it.subtitle, fileUri(it.coverPath), it.trackIds.size, accentArgbFor(it.id)) }
-        return (deviceIn(view)?.allPlaylists().orEmpty() + saved).distinctBy { it.id }
+        }.map { Playlist(it.id, it.title, it.subtitle, downloadedCover(it), it.trackIds.size, accentArgbFor(it.id)) }
+        return (deviceIn(view)?.let { own -> own.allPlaylists().map { covered(it, own) } }.orEmpty() + saved).distinctBy { it.id }
     }
 
     private suspend fun offlineAlbums(view: String? = null): List<Album> {
@@ -444,6 +469,21 @@ class MusicRepository(
 
     private fun fileUri(path: String): String = if (path.isBlank()) "" else downloadManager.fileUri(path)
 
+    private fun downloadedCover(collection: DownloadedCollection): String =
+        (if (collection.kind == "playlist") playlistCovers?.url(coverKey(collection)) else null) ?: fileUri(collection.coverPath)
+
+    // a downloaded playlist has a copy of its cover. [stays] is a change on this device only, [worn] the picture it had here before
+    private suspend fun refreshDownloadedCover(id: String, key: String, image: CoverImage?, stays: Boolean, worn: CoverImage?) {
+        val saved = downloadManager.collections.value.filter { it.kind == "playlist" && coverKey(it) == key }.filter { copy ->
+            // the source's own cover is still right then, but a plex login that is gone can't find the one kept here
+            !stays || image != null && coverSource(id)?.first?.session?.type == ServerType.PLEX || worn != null && withContext(Dispatchers.IO) {
+                runCatching { java.io.File(copy.coverPath).readBytes().contentEquals(worn.jpeg) }.getOrDefault(false)
+            }
+        }.ifEmpty { return }
+        val art = if (image != null) "" else attempt("") { sourceFor(id)?.let { onlineDetail(it, "playlist", id) }?.info?.artUrl.orEmpty() }
+        withContext(Dispatchers.IO) { saved.forEach { downloadManager.changeCover(it, image?.jpeg, art) } }
+    }
+
     fun downloadedLibrary(view: String? = null): DownloadedLibrary {
         val selected = DownloadSource.forView(view)
         val visible = visibleDownloads().filter { inView(it, view) && it.hasAudioFile() }
@@ -455,7 +495,7 @@ class MusicRepository(
         val everywhere = downloadManager.downloads.value
         val colRows = collections.map { col ->
             val tracks = col.trackIds.distinct()
-            DownloadRow(col.id, col.kind, col.title, col.subtitle, fileUri(col.coverPath), accentArgbFor(col.id),
+            DownloadRow(col.id, col.kind, col.title, col.subtitle, downloadedCover(col), accentArgbFor(col.id),
                 saved = tracks.count { it in ids || everywhere[it]?.hasAudioFile() == true }, total = tracks.size)
         }
         val recordedTracks = collections.flatMap { it.trackIds }.toSet()
@@ -571,6 +611,7 @@ class MusicRepository(
     // what a source outside the library lists, dressed like the library's own
     internal fun filed(song: Song, source: MediaBackend): Song = tag(song, source)
     internal fun filed(album: Album): Album = artwork(album)
+    internal fun filed(playlist: Playlist, source: MediaBackend): Playlist = covered(playlist, source)
     internal fun filed(shelves: HomeData, source: MediaBackend): HomeData = tagHome(shelves, source)
 
     suspend fun canMirrorPlays(): Boolean = !offline && backend?.canMirrorPlays() == true
@@ -596,9 +637,11 @@ class MusicRepository(
             when (it) {
                 is HomeFeedItem.Track -> HomeFeedItem.Track(tag(it.song, source))
                 is HomeFeedItem.Record -> HomeFeedItem.Record(artwork(it.album))
+                is HomeFeedItem.Collection -> HomeFeedItem.Collection(covered(it.playlist, source))
                 else -> it
             }
         }) },
+        playlists = data.playlists.map { covered(it, source) },
     )
 
     suspend fun allAlbums(view: String? = null): List<Album> = withContext(mapping) {
@@ -610,7 +653,8 @@ class MusicRepository(
     }
 
     suspend fun allPlaylists(view: String? = null): List<Playlist> = withContext(mapping) {
-        if (offline) offlinePlaylists(view) else viewOf(view)?.allPlaylists().orEmpty() + if (view == null || view == ALL_LIBRARY_VIEW) savedMixes() else emptyList()
+        if (offline) offlinePlaylists(view)
+        else viewOf(view)?.allPlaylists().orEmpty().map { covered(it, backend) } + if (view == null || view == ALL_LIBRARY_VIEW) savedMixes() else emptyList()
     }
 
     // a merged or on-device library lists aurora's playlists through its local source already
@@ -639,7 +683,7 @@ class MusicRepository(
         return ownPlaylists?.playlists().orEmpty().filter { it.origin == ORIGIN_MIX }.mapNotNull { p ->
             val tracks = ownTracks(p, source).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             Playlist(p.id, p.title.orEmpty(), p.subtitle.orEmpty().ifBlank { "${tracks.size} song${if (tracks.size == 1) "" else "s"}" },
-                tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty(), tracks.size, accentArgbFor(p.id))
+                tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty(), tracks.size, accentArgbFor(p.id)).let { covered(it, source) }
         }
     }
 
@@ -990,7 +1034,7 @@ class MusicRepository(
             val saved = SearchResults(songs = songs, albums = albums, artists = emptyList())
             val own = deviceIn(null) ?: return@withContext saved
             val found = own.search(query, "library")
-            val both = found.copy(songs = found.songs.map { tag(it, own) } + songs, albums = found.albums.map { artwork(it) } + albums)
+            val both = found.copy(playlists = found.playlists.map { covered(it, own) }, songs = found.songs.map { tag(it, own) } + songs, albums = found.albums.map { artwork(it) } + albums)
             return@withContext backend?.distinct(both) ?: both
         }
         val source = backend ?: return@withContext SearchResults()
@@ -998,7 +1042,8 @@ class MusicRepository(
         source.search(query, sourceId).also { found ->
             Diagnostics.action { "searched ${AppLog.name(query)} (${query.length} letters) in $sourceId: ${found.songs.size} songs, ${found.albums.size} albums, " +
                 "${found.artists.size} artists, ${found.playlists.size} playlists in ${(System.nanoTime() - started) / 1_000_000} ms" }
-        }.let { it.copy(songs = it.songs.map { song -> tag(song, source) }, albums = it.albums.map { album -> artwork(album) }) }
+        }.let { it.copy(songs = it.songs.map { song -> tag(song, source) }, albums = it.albums.map { album -> artwork(album) },
+            playlists = it.playlists.map { list -> covered(list, source) }) }
     }
 
     suspend fun scrobble(id: String) {
@@ -1098,7 +1143,7 @@ class MusicRepository(
         val expectedProvider = source.playbackSourceIdentity(song.copy(id = id, playbackSource = null, streamUrl = ""))?.providerId
         if (!foreign && song.playbackSource?.providerId != null && song.playbackSource.providerId != expectedProvider) return null
         return PlaylistMembershipEditor(source, id, song.copy(id = id), isActive = { !offline && playlistHome(song.id) === source },
-            onChanged = { playlistChangeEvents.tryEmit(it) })
+            onChanged = { playlistChangeEvents.tryEmit(it) }, dressed = { covered(it, source) })
     }
 
     // a merged library has aurora's own playlists, which keep songs of any source
@@ -1123,7 +1168,8 @@ class MusicRepository(
             song.copy(id = id)
         }.distinctBy { it.id }
         if (own.isEmpty()) return null
-        return PlaylistSongsEditor(source, own, skipped = songs.size - own.size, isActive = { !offline && backend === source }, onChanged = { playlistChangeEvents.tryEmit(it) })
+        return PlaylistSongsEditor(source, own, skipped = songs.size - own.size, isActive = { !offline && backend === source },
+            onChanged = { playlistChangeEvents.tryEmit(it) }, dressed = { covered(it, source) })
     }
 
     fun playlistAccepts(playlistId: String, song: Song): Boolean = backend?.playlistAccepts(playlistId, song.id) == true
@@ -1240,11 +1286,47 @@ class MusicRepository(
         return updated
     }
 
+    /** Where a cover for this playlist ends up, or null when it can't get one right now. [shown] is the one it has. */
+    suspend fun coverHome(id: String, shown: String = ""): CoverHome? {
+        if (playlistCovers == null || offline && !onDevice(id) && savedMix("playlist", id) == null) return null
+        val kept = playlistCovers.has(coverKey(id, backend))
+        if (savedMix("playlist", id) != null) return CoverHome(removable = kept)
+        val (source, own) = coverSource(id) ?: return null
+        return attempt(null) { source.playlistCoverHome(own, shown) }?.let { it.copy(removable = it.removable || kept) }
+    }
+
+    // the account itself, so a merged library can say which of them it is
+    private fun coverSource(id: String): Pair<MediaBackend, String>? {
+        val source = backend ?: return null
+        return if (source is MergedBackend) source.sourceOf(id) else source to id
+    }
+
+    /** Null takes the cover away again. A service that holds covers gets it, for the others it stays on this device. */
+    suspend fun setPlaylistCover(id: String, image: CoverImage?): Boolean {
+        val covers = playlistCovers ?: return false
+        val home = coverHome(id) ?: return false
+        val key = coverKey(id, backend)
+        // one that never reached the service goes from here, and what the service has shows again
+        val here = home.service == null || home.stays || image == null && covers.has(key)
+        val worn = attempt(null) { covers.image(key) }
+        val done = if (here) { covers.set(key, image); true } else {
+            val (source, own) = coverSource(id) ?: return false
+            attempt(false) { source.setPlaylistCover(own, image) }.also { if (it) covers.sent(key, image) }
+        }
+        Diagnostics.action { "change a playlist's cover ${if (here) "on this device" else "for ${home.service}"}: ${if (done) "done" else "refused"}" }
+        if (done) {
+            attempt(Unit) { refreshDownloadedCover(id, key, image, here, worn) }
+            playlistChangeEvents.tryEmit(id)
+        }
+        return done
+    }
+
     suspend fun deletePlaylist(id: String): Boolean {
         val source = backend ?: return false
         val deleted = if (savedMix("playlist", id) != null) { ownPlaylists?.deletePlaylist(id); true } else source.deletePlaylist(id)
         Diagnostics.action { "delete a playlist of ${source.session.type}: ${if (deleted) "done" else "refused"}" }
         if (deleted) {
+            attempt(Unit) { playlistCovers?.set(coverKey(id, source), null) }
             onPlaylistDeleted(source.session.accountKey(), id)
             playlistDeletionEvents.tryEmit(id)
             playlistChangeEvents.tryEmit(id)
@@ -1372,7 +1454,7 @@ class MusicRepository(
                         }
                         if (matches) entry.toSong(downloadManager.fileUri) else null
                     }
-                    DetailData(DetailInfo(col.title, col.subtitle, fileUri(col.coverPath), accentArgbFor(id), false, col.trackIds.size, "Playlist"), tracks)
+                    DetailData(DetailInfo(col.title, col.subtitle, downloadedCover(col), accentArgbFor(id), false, col.trackIds.size, "Playlist"), tracks)
                 }
                 else -> null
             }
@@ -1383,7 +1465,8 @@ class MusicRepository(
     private suspend fun onlineDetail(source: MediaBackend, kind: String, id: String): DetailData? {
         savedMix(kind, id)?.let { p ->
             val tracks = ownTracks(p, source)
-            return DetailData(DetailInfo(p.title.orEmpty(), "${tracks.size} song${if (tracks.size == 1) "" else "s"}", tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty(),
+            return DetailData(DetailInfo(p.title.orEmpty(), "${tracks.size} song${if (tracks.size == 1) "" else "s"}",
+                playlistCovers?.url(coverKey(id, source)) ?: tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty(),
                 accentArgbFor(id), false, tracks.size, "Playlist", editableDescription = p.subtitle.orEmpty(), description = p.subtitle.orEmpty()), tracks)
         }
         val result = source.detail(kind, id) ?: return null
@@ -1392,7 +1475,7 @@ class MusicRepository(
         val art = when (kind) {
             "album" -> coverUrl(result.info.artUrl, result.tracks.firstOrNull()?.artist.orEmpty(), result.info.title, "", 0)
             "liked" -> ""
-            "playlist" -> result.info.artUrl.ifBlank { tracks.firstOrNull()?.artworkUrl.orEmpty() }
+            "playlist" -> playlistCovers?.url(coverKey(id, source)) ?: result.info.artUrl.ifBlank { tracks.firstOrNull()?.artworkUrl.orEmpty() }
             else -> result.info.artUrl
         }
         return result.copy(info = result.info.copy(artUrl = art), tracks = tracks, albums = result.albums.map { artwork(it) })

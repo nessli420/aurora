@@ -567,7 +567,7 @@ private fun Shell(
         if (sessionReady == true && session != null) value = runCatching { repository.allPlaylists() }.getOrNull() ?: value
     }
 
-    val sidebarPins = remember(pins, sidebarPlaylists) { pins.current(sidebarPlaylists, ::playlistCountLabel) }
+    val sidebarPins = remember(pins, sidebarPlaylists, playlistsVersion) { pins.current(sidebarPlaylists, container.repository::ownCover, ::playlistCountLabel) }
 
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
     var showVisualizer by rememberSaveable { mutableStateOf(false) }
@@ -1590,7 +1590,7 @@ private fun Shell(
                                                 onPlayCollection = { id, kind -> playCollection(kind, id) },
                                                 onShuffleCollection = { id, kind -> playCollection(kind, id, shuffle = true) },
                                                 canDownload = !onlyDevice,
-                                                pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
+                                                pins = remember(pins, libraryState.playlists, playlistsVersion) { pins.current(libraryState.playlists, container.repository::ownCover, ::playlistCountLabel) },
                                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
                                                 onAllSongs = libraryVM::allSongs,
                                                 onPlayAllSongs = { shuffle -> taps.play({ libraryVM.songQueue() }) { player.playSongs(it, shuffle = shuffle) } },

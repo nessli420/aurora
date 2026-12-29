@@ -10,6 +10,9 @@ interface SpotifyGraphql {
     // spotify's own service host for what the query api lacks (playlist edits, lyrics); posts when a body is given
     suspend fun spclient(path: String, body: JsonObject? = null): JsonObject
 
+    // hands spotify a jpeg and answers with the token a playlist takes it by
+    suspend fun picture(jpeg: ByteArray): JsonObject = throw SpotifyGraphqlException("no pictures here")
+
     // real playback in a muted web player, so spotify records the plays aurora streams from youtube; only android has one
     val canMirror: Boolean get() = false
     suspend fun mirror(command: com.aurora.music.data.SpotifyMirrorCommand) {}

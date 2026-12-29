@@ -108,6 +108,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val replayGainStore = ReplayGainStore(appContext.filesDir)
     private val soundcloudPendingLikes = SoundCloudPendingLikes(appContext.filesDir)
     val guestLikes = com.aurora.music.data.GuestLikes(appContext.filesDir)
+    private val playlistCovers = PlaylistCovers(appContext.filesDir, ::androidFileUri)
 
     val localLibrary = LocalLibrary(appContext, gainProvider = { path -> replayGainStore.gainsFor(path) },
         separatorsProvider = { settingsStore.artistSeparators.first() },
@@ -122,7 +123,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val tagEditor = TagEditor(appContext)
 
     val backupManager = BackupManager(settingsStore, localStore, playHistory, appContext.filesDir, appContext.cacheDir, listeningLevels, { localLibrary }) {
-        listOf(guestLikes, trackChoices, resumePoints, SavedMixes(java.io.File(appContext.filesDir, "mixes")))
+        listOf(guestLikes, trackChoices, resumePoints, playlistCovers, SavedMixes(java.io.File(appContext.filesDir, "mixes")))
     }
 
     val musicBrainz by lazy { com.aurora.music.data.remote.MusicBrainzClient(http) }
@@ -366,7 +367,9 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     // adds the songs liked while signed out to the account that took the guest's place
     suspend fun acceptsGuestLikes(session: Session): Boolean = runCatching { backends.build(session)?.acceptsLikes() == true }.getOrDefault(false)
 
-    suspend fun moveGuestLikes(session: Session): Int = backends.build(session)?.let { guestLikes.moveTo(it) } ?: 0
+    suspend fun moveGuestLikes(session: Session): Int = backends.build(session)?.let { account ->
+        guestLikes.moveTo(account) { old, id -> playlistCovers.moved(old, id, account) }
+    } ?: 0
     // follows aurora kept for an account move to it once its service can keep them
     suspend fun keepsFollows(session: Session): Boolean = runCatching { backends.build(session)?.followsOnServer("") == true }.getOrDefault(false)
     suspend fun moveFollows(session: Session, waiting: List<com.aurora.music.data.FollowedArtist>): Int =
@@ -642,6 +645,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         serversLeftOut = { sessions.serversLeftOut },
         keptWhole = { audioCache.holds(it) },
         outside = { everySource.outside(it) },
+        playlistCovers = playlistCovers,
     )
 
     // everything explore reads, also what the library leaves out

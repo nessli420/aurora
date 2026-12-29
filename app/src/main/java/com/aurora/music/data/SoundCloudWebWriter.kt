@@ -97,7 +97,8 @@ class SoundCloudWebWriter(context: Context) : SoundCloudBrowser {
                 .then(r => r.text().then(t => $BRIDGE.postMessage(JSON.stringify({id: $id, status: r.status, body: t}))))
                 .catch(e => $BRIDGE.postMessage(JSON.stringify({id: $id, status: 0, body: String(e)})))"""
             withContext(Dispatchers.Main) { if (current === page) page.view.evaluateJavascript(script, null) else reply.complete(0 to "") }
-            val answer = withTimeoutOrNull(TIMEOUT_MS) { reply.await() }
+            // a picture takes a while on a slow line
+            val answer = withTimeoutOrNull(TIMEOUT_MS + (body?.length ?: 0) / 10) { reply.await() }
             // a page that says nothing won't recover, so the next change opens a new one
             if (answer == null) withContext(Dispatchers.Main) { close() }
             answer?.takeIf { it.first != 0 }

@@ -111,7 +111,7 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
         ?.let { it to pending(it.type) }
 
     // oldest first, so the account's likes keep the order they were made in; each one that lands leaves the device
-    suspend fun moveTo(target: MediaBackend, pauseMs: Long = MOVE_PAUSE_MS): Int {
+    suspend fun moveTo(target: MediaBackend, pauseMs: Long = MOVE_PAUSE_MS, onPlaylist: suspend (old: String, new: String) -> Unit = { _, _ -> }): Int {
         if (!attempt(false) { target.acceptsLikes() }) return 0
         val type = target.session.type
         var moved = 0
@@ -124,15 +124,18 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
             val (kind, id) = key.split(':', limit = 2).takeIf { it.size == 2 } ?: continue
             step(attempt(false) { target.setStarred(id, true, kind) }) { setCollectionLiked(type, kind, id, false) }
         }
-        for (p in playlists(type)) step(attempt(false) { target.copyOf(p) }) { changePlaylist(type, p.id) { null } }
+        for (p in playlists(type)) step(attempt(false) { target.copyOf(p, onPlaylist) }) { changePlaylist(type, p.id) { null } }
         return moved
     }
 
     // shortcut: a playlist that fails halfway stays here and is made again in full next time, upgrade if partial copies show up
-    private suspend fun MediaBackend.copyOf(p: DevicePlaylist): Boolean {
+    private suspend fun MediaBackend.copyOf(p: DevicePlaylist, onPlaylist: suspend (String, String) -> Unit): Boolean {
         val id = createPlaylistWithId(p.name.orEmpty().ifBlank { "Playlist" }) ?: return false
         if (!p.description.isNullOrBlank()) updatePlaylist(id, null, p.description)
-        return p.songs.orEmpty().map { it.id }.chunked(100).all { addToPlaylist(id, it) }
+        if (!p.songs.orEmpty().map { it.id }.chunked(100).all { addToPlaylist(id, it) }) return false
+        // a cover that doesn't go through must not bring the whole playlist over a second time
+        attempt(Unit) { onPlaylist(p.id, id) }
+        return true
     }
 
     fun discard(type: ServerType) = edit(type) { emptyList() }

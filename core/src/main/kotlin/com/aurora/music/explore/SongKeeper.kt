@@ -39,7 +39,7 @@ class SongKeeper(private val repository: MusicRepository, private val sources: E
                     // only spotify looks at the song, to tell which of its playlists can be edited
                     val id = if (source.type == ServerType.SPOTIFY) twinOn(source, sample, emptyMap())?.id else source.idOf("0")
                     if (id == null) source.backend.allPlaylists() else source.backend.playlistsForSong(id)
-                }.orEmpty().filterNot(::isOurs).distinctBy { it.id }.map { of(it, source.key, label) }
+                }.orEmpty().filterNot(::isOurs).distinctBy { it.id }.map { of(repository.filed(it, source.backend), source.key, label) }
                 hearts + lists
             }
         }

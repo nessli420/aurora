@@ -487,12 +487,29 @@ class SpotifyWebBackend(
         name?.trim()?.takeIf { it.isNotEmpty() }?.let { values.addProperty("name", it) }
         comment?.let { if (it.isBlank()) cleared += "LIST_DESCRIPTION" else values.addProperty("description", it.trim()) }
         if (values.size() == 0 && cleared.isEmpty()) return@runCatching true
-        gql.spclient("/playlist/v2/playlist/$id/changes", element(mapOf("deltas" to listOf(mapOf(
-            "ops" to listOf(listAttributesOp(values, cleared)),
-            "info" to mapOf("source" to mapOf("client" to "WEBPLAYER")),
-        )))).asJsonObject)
+        change(id, listAttributesOp(values, cleared))
         true
     }.onFailure { AppLog.d(TAG, "update playlist failed: ${it.message}") }.getOrDefault(false)
+
+    override suspend fun playlistCoverHome(id: String, shown: String) =
+        CoverHome(session.type, removable = PICTURE in shown || shown.startsWith("file:"))
+
+    // the web player's own three steps: the picture, the playlist it is for, and the playlist showing it
+    override suspend fun setPlaylistCover(id: String, image: CoverImage?): Boolean = runCatching {
+        val op = if (image == null) listAttributesOp(JsonObject(), listOf("LIST_PICTURE")) else {
+            val token = gql.picture(image.jpeg).string("uploadToken").ifBlank { error("no upload token") }
+            val picture = gql.spclient("/playlist/v2/playlist/$id/register-image", element(mapOf("uploadToken" to token)).asJsonObject)
+                .string("picture").ifBlank { error("the picture was not registered") }
+            listAttributesOp(JsonObject().apply { addProperty("picture", picture) }, emptyList())
+        }
+        change(id, op)
+        true
+    }.onFailure { AppLog.d(TAG, "playlist cover failed: ${it.message}") }.getOrDefault(false)
+
+    private suspend fun change(id: String, op: Map<String, Any>) = gql.spclient("/playlist/v2/playlist/$id/changes", element(mapOf("deltas" to listOf(mapOf(
+        "ops" to listOf(op),
+        "info" to mapOf("source" to mapOf("client" to "WEBPLAYER")),
+    )))).asJsonObject)
 
     override suspend fun deletePlaylist(id: String): Boolean = setStarred(id, false, "playlist")
 
@@ -654,6 +671,8 @@ class SpotifyWebBackend(
         private const val ALBUM = "spotify:album:"
         private const val ARTIST = "spotify:artist:"
         private const val PLAYLIST = "spotify:playlist:"
+        // how the id of a picture somebody uploaded for a playlist begins
+        private const val PICTURE = "ab67706c"
         private val TRACK_ID = Regex("[A-Za-z0-9]{22}")
         fun collectionPage(kind: String, id: String): String? =
             "https://open.spotify.com/$kind/$id".takeIf { (kind == "album" || kind == "playlist") && id.matches(TRACK_ID) }
