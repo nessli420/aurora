@@ -102,6 +102,8 @@ class MusicBrainzSettingsTest {
     private fun ComposeUiTest.sees(id: Int, vararg args: Any?) = waitUntil(timeoutMillis = 5_000) { count(appString(id, *args)) > 0 }
     private fun ComposeUiTest.misses(id: Int) = waitUntil(timeoutMillis = 5_000) { count(appString(id)) == 0 }
     private fun ComposeUiTest.tap(id: Int, vararg args: Any?) { sees(id, *args); onNode(hasText(appString(id, *args))).performClick() }
+    // the row above it comes with the address of the sign-in and moves it, so a press before that can miss
+    private fun ComposeUiTest.cancel() { sees(R.string.musicbrainz_open_again); tap(R.string.text_cancel_77dfd2) }
     private fun ComposeUiTest.field(id: Int) = onNode(hasText(appString(id)) and hasSetTextAction())
     private fun ComposeUiTest.fill(id: String = "an-id", secret: String = "a-secret") {
         sees(R.string.text_client_id_a766cd)
@@ -248,10 +250,10 @@ class MusicBrainzSettingsTest {
             tap(R.string.musicbrainz_connect)
             tap(R.string.musicbrainz_open_again)
             assertEquals(List(2) { "https://example.com/authorize?try=1" }, opened)
-            tap(R.string.text_cancel_77dfd2)
+            cancel()
             tap(R.string.musicbrainz_connect)
             waitUntil(timeoutMillis = 5_000) { login.tries.size == 2 }
-            tap(R.string.text_cancel_77dfd2)
+            cancel()
             sees(R.string.musicbrainz_connect)
             waitUntil(timeoutMillis = 5_000) { login.listening == 0 }
         }
@@ -300,7 +302,7 @@ class MusicBrainzSettingsTest {
             tap(R.string.musicbrainz_connect)
             waitUntil(timeoutMillis = 5_000) { login.tries.size == 2 }
             assertEquals("an-id" to "a-secret", runBlocking { settings.musicBrainzTry.first() })
-            tap(R.string.text_cancel_77dfd2)
+            cancel()
             waitUntil(timeoutMillis = 5_000) { runBlocking { settings.musicBrainzTry.first() } == null }
         }
         assertEquals(List(2) { "an-id" to "a-secret" }, login.tries)
@@ -345,7 +347,7 @@ class MusicBrainzSettingsTest {
             waitUntil(timeoutMillis = 5_000) { login.listening == 1 }
             try {
                 repeat(2) { round ->
-                    tap(R.string.text_cancel_77dfd2)
+                    cancel()
                     tap(R.string.musicbrainz_connect)
                     sees(R.string.musicbrainz_waiting)
                     waitUntil(timeoutMillis = 5_000) { login.tries.size == round + 2 && login.listening == 1 }
