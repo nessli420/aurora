@@ -69,6 +69,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -192,7 +193,7 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
             if (both) KindSwitch(album) { turned = it }
             when (match) {
                 RatingMatch.Missing -> {
-                    RateCard(appString(R.string.rating_missing), appString(if (album) R.string.rating_missing_album else R.string.rating_missing_song), top = 20.dp)
+                    RateCard(appString(R.string.rating_missing), appString(if (album) R.string.rating_missing_album else R.string.rating_missing_song), top = 20.dp, spoken = true)
                     SheetActions(appString(R.string.rating_search) to { picking = true })
                 }
                 RatingMatch.Unreachable -> Unreachable { matches.remove(subject.kind) }
@@ -243,11 +244,11 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, kind: RatingKind, targe
 }
 
 @Composable
-internal fun SheetHead(title: String, detail: String, gap: Dp = 16.dp, lead: @Composable () -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = if (bigText()) Alignment.Top else Alignment.CenterVertically) {
+internal fun SheetHead(title: String, detail: String, gap: Dp = 16.dp, spoken: Boolean = false, lead: @Composable () -> Unit) = Row(Modifier.fillMaxWidth(), verticalAlignment = if (bigText()) Alignment.Top else Alignment.CenterVertically) {
     lead()
     Column(Modifier.weight(1f).padding(start = gap), Arrangement.spacedBy(2.dp)) {
         val lines = if (bigText()) 4 else 2
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading(); if (spoken) liveRegion = LiveRegionMode.Polite })
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = lines, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -307,12 +308,12 @@ private fun RowScope.Feeling(name: String, icon: ImageVector, on: Boolean, enabl
 
 // without a [title] it is only the place the card will take
 @Composable
-internal fun RateCard(title: String?, detail: String?, eyebrow: String? = null, top: Dp = 12.dp, label: String? = null, alarming: Boolean = false, onClick: (() -> Unit)? = null) {
+internal fun RateCard(title: String?, detail: String?, eyebrow: String? = null, top: Dp = 12.dp, label: String? = null, alarming: Boolean = false, spoken: Boolean = false, onClick: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val press = if (onClick == null) Modifier else Modifier.clickable(onClickLabel = label, role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
     Row(Modifier.padding(top = top).fillMaxWidth().block(MaterialTheme.shapes.medium, edge = 0.dp, vertical = 14.dp, press = press), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).then(if (spoken) Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite } else Modifier), Arrangement.spacedBy(2.dp)) {
             if (eyebrow != null) Line(eyebrow.takeIf { title != null }, type.bodyMedium, colors.onSurfaceVariant, 148.dp)
             Line(title, type.titleMedium.copy(fontWeight = FontWeight.SemiBold), if (alarming) colors.error else colors.onSurface, 104.dp)
             Line(detail, type.bodyMedium, colors.onSurfaceVariant, 200.dp)
@@ -324,18 +325,24 @@ internal fun RateCard(title: String?, detail: String?, eyebrow: String? = null, 
 // a bar of [width] and one line high until there is a text
 @Composable
 internal fun Line(text: String?, style: TextStyle, color: Color, width: Dp) {
-    val bar = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-    val square = isPaperTheme()
     if (text != null) Text(text, style = style, color = color, overflow = TextOverflow.Ellipsis, maxLines = 4)
-    else Box(Modifier.width(width).drawBehind {
+    else Box(Modifier.width(width).bar()) { Text("", style = style) }
+}
+
+// a screen reader has nothing to stop for here
+@Composable
+private fun Modifier.bar(): Modifier {
+    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val square = isPaperTheme()
+    return clearAndSetSemantics {}.drawBehind {
         val high = size.height * 0.7f
-        drawRoundRect(bar, Offset(0f, (size.height - high) / 2), Size(size.width, high), CornerRadius(if (square) 0f else high / 2))
-    }) { Text("", style = style) }
+        drawRoundRect(color, Offset(0f, (size.height - high) / 2), Size(size.width, high), CornerRadius(if (square) 0f else high / 2))
+    }
 }
 
 @Composable
 internal fun Unreachable(onRetry: () -> Unit) {
-    RateCard(appString(R.string.rating_unreachable), appString(R.string.rating_unreachable_hint), top = 20.dp)
+    RateCard(appString(R.string.rating_unreachable), appString(R.string.rating_unreachable_hint), top = 20.dp, spoken = true)
     SheetActions(appString(R.string.text_try_again_042c86) to onRetry)
 }
 

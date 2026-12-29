@@ -35,7 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -78,7 +82,7 @@ internal fun VersionPicker(
     }
     val search = { if (name.isNotBlank()) searches++ }
 
-    SheetHead(appString(if (typing) R.string.rating_search else R.string.rating_which), if (options != null) appString(R.string.rating_which_hint, subject.title) else joined(subject.title, subject.artist), if (onBack == null) 16.dp else 0.dp) {
+    SheetHead(appString(if (typing) R.string.rating_search else R.string.rating_which), if (options != null) appString(R.string.rating_which_hint, subject.title) else joined(subject.title, subject.artist), if (onBack == null) 16.dp else 0.dp, spoken = options != null) {
         if (onBack == null) Artwork(artworkUrl, MaterialTheme.colorScheme.primary, Modifier.size(64.dp), corner = 10.dp)
         else IconButton(onBack, Modifier.offset(x = (-12).dp).size(48.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36)) }
     }
@@ -88,9 +92,12 @@ internal fun VersionPicker(
         trailingIcon = { IconButton(search) { Icon(Icons.Filled.Search, appString(R.string.text_search_bce064)) } })
     val shown = found
     if (failed) return Unreachable { searches++ }
-    if (shown != null && shown.isEmpty()) Text(appString(R.string.rating_search_none), Modifier.fillMaxWidth().padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+    if (shown != null && shown.isEmpty()) Text(appString(R.string.rating_search_none), Modifier.fillMaxWidth().padding(vertical = 28.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-    else Column(Modifier.padding(top = if (typing) 8.dp else 20.dp).selectableGroup()) {
+    else Column(Modifier.padding(top = if (typing) 8.dp else 20.dp).selectableGroup().then(if (options != null) Modifier else Modifier.semantics {
+        liveRegion = LiveRegionMode.Polite
+        contentDescription = appString(if (shown == null) R.string.text_searching_1a6a5b else R.string.text_results_612e12)
+    })) {
         if (!typing) Rule()
         if (shown == null) repeat(4) { Column(Modifier.heightIn(min = 68.dp).padding(vertical = 12.dp), Arrangement.spacedBy(2.dp)) {
             Line(null, MaterialTheme.typography.bodyLarge, MaterialTheme.colorScheme.onSurface, 176.dp)

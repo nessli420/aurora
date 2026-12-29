@@ -585,4 +585,36 @@ class RateSheetTest {
                 onNode(hasText("Low Winter Sun · ${2001 + i}") and hasText(said)).assertExists()
         }
     }
+
+    private val spoken = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+
+    @Test fun theEndOfALookupIsReadOut() {
+        for ((match, said) in listOf(RatingMatch.Missing to "Not On MusicBrainz", RatingMatch.Unreachable to "Couldn't reach MusicBrainz", RatingMatch.Unclear(sample.versions) to "Which Version Is It?"))
+            sheet(StillRatings(found = mapOf(sample.song to match))) { onNode(hasText(said) and spoken).assertExists() }
+    }
+
+    @Test fun theEndOfASearchIsReadOut() {
+        val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Missing), results = sample.searched)
+        sheet(ratings) {
+            fun search(text: String) { onNode(hasSetTextAction()).performTextReplacement(text); onNode(hasSetTextAction()).performImeAction(); settle() }
+            onNodeWithText("Search By Name").performClick()
+            settle()
+            onNode(hasContentDescription("Results") and spoken).assertExists()
+            ratings.results = emptyList()
+            search("tide")
+            onNode(hasText("Nothing found", substring = true) and spoken).assertExists()
+            ratings.results = null
+            search("tidew")
+            onNode(hasText("Couldn't reach MusicBrainz") and spoken).assertExists()
+        }
+    }
+
+    @Test fun aScreenReaderSkipsWhatIsStillEmpty() {
+        val blank = SemanticsMatcher("has an empty text") { node -> node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { it.text.isEmpty() } }
+        sheet(StillRatings(sample.everything)) {
+            onNodeWithText("Finding it on MusicBrainz").assertExists()
+            onAllNodes(blank).assertCountEquals(0)
+        }
+        sheet(StillRatings(found = matched)) { onAllNodesWithText("average", substring = true).assertCountEquals(0) }
+    }
 }
