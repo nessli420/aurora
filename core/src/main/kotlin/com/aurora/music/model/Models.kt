@@ -29,6 +29,7 @@ data class Song(
     val discNumber: Int = 0,
     val spokenPart: SpokenPart? = null,
     val year: Int = 0,   // 0 where the source gives none for a song
+    val mbid: String = "",   // the recording on musicbrainz, never a track or a release
 )
 
 /** Times are absolute in the complete book or episode, including when it spans multiple files. */
@@ -57,6 +58,7 @@ data class Album(
     val durationSec: Int = 0,
     val releaseType: String = "",   // server-provided (opensubsonic/spotify) or "" = infer from size
     val playCount: Int = 0,
+    val mbid: String = "",   // the release group on musicbrainz, never a release
 ) {
     val typeLabel: String get() = releaseTypeLabel(releaseType.ifBlank { inferReleaseType(songCount, durationSec) })
 }
