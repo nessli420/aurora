@@ -46,7 +46,7 @@ class RatingCenter(
     }
     private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, -1..1, { true }, { saved.saved.value.listenBrainz }, saved::setFeeling, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
         val account = listener
-        if (!account.username.equals(owner, ignoreCase = true)) SubmitResult.UNAUTHORIZED else items.single().let { listenBrainz.feedback(account.token, it.mbid, it.value) }
+        if (!samePerson(account.username, owner)) SubmitResult.UNAUTHORIZED else items.single().let { listenBrainz.feedback(account.token, it.mbid, it.value) }
     }
 
     @Volatile private var listener = ListenBrainzAccount()
@@ -151,7 +151,7 @@ class RatingCenter(
 
     // no token when somebody else signed in meanwhile, so ratings can't end up on their profile
     private inner class LoginOf(private val owner: String?) : MusicBrainzLogin by login {
-        override suspend fun token(): String? = login.token()?.takeIf { login.name.first().equals(owner, ignoreCase = true) }
+        override suspend fun token(): String? = login.token()?.takeIf { samePerson(login.name.first(), owner) }
     }
 
     // stars or feelings: what waits, and for whom
@@ -171,7 +171,7 @@ class RatingCenter(
         val account = MutableStateFlow(owner())
         // somebody is signed in, so an empty account after this is a sign-out
         @Volatile private var seen = false
-        val queue = RatingQueue(scope, file, ready = { seen && wanted() && account.value != null && account.value.equals(owner(), ignoreCase = true) }, batch = batch, send = ::deliver)
+        val queue = RatingQueue(scope, file, ready = { seen && wanted() && account.value != null && samePerson(account.value, owner()) }, batch = batch, send = ::deliver)
         // the newest question for each song or album, gone once its answer would be out of date
         private val asked = HashMap<String, Any>()
 
@@ -211,13 +211,14 @@ class RatingCenter(
         // [name] is null when signed out, and empty for a login that didn't tell whose it is
         fun follow(name: String?) {
             synchronized(this) {
-                val leaves = if (name == null) seen else name != "" && !name.equals(owner(), ignoreCase = true)
+                val leaves = if (name == null) seen else name != "" && !samePerson(name, owner())
                 if (leaves) {
                     // nobody rates until the disk knows about it
                     account.value = null
                     queue.clear()
                     asked.clear()
-                    if (name == null) forget()
+                    // a backup without a name can be anybody's
+                    if (owner() != null) forget()
                 }
                 if (!name.isNullOrEmpty()) belongTo(name)
                 // a start without an account may only mean that the sign-ins can't be read, so it hides the ratings and deletes nothing
@@ -232,5 +233,8 @@ class RatingCenter(
     private companion object {
         const val STARS_AT_ONCE = 50
         const val NAME_MS = 60_000L
+
+        // ignoring the case would also take a dotless i for the other one
+        fun samePerson(one: String?, other: String?) = one?.lowercase() == other?.lowercase()
     }
 }
