@@ -108,8 +108,8 @@ class MetaBrainzAuthTest {
         }
     }
 
-    private fun auth(mark: File? = null, returnTo: String? = null, port: Int = 0, waitMs: Long = 20_000, on: CoroutineScope = scope) =
-        MetaBrainzAuth(settings, on, mark, returnTo, port = port, server = web.url("/").toString().removeSuffix("/"), waitMs = waitMs, now = { time })
+    private fun auth(mark: File? = null, returnTo: String? = null, port: Int = 0, waitMs: Long = 20_000, client: OkHttpClient? = null) =
+        MetaBrainzAuth(settings, scope, mark, returnTo, port = port, server = web.url("/").toString().removeSuffix("/"), waitMs = waitMs, client = client, now = { time })
 
     private val pages = CopyOnWriteArrayList<String>()
 
@@ -258,6 +258,13 @@ class MetaBrainzAuthTest {
         until { settings.musicBrainz.first().refreshToken == "mebr_refresh2" }
         assertEquals("meba_access2", auth.token())
         assertEquals(1, site.refreshes)
+    }
+
+    @Test fun aSlowAnswerIsWaitedFor() = runBlocking {
+        val auth = signedIn(auth(client = OkHttpClient.Builder().readTimeout(200, TimeUnit.MILLISECONDS).build()))
+        anHourLater()
+        site.delayMs = 1_000
+        assertEquals("meba_access2", auth.token())
     }
 
     @Test fun beingOfflineIsNoRefusal() = runBlocking {
