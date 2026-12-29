@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -103,6 +105,7 @@ class MusicBrainzSettingsTest {
             assertEquals(1, count(address))
             tap(R.string.musicbrainz_redirect, field)
             assertEquals(address, clipboard.copied?.text)
+            onNode(hasText(appString(R.string.musicbrainz_redirect, field)) and hasContentDescription("$field link copied") and SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)).assertExists()
         }
         tap(R.string.musicbrainz_copy_keys)
         assertEquals("https://metabrainz.org/profile/applications", opened.last())

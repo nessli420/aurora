@@ -153,7 +153,7 @@ private fun CopyRow(icon: ImageVector, field: String, address: String) {
     RowScaffold(icon, appString(R.string.musicbrainz_redirect, field), shown(address), {
         clipboard.setText(AnnotatedString(address))
         copied++
-    }) { Trailing(if (copied > 0) Icons.Filled.Check else Icons.Filled.ContentCopy) }
+    }) { if (copied > 0) Trailing(Icons.Filled.Check, appString(R.string.song_link_copied, field)) else Trailing(Icons.Filled.ContentCopy) }
 }
 
 @Composable
@@ -305,8 +305,10 @@ private fun MusicBrainzSignIn.problem(): String? = when (this) {
 @Composable
 private fun fieldModifier() = Modifier.fillMaxWidth().padding(horizontal = if (isClassicLook()) 16.dp else settingsSide(), vertical = 7.dp)
 
+// [said] is read out when it appears
 @Composable
-private fun Trailing(icon: ImageVector) = Icon(icon, null, Modifier.padding(start = 12.dp).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Trailing(icon: ImageVector, said: String? = null) =
+    Icon(icon, said, Modifier.padding(start = 12.dp).size(20.dp).then(if (said == null) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun Problem(text: String) = SettingsCell(10.dp) {
