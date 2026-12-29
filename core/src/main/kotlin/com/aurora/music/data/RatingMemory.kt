@@ -97,7 +97,7 @@ internal fun Matches.with(seen: Seen, target: RatingTarget, picked: Boolean, off
     val sure = picked || same.any { it.picked }
     // who made it goes with the match
     fun Matched?.names() = this?.names.orEmpty().filterTo(HashSet()) { serverIn(it) != MADE_BY }
-    val rest = alike.filter { it !== own }.map { if (it in same) it.copy(target = target, picked = sure, names = it.names()) else it }
+    val rest = alike.filter { it !== own }.map { if (it in same && (picked || !it.picked)) it.copy(target = target, picked = sure, names = it.names()) else it }
     return this - seen.title + (seen.title to rest + Matched(target, sure, ids, seen.place, seen.names(target, offered) + own.names()))
 }
 

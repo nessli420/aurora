@@ -692,6 +692,16 @@ class RatingCenterTest {
         assertEquals(listOf("none", "other"), listOf(first, second).map { ratings.says(it) })
     }
 
+    @Test fun aLookupOnAnotherServerChangesNoPick() = test {
+        val picked = listOf("one/1", "one/2").map { subject.copy(mbid = "a", itemId = it) }
+        val ratings = open()
+        ratings.choose(picked[0], song); ratings.choose(picked[1], other)
+        serverIds = { it.copy(mbid = "a") }
+        val there = subject.copy(itemId = "two/1")
+        ratings.find(there)
+        assertEquals(listOf("song", "other", "other"), (picked + there).map { ratings.says(it) })
+    }
+
     @Test fun whileMusicBrainzIsAwayANameSaysNothingAboutAnId() = test {
         lookUp = { RatingMatch.Unreachable }
         val ratings = open()
