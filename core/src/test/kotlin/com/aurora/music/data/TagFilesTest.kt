@@ -184,6 +184,25 @@ class TagFilesTest {
         assertEquals(listOf("server", recording, recording), listOf(saved("a", "server"), untold, untold.copy(path = "/music/7.flac")).map { it.withFileId().ratingSubject().mbid })
     }
 
+    @Test fun aLookupReadsTheIdOfAnOfferedSongOnce() = runBlocking {
+        val file = recorded()
+        val song = Song("7", "Offered ${file.name}", "Artist", "Album", "", 180, streamUrl = file.toURI().toString(), path = file.path)
+        val subject = song.ratingSubject()
+        assertEquals("nobody opened its menu", subject, FileIds.told(subject))
+        FileIds.offer(song)
+        assertEquals(subject.copy(mbid = recording), FileIds.told(subject))
+        file.delete()
+        FileIds.offer(song.copy())
+        assertEquals("read before", recording, FileIds.told(subject).mbid)
+        assertEquals("the server's own id stays", "server", FileIds.told(subject.copy(mbid = "server")).mbid)
+
+        val streamed = song.copy(title = "Streamed ${file.name}", path = "", streamUrl = "https://server/stream?id=7")
+        FileIds.offer(streamed)
+        assertEquals("", FileIds.told(streamed.ratingSubject()).mbid)
+        FileIds.offer(streamed.copy(streamUrl = recorded().toURI().toString()))
+        assertEquals("downloaded meanwhile", recording, FileIds.told(streamed.ratingSubject()).mbid)
+    }
+
     @Test fun aSaveAndItsRefreshOutliveThePage() = runTest {
         val page = CoroutineScope(coroutineContext + Job())
         val writing = CompletableDeferred<Unit>()
