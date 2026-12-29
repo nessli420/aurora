@@ -90,13 +90,13 @@ class RatingCenterTest {
                 val given = RATED.findAll(request.body.readUtf8()).associate { it.groupValues[1] to it.groupValues[2].toInt() / 20 }
                 given.forEach { (mbid, value) -> stars["$person $mbid"] = value }
                 sent += "$person " + given.entries.joinToString(" ") { "${it.key}=${it.value}" }
-                json("{}")
+                MockResponse().setBody("<metadata><message><text>OK</text></message></metadata>")
             }
             path.last() == "recording-feedback" -> {
                 val body = JsonParser.parseString(request.body.readUtf8()).asJsonObject
                 feelings["$person ${body["recording_mbid"].asString}"] = body["score"].asInt
                 sent += "$person ${body["recording_mbid"].asString}:${body["score"].asInt}"
-                json("{}")
+                json("""{"status":"ok"}""")
             }
             path.last() == "get-feedback-for-recordings" -> {
                 val mbid = request.requestUrl!!.queryParameter("recording_mbids")
@@ -114,10 +114,12 @@ class RatingCenterTest {
         override val name = MutableStateFlow(name)
         override val refused = MutableStateFlow(false)
         @Volatile var token: String? = name?.let { "$it-1" }
+        // comes with the next token, as from metabrainz
+        @Volatile var lateName: String? = null
         fun signIn(name: String, token: String = "$name-1") { this.token = token; this.name.value = name; refused.value = false }
         override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit) = error("not here")
         override suspend fun signOut() { token = null; refused.value = false; name.value = null }
-        override suspend fun token() = token
+        override suspend fun token(): String? { lateName?.let { name.value = it; lateName = null }; return token }
         override suspend fun tokenRefused(token: String) { this.token = null; refused.value = true }
     }
 
@@ -252,7 +254,7 @@ class RatingCenterTest {
         val account = MutableSharedFlow<ListenBrainzAccount>(replay = 1)
         listener = account
         // whoever was here last time counts until the settings are read
-        File(tmp.root, "rating_accounts.json").writeText("""{"musicBrainz":"alice","listenBrainz":"alice"}""")
+        File(tmp.root, "ratings.json").writeText("""{"musicBrainz":"alice","listenBrainz":"alice"}""")
         val ratings = open()
         ratings.rate(song, 5); ratings.rate(other, 2); ratings.rate(album, 3); ratings.rate(other, 1)
         ratings.feel(song, 1); ratings.feel(other, -1)
@@ -293,7 +295,7 @@ class RatingCenterTest {
     @Test fun oddValuesAndLoveForAnAlbumGoNowhere() = test {
         listens.value = listener("alice")
         // as if somebody had changed the files
-        File(tmp.root, "rating_accounts.json").writeText("""{"musicBrainz":"alice","listenBrainz":"alice"}""")
+        File(tmp.root, "ratings.json").writeText("""{"musicBrainz":"alice","listenBrainz":"alice"}""")
         File(tmp.root, "musicbrainz_stars.json").writeText("""[{"kind":"SONG","mbid":"odd","value":9},{"kind":"SONG","mbid":"fine","value":2}]""")
         File(tmp.root, "listenbrainz_feelings.json").writeText("""[{"kind":"SONG","mbid":"odd","value":-7}]""")
         val ratings = open()
@@ -617,24 +619,37 @@ class RatingCenterTest {
         assertEquals(setOf("alice song=4", "alice song:1"), sent.toSet())
     }
 
-    @Test fun aSignOutThatTheAppDidNotLiveToCleanUpAfterIsFinishedAtTheNextStart() = test {
+    // a keyring that stayed locked, or a settings file windows couldn't open once
+    @Test fun signInsThatCantBeReadForOneStartOnlyHideTheRatings() = test {
+        offlineRatings()
+        login = Login(null); listener = MutableStateFlow(ListenBrainzAccount(username = "alice"))
+        val without = open()
+        advanceTimeBy(3_600_000)
+        assertEquals(RatingAccounts(), without.accounts.value)
+        assertEquals(RatingState(), without.now())
+        without.rate(other, 1); without.feel(other, 1)
+        without.kill()
+        online = true
+        login = Login("alice"); listener = MutableStateFlow(listener("alice"))
+        val again = open()
+        assertEquals(waiting, again.now())
+        assertEquals(RatingState(4, 1), again.untilSent())
+        assertEquals(setOf("alice song=4", "alice song:1"), sent.toSet())
+    }
+
+    @Test fun signingOutAfterSuchAStartStillDeletes() = test {
         offlineRatings()
         login = Login(null); listener = MutableStateFlow(ListenBrainzAccount())
         val ratings = open()
         runCurrent()
-        assertEquals(RatingState(), ratings.now())
-        advanceTimeBy(60_000)
-        assertEquals(song, ratings.known(subject))
+        fake.signIn("alice"); listens.value = listener("alice")
+        runCurrent()
+        assertEquals(waiting, ratings.now())
+        fake.signOut(); listens.value = ListenBrainzAccount()
+        runCurrent()
         assertEquals(Ratings.Saved(matches = ratings.center.saved.saved.value.matches), ratings.center.saved.saved.value)
         ratings.kill()
-        online = true
-        fake.signIn("alice"); listens.value = listener("alice")
-        val again = open()
-        runCurrent()
-        assertEquals(RatingState(), again.now())
-        again.rate(other, 1); again.feel(other, 1)
-        again.untilSent(other)
-        assertEquals(setOf("alice other=1", "alice other:1"), sent.toSet())
+        assertEquals(listOf("[]", "[]"), QUEUES.map { File(tmp.root, it).readText() })
     }
 
     @Test fun somebodyElseSigningInAfterAKilledSignOutGetsNothing() = test {
@@ -655,34 +670,86 @@ class RatingCenterTest {
         }
     }
 
-    @Test fun aCleanUpThatDidNotReachTheDiskIsDoneAgain() = test {
-        offlineRatings()
-        val left = tmp.newFolder()
-        tmp.root.listFiles()!!.filter { it.isFile }.forEach { it.copyTo(File(left, it.name)) }
-        open()
-        runCurrent()
-        // a folder with something in it can't be replaced by a file
-        File(tmp.root, "ratings.json").run { delete(); File(this, "in the way").mkdirs() }
-        fake.signOut()
-        runCurrent()
-        // what the next start finds: the old ratings, and the newest word on whose they are
-        val owners = "rating_accounts.json"
-        File(tmp.root, owners).copyTo(File(left, owners), overwrite = true)
+    // a folder with something in it can't be replaced by a file
+    private fun block(name: String) = File(tmp.root, name).apply { delete(); File(this, "in the way").mkdirs() }
 
-        online = true
-        login = Login("bob")
-        val again = open(left)
+    @Test fun nobodyElseOwnsWhatCouldNotBeCleanedUp() = test {
+        offlineRatings()
+        val before = File(tmp.root, "ratings.json").readText()
+        val ratings = open()
         runCurrent()
-        assertEquals("bob", again.accounts.value.musicBrainz)
-        assertEquals(0, again.now().stars)
-        again.rate(other, 3)
-        again.untilSent(other)
-        assertEquals(listOf("bob other=3"), sent.filter { '=' in it })
+        val inTheWay = block("musicbrainz_stars.json")
+        fake.signIn("bob")
+        runCurrent()
+        assertEquals("bob", ratings.accounts.value.musicBrainz)
+        assertFalse(ratings.center.flushNow())
+        assertEquals(before, File(tmp.root, "ratings.json").readText())
+        inTheWay.deleteRecursively()
+        assertTrue(ratings.center.flushNow())
+        assertTrue("bob" in File(tmp.root, "ratings.json").readText())
+    }
+
+    @Test fun aDiskThatWasFullAtTheSignInCostsNothingLater() = test {
+        for (before in listOf(null, "alice")) {
+            sent.clear()
+            tmp.root.listFiles()!!.forEach { it.deleteRecursively() }
+            online = false
+            login = Login(before)
+            val ratings = open()
+            runCurrent()
+            val inTheWay = block("ratings.json")
+            fake.signIn("bob")
+            runCurrent()
+            ratings.rate(song, 4)
+            assertFalse(ratings.center.flushNow())
+            inTheWay.deleteRecursively()
+            ratings.rate(other, 2)
+            ratings.kill()
+            online = true
+            val again = open()
+            assertEquals(RatingState(4, starsWaiting = true), again.now())
+            again.untilSent(); again.untilSent(other)
+            assertEquals(mapOf("bob song" to 4, "bob other" to 2), stars.toMap())
+            again.kill()
+            stars.clear()
+        }
+    }
+
+    // killed between the two files of a rating
+
+    @Test fun aRatingIsNeverSavedBeforeItIsKnownToWait() = test {
+        listens.value = listener("alice")
+        online = false
+        val ratings = open()
+        runCurrent()
+        assertTrue(ratings.center.flushNow())
+        for ((target, queue) in listOf(song, other).zip(QUEUES)) {
+            val inTheWay = block(queue)
+            ratings.rate(target, 4); ratings.feel(target, 1)
+            assertFalse(ratings.center.flushNow())
+            assertFalse(queue, target.mbid in File(tmp.root, "ratings.json").readText())
+            inTheWay.deleteRecursively()
+            assertTrue(ratings.center.flushNow())
+            assertTrue(queue, target.mbid in File(tmp.root, "ratings.json").readText())
+        }
+    }
+
+    @Test fun whatOnlyTheQueueStillKnowsIsShownAndStays() = test {
+        listens.value = listener("alice")
+        File(tmp.root, "ratings.json").writeText("""{"stars":{"song":2},"feelings":{"song":1},"musicBrainz":"alice","listenBrainz":"alice"}""")
+        File(tmp.root, QUEUES[0]).writeText("""[{"kind":"SONG","mbid":"song","value":4}]""")
+        File(tmp.root, QUEUES[1]).writeText("""[{"kind":"SONG","mbid":"song","value":-1}]""")
+        val ratings = open()
+        assertEquals(RatingState(4, -1, starsWaiting = true, feelingWaiting = true), ratings.now())
+        assertEquals(RatingState(4, -1), ratings.untilSent())
+        ratings.kill()
+        assertEquals(RatingState(4, -1), open().now())
+        assertEquals(listOf(4, -1), listOf(stars["alice song"], feelings["alice song"]))
     }
 
     @Test fun ratingsOfNobodyInParticularAreNotSent() = test {
         offlineRatings()
-        File(tmp.root, "rating_accounts.json").writeText("broken")
+        File(tmp.root, "ratings.json").writeText("broken")
         online = true
         val ratings = open()
         runCurrent()
@@ -706,8 +773,8 @@ class RatingCenterTest {
             open(dir).run { runCurrent(); center.saved.restoreBackup(backup); kill() }
             // still there after a while without an account
             val ratings = open(dir)
-            assertEquals(RatingAccounts(), ratings.accounts.value)
             advanceTimeBy(60_000)
+            assertEquals(RatingAccounts(), ratings.accounts.value)
             assertEquals(RatingState(), ratings.now())
             fake.signIn(name); listens.value = listener(name)
             runCurrent()
@@ -720,62 +787,79 @@ class RatingCenterTest {
 
     // a login whose name couldn't be read yet
 
-    @Test fun aLoginGetsItsNameLater() = test {
+    @Test fun aLoginWithoutANameIsNotConnectedAndAsksForItAgain() = test {
         login = Login("")
         val ratings = open()
-        runCurrent()
-        assertEquals(RatingAccounts(""), ratings.accounts.value)
+        advanceTimeBy(300_000)
+        assertEquals(RatingAccounts(), ratings.accounts.value)
         ratings.rate(song, 4)
-        ratings.untilSent()
-        online = false
+        assertEquals(RatingState(), ratings.now())
+        fake.token = "alice-1"; fake.lateName = "alice"
+        ratings.accounts.first { it.musicBrainz == "alice" }
         ratings.rate(other, 2)
-        fake.name.value = "alice"
-        runCurrent()
-        online = true
         ratings.untilSent(other)
-        assertEquals(RatingState(4), ratings.now())
-        assertEquals(2, sent.size)
+        assertEquals(listOf("alice other=2"), sent)
     }
 
-    @Test fun whatWaitsForSomebodyIsNotSentWithoutKnowingWhoSignedIn() = test {
-        for (name in listOf("alice", "bob")) {
-            sent.clear()
+    @Test fun nobodyGetsOrSeesTheStarsOfTheLastPersonWithoutAName() = test {
+        for (name in listOf("alice", "bob")) for (refused in listOf(false, true)) {
+            sent.clear(); stars.clear()
             val dir = tmp.newFolder()
             login = Login("alice")
             online = false
             val ratings = open(dir)
             runCurrent()
             ratings.rate(song, 4)
+            // her login ended, and somebody connects again
+            fake.refused.value = true
+            runCurrent()
+            fake.signIn("", "$name-2")
             online = true
-            fake.name.value = ""
             advanceTimeBy(3_600_000)
+            ratings.refresh(song)
+            assertEquals(RatingAccounts(), ratings.accounts.value)
+            assertEquals(RatingState(), ratings.now())
+            ratings.rate(song, 1); ratings.rate(other, 1)
+            if (refused) { fake.refused.value = true; runCurrent() }
             assertTrue(sent.isEmpty())
-            assertEquals(RatingState(4, starsWaiting = true), ratings.now())
             fake.signIn(name)
             runCurrent()
-            ratings.rate(other, 1)
-            ratings.untilSent(other); ratings.untilSent()
-            assertEquals(name, if (name == "alice") setOf("song=4", "other=1") else setOf("other=1"), sent.flatMap { it.split(' ').drop(1) }.toSet())
-            assertEquals(setOf(name), sent.map { it.substringBefore(' ') }.toSet())
+            ratings.rate(album, 3)
+            ratings.untilSent(album); ratings.untilSent()
+            assertEquals(if (name == "alice") mapOf("alice song" to 4, "alice album" to 3) else mapOf("bob album" to 3), stars.toMap())
             ratings.kill()
         }
     }
 
-    @Test fun aLoginThatEndedWithoutANameLeavesNothingToTheNext() = test {
+    @Test fun aBackupSaysWhoseItIsAlsoWithoutAName() = test {
+        val old = open(tmp.newFolder())
+        runCurrent()
+        old.rate(song, 5)
+        old.untilSent()
+        val backup = old.center.saved.exportBackup(null)!!
+        old.kill()
         login = Login("")
-        online = false
         val ratings = open()
         runCurrent()
-        ratings.rate(song, 4)
-        fake.refused.value = true
-        runCurrent()
-        online = true
+        ratings.rate(other, 2)
+        assertNull(ratings.center.saved.exportBackup(null))
+        ratings.center.saved.restoreBackup(backup)
+        assertEquals(RatingState(), ratings.now())
         fake.signIn("bob")
         runCurrent()
+        assertEquals("bob", ratings.accounts.value.musicBrainz)
         assertEquals(RatingState(), ratings.now())
-        ratings.rate(other, 1)
-        ratings.untilSent(other)
-        assertEquals(listOf("bob other=1"), sent)
+    }
+
+    // the store takes the name as the backup has it
+    @Test fun aBackupThatWritesTheNameInAnotherWayStopsNothing() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        ratings.center.saved.restoreBackup("""{"stars":{"album":3},"musicBrainz":"Alice","listenBrainz":"Alice"}""")
+        ratings.rate(song, 4); ratings.feel(song, 1)
+        assertEquals(RatingState(4, 1), ratings.untilSent())
+        assertEquals(setOf("alice song=4", "alice song:1"), sent.toSet())
     }
 
     // all of it
@@ -831,6 +915,7 @@ class RatingCenterTest {
     }
 
     private companion object {
+        val QUEUES = listOf("musicbrainz_stars.json", "listenbrainz_feelings.json")
         val RATED = Regex("""id="([^"]+)"><user-rating>(\d+)""")
     }
 }
