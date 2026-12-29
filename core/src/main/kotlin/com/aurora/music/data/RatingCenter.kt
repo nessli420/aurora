@@ -99,10 +99,12 @@ class RatingCenter(
     private fun answer(subject: RatingSubject): RatingMatch? =
         kept(subject)?.let { if (it.mbid == NONE) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]
 
-    private fun kept(subject: RatingSubject): RatingTarget? = saved.match(subject.filed) ?: when {
-        // the rest was filed before the key told versions apart, so without an id it only counts when its own names tell the same version
+    private fun kept(subject: RatingSubject): RatingTarget? = subject.own.firstNotNullOfOrNull(saved::match) ?: when {
+        // another one can have the same names, and a lookup tells which it is
         subject.ofSong -> null
         subject.id.isNotEmpty() -> saved.match("${subject.loose}|${subject.id}") ?: if (subject.kind == RatingKind.ALBUM) listed(subject) else null
+        subject.itemId.isNotEmpty() -> kept(subject.byName)
+        // the rest was filed before the key told versions apart, so without an id it only counts when its own names tell the same version
         else -> saved.match(subject.loose)?.takeIf { versionKey(it.kind, it.title, it.artist) == subject.version }
     }
 
@@ -136,7 +138,7 @@ class RatingCenter(
     private fun keep(subject: RatingSubject, match: RatingMatch): RatingMatch = synchronized(lookups) {
         answer(subject)?.let { return it }
         when (match) {
-            is RatingMatch.Found -> file(listOf(subject.filed) + pages(subject, match.target, offered = true).filter { kept(it) == null }.map { it.names }, match.target)
+            is RatingMatch.Found -> file(subject.own + pages(subject, match.target, offered = true).flatMap(::free), match.target)
             RatingMatch.Unreachable -> Unit
             else -> unsure[subject] = match
         }
@@ -157,16 +159,18 @@ class RatingCenter(
         val sources = pages.flatMap { listOf(it.names, it.loose) }.toSet()
         // sources that had the same match follow
         val same = saved.saved.value.matches.filter { (key, match) -> match.mbid == before?.mbid && (key in sources || key.substringBeforeLast('|') in sources) }.keys
-        val names = pages.filter { !subject.ofSong || kept(it) == null }.map { it.names }
-        file(listOf(subject.filed) + same + names, target)
+        file(subject.own + same + if (subject.ofSong) pages.flatMap(::free) else listOf(subject.names), target)
     }
 
     // the pages a match is for; an artist in another script is still the one of the song where the lookup [offered] it
     private fun pages(subject: RatingSubject, target: RatingTarget, offered: Boolean): List<RatingSubject> = when {
-        !subject.ofSong -> listOf(subject.byName)
+        !subject.ofSong -> listOf(subject)
         target.mbid == NONE -> emptyList()
-        else -> listOfNotNull(subject.by(target), subject.byName.takeIf { offered && !byMany(target.artist) && !artistsMatch(target.artist, it.artist) })
+        else -> listOfNotNull(subject.copy(artist = target.artist.ifBlank { subject.artist }), subject.takeIf { offered && !byMany(target.artist) && !artistsMatch(target.artist, it.artist) })
     }
+
+    // where a page has no match of its own yet
+    private fun free(page: RatingSubject) = listOfNotNull(page.item?.takeIf { saved.match(it) == null }, page.names.takeIf { kept(page.byName) == null })
 
     // a well-known album has more than a hundred releases, and one place for them is enough
     private fun file(keys: Collection<String>, target: RatingTarget) =
@@ -263,15 +267,14 @@ class RatingCenter(
     private val RatingSubject.names: String get() = "$loose|$version"
 
     // known by its names only
-    private val RatingSubject.byName: RatingSubject get() = copy(mbid = "", partId = "", ofSong = false)
-
-    // the page of an album that a song led to is filed under whoever made it
-    private fun RatingSubject.by(target: RatingTarget): RatingSubject = byName.let { if (ofSong && target.artist.isNotBlank()) it.copy(artist = target.artist) else it }
+    private val RatingSubject.byName: RatingSubject get() = copy(mbid = "", partId = "", itemId = "", ofSong = false)
 
     private val RatingSubject.id: String get() = mbid.ifBlank { partId }.trim().lowercase()
 
+    private val RatingSubject.item: String? get() = if (itemId.isEmpty()) null else "$names|${stripMergeNamespace(itemId)}"
+
     // an album can have several songs called "intro", which only their ids tell apart
-    private val RatingSubject.filed: String get() = if (ofSong) "$names|song" else if (id.isEmpty()) names else "$names|$id"
+    private val RatingSubject.own: List<String> get() = listOfNotNull(if (id.isEmpty()) null else "$names|$id", item).ifEmpty { listOf(if (ofSong) "$names|song" else names) }
 
     // no token when somebody else signed in meanwhile, so ratings can't end up on their profile
     private inner class LoginOf(private val owner: String?) : MusicBrainzLogin by login {

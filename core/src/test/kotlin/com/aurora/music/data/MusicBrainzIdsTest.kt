@@ -1,8 +1,14 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.JellyfinClient
+import com.aurora.music.data.remote.RatingLookup
 import com.aurora.music.data.remote.SubsonicClient
 import com.aurora.music.data.remote.testClientInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl
 import okhttp3.mockwebserver.Dispatcher
@@ -118,10 +124,14 @@ class MusicBrainzIdsTest {
             }
     }
 
-    @Test fun anotherSongUnderTheSameIdTellsNothing() = aJellyfinLibrary(jellyfinSong("s1", """"MusicBrainzRecording":"$recording"""")) { source, _ ->
+    @Test fun anotherSongUnderTheSameIdTellsNothing() = aJellyfinLibrary(jellyfinSong("s1", """"MusicBrainzRecording":"$recording"""")) { source, seen ->
         val subject = repository(source).librarySongs(10).single().ratingSubject()
-        for (other in listOf(subject.copy(title = "Sour Times"), subject.copy(artist = "Somebody"), subject.copy(songId = "")))
+        for (other in listOf(subject.copy(title = "Sour Times"), subject.copy(artist = "Somebody"), subject.copy(itemId = "")))
             assertEquals(other, repository(source).withServerIds(other))
+        val asked = seen.size
+        for (known in listOf(subject.copy(kind = RatingKind.ALBUM), subject.copy(mbid = recording), subject.copy(partId = track)))
+            assertEquals(known, repository(source).withServerIds(known))
+        assertEquals(asked, seen.size)
     }
 
     @Test fun aServerThatDoesNotAnswerHoldsTheLookupUpForSecondsOnly() = aJellyfinLibrary(SILENT) { source, _ ->
@@ -137,6 +147,80 @@ class MusicBrainzIdsTest {
         val untagged = source.detail("album", "al1")!!.tracks.last().ratingSubject()
         assertEquals(untagged, repository(source).withServerIds(untagged))
         assertEquals(1, seen.size)
+    }
+
+    private object Nobody : MusicBrainzLogin {
+        override val name = MutableStateFlow<String?>(null)
+        override val refused = MutableStateFlow(false)
+        override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit) = error("not here")
+        override suspend fun signOut() = Unit
+        override suspend fun token(): String? = null
+        override suspend fun tokenRefused(token: String) = Unit
+    }
+
+    // from the server's answer to the match on disk, with [groups] as musicbrainz lists them
+    private suspend fun rating(source: MediaBackend, groups: () -> String, block: suspend (RatingCenter) -> Unit) = MockWebServer().use { brainz ->
+        brainz.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = if (request.requestUrl!!.encodedPath.endsWith("/release-group")) MockResponse().setBody("""{"release-groups":[${groups()}]}""") else MockResponse().setResponseCode(404)
+        }
+        val matcher = RatingMatcher(RatingLookup(server = brainz.url("/"), waitsMs = emptyList(), beforeRequest = {}))
+        val scope = CoroutineScope(Dispatchers.Default)
+        try {
+            block(RatingCenter(folder.newFolder(), scope, Nobody, emptyFlow(), { matcher.find(repository(source).withServerIds(it)) }, matcher::search))
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    private fun group(id: String, release: String, title: String = "Weezer", artist: String = "Weezer") =
+        """{"id":"$id","title":"$title","primary-type":"Album","artist-credit":[{"name":"$artist"}],"releases":[{"id":"$release","title":"$title","status":"Official"}]}"""
+
+    @Test fun twoAlbumsOfOneNameOnOneServerNeverShareTheirStars() {
+        val releases = listOf(release, release.replace("76df", "18fa"))
+        fun album(i: Int) = """{"id":"al$i","name":"Weezer","artist":"Weezer","musicBrainzId":"${releases[i]}","song":[{"id":"s$i","title":"Song $i","album":"Weezer","artist":"Weezer","albumId":"al$i"}]}"""
+        serve(ServerType.SUBSONIC, { url ->
+            """{"subsonic-response":{"status":"ok","version":"1.16.1",${if ("getAlbumList2" in url.encodedPath) """"albumList2":{"album":[${album(0)},${album(1)}]}""" else """"album":${album(url.queryParameter("id")!!.last().digitToInt())}"""}}}"""
+        }) { source, _ ->
+            rating(source, { releases.indices.joinToString(",") { group("group $it", releases[it]) } }) { ratings ->
+                val songs = listOf("al0", "al1").map { source.detail("album", it)!!.tracks.single().albumSubject()!! }
+                val pages = source.allAlbums().map { it.ratingSubject() }
+                val options = (ratings.find(songs[0]) as RatingMatch.Unclear).options
+                ratings.choose(songs[0], options.first { it.mbid == "group 0" })
+                assertEquals(listOf("group 0", null), pages.map { ratings.known(it)?.mbid })
+                assertTrue(ratings.find(songs[1]) is RatingMatch.Unclear)
+                assertEquals("group 1", (ratings.find(pages[1]) as RatingMatch.Found).target.mbid)
+                assertEquals(listOf("group 0", "group 1"), songs.map { ratings.known(it)?.mbid })
+            }
+        }
+    }
+
+    // lists have no ids there, the page has them, and before 10.11 its songs only have their track
+    @Test fun whatWasPickedInAJellyfinListIsKnownOnThePage() {
+        val ids = """"ProviderIds":{"MusicBrainzAlbum":"$release","MusicBrainzReleaseGroup":"$group"}"""
+        fun album(ids: String) = """{"Name":"Dummy","Id":"al1","Type":"MusicAlbum","AlbumArtist":"Portishead"$ids}"""
+        serve(ServerType.JELLYFIN, { url ->
+            when {
+                url.encodedPath.endsWith("/al1") -> album(",$ids")
+                url.queryParameter("ParentId") == "al1" -> """{"Items":[${jellyfinSong("s1", """"MusicBrainzTrack":"$track"""")}]}"""
+                url.encodedPath.endsWith("/s1") -> jellyfinSong("s1", """"MusicBrainzTrack":"$track"""")
+                else -> """{"Items":[${if (url.queryParameter("IncludeItemTypes") == "Audio") jellyfinSong("s1", "") else album("")}]}"""
+            }
+        }) { source, _ ->
+            val page = source.detail("album", "al1")!!
+            val song = page.tracks.single()
+            val album = source.allAlbums().single().copy(mbid = page.info.mbid, releaseMbid = page.info.releaseMbid)
+            for (listed in listOf(source.allAlbums().single().ratingSubject(), source.librarySongs(10).single().albumSubject()!!)) rating(source, { group("live", "live release", "Dummy", "Portishead") }) { ratings ->
+                assertEquals("live", (ratings.find(listed) as RatingMatch.Found).target.mbid)
+                assertEquals("live", ratings.known(album.ratingSubject().copy(itemId = song.albumId))?.mbid)
+            }
+            rating(source, { "" }) { ratings ->
+                val listed = source.librarySongs(10).single().ratingSubject()
+                assertEquals(RatingMatch.Missing, ratings.find(listed))
+                ratings.choose(listed, RatingTarget(RatingKind.SONG, "picked", "Mysterons", "Portishead"))
+                assertEquals("" to track, song.run { mbid to trackMbid })
+                assertEquals("picked", ratings.known(song.ratingSubject())?.mbid)
+            }
+        }
     }
 
     private companion object { const val SILENT = "silent" }

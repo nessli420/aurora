@@ -833,8 +833,8 @@ class MusicRepository(
 
     // for a song that is about to be looked up
     suspend fun withServerIds(subject: RatingSubject): RatingSubject {
-        if (offline || subject.songId.isEmpty()) return subject
-        val id = backendSongId(subject.songId) ?: return subject
+        if (offline || subject.kind != RatingKind.SONG || subject.itemId.isEmpty() || subject.mbid.isNotEmpty() || subject.partId.isNotEmpty()) return subject
+        val id = backendSongId(subject.itemId) ?: return subject
         val song = tryLoad { withTimeoutOrNull(IDS_MS) { sourceFor(id)?.songWithIds(id) } }.getOrNull() ?: return subject
         // a queue outlives its account, and another server can have a different song under the same id
         if (song.title != subject.title || song.artist != subject.artist) return subject

@@ -265,7 +265,7 @@ class RateMenuTest {
                 menu()
                 star(4)
                 waitForIdle()
-                assertEquals(listOf(RateRequest(song.ratingSubject(), RatingSubject(RatingKind.ALBUM, song.album, song.artist, ofSong = true), song.artworkUrl)), opened)
+                assertEquals(listOf(RateRequest(song.ratingSubject(), RatingSubject(RatingKind.ALBUM, song.album, song.artist, ofSong = true, itemId = song.albumId), song.artworkUrl)), opened)
                 assertEquals(emptyList<Pair<String, Int>>(), ratings.sent)
             }
         }

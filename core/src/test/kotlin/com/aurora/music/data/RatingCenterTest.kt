@@ -465,16 +465,60 @@ class RatingCenterTest {
         assertEquals("the one it was follows", listOf("second", "group of green", "second"), listOf(blue, green, page).map { again.on(it) })
     }
 
+    // the page names the release its server has, and a song or a long list only the album on that server
+
+    @Test fun albumsOfOneNameAreToldApartHoweverTheFirstOneWasFound() = test {
+        val (blue, green) = listOf("blue", "green").map { page.copy(partId = it, itemId = "$it on the server") }
+        fun group(of: String) = album.copy(mbid = "group of $of", releases = setOf(of, "$of again"))
+        lookUp = { if (it.partId.isEmpty()) RatingMatch.Unclear(listOf(group("blue"), group("green"))) else RatingMatch.Found(group(it.partId)) }
+        val ratings = open()
+        val songs = listOf(blue, green).map { it.copy(partId = "", ofSong = true) }
+        ratings.find(songs[0])
+        ratings.choose(songs[0], group("blue"))
+        assertEquals(listOf("group of blue", null, "group of blue", null), (listOf(blue, green) + songs).map { ratings.on(it) })
+        assertEquals(RatingMatch.Found(group("green")), ratings.find(green))
+        assertEquals("a song of it knows what its page has", listOf("group of blue", "group of green", "group of blue", "group of green"), (listOf(blue, green) + songs).map { ratings.on(it) })
+        // a wrong one is put right for that album alone
+        ratings.choose(songs[1], second)
+        ratings.kill()
+        assertEquals(listOf("group of blue", "second", "group of blue", "second"), open().let { again -> (listOf(blue, green) + songs).map { again.on(it) } })
+    }
+
     @Test fun anotherReleaseOfAnAlbumIsStillThatAlbum() = test {
         lookUp = { RatingMatch.Found(album.copy(releases = setOf("cd", "vinyl"))) }
         val ratings = open()
-        ratings.find(page.copy(partId = "cd"))
-        val others = listOf(page.copy(partId = "Vinyl"), page.copy(artist = "Somebody", partId = "vinyl"), page.copy(mbid = "merged", partId = "vinyl"))
+        ratings.find(page.copy(partId = "cd", itemId = "1"))
+        val others = listOf(page.copy(partId = "Vinyl", itemId = "2"), page.copy(artist = "Somebody", partId = "vinyl"), page.copy(mbid = "merged", partId = "vinyl"))
         assertEquals(List(3) { "album" }, others.map { ratings.on(it) })
-        assertNull(ratings.on(page.copy(partId = "somebody else's")))
+        assertNull(ratings.on(page.copy(partId = "somebody else's", itemId = "2")))
         ratings.kill()
         assertEquals(List(3) { "album" }, open().let { again -> others.map { again.on(it) } })
         assertEquals(1, lookups.size)
+    }
+
+    @Test fun whatWasPickedInAListWithoutIdsCountsOnThePageThatHasThem() = test {
+        val pages = listOf(page.copy(mbid = "group", partId = "release", itemId = "7"), subject.copy(partId = "track", itemId = "8"), subject.copy(title = "Other", mbid = "recording", itemId = "9"))
+        val listed = pages.map { it.copy(mbid = "", partId = "") }
+        lookUp = { RatingMatch.Unreachable }
+        val ratings = open()
+        listed.forEach { ratings.choose(it, if (it.kind == RatingKind.ALBUM) second else other) }
+        assertEquals(listOf("second", "other", "other"), pages.map { ratings.on(it) })
+        assertEquals("also in a library with several accounts", listOf("second", "other", "other"), pages.map { ratings.on(it.copy(itemId = "0\u0001${it.itemId}")) })
+        assertEquals("another one of that name", listOf(null, null, null), pages.map { ratings.on(it.copy(itemId = "elsewhere")) })
+        // and the other way round
+        ratings.choose(pages[1], song)
+        assertEquals("song", ratings.on(listed[1]))
+    }
+
+    @Test fun aSongOfAnAlbumByManyIsKnownOnThePageWhateverItsReleaseIs() = test {
+        val various = page.copy(artist = "Various Artists", partId = "release", itemId = "7")
+        val song = ofSong.copy(itemId = "7")
+        val ratings = open()
+        ratings.choose(song, soundtrack)
+        assertEquals(listOf("soundtrack", null), listOf(various, various.copy(itemId = "8")).map { ratings.on(it) })
+        ratings.choose(various, second)
+        ratings.choose(song, soundtrack.copy(mbid = "another"))
+        assertEquals("the page keeps its own", "second", ratings.on(various))
     }
 
     @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {

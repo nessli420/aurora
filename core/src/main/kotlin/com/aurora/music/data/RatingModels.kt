@@ -22,8 +22,8 @@ data class RatingSubject(
     val ofSong: Boolean = false,
     // a track of the song or a release of the album, which musicbrainz can only search for
     val partId: String = "",
-    // for asking its server, as not every list has the ids
-    val songId: String = "",
+    // the song or album on its server, which not every list has the musicbrainz ids of
+    val itemId: String = "",
 ) {
     // without the source, so the same song from another account shares its match
     val key: String get() = listOf(kind.name.lowercase(), artistKey(leadCredit(artist)), recordingKey(title), recordingKey(album)).joinToString("|")
@@ -40,13 +40,12 @@ private fun Song.videoId(): String {
     return stripMergeNamespace(source.songId ?: id).takeIf(YouTubeLookup.VIDEO_ID::matches).orEmpty()
 }
 
-fun Song.ratingSubject() = RatingSubject(RatingKind.SONG, title, artist, album, durationSec, mbid, videoId(), partId = trackMbid,
-    songId = if (mbid.isEmpty() && trackMbid.isEmpty()) id else "")
+fun Song.ratingSubject() = RatingSubject(RatingKind.SONG, title, artist, album, durationSec, mbid, videoId(), partId = trackMbid, itemId = id)
 
 // null for a song without an album
-fun Song.albumSubject(): RatingSubject? = if (album.isBlank()) null else RatingSubject(RatingKind.ALBUM, album, artist, ofSong = true)
+fun Song.albumSubject(): RatingSubject? = if (album.isBlank()) null else RatingSubject(RatingKind.ALBUM, album, artist, ofSong = true, itemId = albumId)
 
-fun Album.ratingSubject() = RatingSubject(RatingKind.ALBUM, title, artist, mbid = mbid, partId = releaseMbid)
+fun Album.ratingSubject() = RatingSubject(RatingKind.ALBUM, title, artist, mbid = mbid, partId = releaseMbid, itemId = id)
 
 // what gets rated on musicbrainz; [note] tells versions apart, such as "live" or "remix"
 data class RatingTarget(
