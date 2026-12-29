@@ -70,12 +70,14 @@ class RatingClientsTest {
     private fun musicBrainz(login: MusicBrainzLogin = Login("first", "second")) = MusicBrainzRatings(http, login) { turns++ }
     private val listenBrainz = ListenBrainzClient(http)
     private fun answer(code: Int, body: String = "") = server.enqueue(MockResponse().setResponseCode(code).setBody(body))
+    private fun musicBrainzTakesIt() = answer(200, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<metadata xmlns=\"http://musicbrainz.org/ns/mmd-2.0#\"><message><text>OK</text></message></metadata>\n")
+    private fun redirect(code: Int, to: String) = server.enqueue(MockResponse().setResponseCode(code).setHeader("Location", to))
     private fun next(): RecordedRequest = server.takeRequest(5, TimeUnit.SECONDS)!!
     private fun body(songs: String, albums: String = "") =
         """<?xml version="1.0" encoding="UTF-8"?><metadata xmlns="http://musicbrainz.org/ns/mmd-2.0#">$songs$albums</metadata>"""
 
     @Test fun songsAndAlbumsGoInOneRequest() = runBlocking {
-        answer(200)
+        musicBrainzTakesIt()
         val waiting = listOf(PendingRating(RatingKind.ALBUM, ALBUM, 5), PendingRating(RatingKind.SONG, SONG, 4), PendingRating(RatingKind.SONG, OTHER, 1))
         assertEquals(SubmitResult.SENT, musicBrainz().send(waiting))
         val request = next()
@@ -91,13 +93,13 @@ class RatingClientsTest {
     }
 
     @Test fun nothingInAnIdBreaksTheXml() = runBlocking {
-        answer(200)
+        musicBrainzTakesIt()
         musicBrainz().send(listOf(PendingRating(RatingKind.SONG, "a\"/><b>&'\u0001", 3)))
         assertEquals(body("""<recording-list><recording id="a&quot;/&gt;&lt;b&gt;&amp;&apos;"><user-rating>60</user-rating></recording></recording-list>"""), next().body.readUtf8())
     }
 
     @Test fun noStarsRemoveARating() = runBlocking {
-        answer(200)
+        musicBrainzTakesIt()
         assertEquals(SubmitResult.SENT, musicBrainz().send(listOf(PendingRating(RatingKind.ALBUM, ALBUM, 0))))
         assertEquals(body("""<release-group-list><release-group id="$ALBUM"><user-rating>0</user-rating></release-group></release-group-list>"""), next().body.readUtf8())
     }
@@ -108,7 +110,7 @@ class RatingClientsTest {
     }
 
     @Test fun aRefusedTokenIsReplacedOnce() = runBlocking {
-        answer(401); answer(200)
+        answer(401); musicBrainzTakesIt()
         val login = Login("first", "second")
         assertEquals(SubmitResult.SENT, musicBrainz(login).send(fourStars))
         val (before, after) = next() to next()
@@ -144,6 +146,23 @@ class RatingClientsTest {
         }
     }
 
+    // what a filter or the sign-in of a network puts there instead
+    @Test fun anotherPageIsNoReceipt() = runBlocking {
+        val sends = listOf<suspend () -> SubmitResult>({ musicBrainz().send(fourStars) }, { listenBrainz.feedback("token", SONG, 1) }, { listenBrainz.listen("token", "Artist", "Song", null, 1_800_000_000) })
+        for ((at, send) in sends.withIndex()) {
+            for (body in listOf("<html>Sign in to this network</html>", "", "{}", "[]", "\"blocked\"")) {
+                answer(200, body)
+                assertEquals("$at $body", SubmitResult.RETRY, send())
+            }
+            for (code in listOf(302, 307, 308)) {
+                val before = server.requestCount
+                redirect(code, "/login")
+                assertEquals("$at $code", SubmitResult.RETRY, send())
+                assertEquals("$at $code goes nowhere else", before + 1, server.requestCount)
+            }
+        }
+    }
+
     @Test fun offlineIsNotAnAnswer() = runBlocking {
         val noRenewal = object : MusicBrainzLogin by Login("first") { override suspend fun token(): String? = throw IOException("offline") }
         assertEquals(SubmitResult.RETRY, musicBrainz(noRenewal).send(fourStars))
@@ -164,6 +183,15 @@ class RatingClientsTest {
         val request = next()
         assertEquals("GET /ws/2/release-group/$ALBUM?inc=ratings+user-ratings&fmt=json HTTP/1.1", request.requestLine)
         assertEquals("Bearer first", request.getHeader("Authorization"))
+    }
+
+    // musicbrainz sends whoever asks for the old id on to the new one
+    @Test fun aMergedSongIsStillRead() = runBlocking {
+        redirect(301, "/ws/2/recording/$OTHER?inc=ratings+user-ratings&fmt=json")
+        answer(200, """{"id":"$OTHER","rating":{"value":4.4,"votes-count":42},"user-rating":{"value":4}}""")
+        assertEquals(RatingReading(4, CommunityRating(4.4f, 42)), musicBrainz().read(song))
+        assertTrue(next().path!!.startsWith("/ws/2/recording/$SONG?"))
+        assertEquals("Bearer first", next().getHeader("Authorization"))
     }
 
     @Test fun notRatedIsNotUnknown() = runBlocking {
@@ -220,7 +248,7 @@ class RatingClientsTest {
         val recorder = DiagnosticRecorder(File(tmp.root, "d"), scope)
         recorder.start(DiagnosticArea.entries.toSet(), true)
         repeat(2) { answer(401) }
-        answer(200); answer(503)
+        answer(200, """{"status":"ok"}"""); answer(503)
         val login = Login("hush-one", "hush-two")
         musicBrainz(login).send(fourStars)
         listenBrainz.feedback("hush-three", SONG, 1)

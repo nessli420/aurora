@@ -50,7 +50,7 @@ class PrimaryArtistScrobbleDeviceTest {
             }
             requests.add(payload)
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                .body("{}".toResponseBody()).build()
+                .body("""{"status":"ok"}""".toResponseBody()).build()
         }.build()
         try {
             store.setLastfmKeys("test-key", "test-secret")
