@@ -1,10 +1,15 @@
 package com.aurora.music.ui.uxaudit
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -26,9 +31,13 @@ import com.aurora.music.explore.DigTraits
 import com.aurora.music.explore.ExploreState
 import com.aurora.music.ui.components.FeedSection
 import com.aurora.music.ui.explore.DigSample
+import com.aurora.music.ui.explore.ExploreButton
 import com.aurora.music.ui.explore.ExploreSample
 import com.aurora.music.ui.explore.LocalDig
+import com.aurora.music.ui.explore.LocalDigList
+import com.aurora.music.ui.explore.LocalRelatedList
 import com.aurora.music.ui.explore.RelatedPane
+import com.aurora.music.ui.explore.RelatedSheet
 import com.aurora.music.ui.explore.StillDig
 import com.aurora.music.ui.explore.StillExplore
 import com.aurora.music.ui.explore.StillRelated
@@ -126,6 +135,29 @@ class DigShotsTest {
                 }
             }
         }.use { it.shot("top", 2_500) }
+    }
+
+    @Test fun relatedToAList() = listOf(390 to 1f, 1208 to 1f, 390 to 2f).forEach { (width, font) ->
+        val list = DigList("playlist", "p1", "Late Night Drive", covers[3])
+        AuditScene("related-list-$width-$font", width, 900, signedIn = false) {
+            CompositionLocalProvider(LocalDigList provides {}, LocalRelatedList provides {}, LocalDensity provides Density(LocalDensity.current.density, font)) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    val scope = rememberCoroutineScope()
+                    val host = remember { stillHost(scope).over({ it() }) { section, open -> Box(Modifier.padding(horizontal = 24.dp)) { FeedSection(section, 24.dp, open) { _, _ -> } } } }
+                    RelatedSheet(StillRelated(sample, covers), host, list, 16.dp) {}
+                }
+            }
+        }.use { it.shot("sheet", 2_500) }
+    }
+
+    @Test fun choice() = listOf(1f, 2f).forEach { font ->
+        AuditScene("explore-choice-$font", 390, 500, signedIn = false) {
+            CompositionLocalProvider(LocalDigList provides {}, LocalRelatedList provides {}, LocalDensity provides Density(LocalDensity.current.density, font)) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    ExploreButton(DigList("mix", "m1", "Daily Mix 1"), Modifier.padding(24.dp)) { label, open -> Icon(Icons.Filled.Explore, label, Modifier.size(48.dp).clickable(onClick = open).padding(12.dp)) }
+                }
+            }
+        }.use { it.settle(); it.click(48f, 48f); it.shot("open") }
     }
 
     @Test fun entry() = listOf(1208, 390).forEach { width ->

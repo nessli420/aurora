@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"Keşfet"</string>
+    <string name="discovery_explore_hint">"Benzer şarkılar ve sanatçılar"</string>
+    <string name="discovery_explore_empty">"Kaynaklarının hiçbirinde bu şarkılara benzer bir şey yok."</string>
     <string name="discovery_explore_failed">"Keşfet yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin."</string>
     <string name="discovery_related">"Benzer"</string>
     <string name="discovery_related_empty">"Kaynaklarının hiçbirinde bu şarkıya benzer bir şey yok."</string>

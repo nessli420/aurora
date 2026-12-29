@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"एक्सप्लोर"</string>
+    <string name="discovery_explore_hint">"मिलते-जुलते गाने और कलाकार"</string>
+    <string name="discovery_explore_empty">"आपके किसी भी स्रोत में इन गानों जैसा कुछ नहीं है।"</string>
     <string name="discovery_explore_failed">"एक्सप्लोर लोड नहीं हो सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।"</string>
     <string name="discovery_related">"मिलते-जुलते"</string>
     <string name="discovery_related_empty">"आपके किसी भी स्रोत में इस गाने जैसा कुछ नहीं है।"</string>

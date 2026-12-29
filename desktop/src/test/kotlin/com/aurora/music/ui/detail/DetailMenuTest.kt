@@ -14,10 +14,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
+import com.aurora.music.foryou.MIX_KIND
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.collection.WithMenus
 import com.aurora.music.ui.explore.LocalDigList
+import com.aurora.music.ui.explore.LocalRelatedList
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.screens.detail.DetailScreen
 import com.aurora.music.viewmodel.DetailUiState
@@ -37,7 +39,7 @@ class DetailMenuTest {
         val state = DetailUiState(loading = false, data = sample.copy(info = sample.info.copy(title = "Late Night Drive", typeLabel = "Playlist", songCount = songs.size), tracks = songs))
         runSkikoComposeUiTest(size = Size(1180f, 900f)) {
             setContent {
-                environment.Content { WithMenus(done) { CompositionLocalProvider(LocalDigList provides { done += "dig ${it.kind} ${it.id} ${it.title}" }) {
+                environment.Content { WithMenus(done) { CompositionLocalProvider(LocalDigList provides { done += "dig ${it.kind} ${it.id} ${it.title}" }, LocalRelatedList provides { done += "explore ${it.kind} ${it.id} ${it.title}" }) {
                     DetailScreen(
                         contentPadding = PaddingValues(), state = state, likedIds = emptySet(), currentSongId = "", isPlaying = false, itemKind = kind,
                         onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = { error("one song at a time") },
@@ -78,13 +80,18 @@ class DetailMenuTest {
         assertEquals(List(30) { "track-$it" }, visible)
     }
 
-    @Test fun aPlaylistAnAlbumAndAnArtistCanBeDugFromTheirPageAndMenu() {
-        for ((kind, label) in listOf("playlist" to R.string.dig_from_playlist, "album" to R.string.dig_from_album, "artist" to R.string.dig_from_artist)) {
+    @Test fun aPageCanBeExploredAndDugFromItsButtonAndMenu() {
+        for (kind in listOf("playlist", MIX_KIND, "album", "artist")) {
             done.clear()
             playlist(kind) {
-                onNodeWithContentDescription(appString(label)).performClick()
-                choose(appString(label))
-                assertEquals(List(2) { "dig $kind p2 Late Night Drive" }, done.toList())
+                for ((label, asked) in listOf(R.string.discovery_explore to "explore", R.string.dig_title to "dig")) {
+                    onNodeWithContentDescription(appString(R.string.discovery_explore)).performClick()
+                    onNodeWithText(appString(label)).performClick()
+                    waitForIdle()
+                    choose(appString(label))
+                    assertEquals(List(2) { "$asked $kind p2 Late Night Drive" }, done.toList())
+                    done.clear()
+                }
             }
         }
     }

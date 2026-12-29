@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"Ga verder"</string>
     <string name="dig_from">"Vanaf %1$s"</string>
     <string name="dig_from_song">"Graaf vanaf dit nummer"</string>
-    <string name="dig_from_playlist">"Graaf vanaf deze afspeellijst"</string>
-    <string name="dig_from_album">"Graaf vanaf dit album"</string>
-    <string name="dig_from_artist">"Graaf vanaf deze artiest"</string>
+    <string name="dig_list_hint">"Nummer voor nummer, ja of nee"</string>
     <string name="dig_pick_hint">"Kies een nummer dat je leuk vindt. Je krijgt er andere bij die erop lijken, één voor één."</string>
     <string name="dig_search">"Zoek in al je bronnen"</string>
     <string name="dig_yours">"Of een van jou"</string>

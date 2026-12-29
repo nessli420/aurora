@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"Devam et"</string>
     <string name="dig_from">"Başlangıç: %1$s"</string>
     <string name="dig_from_song">"Bu şarkıdan başla"</string>
-    <string name="dig_from_playlist">"Bu çalma listesinden başla"</string>
-    <string name="dig_from_album">"Bu albümden başla"</string>
-    <string name="dig_from_artist">"Bu sanatçıdan başla"</string>
+    <string name="dig_list_hint">"Şarkı şarkı, evet ya da hayır"</string>
     <string name="dig_pick_hint">"Sevdiğiniz bir şarkı seçin. Benzerleri tek tek gelir."</string>
     <string name="dig_search">"Tüm kaynaklarınızda arayın"</string>
     <string name="dig_yours">"Ya da sizinkilerden biri"</string>

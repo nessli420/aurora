@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"Explore"</string>
+    <string name="discovery_explore_hint">"Similar songs and artists"</string>
+    <string name="discovery_explore_empty">"None of your sources has anything like these songs."</string>
     <string name="discovery_explore_failed">"Explore couldn\'t load. Check your connection and try again."</string>
     <string name="discovery_related">"Related"</string>
     <string name="discovery_related_empty">"None of your sources has anything like this song."</string>

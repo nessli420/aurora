@@ -514,6 +514,7 @@ fun AuroraApp() {
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var relatedSong by remember { mutableStateOf<com.aurora.music.model.Song?>(null) }
+    var relatedList by remember { mutableStateOf<com.aurora.music.explore.DigList?>(null) }
     var showMix by remember { mutableStateOf(false) }
     var mixRequest by remember { mutableStateOf<com.aurora.music.mix.MixCollectionRequest?>(null) }
     var mixQueue by remember { mutableStateOf<List<com.aurora.music.model.Song>>(emptyList()) }
@@ -667,6 +668,7 @@ fun AuroraApp() {
     }
     fun leaveSheets(open: () -> Unit) {
         relatedSong = null
+        relatedList = null
         showQueue = false
         leavePlayer(open)
     }
@@ -1220,7 +1222,8 @@ fun AuroraApp() {
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
         com.aurora.music.ui.screens.player.LocalPlayerPanes provides playerPanes,
         com.aurora.music.ui.components.LocalStartRadio provides remember(playerVM) { { song: com.aurora.music.model.Song -> playerVM.startSonicRadio(song) { confirm(it) } } },
-        com.aurora.music.ui.explore.LocalRelated provides remember { { song: com.aurora.music.model.Song -> relatedSong = song } }.takeIf { exploreAvailable },
+        com.aurora.music.ui.explore.LocalRelated provides remember { { song: com.aurora.music.model.Song -> relatedList = null; relatedSong = song } }.takeIf { exploreAvailable },
+        com.aurora.music.ui.explore.LocalRelatedList provides remember { { list: com.aurora.music.explore.DigList -> relatedSong = null; relatedList = list } }.takeIf { exploreAvailable },
         com.aurora.music.ui.explore.LocalDig provides remember(container, openDigging) { { song: com.aurora.music.model.Song -> container.dig.start(song, elsewhere = true); openDigging() } }.takeIf { exploreAvailable },
         com.aurora.music.ui.explore.LocalDigList provides remember(container, openDigging) { { list: com.aurora.music.explore.DigList -> container.dig.start(list); openDigging() } }.takeIf { exploreAvailable },
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
@@ -2187,6 +2190,7 @@ fun AuroraApp() {
             com.aurora.music.ui.explore.RelatedSheet(container.related, relatedHost, song, RelatedGutter) { relatedSong = null }
         }
     }
+    relatedList?.let { list -> com.aurora.music.ui.explore.RelatedSheet(container.related, relatedHost, list, RelatedGutter) { relatedList = null } }
 
     // the queue sheet stays composed, so its handler re-registers on open to beat the nav host's
     androidx.compose.runtime.key(showQueue) { BackHandler(enabled = showQueue) { showQueue = false } }

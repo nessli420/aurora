@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.explore.DigDial
 import com.aurora.music.explore.DigDials
+import com.aurora.music.explore.DigList
 import com.aurora.music.explore.DigModel
 import com.aurora.music.explore.DigPlace
 import com.aurora.music.explore.DigScale
@@ -123,9 +124,12 @@ private fun marksLine(state: DigState): String = appString(when {
 @Composable
 internal fun DigArt(state: DigState, modifier: Modifier, corner: Dp) {
     val list = state.list
-    if (list?.kind == "liked") LikedSongsArtwork(modifier, corner)
-    else if (list != null) Artwork(list.art, Color(accentArgbFor(list.id).toInt()), modifier, corner = corner)
-    else state.seed?.let { Artwork(it.artworkUrl, it.accent, modifier, corner = corner) }
+    if (list != null) ListArt(list, modifier, corner) else state.seed?.let { Artwork(it.artworkUrl, it.accent, modifier, corner = corner) }
+}
+
+@Composable
+internal fun ListArt(list: DigList, modifier: Modifier, corner: Dp) {
+    if (list.kind == "liked") LikedSongsArtwork(modifier, corner) else Artwork(list.art, Color(accentArgbFor(list.id).toInt()), modifier, corner = corner)
 }
 
 @Composable
