@@ -1,0 +1,836 @@
+package com.aurora.music.data
+
+import com.aurora.music.data.remote.AuroraHttp
+import com.aurora.music.data.remote.ListenBrainzClient
+import com.aurora.music.data.remote.MusicBrainzRatings
+import com.google.gson.JsonParser
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Duration.Companion.minutes
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RatingCenterTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    // both services: tokens are "person-number", and everybody has their own ratings
+    private val stars = ConcurrentHashMap<String, Int>()
+    private val feelings = ConcurrentHashMap<String, Int>()
+    private val average = ConcurrentHashMap<String, CommunityRating>()
+    private val refusedTokens = ConcurrentHashMap.newKeySet<String>()
+    // what arrived, such as "alice song=4 album=0"
+    private val sent = CopyOnWriteArrayList<String>()
+    @Volatile private var online = true
+    @Volatile private var busy = false
+    @Volatile private var held: Held? = null
+
+    // keeps the answers of both services to reads on their way until it is let go
+    private class Held(val part: String) {
+        val answered = CompletableDeferred<Unit>()
+        val go = CompletableDeferred<Unit>()
+    }
+
+    private val server = MockWebServer().apply {
+        dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = answer(request)
+        }
+    }
+    private val http = AuroraHttp.base.newBuilder().addInterceptor { chain ->
+        if (!online) throw IOException("offline")
+        val request = chain.request()
+        val answer = chain.proceed(request.newBuilder().url(server.url("/").newBuilder().encodedPath(request.url.encodedPath).encodedQuery(request.url.encodedQuery).build()).build())
+        held?.takeIf { request.method == "GET" && it.part in request.url.encodedPath }?.let { it.answered.complete(Unit); runBlocking { it.go.await() } }
+        answer
+    }.build()
+
+    @Before fun start() = server.start()
+    @After fun stop() { held?.go?.complete(Unit); server.shutdown() }
+
+    private fun answer(request: RecordedRequest): MockResponse {
+        val token = request.getHeader("Authorization")?.substringAfter(' ')
+        val person = token?.substringBefore('-')
+        val path = request.requestUrl!!.pathSegments
+        fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
+        return when {
+            busy -> MockResponse().setResponseCode(503)
+            token != null && token in refusedTokens -> MockResponse().setResponseCode(401)
+            path.last() == "rating" -> {
+                val given = RATED.findAll(request.body.readUtf8()).associate { it.groupValues[1] to it.groupValues[2].toInt() / 20 }
+                given.forEach { (mbid, value) -> stars["$person $mbid"] = value }
+                sent += "$person " + given.entries.joinToString(" ") { "${it.key}=${it.value}" }
+                json("{}")
+            }
+            path.last() == "recording-feedback" -> {
+                val body = JsonParser.parseString(request.body.readUtf8()).asJsonObject
+                feelings["$person ${body["recording_mbid"].asString}"] = body["score"].asInt
+                sent += "$person ${body["recording_mbid"].asString}:${body["score"].asInt}"
+                json("{}")
+            }
+            path.last() == "get-feedback-for-recordings" -> {
+                val mbid = request.requestUrl!!.queryParameter("recording_mbids")
+                json("""{"feedback":[{"recording_mbid":"$mbid","score":${feelings["${path[3]} $mbid"] ?: 0}}]}""")
+            }
+            else -> {
+                val all = average[path.last()]
+                val mine = if (person == null) "" else ""","user-rating":{"value":${stars["$person ${path.last()}"]}}"""
+                json("""{"rating":{"value":${all?.average},"votes-count":${all?.votes ?: 0}}$mine}""")
+            }
+        }
+    }
+
+    private class Login(name: String?) : MusicBrainzLogin {
+        override val name = MutableStateFlow(name)
+        override val refused = MutableStateFlow(false)
+        @Volatile var token: String? = name?.let { "$it-1" }
+        fun signIn(name: String, token: String = "$name-1") { this.token = token; this.name.value = name; refused.value = false }
+        override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit) = error("not here")
+        override suspend fun signOut() { token = null; refused.value = false; name.value = null }
+        override suspend fun token() = token
+        override suspend fun tokenRefused(token: String) { this.token = null; refused.value = true }
+    }
+
+    private val song = RatingTarget(RatingKind.SONG, "song", "Song", "Artist", "Album", 1999, 200)
+    private val other = RatingTarget(RatingKind.SONG, "other", "Other", "Artist")
+    private val album = RatingTarget(RatingKind.ALBUM, "album", "Album", "Artist")
+    private val subject = RatingSubject(RatingKind.SONG, "Song", "Artist", "Album", 200)
+
+    private var login: MusicBrainzLogin = Login("alice")
+    private val fake get() = login as Login
+    private var listener: Flow<ListenBrainzAccount> = MutableStateFlow(ListenBrainzAccount())
+    private val listens get() = listener as MutableStateFlow<ListenBrainzAccount>
+    private fun listener(name: String, token: String = "$name-1") = ListenBrainzAccount(token, name)
+    private val lookups = CopyOnWriteArrayList<RatingSubject>()
+    private var lookUp: suspend (RatingSubject) -> RatingMatch = { RatingMatch.Found(song) }
+
+    // one start of the app
+    private class Run(val center: RatingCenter, private val job: Job) : SongRatings by center {
+        suspend fun kill() { job.cancelAndJoin(); center.flushNow() }
+    }
+
+    private fun TestScope.open(dir: File = tmp.root): Run {
+        val job = SupervisorJob(backgroundScope.coroutineContext.job)
+        return Run(RatingCenter(dir, CoroutineScope(backgroundScope.coroutineContext + job), login, listener, { lookups += it; lookUp(it) },
+            { kind, text -> if (online) listOf(song.copy(kind = kind, title = text)) else null }, { MusicBrainzRatings(http, it) {} }, ListenBrainzClient(http)), job)
+    }
+
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 5.minutes, testBody = body)
+
+    private suspend fun SongRatings.now(target: RatingTarget = song) = state(target).first()
+    private suspend fun SongRatings.until(target: RatingTarget = song, check: (RatingState) -> Boolean) = state(target).first(check)
+    private suspend fun SongRatings.untilSent(target: RatingTarget = song) = until(target) { !it.starsWaiting && !it.feelingWaiting }
+
+    // finding
+
+    @Test fun aFoundMatchIsSavedAndNobodyIsAskedAgain() = test {
+        val ratings = open()
+        assertNull(ratings.known(subject))
+        assertTrue(lookups.isEmpty())
+        assertEquals(RatingMatch.Found(song), ratings.find(subject))
+        assertEquals(song, ratings.known(subject))
+        ratings.kill()
+        val again = open()
+        assertEquals(song, again.known(subject))
+        assertEquals(RatingMatch.Found(song), again.find(subject.copy(videoId = "from another source")))
+        assertEquals(listOf(subject), lookups)
+    }
+
+    @Test fun onlyACertainMatchIsSaved() = test {
+        val ratings = open()
+        for (match in listOf(RatingMatch.Unreachable, RatingMatch.Missing, RatingMatch.Unclear(listOf(song, other)))) {
+            lookUp = { match }
+            assertEquals(match, ratings.find(subject))
+            assertNull(ratings.known(subject))
+        }
+        assertEquals(3, lookups.size)
+    }
+
+    @Test fun whatThePersonPickedAlwaysWins() = test {
+        val ratings = open()
+        val answer = CompletableDeferred<RatingMatch>()
+        lookUp = { answer.await() }
+        val search = launch { assertEquals(RatingMatch.Found(other), ratings.find(subject)) }
+        runCurrent()
+        assertEquals(1, lookups.size)
+        ratings.choose(subject, other)
+        answer.complete(RatingMatch.Found(song))
+        search.join()
+        assertEquals(other, ratings.known(subject))
+        ratings.choose(subject, song)
+        ratings.choose(subject, other)
+        ratings.kill()
+        assertEquals(RatingMatch.Found(other), open().find(subject))
+        assertEquals(1, lookups.size)
+    }
+
+    @Test fun aSearchGoesOnWhenTheMenuThatStartedItCloses() = test {
+        val ratings = open()
+        val answer = CompletableDeferred<RatingMatch>()
+        lookUp = { answer.await() }
+        val menu = launch { ratings.find(subject) }
+        runCurrent()
+        menu.cancelAndJoin()
+        val sheet = launch { assertEquals(RatingMatch.Found(song), ratings.find(subject)) }
+        runCurrent()
+        answer.complete(RatingMatch.Found(song))
+        sheet.join()
+        assertEquals(1, lookups.size)
+    }
+
+    @Test fun titlesWithoutLettersAreNotTakenForEachOther() = test {
+        val ratings = open()
+        val divide = RatingSubject(RatingKind.ALBUM, "\u00f7", "Artist")
+        val multiply = divide.copy(title = "\u00d7")
+        assertEquals("the shared key can't tell them apart", divide.key, multiply.key)
+        ratings.choose(divide, album)
+        assertNull(ratings.known(multiply))
+        assertEquals(album, ratings.known(divide.copy(title = " \u00f7 ")))
+    }
+
+    @Test fun aSearchByNameIsPassedOn() = test {
+        val ratings = open()
+        assertEquals("some name", ratings.search(RatingKind.ALBUM, "some name")!!.single().title)
+        online = false
+        assertNull(ratings.search(RatingKind.ALBUM, "some name"))
+    }
+
+    // rating
+
+    @Test fun aRatingShowsAtOnceIsKeptOnDiskAndGoesOutOnceOnline() = test {
+        online = false
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        ratings.rate(song, 4)
+        ratings.feel(song, -1)
+        assertEquals(RatingState(4, -1, starsWaiting = true, feelingWaiting = true), ratings.now())
+        ratings.kill()
+        val again = open()
+        assertEquals(RatingState(4, -1, starsWaiting = true, feelingWaiting = true), again.now())
+        assertTrue(sent.isEmpty())
+        online = true
+        assertEquals(RatingState(4, -1), again.untilSent())
+        assertEquals(setOf("alice song=4", "alice song:-1"), sent.toSet())
+        again.kill()
+        assertEquals(RatingState(4, -1), open().now())
+    }
+
+    @Test fun starsGoTogetherAndFeelingsOneByOne() = test {
+        val names = MutableSharedFlow<String?>(replay = 1)
+        login = object : MusicBrainzLogin by Login("alice") { override val name = names }
+        val account = MutableSharedFlow<ListenBrainzAccount>(replay = 1)
+        listener = account
+        // whoever was here last time counts until the settings are read
+        File(tmp.root, "rating_accounts.json").writeText("""{"musicBrainz":"alice","listenBrainz":"alice"}""")
+        val ratings = open()
+        ratings.rate(song, 5); ratings.rate(other, 2); ratings.rate(album, 3); ratings.rate(other, 1)
+        ratings.feel(song, 1); ratings.feel(other, -1)
+        runCurrent()
+        assertTrue(sent.isEmpty())
+        names.emit("alice")
+        account.emit(listener("alice"))
+        listOf(song, other, album).forEach { ratings.untilSent(it) }
+        assertEquals(listOf("alice album=3 other=1 song=5"), sent.filter { '=' in it }.map { line -> "alice " + line.split(' ').drop(1).sorted().joinToString(" ") })
+        assertEquals(setOf("alice song:1", "alice other:-1"), sent.filter { ':' in it }.toSet())
+    }
+
+    @Test fun aBusyServiceIsAskedAgain() = test {
+        busy = true
+        val ratings = open()
+        runCurrent()
+        ratings.rate(song, 4)
+        advanceTimeBy(60_000)
+        assertTrue(ratings.now().starsWaiting)
+        assertFalse(ratings.accounts.value.musicBrainzRefused)
+        busy = false
+        ratings.untilSent()
+        assertEquals(listOf("alice song=4"), sent)
+    }
+
+    @Test fun noneTakesARatingBack() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        ratings.rate(song, 5); ratings.feel(song, 1)
+        ratings.untilSent()
+        ratings.rate(song, 0); ratings.feel(song, 0)
+        assertEquals(RatingState(starsWaiting = true, feelingWaiting = true), ratings.now())
+        assertEquals(RatingState(), ratings.untilSent())
+        assertEquals(listOf(0, 0), listOf(stars["alice song"], feelings["alice song"]))
+    }
+
+    @Test fun oddValuesAndLoveForAnAlbumGoNowhere() = test {
+        listens.value = listener("alice")
+        // as if somebody had changed the files
+        File(tmp.root, "rating_accounts.json").writeText("""{"musicBrainz":"alice","listenBrainz":"alice"}""")
+        File(tmp.root, "musicbrainz_stars.json").writeText("""[{"kind":"SONG","mbid":"odd","value":9},{"kind":"SONG","mbid":"fine","value":2}]""")
+        File(tmp.root, "listenbrainz_feelings.json").writeText("""[{"kind":"SONG","mbid":"odd","value":-7}]""")
+        val ratings = open()
+        listOf(-1, 6, 100, Int.MIN_VALUE).forEach { ratings.rate(song, it) }
+        listOf(-2, 2, 5).forEach { ratings.feel(song, it) }
+        ratings.feel(album, 1)
+        assertEquals(RatingState(), ratings.now())
+        assertEquals(RatingState(), ratings.now(album))
+        ratings.rate(other, 1); ratings.feel(other, 1)
+        listOf("odd", "fine", "other").forEach { ratings.untilSent(song.copy(mbid = it)) }
+        assertEquals(mapOf("alice fine" to 2, "alice other" to 1), stars.toMap())
+        assertEquals(mapOf("alice other" to 1), feelings.toMap())
+    }
+
+    @Test fun onlyAConnectedServiceTakesRatings() = test {
+        login = Login(null)
+        listens.value = listener("alice").copy(enabled = false)
+        val ratings = open()
+        runCurrent()
+        assertEquals(RatingAccounts(listenBrainz = "alice"), ratings.accounts.value)
+        ratings.rate(song, 4)
+        ratings.feel(song, 1)
+        assertEquals(RatingState(feeling = 1, feelingWaiting = true), ratings.now())
+        ratings.untilSent()
+        fake.signIn("alice")
+        runCurrent()
+        assertEquals(RatingAccounts("alice", "alice"), ratings.accounts.value)
+        assertEquals(RatingState(feeling = 1), ratings.now())
+        ratings.rate(other, 2)
+        ratings.untilSent(other)
+        assertEquals("love goes out with listens switched off, and stars from before the login don't", listOf("alice song:1", "alice other=2"), sent)
+    }
+
+    // reading
+
+    @Test fun theSheetShowsWhatTheServicesHave() = test {
+        listens.value = listener("alice")
+        stars["alice song"] = 3; feelings["alice song"] = 1; average["song"] = CommunityRating(4.35f, 12)
+        stars["alice album"] = 2; feelings["alice album"] = 1
+        val ratings = open()
+        runCurrent()
+        ratings.refresh(song); ratings.refresh(album)
+        assertEquals(RatingState(3, 1, community = CommunityRating(4.35f, 12)), ratings.now())
+        assertEquals(RatingState(2), ratings.now(album))
+        // taken back on the website
+        stars.clear(); feelings.clear(); average.clear()
+        ratings.refresh(song)
+        assertEquals(RatingState(), ratings.now())
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun everyonesRatingComesWithoutALogin() = test {
+        login = Login(null)
+        average["song"] = CommunityRating(3f, 1)
+        val ratings = open()
+        runCurrent()
+        ratings.refresh(song)
+        assertEquals(RatingState(community = CommunityRating(3f, 1)), ratings.now())
+    }
+
+    @Test fun aFailedReadChangesNothing() = test {
+        listens.value = listener("alice")
+        stars["alice song"] = 3; feelings["alice song"] = 1; average["song"] = CommunityRating(4f, 2)
+        val ratings = open()
+        runCurrent()
+        ratings.refresh(song)
+        val before = ratings.now()
+        assertEquals(RatingState(3, 1, community = CommunityRating(4f, 2)), before)
+        online = false
+        ratings.refresh(song)
+        online = true; busy = true
+        ratings.refresh(song)
+        assertEquals(before, ratings.now())
+    }
+
+    @Test fun whatWaitsIsNotOverwritten() = test {
+        listens.value = listener("alice")
+        stars["alice song"] = 1; feelings["alice song"] = -1; average["song"] = CommunityRating(2f, 5)
+        val ratings = open()
+        runCurrent()
+        // reading works while sending doesn't
+        refusedTokens += "alice-1"
+        ratings.rate(song, 5); ratings.feel(song, 1)
+        ratings.accounts.first { it.musicBrainzRefused && it.listenBrainzRefused }
+        ratings.refresh(song)
+        assertEquals(RatingState(5, 1, starsWaiting = true, feelingWaiting = true, community = CommunityRating(2f, 5)), ratings.now())
+        // and it is still there once it has gone out
+        fake.signIn("alice", "alice-2"); listens.value = listener("alice", "alice-2")
+        assertEquals(RatingState(5, 1, community = CommunityRating(2f, 5)), ratings.untilSent())
+    }
+
+    @Test fun whatChangedWhileTheAnswerWasOnItsWayStays() = test {
+        listens.value = listener("alice")
+        for (part in listOf("ws/2/recording", "get-feedback")) for (send in listOf(false, true)) {
+            stars["alice song"] = 2; feelings["alice song"] = -1
+            val ratings = open(tmp.newFolder())
+            runCurrent()
+            val hold = Held(part).also { held = it }
+            val reading = launch { ratings.refresh(song) }
+            hold.answered.await()
+            online = send
+            // the answer is older than these, also when they were sent in the meantime
+            ratings.rate(song, 5); ratings.feel(song, 1)
+            if (send) ratings.untilSent()
+            hold.go.complete(Unit)
+            reading.join()
+            assertEquals("$part $send", RatingState(5, 1, !send, !send), ratings.now())
+            ratings.kill()
+            held = null; online = true
+        }
+    }
+
+    @Test fun anAnswerForSomebodyWhoSignedOutIsNotKept() = test {
+        stars["alice song"] = 2
+        val ratings = open()
+        runCurrent()
+        val hold = Held("ws/2/recording").also { held = it }
+        val reading = launch { ratings.refresh(song) }
+        hold.answered.await()
+        fake.signOut()
+        runCurrent()
+        fake.signIn("bob")
+        runCurrent()
+        hold.go.complete(Unit)
+        reading.join()
+        assertEquals(RatingState(), ratings.now())
+        assertEquals(emptyMap<String, Int>(), ratings.center.saved.saved.value.stars)
+    }
+
+    // accounts
+
+    @Test fun signingOutForgetsWhatBelongsToThatServiceOnly() = test {
+        listens.value = listener("alice")
+        average["song"] = CommunityRating(4f, 2)
+        val ratings = open()
+        runCurrent()
+        ratings.find(subject)
+        ratings.refresh(song)
+        ratings.rate(song, 4); ratings.feel(song, 1)
+        ratings.untilSent()
+        online = false
+        ratings.rate(other, 5); ratings.feel(other, -1)
+        fake.signOut()
+        runCurrent()
+        assertEquals(RatingAccounts(listenBrainz = "alice"), ratings.accounts.value)
+        assertEquals(RatingState(feeling = 1, community = CommunityRating(4f, 2)), ratings.now())
+        assertEquals(RatingState(feeling = -1, feelingWaiting = true), ratings.now(other))
+        listens.value = ListenBrainzAccount(username = "alice")
+        runCurrent()
+        assertEquals(RatingAccounts(), ratings.accounts.value)
+        assertEquals(RatingState(), ratings.now(other))
+        assertEquals(song, ratings.known(subject))
+        ratings.kill()
+
+        online = true
+        sent.clear()
+        fake.signIn("alice"); listens.value = listener("alice")
+        val again = open()
+        runCurrent()
+        assertEquals(RatingState(community = CommunityRating(4f, 2)), again.now())
+        assertEquals(RatingState(), again.now(other))
+        again.rate(album, 1); again.untilSent(album)
+        again.feel(song, 1); again.untilSent()
+        assertEquals("nothing from before came back", listOf("alice album=1", "alice song:1"), sent)
+        assertEquals(song, again.known(subject))
+    }
+
+    @Test fun ratingsNeverLandOnAnotherProfile() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        refusedTokens += "alice-1"
+        ratings.rate(song, 5); ratings.rate(other, 4); ratings.feel(song, 1); ratings.feel(other, -1)
+        ratings.accounts.first { it.musicBrainzRefused && it.listenBrainzRefused }
+        fake.signIn("bob"); listens.value = listener("bob")
+        runCurrent()
+        assertEquals(RatingAccounts("bob", "bob"), ratings.accounts.value)
+        assertEquals(RatingState(), ratings.now())
+        ratings.rate(song, 1); ratings.feel(song, -1)
+        ratings.untilSent()
+        assertEquals(setOf("bob song=1", "bob song:-1"), sent.toSet())
+    }
+
+    @Test fun aTokenOfSomebodyWhoJustSignedInIsNotUsed() = test {
+        for (noticed in listOf(false, true)) {
+            sent.clear()
+            val dir = tmp.newFolder()
+            online = false
+            login = Login("alice")
+            open(dir).run { runCurrent(); rate(song, 5); kill() }
+            // bob signs in right when a token for alice is asked for
+            lateinit var late: Run
+            login = object : MusicBrainzLogin by Login("alice") {
+                override val name = MutableStateFlow<String?>("alice")
+                override suspend fun token(): String {
+                    name.value = "bob"
+                    if (noticed) late.accounts.first { it.musicBrainz == "bob" }
+                    return "bob-1"
+                }
+            }
+            late = open(dir)
+            assertEquals(RatingState(5, starsWaiting = true), late.now())
+            online = true
+            late.accounts.first { it.musicBrainz == "bob" && !it.musicBrainzRefused }
+            assertEquals(RatingState(), late.now())
+            late.rate(other, 2)
+            late.untilSent(other)
+            assertEquals(listOf("bob other=2"), sent)
+            late.kill()
+        }
+    }
+
+    // on real threads, where a switch can come at any moment of a send
+    @Test fun switchingAccountsAllTheTimeMixesNothingUp() = runBlocking<Unit> {
+        val account = MutableStateFlow("alice")
+        login = object : MusicBrainzLogin by Login("alice") {
+            override val name = account
+            override suspend fun token() = account.value + "-1"
+        }
+        listens.value = listener("alice")
+        val job = SupervisorJob()
+        val ratings = RatingCenter(tmp.root, CoroutineScope(Dispatchers.Default + job), login, listener, lookUp, { _, _ -> null }, { MusicBrainzRatings(http, it) {} }, ListenBrainzClient(http))
+        repeat(150) { round ->
+            val alice = round % 2 == 0
+            val name = if (alice) "alice" else "bob"
+            account.value = name; listens.value = listener(name)
+            ratings.accounts.first { it.musicBrainz == name && it.listenBrainz == name }
+            // each of them only ever gives their own
+            repeat(3) { ratings.rate(song.copy(mbid = "s$it"), if (alice) 1 else 5); ratings.feel(song.copy(mbid = "s$it"), if (alice) 1 else -1) }
+            if (round % 5 == 0) repeat(3) { ratings.untilSent(song.copy(mbid = "s$it")) }
+        }
+        repeat(3) { ratings.untilSent(song.copy(mbid = "s$it")) }
+        job.cancelAndJoin()
+        assertEquals(setOf(1, 5), stars.values.toSet())
+        assertEquals(emptyMap<String, Int>(), (stars + feelings.mapKeys { "${it.key} feeling" }).filter { (whose, value) -> (value > 1 || value < 0) != whose.startsWith("bob") })
+        assertEquals(emptyList<String>(), sent.filter { it.startsWith("alice") && ("=5" in it || ":-1" in it) || it.startsWith("bob") && ("=1" in it || ":1" in it) })
+    }
+
+    @Test fun theSamePersonSigningInAgainSendsWhatWaited() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        refusedTokens += "alice-1"
+        ratings.rate(song, 5); ratings.feel(song, 1)
+        assertEquals(RatingAccounts("alice", "alice", true, true), ratings.accounts.first { it.musicBrainzRefused && it.listenBrainzRefused })
+        assertEquals(RatingState(5, 1, starsWaiting = true, feelingWaiting = true), ratings.now())
+        assertTrue(sent.isEmpty())
+        // also when it takes until the next start, and whatever way the name is written
+        ratings.kill()
+        val again = open()
+        again.accounts.first { it.musicBrainzRefused && it.listenBrainzRefused }
+        fake.signIn("Alice", "alice-2"); listens.value = listener("Alice", "alice-2")
+        assertEquals(RatingState(5, 1), again.untilSent())
+        assertEquals(setOf("alice song=5", "alice song:1"), sent.toSet())
+        assertEquals(RatingAccounts("Alice", "Alice"), again.accounts.first { !it.musicBrainzRefused && !it.listenBrainzRefused })
+    }
+
+    @Test fun aNewTokenForTheSameNameIsTriedAtOnce() = test {
+        val ratings = open()
+        runCurrent()
+        refusedTokens += "alice-1"
+        ratings.rate(song, 5)
+        ratings.accounts.first { it.musicBrainzRefused }
+        fake.signIn("alice", "alice-2")
+        ratings.untilSent()
+        assertEquals(listOf("alice song=5"), sent)
+        ratings.accounts.first { !it.musicBrainzRefused }
+    }
+
+    @Test fun openingTheSheetTriesARefusedLoginOnceMore() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        refusedTokens += "alice-1"
+        ratings.feel(song, 1)
+        ratings.accounts.first { it.listenBrainzRefused }
+        refusedTokens.clear()
+        ratings.refresh(other)
+        ratings.untilSent()
+        ratings.accounts.first { !it.listenBrainzRefused }
+        assertEquals(listOf("alice song:1"), sent)
+    }
+
+    // starting
+
+    private suspend fun TestScope.offlineRatings() {
+        online = false
+        login = Login("alice"); listener = MutableStateFlow(listener("alice"))
+        open().run { runCurrent(); find(subject); rate(song, 4); feel(song, 1); kill() }
+    }
+    private val waiting = RatingState(4, 1, starsWaiting = true, feelingWaiting = true)
+
+    @Test fun settingsThatAreNotReadYetAreNoSigningOut() = test {
+        offlineRatings()
+        val names = MutableSharedFlow<String?>(replay = 1)
+        val account = MutableSharedFlow<ListenBrainzAccount>(replay = 1)
+        login = object : MusicBrainzLogin by Login("alice") { override val name = names }
+        listener = account
+        online = true
+        val ratings = open()
+        advanceTimeBy(3_600_000)
+        assertEquals(RatingAccounts("alice", "alice"), ratings.accounts.value)
+        assertEquals(waiting, ratings.now())
+        assertTrue(sent.isEmpty())
+        names.emit("alice"); account.emit(listener("alice"))
+        ratings.untilSent()
+        assertEquals(setOf("alice song=4", "alice song:1"), sent.toSet())
+    }
+
+    @Test fun anEmptyAccountForAMomentAtTheStartDeletesNothing() = test {
+        offlineRatings()
+        login = Login(null); listener = MutableStateFlow(ListenBrainzAccount())
+        val ratings = open()
+        advanceTimeBy(5_000)
+        assertEquals(RatingAccounts(), ratings.accounts.value)
+        assertEquals("nobody is signed in, as far as anybody can tell", RatingState(), ratings.now())
+        online = true
+        fake.signIn("alice"); listens.value = listener("alice")
+        runCurrent()
+        assertEquals(RatingState(4, 1), ratings.untilSent())
+        assertEquals(setOf("alice song=4", "alice song:1"), sent.toSet())
+    }
+
+    @Test fun aSignOutThatTheAppDidNotLiveToCleanUpAfterIsFinishedAtTheNextStart() = test {
+        offlineRatings()
+        login = Login(null); listener = MutableStateFlow(ListenBrainzAccount())
+        val ratings = open()
+        runCurrent()
+        assertEquals(RatingState(), ratings.now())
+        advanceTimeBy(60_000)
+        assertEquals(song, ratings.known(subject))
+        assertEquals(Ratings.Saved(matches = ratings.center.saved.saved.value.matches), ratings.center.saved.saved.value)
+        ratings.kill()
+        online = true
+        fake.signIn("alice"); listens.value = listener("alice")
+        val again = open()
+        runCurrent()
+        assertEquals(RatingState(), again.now())
+        again.rate(other, 1); again.feel(other, 1)
+        again.untilSent(other)
+        assertEquals(setOf("alice other=1", "alice other:1"), sent.toSet())
+    }
+
+    @Test fun somebodyElseSigningInAfterAKilledSignOutGetsNothing() = test {
+        for (seenOut in listOf(false, true)) {
+            sent.clear()
+            offlineRatings()
+            login = Login(if (seenOut) null else "bob"); listener = MutableStateFlow(if (seenOut) ListenBrainzAccount() else listener("bob"))
+            online = true
+            val ratings = open()
+            runCurrent()
+            if (seenOut) { fake.signIn("bob"); listens.value = listener("bob"); runCurrent() }
+            assertEquals(RatingState(), ratings.now())
+            assertEquals(song, ratings.known(subject))
+            ratings.rate(other, 3); ratings.feel(other, -1)
+            ratings.untilSent(other)
+            assertEquals(setOf("bob other=3", "bob other:-1"), sent.toSet())
+            ratings.kill()
+        }
+    }
+
+    @Test fun aCleanUpThatDidNotReachTheDiskIsDoneAgain() = test {
+        offlineRatings()
+        val left = tmp.newFolder()
+        tmp.root.listFiles()!!.filter { it.isFile }.forEach { it.copyTo(File(left, it.name)) }
+        open()
+        runCurrent()
+        // a folder with something in it can't be replaced by a file
+        File(tmp.root, "ratings.json").run { delete(); File(this, "in the way").mkdirs() }
+        fake.signOut()
+        runCurrent()
+        // what the next start finds: the old ratings, and the newest word on whose they are
+        val owners = "rating_accounts.json"
+        File(tmp.root, owners).copyTo(File(left, owners), overwrite = true)
+
+        online = true
+        login = Login("bob")
+        val again = open(left)
+        runCurrent()
+        assertEquals("bob", again.accounts.value.musicBrainz)
+        assertEquals(0, again.now().stars)
+        again.rate(other, 3)
+        again.untilSent(other)
+        assertEquals(listOf("bob other=3"), sent.filter { '=' in it })
+    }
+
+    @Test fun ratingsOfNobodyInParticularAreNotSent() = test {
+        offlineRatings()
+        File(tmp.root, "rating_accounts.json").writeText("broken")
+        online = true
+        val ratings = open()
+        runCurrent()
+        ratings.rate(other, 3); ratings.feel(other, -1)
+        ratings.untilSent(other)
+        assertEquals(setOf("alice other=3", "alice other:-1"), sent.toSet())
+    }
+
+    @Test fun ratingsFromABackupWaitForTheirOwner() = test {
+        listens.value = listener("alice")
+        val old = open(tmp.newFolder())
+        runCurrent()
+        old.find(subject); old.rate(song, 4); old.feel(song, 1)
+        old.untilSent()
+        val backup = old.center.saved.exportBackup(null)!!
+        old.kill()
+        for (name in listOf("bob", "alice")) {
+            sent.clear()
+            val dir = tmp.newFolder()
+            login = Login(null); listens.value = ListenBrainzAccount()
+            open(dir).run { runCurrent(); center.saved.restoreBackup(backup); kill() }
+            // still there after a while without an account
+            val ratings = open(dir)
+            assertEquals(RatingAccounts(), ratings.accounts.value)
+            advanceTimeBy(60_000)
+            assertEquals(RatingState(), ratings.now())
+            fake.signIn(name); listens.value = listener(name)
+            runCurrent()
+            assertEquals(name, if (name == "alice") RatingState(4, 1) else RatingState(), ratings.now())
+            assertEquals(song, ratings.known(subject))
+            ratings.kill()
+            assertTrue("a backup is not sent", sent.isEmpty())
+        }
+    }
+
+    // a login whose name couldn't be read yet
+
+    @Test fun aLoginGetsItsNameLater() = test {
+        login = Login("")
+        val ratings = open()
+        runCurrent()
+        assertEquals(RatingAccounts(""), ratings.accounts.value)
+        ratings.rate(song, 4)
+        ratings.untilSent()
+        online = false
+        ratings.rate(other, 2)
+        fake.name.value = "alice"
+        runCurrent()
+        online = true
+        ratings.untilSent(other)
+        assertEquals(RatingState(4), ratings.now())
+        assertEquals(2, sent.size)
+    }
+
+    @Test fun whatWaitsForSomebodyIsNotSentWithoutKnowingWhoSignedIn() = test {
+        for (name in listOf("alice", "bob")) {
+            sent.clear()
+            val dir = tmp.newFolder()
+            login = Login("alice")
+            online = false
+            val ratings = open(dir)
+            runCurrent()
+            ratings.rate(song, 4)
+            online = true
+            fake.name.value = ""
+            advanceTimeBy(3_600_000)
+            assertTrue(sent.isEmpty())
+            assertEquals(RatingState(4, starsWaiting = true), ratings.now())
+            fake.signIn(name)
+            runCurrent()
+            ratings.rate(other, 1)
+            ratings.untilSent(other); ratings.untilSent()
+            assertEquals(name, if (name == "alice") setOf("song=4", "other=1") else setOf("other=1"), sent.flatMap { it.split(' ').drop(1) }.toSet())
+            assertEquals(setOf(name), sent.map { it.substringBefore(' ') }.toSet())
+            ratings.kill()
+        }
+    }
+
+    @Test fun aLoginThatEndedWithoutANameLeavesNothingToTheNext() = test {
+        login = Login("")
+        online = false
+        val ratings = open()
+        runCurrent()
+        ratings.rate(song, 4)
+        fake.refused.value = true
+        runCurrent()
+        online = true
+        fake.signIn("bob")
+        runCurrent()
+        assertEquals(RatingState(), ratings.now())
+        ratings.rate(other, 1)
+        ratings.untilSent(other)
+        assertEquals(listOf("bob other=1"), sent)
+    }
+
+    // all of it
+
+    @Test fun fromAnUnknownSongToARatingThatIsSentAndReadBack() = test {
+        listens.value = listener("alice")
+        average["song"] = CommunityRating(3.5f, 4)
+        val first = open()
+        runCurrent()
+        assertNull(first.known(subject))
+        online = false
+        lookUp = { if (online) RatingMatch.Unclear(listOf(other, song)) else RatingMatch.Unreachable }
+        assertEquals(RatingMatch.Unreachable, first.find(subject))
+        online = true
+        val options = (first.find(subject) as RatingMatch.Unclear).options
+        first.choose(subject, options.last())
+        val target = first.known(subject)!!
+        first.refresh(target)
+        assertEquals(RatingState(community = CommunityRating(3.5f, 4)), first.now(target))
+
+        online = false
+        first.rate(target, 3); first.rate(target, 4); first.feel(target, 1)
+        first.rate(album, 5)
+        assertEquals(RatingState(4, 1, true, true, CommunityRating(3.5f, 4)), first.now(target))
+        first.kill()
+
+        val second = open()
+        runCurrent()
+        assertEquals(target, (second.find(subject) as RatingMatch.Found).target)
+        second.refresh(target)
+        assertEquals(RatingState(4, 1, true, true, CommunityRating(3.5f, 4)), second.now(target))
+        assertTrue(sent.isEmpty())
+        online = true
+        second.untilSent(target); second.untilSent(album)
+        assertEquals(mapOf("alice song" to 4, "alice album" to 5), stars.toMap())
+        assertEquals(mapOf("alice song" to 1), feelings.toMap())
+
+        // changed on the website, and somebody else rated it too
+        stars["alice song"] = 2; feelings["alice song"] = -1; average["song"] = CommunityRating(3f, 5)
+        second.refresh(target)
+        assertEquals(RatingState(2, -1, community = CommunityRating(3f, 5)), second.now(target))
+        second.rate(target, 0)
+        second.untilSent(target)
+        second.refresh(target)
+        assertEquals(RatingState(0, -1, community = CommunityRating(3f, 5)), second.now(target))
+        assertEquals(0, stars["alice song"])
+        second.kill()
+
+        val third = open()
+        assertEquals(RatingState(0, -1, community = CommunityRating(3f, 5)), third.now(target))
+        assertEquals(RatingState(5), third.now(album))
+        assertEquals("looked up twice before the pick and never after", 2, lookups.size)
+    }
+
+    private companion object {
+        val RATED = Regex("""id="([^"]+)"><user-rating>(\d+)""")
+    }
+}
