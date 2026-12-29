@@ -2,7 +2,9 @@ package com.aurora.music.data
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.InterProcessCoordinator
-import androidx.datastore.core.createSingleProcessCoordinator
+import androidx.datastore.core.Storage
+import androidx.datastore.core.StorageConnection
+import androidx.datastore.core.WriteScope
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioSerializer
 import androidx.datastore.core.okio.OkioStorage
@@ -12,10 +14,8 @@ import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.emptyPreferences
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import okio.Buffer
 import okio.BufferedSink
 import okio.FileSystem
@@ -27,7 +27,6 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
-import kotlin.coroutines.CoroutineContext
 
 private const val TAG = "SettingsFile"
 
@@ -38,9 +37,7 @@ fun settingsDataStore(
     fileSystem: FileSystem = FileSystem.SYSTEM,
     serializer: OkioSerializer<Preferences> = SyncedPreferencesSerializer,
 ): DataStore<Preferences> = PreferenceDataStoreFactory.create(
-    OkioStorage(NewFileIsEmpty(fileSystem), serializer, { path, _ -> UnfinishedSaveIsUnseen(createSingleProcessCoordinator(path.toString())) }) {
-        file.absoluteFile.toOkioPath()
-    },
+    SavedBeforeShown(OkioStorage(NewFileIsEmpty(fileSystem), serializer) { file.absoluteFile.toOkioPath() }),
     ReplaceFileCorruptionHandler { damage ->
         AppLog.w(TAG, "${file.name} is damaged, its settings start over", damage)
         runCatching { keepCopy(file, "corrupt", file.readBytes()) }
@@ -61,20 +58,24 @@ private class NewFileIsEmpty(fileSystem: FileSystem) : ForwardingFileSystem(file
     }
 }
 
-// datastore counts a save before writing it, so a listener that read the old file in between took it for the new one and missed the save
-private class UnfinishedSaveIsUnseen(private val saves: InterProcessCoordinator) : InterProcessCoordinator by saves {
-    override suspend fun <T> tryLock(block: suspend (Boolean) -> T): T =
-        saves.tryLock { alone -> if (alone) block(true) else withContext(DuringSave) { block(false) } }
+// datastore counts and shows a save before it replaces the file, so a listener could miss one and one that failed looked saved
+private class SavedBeforeShown(private val storage: Storage<Preferences>) : Storage<Preferences> {
+    override fun createConnection(): StorageConnection<Preferences> = Connection(storage.createConnection())
 
-    // a save also shows before the file is replaced, so after one that fails the file is read again
-    override suspend fun <T> lock(block: suspend () -> T): T = saves.lock {
-        try { block() } catch (e: Throwable) { saves.incrementAndGetVersion(); throw e }
-    }
+    private class Connection(private val file: StorageConnection<Preferences>) : StorageConnection<Preferences> by file {
+        private val saves = file.coordinator
+        override val coordinator = object : InterProcessCoordinator by saves {
+            override suspend fun incrementAndGetVersion(): Int = saves.getVersion() + 1
+        }
 
-    override suspend fun getVersion(): Int = saves.getVersion() - if (currentCoroutineContext()[DuringSave] == null) 0 else 1
-
-    private object DuringSave : CoroutineContext.Element, CoroutineContext.Key<DuringSave> {
-        override val key get() = this
+        override suspend fun writeScope(block: suspend WriteScope<Preferences>.() -> Unit) = block(object : WriteScope<Preferences> {
+            override suspend fun readData(): Preferences = file.readScope { readData() }
+            override suspend fun writeData(value: Preferences) {
+                file.writeScope { writeData(value) }
+                saves.incrementAndGetVersion()
+            }
+            override fun close() = Unit
+        })
     }
 }
 

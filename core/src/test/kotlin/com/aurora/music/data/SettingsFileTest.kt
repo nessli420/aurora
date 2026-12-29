@@ -47,7 +47,13 @@ class SettingsFileTest {
         val calls = mutableListOf<String>()
         @Volatile var full = false
         @Volatile var inUse = false
+        @Volatile var shut = false
         @Volatile var onSync = {}
+
+        override fun source(file: Path): Source {
+            if (shut) throw FileNotFoundException("$file (The process cannot access the file)")
+            return super.source(file)
+        }
 
         override fun atomicMove(source: Path, target: Path) {
             if (inUse) throw AccessDeniedException("$target")
@@ -138,12 +144,37 @@ class SettingsFileTest {
     @Test fun aSaveThatDidNotReachTheFileIsNotShown() = runBlocking {
         val store = settingsDataStore(file, scope, disk)
         store.edit { it[theme] = "dark" }
+        val seen = MutableStateFlow(emptyList<String?>())
+        scope.launch { store.data.collect { settings -> seen.update { it + settings[theme] } } }
+        seen.first { it.isNotEmpty() }
         disk.inUse = true
         assertThrows(IOException::class.java) { runBlocking { store.edit { it[theme] = "light" } } }
         assertEquals("dark", store.data.first()[theme])
         disk.inUse = false
-        store.edit { it[theme] = "light" }
-        assertEquals("light", store.data.first()[theme])
+        store.edit { it[theme] = "system" }
+        withTimeoutOrNull(5_000) { seen.first { it.last() == "system" } }
+        assertEquals(listOf("dark", "system"), seen.value)
+    }
+
+    // another program can shut the file before a save reads it, or between that and replacing it
+    @Test fun aFileThatIsShutDuringASaveCostsOnlyThatSave() = runBlocking {
+        val store = SettingsStore(settingsDataStore(file, scope, disk), directory, directory) { told++ }
+        store.setWhatsNewSeen("1")
+        val seen = MutableStateFlow(emptyList<String?>())
+        val listener = scope.launch { store.whatsNewSeen.collect { value -> seen.update { it + value } } }
+        seen.first { it.isNotEmpty() }
+        for (readFirst in listOf(false, true)) {
+            fun shut() { disk.shut = true; disk.inUse = true }
+            if (readFirst) disk.onSync = ::shut else shut()
+            store.setWhatsNewSeen("2")
+            assertEquals("1", store.whatsNewSeen.first())
+            disk.onSync = {}; disk.shut = false; disk.inUse = false
+        }
+        store.setWhatsNewSeen("3")
+        withTimeoutOrNull(5_000) { seen.first { it.last() == "3" } }
+        assertEquals(listOf("1", "3"), seen.value)
+        assertTrue(listener.isActive)
+        assertEquals(1, told)
     }
 
     @Test fun aFullDiskKeepsTheOldSettingAndTellsTheListenerOnce() = runBlocking {
