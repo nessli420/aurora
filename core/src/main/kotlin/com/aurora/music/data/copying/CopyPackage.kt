@@ -110,8 +110,10 @@ data class CopyResult(
     // songs in playlists and likes that are not on this device
     val unmatched: List<UnmatchedSong> = emptyList(),
     val unmatchedCount: Int = 0,
+    // playlists that were there and got the name the other device gave them later
+    val renamed: Int = 0,
 ) {
-    val changesNothing: Boolean get() = added.values.all { it == 0 } && grownSongs + cutSongs + renewedSmart == 0
+    val changesNothing: Boolean get() = added.values.all { it == 0 } && grownSongs + cutSongs + renewedSmart + renamed == 0
 
     companion object {
         // as many as the list on the page and an answer over the network can take

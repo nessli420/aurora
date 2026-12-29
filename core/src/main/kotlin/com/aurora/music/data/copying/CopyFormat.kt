@@ -89,7 +89,7 @@ internal class CopyWriter(file: File, from: String, parts: Set<CopyPart>, preset
     fun song(song: CopiedSong) = row("song", song)
 
     fun playlist(p: LocalPlaylist) {
-        row("playlist", LocalPlaylist(p.id, p.title, p.subtitle, null, null, p.origin))
+        row("playlist", LocalPlaylist(p.id, p.title, p.subtitle, null, null, p.origin, named = p.named))
         p.trackIds.orEmpty().chunked(CHUNK).forEach { row("tracks", Ids(ids = it)) }
         p.foreign.orEmpty().map(CopyClean::track).chunked(TRACKS).forEach { row("lent", Tracks(it)) }
         chunks(p.edited) { row("tracks", Ids(edited = it)) }
@@ -102,7 +102,7 @@ internal class CopyWriter(file: File, from: String, parts: Set<CopyPart>, preset
     fun guestLike(type: ServerType, key: String) = row("guestlike", Guest(type.name, liked = key))
 
     fun guestPlaylist(type: ServerType, p: DevicePlaylist) {
-        row("guestlist", GuestList(type.name, DevicePlaylist(p.id, p.name, p.description, null)))
+        row("guestlist", GuestList(type.name, DevicePlaylist(p.id, p.name, p.description, null, named = p.named)))
         p.songs.orEmpty().map { CopyClean.track(it.toSavedTrack()) }.chunked(TRACKS).forEach { row("guesttracks", Tracks(it)) }
         chunks(p.edited) { row("guesttracks", Tracks(edited = it)) }
     }
@@ -246,7 +246,7 @@ internal object CopyReader {
                     part(CopyPart.PLAYLISTS)
                     val p = json<LocalPlaylist>(text)
                     if (!LOCAL_ID.matches((p.id as String?).orEmpty())) bad()
-                    playlists.put(LocalPlaylist(p.id, p.title.orEmpty(), p.subtitle.orEmpty(), emptyList(), null, p.origin))
+                    playlists.put(LocalPlaylist(p.id, p.title.orEmpty(), p.subtitle.orEmpty(), emptyList(), null, p.origin, named = p.named?.let(::time)))
                 }
                 "tracks" -> json<Ids>(text).let { row ->
                     val more = ids(row)
@@ -274,7 +274,7 @@ internal object CopyReader {
                     val p = row.playlist ?: bad()
                     if (!DEVICE_ID.matches((p.id as String?).orEmpty())) bad()
                     guestType = type(row.type)
-                    guestPlaylists.getOrPut(guestType!!) { ArrayList() }.put(DevicePlaylist(p.id, p.name.orEmpty(), p.description.orEmpty(), emptyList()))
+                    guestPlaylists.getOrPut(guestType!!) { ArrayList() }.put(DevicePlaylist(p.id, p.name.orEmpty(), p.description.orEmpty(), emptyList(), named = p.named?.let(::time)))
                 }
                 "guesttracks" -> json<Tracks>(text).let { row ->
                     val more = row.tracks.orEmpty().map { track(it).toSong().copy(playbackSource = null) }

@@ -17,7 +17,9 @@ import java.util.UUID
 
 data class DevicePlaylist(val id: String = "", val name: String? = "", val description: String? = "", val songs: List<Song>? = emptyList(),
     // see SongEdits
-    val edited: Map<String, Long>? = null) {
+    val edited: Map<String, Long>? = null,
+    // when the listener last changed the name
+    val named: Long? = null) {
     val songIds: List<String> get() = songs.orEmpty().map { it.id }
 }
 
@@ -96,7 +98,8 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
         return true
     }
 
-    private fun DevicePlaylist.notedFrom(before: DevicePlaylist) = copy(edited = SongEdits.noted(before.edited, before.songIds, songIds))
+    private fun DevicePlaylist.notedFrom(before: DevicePlaylist) = copy(edited = SongEdits.noted(before.edited, before.songIds, songIds),
+        named = SongEdits.named(before.named, before.name, name))
 
     fun addToPlaylist(type: ServerType, id: String, songs: List<Song>) =
         changePlaylist(type, id) { p -> p.copy(songs = (p.songs.orEmpty() + songs.map(::kept)).distinctBy { it.id }) }
@@ -190,13 +193,13 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
             lists += shelf
             if (hearts.added > 0 || shelf.changed) nextLibrary[type.name] = DeviceShelf(hearts.list, shelf.list)
         }
-        fun sum(all: List<Merged<*>>) = Merged<Any>(emptyList(), all.sumOf { it.added }, all.sumOf { it.same }, all.sumOf { it.grown }, all.sumOf { it.grownSongs }, all.sumOf { it.cutSongs })
+        fun sum(all: List<Merged<*>>) = Merged<Any>(emptyList(), all.sumOf { it.added }, all.sumOf { it.same }, all.sumOf { it.grown }, all.sumOf { it.grownSongs }, all.sumOf { it.cutSongs }, all.sumOf { it.renamed })
         if (dry || nextSongs == oldSongs && nextLibrary == oldLibrary) return Addition(sum(likes), sum(lists)) { true }
         replace(nextSongs, nextLibrary)
         Addition(sum(likes), sum(lists)) { synchronized(lock) { (map === nextSongs && shelves === nextLibrary).also { if (it) replace(oldSongs, oldLibrary) } } }
     }
 
-    private val merging = PlaylistMerge<DevicePlaylist>({ it.id }, { it.name.orEmpty() }, { it.songIds }, { it.edited }) { mine, theirs, ids, edited ->
+    private val merging = PlaylistMerge<DevicePlaylist>({ it.id }, { it.name.orEmpty() }, { it.songIds }, { it.edited }, { it.named }, { p, name, at -> p.copy(name = name, named = at) }) { mine, theirs, ids, edited ->
         val songs = (theirs.songs.orEmpty() + mine.songs.orEmpty()).associateBy { it.id }
         mine.copy(songs = ids.mapNotNull(songs::get), edited = edited)
     }

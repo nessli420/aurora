@@ -207,6 +207,7 @@ class CopyStores(
         private var grownSongs = 0
         private var cutSongs = 0
         private var renewedSmart = 0
+        private var renamed = 0
         private val unmatched = LinkedHashMap<String, UnmatchedSong>()
         private lateinit var matcher: CopyMatcher
 
@@ -230,7 +231,7 @@ class CopyStores(
             val presetsLeftOut = lists()
             CopyResult(added.filterKeys { it in copy.parts }, same.filterKeys { it in copy.parts }, grownPlaylists, grownSongs, cutSongs, renewedSmart, plays?.leftOut ?: 0,
                 plays?.add.orEmpty().count { it.songId.startsWith(com.aurora.music.data.IMPORTED_SONG_PREFIX) && it.origin == null }, statistics,
-                presetsLeftOut + copy.presetsLeftOut, unmatched.values.take(CopyResult.MAX_UNMATCHED), unmatched.size)
+                presetsLeftOut + copy.presetsLeftOut, unmatched.values.take(CopyResult.MAX_UNMATCHED), unmatched.size, renamed)
         }
 
         /**
@@ -274,6 +275,7 @@ class CopyStores(
             grownPlaylists += lists.grown
             grownSongs += lists.grownSongs
             cutSongs += lists.cutSongs
+            renamed += lists.renamed
         }
 
         private fun guests() {
@@ -286,6 +288,7 @@ class CopyStores(
             grownPlaylists += more.playlists.grown
             grownSongs += more.playlists.grownSongs
             cutSongs += more.playlists.cutSongs
+            renamed += more.playlists.renamed
         }
 
         private fun hiddenIn(): Map<String, List<String>> = copy.hiddenIn.mapValues { (collection, ids) ->
