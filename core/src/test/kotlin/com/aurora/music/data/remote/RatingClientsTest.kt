@@ -6,6 +6,7 @@ import com.aurora.music.data.PendingRating
 import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.SubmitResult
+import com.aurora.music.data.artwork.CoverSearchRateLimit
 import com.aurora.music.diagnostics.DiagnosticArea
 import com.aurora.music.diagnostics.DiagnosticRecorder
 import com.aurora.music.diagnostics.Diagnostics
@@ -18,6 +19,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -34,6 +37,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
 class RatingClientsTest {
@@ -90,6 +94,21 @@ class RatingClientsTest {
             """<release-group-list><release-group id="$ALBUM"><user-rating>100</user-rating></release-group></release-group-list>"""), request.body.readUtf8())
         assertEquals(listOf("https://musicbrainz.org"), asked)
         assertEquals(1, turns)
+    }
+
+    @Test fun whatASheetReadsGoesBeforeCoversAndWhatIsSentDoesNot() = runBlocking {
+        val order = CopyOnWriteArrayList<String>()
+        CoverSearchRateLimit.awaitTurn()
+        answer(200, "{}")
+        // the first one is already waiting out its second
+        val covers = List(2) { launch(start = CoroutineStart.UNDISPATCHED) { CoverSearchRateLimit.awaitTurn(); order += "cover" } }
+        val sheet = launch(start = CoroutineStart.UNDISPATCHED) { MusicBrainzRatings(http, Login("first")).read(song); order += "sheet" }
+        (covers + sheet).joinAll()
+        assertEquals(listOf("cover", "sheet", "cover"), order)
+        val urgent = mutableListOf<Boolean>()
+        musicBrainzTakesIt()
+        MusicBrainzRatings(http, Login("first")) { urgent += it }.send(fourStars)
+        assertEquals(listOf(false), urgent)
     }
 
     @Test fun nothingInAnIdBreaksTheXml() = runBlocking {

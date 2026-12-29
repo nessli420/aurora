@@ -33,7 +33,8 @@ class MusicBrainzRatings(
     private val login: MusicBrainzLogin,
     // it is often too busy for a moment
     private val waitsMs: List<Long> = listOf(1000, 1000, 1500, 1500, 2000),
-    private val beforeRequest: suspend () -> Unit = { CoverSearchRateLimit.awaitTurn() },
+    // what is read is on the screen, what is sent can wait
+    private val beforeRequest: suspend (urgent: Boolean) -> Unit = { CoverSearchRateLimit.awaitTurn(it) },
 ) {
     private class Answer(val code: Int, val body: String)
     // both values are 0 to 5, null without a rating
@@ -97,7 +98,7 @@ class MusicBrainzRatings(
         // the queue does the waiting for what is sent
         val waits = (if (reads) waitsMs else emptyList()).iterator()
         while (true) {
-            beforeRequest()
+            beforeRequest(reads)
             val answer = withContext(Dispatchers.IO) { (if (reads) http else sending).answer(request) { Answer(it.code, it.body?.string().orEmpty()) } }
             if (answer.code != 429 && answer.code < 500 || !waits.hasNext()) return answer
             delay(waits.next())
