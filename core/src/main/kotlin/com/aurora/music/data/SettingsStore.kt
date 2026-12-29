@@ -158,7 +158,8 @@ class SettingsStore private constructor(
             // Keeping this transaction about preferences also permits restoring an exact snapshot
             // whose disabled historical entries already reference unavailable source files.
             dataStore.edit { p ->
-                val restored = replacement.withAccountsFrom(p.toPreferences())
+                val device = p.toPreferences()
+                val restored = replacement.withAccountsFrom(device).withMusicBrainzFrom(device)
                 p.clear()
                 restored.asMap().forEach { (key, value) ->
                     @Suppress("UNCHECKED_CAST")

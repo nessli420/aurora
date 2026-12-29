@@ -5,8 +5,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.aurora.music.data.MusicBrainzAccount
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.settingsDataStore
 import com.aurora.music.desktop.auth.AccountAuthenticator
 import com.google.gson.Gson
@@ -259,6 +261,21 @@ class ProtectedPreferencesTest {
         }
         val back = withStore(working()) { it.data.first() }
         assertEquals(listOf("https://new.example", null, "new-token"), listOf(back[server], back[user], back[token]))
+    }
+
+    @Test fun aMusicBrainzLoginThatWasDisconnectedDoesNotComeBackWithTheOldFile() {
+        fun opening(old: Boolean) = ProtectedPreferencesSerializer(protect = { it.reversedArray() }, vault = null,
+            unprotect = { sealed -> sealed.reversedArray().takeIf { old || "old-access" !in it.toString(Charsets.ISO_8859_1) } })
+        fun settings(store: DataStore<Preferences>) = SettingsStore(store, temp.root, temp.root)
+        withStore(opening(old = true)) { settings(it).saveMusicBrainz(MusicBrainzAccount("mara", "old-access", "old-refresh", 5), "old-id" to "old-secret") }
+        withStore(opening(old = false)) {
+            settings(it).saveMusicBrainz(MusicBrainzAccount("mara", "new-access", "new-refresh", 5), "new-id" to "new-secret")
+            settings(it).clearMusicBrainz()
+        }
+        withStore(opening(old = true)) {
+            assertEquals(MusicBrainzAccount(), settings(it).musicBrainz.first())
+            assertEquals("new-id" to "new-secret", settings(it).musicBrainzKeys.first())
+        }
     }
 
     @Test fun everyByteIsWrittenBeforeTheFileIsSynced() {
