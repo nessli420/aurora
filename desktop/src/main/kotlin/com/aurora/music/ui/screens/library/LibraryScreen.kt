@@ -191,9 +191,9 @@ import com.aurora.music.data.accent
 import com.aurora.music.data.ALL_LIBRARY_VIEW
 import com.aurora.music.data.LIKE_BUCKET
 import com.aurora.music.data.LibraryViewChoice
-import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.likeWindow
+import com.aurora.music.data.ratingSubject
 import com.aurora.music.model.accent
 import com.aurora.music.model.label
 import com.aurora.music.ui.theme.themedCorner
@@ -248,6 +248,8 @@ internal data class LibRow(
     val detail: String = subtitle,
     val cells: List<String> = emptyList(),
     val creator: String = "",
+    // what an album is rated as, since its line can begin with its kind
+    val rated: RatingSubject? = null,
     // drawn instead of artwork, as for a playlist folder
     val icon: ImageVector? = null,
 )
@@ -282,9 +284,7 @@ internal class LibActions(
 )
 
 // listed here, so it can be deleted from here too
-private fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true,
-    // an album's line can begin with its kind here
-    rated = if (kind == "album" && creator.isNotBlank()) RatingSubject(RatingKind.ALBUM, title, creator) else null)
+private fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true, rated = rated)
 
 @Composable
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -1292,7 +1292,7 @@ internal fun albumRow(album: com.aurora.music.model.Album): LibRow {
         album.title, listOf(album.artist, year).filter { it.isNotBlank() }.joinToString(" • "), album.artworkUrl, accentFor(album.id), album.id, "album",
         badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label,
         sortPlayCount = album.playCount, sortRecencySec = album.year.toLong(),
-        detail = label, cells = listOf(album.artist, year, album.songCount.takeIf { it > 0 }?.toString().orEmpty()), creator = album.artist,
+        detail = label, cells = listOf(album.artist, year, album.songCount.takeIf { it > 0 }?.toString().orEmpty()), creator = album.artist, rated = album.ratingSubject(),
     )
 }
 

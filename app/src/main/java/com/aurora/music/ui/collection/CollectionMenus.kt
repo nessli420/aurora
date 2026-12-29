@@ -186,6 +186,7 @@ class CollectionMenus(
 internal fun DetailData.artistId(): String? = albumArtistId(info.subtitle.substringBefore(" • "), tracks)
 
 /** null for a book or a show, which only their songs tell from an album */
-internal fun DetailData.ratingSubject(): RatingSubject? = tracks.firstOrNull()?.takeIf { it.canBeRated() }?.let { RatingSubject(RatingKind.ALBUM, info.title, albumArtist()) }
+internal fun DetailData.ratingSubject(): RatingSubject? = tracks.firstOrNull()?.takeIf { it.canBeRated() }
+    ?.let { RatingSubject(RatingKind.ALBUM, info.title, albumArtist(), mbid = info.mbid, partId = info.releaseMbid) }
 
 val LocalCollectionMenus = staticCompositionLocalOf<CollectionMenus?> { null }

@@ -89,6 +89,7 @@ class JellyfinBackend(
         durationSec = ((RunTimeTicks ?: 0L) / TICKS_PER_SEC).toInt(),
         playCount = UserData?.PlayCount ?: 0,
         mbid = ProviderIds?.get("MusicBrainzReleaseGroup").orEmpty(),
+        releaseMbid = ProviderIds?.get("MusicBrainzAlbum").orEmpty(),
     )
 
     private fun BaseItemDto.toArtist(): Artist = Artist(
@@ -260,10 +261,12 @@ class JellyfinBackend(
         when (kind) {
             "album" -> {
                 val a = client.api.item(uid, id)
+                val album = a.toAlbum()
                 val tracks = items(mapOf("ParentId" to id, "IncludeItemTypes" to "Audio", "SortBy" to "ParentIndexNumber,IndexNumber,SortName", "Fields" to "MediaSources,Genres,DateCreated,ProviderIds")).map { it.toSong() }
                 val typeLabel = releaseTypeLabel(inferReleaseType(tracks.size, tracks.sumOf { it.durationSec }))
                 DetailData(
-                    DetailInfo(a.Name ?: "Album", albumLine(a.AlbumArtist ?: a.Artists?.firstOrNull(), a.ProductionYear ?: 0), client.coverArtUrl(a.imageId()), accentArgbFor(a.Id), false, tracks.size, typeLabel),
+                    DetailInfo(a.Name ?: "Album", albumLine(a.AlbumArtist ?: a.Artists?.firstOrNull(), a.ProductionYear ?: 0), client.coverArtUrl(a.imageId()), accentArgbFor(a.Id), false, tracks.size, typeLabel,
+                        mbid = album.mbid, releaseMbid = album.releaseMbid),
                     tracks,
                 )
             }

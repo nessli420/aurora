@@ -102,8 +102,15 @@ class RatingCenter(
     private fun kept(subject: RatingSubject): RatingTarget? = saved.match(subject.filed) ?: when {
         // the rest was filed before the key told versions apart, so without an id it only counts when its own names tell the same version
         subject.ofSong -> null
-        subject.mbid.isNotBlank() -> saved.match("${subject.loose}|${subject.mbid.trim().lowercase()}")
+        subject.id.isNotEmpty() -> saved.match("${subject.loose}|${subject.id}") ?: if (subject.kind == RatingKind.ALBUM) foundWithoutId(subject) else null
         else -> saved.match(subject.loose)?.takeIf { versionKey(it.kind, it.title, it.artist) == subject.version }
+    }
+
+    // songs and long lists don't know the id of an album: its release group is certain, its names only until they are known as another release's
+    private fun foundWithoutId(album: RatingSubject): RatingTarget? {
+        val matches = saved.saved.value.matches
+        if (album.mbid.isNotBlank()) return matches.values.firstOrNull { it.kind == RatingKind.ALBUM && it.mbid.equals(album.mbid.trim(), ignoreCase = true) }
+        return kept(album.byName)?.takeIf { found -> matches.none { (key, match) -> match.mbid == found.mbid && key.startsWith("${album.names}|") && key != "${album.names}|song" } }
     }
 
     // goes on for a moment when the menu that asked is closed, so the sheet it opened gets the same answer
@@ -257,13 +264,15 @@ class RatingCenter(
     private val RatingSubject.names: String get() = "$loose|$version"
 
     // known by its names only
-    private val RatingSubject.byName: RatingSubject get() = copy(mbid = "", ofSong = false)
+    private val RatingSubject.byName: RatingSubject get() = copy(mbid = "", partId = "", ofSong = false)
 
     // the page of an album that a song led to is filed under whoever made it
     private fun RatingSubject.by(target: RatingTarget): RatingSubject = byName.let { if (ofSong && target.artist.isNotBlank()) it.copy(artist = target.artist) else it }
 
+    private val RatingSubject.id: String get() = mbid.ifBlank { partId }.trim().lowercase()
+
     // an album can have several songs called "intro", which only their ids tell apart
-    private val RatingSubject.filed: String get() = if (ofSong) "$names|song" else if (mbid.isBlank()) names else "$names|${mbid.trim().lowercase()}"
+    private val RatingSubject.filed: String get() = if (ofSong) "$names|song" else if (id.isEmpty()) names else "$names|$id"
 
     // no token when somebody else signed in meanwhile, so ratings can't end up on their profile
     private inner class LoginOf(private val owner: String?) : MusicBrainzLogin by login {

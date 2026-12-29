@@ -85,9 +85,9 @@ import com.aurora.music.data.HomeFeedItem
 import com.aurora.music.data.HomeSection
 import com.aurora.music.data.TabletSetting
 import com.aurora.music.data.ThemeStyle
-import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.starredQueue
+import com.aurora.music.data.ratingSubject
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_COVER_PREFIX
 import com.aurora.music.foryou.MIX_KIND
@@ -144,11 +144,12 @@ private val TileHeight = 72.dp
 private val TileGap = 12.dp
 private val TileMinWidth = 230.dp
 
-internal class Hero(val kind: String, val id: String, val label: String, val title: String, val subtitle: String, val meta: String, val art: String, val accent: Color)
+internal class Hero(val kind: String, val id: String, val label: String, val title: String, val subtitle: String, val meta: String, val art: String, val accent: Color,
+    // what an album is rated as
+    val rated: RatingSubject? = null)
 
 // an artist or a song can lead a page too, and they have menus of their own
-internal fun Hero.asCollection(): CollectionItem? = if (kind == "album" || kind == "playlist") CollectionItem(kind, id, title, subtitle, art,
-    rated = if (kind == "album") RatingSubject(RatingKind.ALBUM, title, subtitle) else null) else null
+internal fun Hero.asCollection(): CollectionItem? = if (kind == "album" || kind == "playlist") CollectionItem(kind, id, title, subtitle, art, rated = rated) else null
 
 @Composable
 internal fun HomeSpotlight(
@@ -311,7 +312,7 @@ internal fun heroesOf(data: HomeData): List<Hero> {
     })
 }
 
-private fun Album.hero(label: String) = Hero("album", id, label, title, artist, meta(), artworkUrl, accentFor(id))
+private fun Album.hero(label: String) = Hero("album", id, label, title, artist, meta(), artworkUrl, accentFor(id), ratingSubject())
 
 private fun Album.meta(): String =
     listOfNotNull(year.takeIf { it > 0 }?.toString(), songCount.takeIf { it > 0 }?.let { appPlural(R.plurals.track_count, it) }).joinToString(" · ")

@@ -54,6 +54,7 @@ import com.aurora.music.data.DownloadManager
 import com.aurora.music.data.DownloadRow
 import com.aurora.music.data.DownloadedLibrary
 import com.aurora.music.data.DownloadedSong
+import com.aurora.music.data.HomeData
 import com.aurora.music.data.MERGE_NAMESPACE_SEP
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.MergedBackend
@@ -82,6 +83,7 @@ import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.WithMenus
 import com.aurora.music.ui.collection.asCollection
+import com.aurora.music.ui.collection.ratingSubject
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.player.PlayerFixtures
@@ -92,7 +94,10 @@ import com.aurora.music.ui.playlist.SelectionController
 import com.aurora.music.ui.playlist.SongPicking
 import com.aurora.music.ui.playlist.SongSelecting
 import com.aurora.music.ui.screens.detail.DetailScreen
+import com.aurora.music.ui.screens.home.asCollection
+import com.aurora.music.ui.screens.home.heroesOf
 import com.aurora.music.ui.screens.library.LibraryScreen
+import com.aurora.music.ui.screens.library.albumRow
 import com.aurora.music.ui.screens.player.PlayerScreen
 import com.aurora.music.ui.shell.ShellPlayer
 import com.aurora.music.ui.theme.AppPart
@@ -552,6 +557,18 @@ class RateMenuTest {
                 assertEquals("layout $layout at $width", listOf(RateRequest(null, album, Samples.albumDetail.info.artUrl)), opened)
                 assertEquals("layout $layout asked", emptyList<String>(), ratings.looked)
             }
+        }
+    }
+
+    @Test fun theIdsAServerHasForAnAlbumGoWithItFromListsAndItsPage() {
+        val listed = Samples.albums[0].copy(mbid = "group", releaseMbid = "release")
+        val page = Samples.albumDetail.run { copy(info = info.copy(mbid = "group", releaseMbid = "release")) }
+        val known = album.copy(mbid = "group", partId = "release")
+        assertEquals(List(4) { known }, listOf(listed.asCollection().rated, albumRow(listed).rated, heroesOf(HomeData(newReleases = listOf(listed))).single().asCollection()?.rated, page.ratingSubject()))
+        screen(MenuRatings(album to 4), content = { Page(page) }) {
+            waitForIdle()
+            onNodeWithContentDescription(yours(4)).performClick()
+            assertEquals(listOf(known), opened.map { it.album })
         }
     }
 

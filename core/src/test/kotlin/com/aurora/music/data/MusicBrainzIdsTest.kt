@@ -49,12 +49,14 @@ class MusicBrainzIdsTest {
         val songs = source.detail("album", "al1")!!.tracks
         assertEquals(listOf(recording, ""), songs.map { it.mbid })
         assertEquals(recording, songs.first().ratingSubject().mbid)
-        assertEquals("", source.allAlbums().single().ratingSubject().mbid)
+        val listed = source.allAlbums().single()
+        assertEquals("" to release, listed.ratingSubject().run { mbid to partId })
+        assertEquals("" to release, source.detail("album", "al1")!!.info.run { mbid to releaseMbid })
     }
 
     @Test fun aServerWithoutOpenSubsonicStillLists() = serve(ServerType.SUBSONIC, {
         """{"subsonic-response":{"status":"ok","version":"1.15.0","album":{"id":"1","name":"Dummy","song":[{"id":"s1","title":"Mysterons","duration":306}]}}}"""
-    }) { source, _ -> assertEquals("", source.detail("album", "1")!!.tracks.single().mbid) }
+    }) { source, _ -> source.detail("album", "1")!!.let { assertEquals(listOf("", "", ""), listOf(it.tracks.single().mbid, it.info.mbid, it.info.releaseMbid)) } }
 
     private fun jellyfinSong(id: String, ids: String) = """{"Name":"Mysterons","ServerId":"f1","Id":"$id","RunTimeTicks":3060000000,"ProductionYear":1994,"IndexNumber":1,"ParentIndexNumber":1,
         "ProviderIds":{$ids},"IsFolder":false,"Type":"Audio","Artists":["Portishead"],"Album":"Dummy","AlbumId":"al1","AlbumArtist":"Portishead","MediaType":"Audio"}"""
@@ -62,17 +64,19 @@ class MusicBrainzIdsTest {
     @Test fun aJellyfinSongHasItsRecordingAndNeverTheTrack() = serve(ServerType.JELLYFIN, { url ->
         val shared = """"MusicBrainzAlbum":"$release","MusicBrainzReleaseGroup":"$group","MusicBrainzTrack":"$track""""
         // 10.10 and older know the track alone
-        if (url.encodedPath.endsWith("/al1")) """{"Name":"Dummy","Id":"al1","Type":"MusicAlbum"}"""
+        if (url.encodedPath.endsWith("/al1")) """{"Name":"Dummy","Id":"al1","Type":"MusicAlbum","ProviderIds":{"MusicBrainzAlbum":"$release","MusicBrainzReleaseGroup":"$group"}}"""
         else """{"Items":[${jellyfinSong("new", """$shared,"MusicBrainzRecording":"$recording"""")},${jellyfinSong("old", shared)},${jellyfinSong("untagged", "")}]}"""
     }) { source, _ ->
-        assertEquals(listOf(recording, "", ""), source.detail("album", "al1")!!.tracks.map { it.ratingSubject().mbid })
+        val page = source.detail("album", "al1")!!
+        assertEquals(listOf(recording, "", ""), page.tracks.map { it.ratingSubject().mbid })
+        assertEquals(group to release, page.info.run { mbid to releaseMbid })
     }
 
     @Test fun aJellyfinAlbumHasItsReleaseGroupAndNeverTheRelease() = serve(ServerType.JELLYFIN, {
         """{"Items":[{"Name":"Dummy","Id":"al1","Type":"MusicAlbum","AlbumArtist":"Portishead","ProviderIds":{"MusicBrainzAlbum":"$release","MusicBrainzReleaseGroup":"$group"}},
             {"Name":"Third","Id":"al2","Type":"MusicAlbum","AlbumArtist":"Portishead","ProviderIds":{"MusicBrainzAlbum":"$release"}}]}"""
     }) { source, _ ->
-        assertEquals(listOf(group, ""), source.search("portishead").albums.map { it.ratingSubject().mbid })
+        assertEquals(listOf(group to release, "" to release), source.search("portishead").albums.map { it.ratingSubject().run { mbid to partId } })
     }
 
     @Test fun jellyfinListsOfTheWholeLibraryStayAsSmallAsTheyWere() = serve(ServerType.JELLYFIN, { """{"Items":[],"TotalRecordCount":0}""" }) { source, seen ->

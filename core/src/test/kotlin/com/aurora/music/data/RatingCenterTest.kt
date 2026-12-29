@@ -424,6 +424,32 @@ class RatingCenterTest {
         assertEquals(listOf("album", "album"), listOf(page, page.copy(artist = script.artist)).map { ratings.on(it) })
     }
 
+    // servers know the release group of an album or one release of it, and songs and long lists neither
+
+    @Test fun aPageWithAnIdKnowsWhatWasFoundWithoutOne() = test {
+        lookUp = { RatingMatch.Found(album) }
+        val ratings = open()
+        ratings.find(ofSong)
+        assertEquals("album", ratings.on(page.copy(partId = "release")))
+        assertEquals("the same release group whoever it is filed under", "album", ratings.on(page.copy(artist = "Somebody", mbid = "ALBUM")))
+        assertNull("another one of that name", ratings.on(page.copy(mbid = "other")))
+        assertEquals(1, lookups.size)
+    }
+
+    @Test fun albumsOfOneNameAreToldApartByTheirReleases() = test {
+        val (blue, green) = listOf("Blue", "green").map { page.copy(partId = it) }
+        lookUp = { RatingMatch.Found(album.copy(mbid = "group of ${it.partId.lowercase()}")) }
+        val ratings = open()
+        ratings.find(blue)
+        assertNull(ratings.on(green))
+        ratings.find(green)
+        ratings.kill()
+        val again = open()
+        assertEquals(listOf("group of blue", "group of green", "group of blue"), listOf(blue, green, page).map { again.on(it) })
+        again.choose(page, second)
+        assertEquals("the one it was follows", listOf("second", "group of green", "second"), listOf(blue, green, page).map { again.on(it) })
+    }
+
     @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {
         val (first, second) = listOf("A", "b").map { subject.copy(title = "[untitled]", mbid = it) }
         lookUp = { RatingMatch.Found(song.copy(mbid = it.mbid.lowercase())) }

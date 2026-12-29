@@ -130,6 +130,26 @@ class RatingLookupTest {
         assertEquals("group", found(find(RatingSubject(RatingKind.ALBUM, "Low Tide", "The Tides", mbid = id))))
     }
 
+    @Test fun aTrackOrReleaseIsNeverAskedForAsARecordingOrGroup() {
+        val track = id.replace("0a1b", "1f3c")
+        val answered = """{"recordings":[${recording("other")},{"id":"track's","title":"Harbour Lights","releases":[{"title":"Low Water","media":[{"track":[{"id":"$track","title":"Harbour Lights"}]}]}]}]}"""
+        answer = { if (it.queryParameter("query")?.startsWith("tid:$track OR (recording:") == true) json(answered) else MockResponse().setResponseCode(404) }
+        assertEquals("track's", found(find(song.copy(partId = track))))
+        assertEquals(listOf("recording"), paths)
+        // the recording goes first, and the track still counts once that is gone
+        asked.clear()
+        assertEquals("track's", found(find(song.copy(mbid = id, partId = track.uppercase()))))
+        assertEquals(listOf("recording/$id", "recording"), paths)
+        asked.clear()
+        answer = { if (it.queryParameter("query")?.startsWith("reid:$track OR ((") == true) json("""{"release-groups":[{"id":"group","title":"Low Water","releases":[{"id":"$track"}]}]}""") else MockResponse().setResponseCode(404) }
+        assertEquals("group", found(find(RatingSubject(RatingKind.ALBUM, "Low Tide", "The Tides", partId = track))))
+        assertEquals(listOf("release-group"), paths)
+        // what isn't an id is never sent as one
+        asked.clear()
+        find(song.copy(partId = "12 OR 3"))
+        assertTrue(asked.none { "tid:" in it.queryParameter("query").orEmpty() })
+    }
+
     private fun linked(video: Boolean) = """{"url-count":1,"urls":[{"relations":[{"recording":{"id":"linked","title":"Harbor Lights","length":262000,"video":$video}}]}]}"""
 
     @Test fun aYouTubeLinkNamesTheRecording() {

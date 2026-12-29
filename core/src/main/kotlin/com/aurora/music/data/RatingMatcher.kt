@@ -41,10 +41,11 @@ class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
         val parts = subject.title.split(" - ", " \u2013 ", limit = 2)
         val upload = if (parts.size == 2 && subject.kind == RatingKind.SONG) subject.copy(artist = parts[0], title = parts[1]) else null
         val song = if (upload != null && (subject.artist.isBlank() || artistsMatch(upload.artist, subject.artist))) upload.copy(artist = subject.artist.ifBlank { upload.artist }) else subject
-        // servers also send the id of a track or of one release, which only the search knows
-        val part = if (song.hasId) "${if (song.kind == RatingKind.SONG) "tid" else "reid"}:${song.mbid.lowercase()}" else null
+        // only the search knows the id of a track or of one release, which some servers send as the song's own
+        val id = listOf(song.partId, song.mbid).firstOrNull(MBID::matches)?.lowercase()
+        val part = if (id != null) "${if (song.kind == RatingKind.SONG) "tid" else "reid"}:$id" else null
         val found = lookup.search(song.kind, narrowQuery(song).let { if (part != null) "$part OR ($it)" else it })
-        found.firstOrNull { part != null && song.mbid.lowercase() in it.partIds }?.let { return RatingMatch.Found(it.target(song.album)) }
+        found.firstOrNull { id != null && id in it.partIds }?.let { return RatingMatch.Found(it.target(song.album)) }
         rankRatings(song, found).let { if (it != RatingMatch.Missing) return it }
         rankRatings(song, lookup.search(song.kind, wideQuery(song))).let { if (it != RatingMatch.Missing) return it }
         val other = (if (song == subject) upload else subject.takeIf { it.artist != song.artist }) ?: return RatingMatch.Missing
