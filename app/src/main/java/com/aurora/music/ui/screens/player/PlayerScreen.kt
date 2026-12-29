@@ -472,6 +472,7 @@ fun PlayerScreen(
                             text = { Text(appString(R.string.spoken_chapters)) },
                             onClick = { showMenu = false; showChapters = true },
                         )
+                        if (state.hasTrack && !state.isLive) com.aurora.music.ui.rating.RateMenuItem(song) { showMenu = false }
                         DropdownMenuItem(text = { Text(appString(R.string.text_mix_studio_668363)) }, onClick = { showMenu = false; onOpenMix() }, leadingIcon = { Icon(Icons.Filled.GraphicEq, null) })
                         DropdownMenuItem(
                             text = { Text(appString(R.string.text_visualizer_7177c7)) },

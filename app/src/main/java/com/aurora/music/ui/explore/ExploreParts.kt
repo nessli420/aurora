@@ -97,6 +97,7 @@ import com.aurora.music.ui.components.LocalCanLike
 import com.aurora.music.ui.components.LocalStartRadio
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.components.TrackPlaylistsSheet
+import com.aurora.music.ui.rating.RateMenuItem
 import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.isPaperTheme
 import com.aurora.music.ui.theme.paperClip
@@ -257,6 +258,7 @@ internal fun SongOptions(host: ExploreHost, song: Song, onNotForMe: (() -> Unit)
                 val liked = host.isLiked(song)
                 option(appString(if (liked) R.string.text_remove_from_liked_9d1568 else R.string.text_add_to_liked_b99f26), if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder) { host.toggleLike(song) }
             }
+            RateMenuItem(song) { open = false }
             option(appString(R.string.track_playlists_add), Icons.AutoMirrored.Filled.PlaylistAdd) { filing = true }
             LocalStartRadio.current?.let { start -> option(appString(R.string.discovery_start_radio), Icons.Filled.Radio) { start(song) } }
             LocalRelated.current?.let { related -> option(appString(R.string.discovery_related), Icons.Filled.Hub) { related(song) } }

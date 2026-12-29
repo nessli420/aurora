@@ -1,0 +1,230 @@
+package com.aurora.music.ui.rating
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.aurora.music.R
+import com.aurora.music.data.Autoplay
+import com.aurora.music.data.PageLayout
+import com.aurora.music.data.RatingMatch
+import com.aurora.music.data.RatingSubject
+import com.aurora.music.data.RatingTarget
+import com.aurora.music.data.SongRatings
+import com.aurora.music.data.albumSubject
+import com.aurora.music.data.ratingSubject
+import com.aurora.music.localization.appString
+import com.aurora.music.model.Song
+import com.aurora.music.ui.components.STARS_BY_POINTER
+import com.aurora.music.ui.theme.Motion
+import com.aurora.music.ui.theme.look
+import com.aurora.music.ui.theme.paperClip
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+private const val STARS = 5
+
+// lets an open page notice a match that is saved after it asked
+class LiveRatings(private val ratings: SongRatings) : SongRatings by ratings {
+    private var matches by mutableIntStateOf(0)
+
+    override fun known(subject: RatingSubject) = matches.let { ratings.known(subject) }
+    override suspend fun find(subject: RatingSubject) = ratings.find(subject).also { matches++ }
+    override fun choose(subject: RatingSubject, target: RatingTarget) {
+        ratings.choose(subject, target)
+        matches++
+    }
+}
+
+// stations, episodes, chapters and mixes are no songs
+internal fun Song.canBeRated() = Autoplay.follows(this) && title.isNotBlank() && artist.isNotBlank()
+
+@Composable
+fun RateMenuItem(song: Song, close: () -> Unit) {
+    if (song.canBeRated()) RateMenuItem(remember(song) { RateRequest(song.ratingSubject(), song.albumSubject(), song.artworkUrl) }, close)
+}
+
+@Composable
+internal fun RateMenuItem(request: RateRequest, close: () -> Unit, pointer: Boolean = STARS_BY_POINTER) {
+    val open = LocalRate.current ?: return
+    val ratings = LocalSongRatings.current ?: return
+    val subject = request.song ?: request.album ?: return
+    var target by remember(ratings, subject) { mutableStateOf(ratings.known(subject)) }
+    var looking by remember(ratings, subject) { mutableStateOf(target == null) }
+    LaunchedEffect(ratings, subject) {
+        if (looking) target = (withContext(Dispatchers.Default) { ratings.find(subject) } as? RatingMatch.Found)?.target
+        looking = false
+    }
+    val starred = ratings.takesStars()
+    val match = target.takeIf { starred }
+    val stars = ratings.starsOf(match)
+    // what a click or enter would set, 0 while nothing is pointed at
+    var aimed by remember(subject) { mutableIntStateOf(0) }
+    val set = { star: Int -> close(); if (match != null) ratings.rate(match, star) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val spoken = appString(R.string.rate_menu_stars, stars)
+    val label = appString(R.string.rate_menu_rate)
+    // a menu row ends at 280 dp by itself, which would break a longer word beside the stars
+    val room = if (!pointer || !starred) 0.dp
+        else with(LocalDensity.current) { rememberTextMeasurer().measure(label, MaterialTheme.typography.labelLarge).size.width.toDp() } + 204.dp
+    DropdownMenuItem(
+        text = { Text(label) },
+        onClick = { close(); open(request) },
+        leadingIcon = { Icon(Icons.Filled.Star, null) },
+        trailingIcon = when {
+            pointer && starred -> ({
+                val light by animateFloatAsState(if (match != null) 1f else if (looking) 0.4f else 0f, Motion.state(), label = "stars")
+                fun starAt(x: Float, width: Int) = (x / width * STARS).toInt().coerceIn(0, STARS - 1).let { if (rtl) STARS - it else it + 1 }
+                Stars(if (aimed > 0) aimed else stars, 26.dp, Modifier.height(48.dp).graphicsLayer { alpha = light }
+                    .then(if (match == null) Modifier else Modifier.pointerHoverIcon(PointerIcon.Hand)
+                        .pointerInput(match, close, rtl) { detectTapGestures { set(starAt(it.x, size.width)) } }
+                        .pointerInput(match, rtl) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    aimed = if (event.type == PointerEventType.Exit) 0 else starAt(event.changes.first().position.x, size.width)
+                                }
+                            }
+                        }))
+            })
+            !pointer && stars > 0 -> ({
+                Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                    Count(stars)
+                    Icon(Icons.Filled.Star, null, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
+                }
+            })
+            else -> null
+        },
+        modifier = Modifier.widthIn(min = room).then(if (match == null) Modifier else Modifier.semantics {
+            if (stars > 0) stateDescription = spoken
+            if (pointer) {
+                progressBarRangeInfo = ProgressBarRangeInfo(stars.toFloat(), 0f..STARS.toFloat(), STARS - 1)
+                setProgress { ratings.rate(match, it.roundToInt().coerceIn(0, STARS)); true }
+            }
+        }.onFocusChanged { if (!it.hasFocus) aimed = 0 }.onPreviewKeyEvent { event ->
+            val digit = event.utf16CodePoint - '0'.code
+            val step = when (event.key) { Key.DirectionRight -> 1; Key.DirectionLeft -> -1; else -> 0 } * if (rtl) -1 else 1
+            when {
+                !pointer -> return@onPreviewKeyEvent false
+                // once it is let go, as the row would take the release for a click
+                aimed > 0 && (event.key == Key.Enter || event.key == Key.NumPadEnter) -> if (event.type == KeyEventType.KeyUp) set(aimed)
+                event.type != KeyEventType.KeyDown -> return@onPreviewKeyEvent false
+                step != 0 -> aimed = ((if (aimed > 0) aimed else stars) + step).coerceIn(1, STARS)
+                digit in 0..STARS -> set(digit)
+                else -> return@onPreviewKeyEvent false
+            }
+            true
+        }),
+    )
+}
+
+// the stars to go under an album's name, from what is saved only; null while it isn't rated
+@Composable
+internal fun albumStars(album: RatingSubject?, artworkUrl: String): (@Composable (centered: Boolean) -> Unit)? {
+    val open = LocalRate.current ?: return null
+    val ratings = LocalSongRatings.current ?: return null
+    val target by remember(ratings, album) { derivedStateOf { album?.let(ratings::known) } }
+    val stars = ratings.starsOf(target.takeIf { ratings.takesStars() })
+    if (stars == 0) return null
+    return { centered -> AlbumStars(stars, centered) { open(RateRequest(null, album, artworkUrl)) } }
+}
+
+@Composable
+private fun AlbumStars(stars: Int, centered: Boolean, onClick: () -> Unit) {
+    val yours = appString(R.string.rate_menu_yours, stars)
+    val colors = MaterialTheme.colorScheme
+    // these two lie on the cover's own colour, where the accent alone is too faint
+    val ink = if (look() == PageLayout.SPOTLIGHT || look() == PageLayout.CONSOLE) lerp(colors.primary, colors.onSurface, 0.25f) else colors.primary
+    Row(
+        // the first star lines up with the text above it
+        Modifier.offset(x = if (centered) 0.dp else (-8).dp).paperClip(MaterialTheme.shapes.small)
+            .clickable(onClickLabel = appString(R.string.rate_menu_rate), role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
+            .semantics { contentDescription = yours }.heightIn(min = if (STARS_BY_POINTER) 32.dp else 48.dp).padding(horizontal = 8.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    ) {
+        Stars(stars, 20.dp, ink = ink)
+        Count(stars, Modifier.clearAndSetSemantics {})
+    }
+}
+
+@Composable
+private fun Count(stars: Int, modifier: Modifier = Modifier) =
+    Text("$stars", modifier, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+
+@Composable
+private fun Stars(lit: Int, cell: Dp, modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.primary) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    repeat(STARS) { i ->
+        Box(Modifier.width(cell), Alignment.Center) {
+            Icon(if (i < lit) Icons.Filled.Star else Icons.Filled.StarBorder, null, Modifier.size(20.dp), if (i < lit) ink else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+        }
+    }
+}
+
+// love and hate alone take no stars
+@Composable
+private fun SongRatings.takesStars() = accounts.collectAsState().value.musicBrainz != null
+
+@Composable
+private fun SongRatings.starsOf(target: RatingTarget?): Int = remember(this, target) {
+    if (target == null) flowOf(0) else state(target).map { it.stars }.distinctUntilChanged()
+}.collectAsState(0).value

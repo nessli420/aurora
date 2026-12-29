@@ -20,6 +20,7 @@ import com.aurora.music.ui.playlist.PickMark
 import com.aurora.music.ui.playlist.SelectionMenuItems
 import com.aurora.music.ui.playlist.pickedRow
 import com.aurora.music.ui.playlist.rememberRowPick
+import com.aurora.music.ui.rating.RateMenuItem
 import com.aurora.music.ui.theme.pressClickable
 import androidx.compose.material.icons.filled.VisibilityOff
 import com.aurora.music.ui.theme.paperClip
@@ -177,6 +178,8 @@ fun SpokenFinishedMenuItem(song: Song, close: () -> Unit) {
         leadingIcon = { Icon(if (part.finished) Icons.Filled.RemoveDone else Icons.Filled.DoneAll, null) },
     )
 }
+// a pointer hits a star right in the menu
+internal const val STARS_BY_POINTER = true
 val LocalBlockArtist = androidx.compose.runtime.staticCompositionLocalOf<((String, Boolean) -> Unit)?> { null }
 
 @Composable
@@ -277,6 +280,7 @@ fun SongRow(
                 onClick = { close(); onToggleLike() },
                 leadingIcon = { Icon(if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
             )
+            RateMenuItem(song, close)
             SpokenFinishedMenuItem(song, close)
             RepostMenuItem(song, close)
             com.aurora.music.ui.screens.player.CopyLinkMenuItem(song) { linking = true }
