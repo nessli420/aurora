@@ -154,9 +154,10 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
     }
 
     override suspend fun saveListenBrainz(token: String, username: String) = dataStore.edit { p ->
+        // connecting again leaves the switch as it was
+        if (p[Keys.LISTENBRAINZ_TOKEN].isNullOrBlank()) p[Keys.LISTENBRAINZ_ENABLED] = true
         p[Keys.LISTENBRAINZ_TOKEN] = token
         p[Keys.LISTENBRAINZ_USER] = username
-        p[Keys.LISTENBRAINZ_ENABLED] = true
     }
     override suspend fun clearListenBrainz() = dataStore.edit { p ->
         p.remove(Keys.LISTENBRAINZ_TOKEN); p.remove(Keys.LISTENBRAINZ_USER)

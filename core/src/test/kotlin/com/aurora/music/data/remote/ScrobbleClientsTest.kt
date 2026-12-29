@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.FormBody
@@ -23,6 +24,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -93,6 +95,18 @@ class ScrobbleClientsTest {
         scrobbler.scrobble(song("d"), now)
         until { sent.size == 3 }
         assertEquals("bob-1 d", sent.last())
+    }
+
+    @Test fun connectingListenBrainzAgainLeavesScrobblingOff() = runBlocking<Unit> {
+        val settings = settings()
+        val scrobbler = ListenBrainzScrobbler(settings, scope, ListenBrainzClient(http { 200 to """{"valid":true,"user_name":"alice"}""" }))
+        suspend fun scrobblesAfter(token: String): Boolean { assertTrue(scrobbler.connect(token)); return settings.listenBrainz.first().enabled }
+        settings.setListenBrainzEnabled(false)
+        assertTrue("a first sign-in switches it on", scrobblesAfter("one"))
+        settings.setListenBrainzEnabled(false)
+        listOf("one", "two").forEach { assertFalse(it, scrobblesAfter(it)) }
+        scrobbler.disconnect()
+        assertTrue("and so does the first after a disconnect", scrobblesAfter("two"))
     }
 
     @Test fun connectingLastfmAgainSendsWhatWaited() = runBlocking<Unit> {
