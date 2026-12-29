@@ -680,6 +680,19 @@ class DesktopContainer(
             keep = if (others) setOf(com.aurora.music.desktop.web.BOT_CHECK_COOKIE) else emptySet())
     }
 
+    // up to 5 seconds for a login that is just being renewed, and never a second time
+    private val loginSaved by lazy { musicBrainzLogin.close() }
+
+    // when the computer shuts down nobody gets to close this
+    fun saveForShutdown() {
+        folderLibrary.close()
+        queueStore.flushNow()
+        playHistory.flushNow()
+        ratings.flushNow()
+        downloadManager.flushNow()
+        loginSaved
+    }
+
     override fun close() {
         folderLibrary.close()
         downloadManager.flushNow()
@@ -693,8 +706,7 @@ class DesktopContainer(
         if (audioCacheDelegate.isInitialized()) audioCache.close()
         if (discordDelegate.isInitialized()) discord.close()
         runCatching { mixService.close() }
-        // waits up to 5 seconds for a login that is just being renewed
-        musicBrainzLogin.close()
+        loginSaved
         scope.cancel()
     }
 }

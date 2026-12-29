@@ -433,9 +433,27 @@ class DesktopContainerTest {
         val started = System.nanoTime()
         container.close()
         val took = (System.nanoTime() - started) / 1_000_000
+        // the shutdown hook runs after that
+        container.saveForShutdown()
+        val again = (System.nanoTime() - started) / 1_000_000 - took
         end.countDown()
         container.closeAndJoin()
         assertTrue("$took ms", took in 4_000..6_500)
+        assertTrue("waited $again ms more", again < 1_000)
+    }
+
+    @Test fun aComputerThatShutsDownKeepsTheLoginThatIsBeingRenewed() = FakeBrainz().use { brainz ->
+        val asked = CountDownLatch(1)
+        brainz.renewing = { asked.countDown(); Thread.sleep(700) }
+        container(brainz.web) {
+            settingsStore.saveMusicBrainz(login.copy(expiresAt = 0), "id" to "secret")
+            scope.launch { musicBrainzLogin.token() }
+            withContext(Dispatchers.IO) {
+                assertTrue(asked.await(10, TimeUnit.SECONDS))
+                saveForShutdown()
+            }
+            assertEquals("new-refresh", settingsStore.musicBrainz.first().refreshToken)
+        }
     }
 
     @Test fun theBrowserShowsTheTextsOfTheApp() = FakeBrainz().use { brainz ->

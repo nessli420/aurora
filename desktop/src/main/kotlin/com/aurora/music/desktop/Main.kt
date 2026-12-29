@@ -132,7 +132,7 @@ fun main() {
     val raises = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     // when the computer shuts down with music playing, a dac would keep the level of the music as its own
     Runtime.getRuntime().addShutdownHook(Thread(engine::close))
-    Runtime.getRuntime().addShutdownHook(Thread { container.folderLibrary.close(); container.queueStore.flushNow(); container.playHistory.flushNow(); container.ratings.flushNow(); container.downloadManager.flushNow() })
+    Runtime.getRuntime().addShutdownHook(Thread(container::saveForShutdown))
 
     application {
         remember { AppLog.d(TAG, "Composing${since()}") }
