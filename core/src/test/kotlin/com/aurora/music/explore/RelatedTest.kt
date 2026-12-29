@@ -37,7 +37,10 @@ class RelatedTest {
     private inner class Source(override val session: Session, val own: Song?, val near: List<Song>) : MediaBackend {
         var wait: CompletableDeferred<Unit>? = null
         val asked = CopyOnWriteArrayList<String>()
-        private val songs = listOfNotNull(own) + near
+        var pages = emptyMap<String, List<Song>>()
+        // what goes with one song in particular
+        var after = emptyMap<String, List<Song>>()
+        private val songs get() = (listOfNotNull(own) + near + pages.values.flatten() + after.values.flatten()).distinctBy { it.id }
         override suspend fun ping() = true
         override suspend fun home() = HomeData()
         override suspend fun allAlbums() = emptyList<Album>()
@@ -50,13 +53,13 @@ class RelatedTest {
         override suspend fun songFor(id: String) = songs.firstOrNull { it.id == id }
         override suspend fun search(query: String): SearchResults { asked += "search"; return SearchResults(songs = songs.filter { query.contains(it.title, true) }) }
         override suspend fun scrobble(id: String) = Unit
-        override suspend fun radio(seedId: String): List<Song> { asked += "radio $seedId"; wait?.await(); return near }
+        override suspend fun radio(seedId: String): List<Song> { asked += "radio $seedId"; wait?.await(); return after[seedId] ?: near }
         override suspend fun createPlaylist(name: String) = false
         override suspend fun addToPlaylist(playlistId: String, trackIds: List<String>) = false
         override suspend fun updatePlaylist(id: String, name: String?, comment: String?) = false
         override suspend fun deletePlaylist(id: String) = false
         override suspend fun setStarred(id: String, starred: Boolean, kind: String) = true
-        override suspend fun detail(kind: String, id: String): DetailData? { asked += "$kind $id"; return songs.firstOrNull { it.artistId == id }?.let { s ->
+        override suspend fun detail(kind: String, id: String): DetailData? { asked += "$kind $id"; pages[id]?.let { return DetailData(DetailInfo("Page", "", "", 0, false, it.size, kind), it) }; return songs.firstOrNull { it.artistId == id }?.let { s ->
             DetailData(DetailInfo(s.artist, "", "https://faces.invalid/${s.artist}.jpg", 0, true, 0, "Artist"), emptyList(),
                 listOf(Album("a1", s.album, s.artist, "", 2020, 9), Album("a2", "Second", s.artist, "", 2022, 9), Album("a3", "Second (Deluxe Edition)", s.artist, "", 2022, 12)))
         } }
@@ -68,13 +71,14 @@ class RelatedTest {
     private fun start(id: String) = song(id, "Seed", "Start", "First")
     private fun crowd(source: String, vararg n: Int) = n.map { song("$source$it", "Near $it", "Tune $it") }
 
-    private inner class World(own: Source, vararg others: Source) {
+    private inner class World(val own: Source, vararg others: Source) {
         val dir: File = temp.newFolder()
         val sources = EverySource({ own }, { listOf(server) }, { null }) { asked -> others.firstOrNull { it.session.type == asked.type } }
         val repository = MusicRepository({ own }, DownloadManager(dir, { "file://$it" }, { null }), outside = { sources.outside(it) })
         var state = ExploreState()
         val related = Related(repository, sources, { state })
         fun pages(song: Song) = runBlocking { withTimeout(20_000) { related.of(song).toList() } }
+        fun pages(list: DigList) = runBlocking { withTimeout(20_000) { related.of(list).toList() } }
     }
 
     private fun open(type: ServerType, own: Song?, near: List<Song>) = Source(Session.guest(type, "Guest"), own, near)
@@ -150,6 +154,50 @@ class RelatedTest {
         assertEquals(listOf("Near 1", "Near 3"), again.artists.map { it.name })
         w.state = ExploreState(off = setOf(w.sources.all().first { it.type == ServerType.YOUTUBE_MUSIC }.key))
         assertTrue("a source that is off isn't asked", w.pages(start("mine")).last().songs.isEmpty() && tube.asked.size == asked)
+    }
+
+    // two songs of a list, each with its own crowd and one they share
+    private fun listed(kind: String): World {
+        val list = listOf(song("l1", "Lead", "First One"), song("l2", if (kind == "playlist") "Other" else "Lead", "Second One"), song("l3", "Near 5", "Tune 5"))
+        val tube = open(ServerType.YOUTUBE_MUSIC, null, emptyList())
+        tube.after = mapOf(
+            "l1" to crowd("yt", 1, 2, 5) + song("by", "Lead", "Unheard"),
+            "l2" to crowd("yt", 3, 2) + song("again", "Lead", "First One (Remastered 2009)"),
+            "l3" to crowd("yt", 2, 4),
+        )
+        tube.pages = mapOf("page" to list)
+        return World(tube)
+    }
+
+    @Test fun aListLeadsToWhatItsSongsAgreeOnAndHasntGot() {
+        val page = listed("playlist").pages(DigList("playlist", "page", "Mixed")).last()
+        assertEquals("the one next to every song of it comes first", "Tune 2", page.songs.first().title)
+        assertEquals(setOf("Tune 1", "Tune 2", "Tune 3", "Tune 4", "Unheard"), page.songs.map { it.title }.toSet())
+        assertEquals("nobody who is in it already", setOf("Near 1", "Near 2", "Near 3", "Near 4"), page.artists.map { it.name }.toSet())
+        assertTrue(page.albums.isEmpty())
+    }
+
+    @Test fun anArtistsPageLeadsToOthers() {
+        val page = listed("artist").pages(DigList("artist", "page", "Lead")).last()
+        assertEquals(setOf("Tune 1", "Tune 2", "Tune 3", "Tune 4"), page.songs.map { it.title }.toSet())
+    }
+
+    @Test fun aListIsKeptUntilItsSongsChange() {
+        val w = listed("playlist")
+        val tube = w.own
+        val list = DigList("playlist", "page", "Mixed")
+        fun radios() = tube.asked.count { it.startsWith("radio") }
+        w.pages(list)
+        assertEquals(3, radios())
+        w.pages(list)
+        assertEquals("nobody is asked twice", 3, radios())
+        tube.pages = mapOf("page" to tube.pages.getValue("page").take(2))
+        assertTrue("what left the list can come back", w.pages(list).last().songs.any { it.title == "Tune 5" })
+    }
+
+    @Test fun aListThatCantBeReadSaysSo() {
+        val page = listed("playlist").pages(DigList("playlist", "gone", "Gone")).last()
+        assertTrue(page.unread && page.isEmpty && !page.waiting)
     }
 
     @Test fun anEpisodeHasNothingNextToIt() {
