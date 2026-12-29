@@ -1,6 +1,7 @@
 package com.aurora.music.explore
 
 import com.aurora.music.data.compactCount
+import com.aurora.music.foryou.MIX_KIND
 import com.aurora.music.model.Song
 import java.util.Locale
 import kotlin.math.log10
@@ -72,10 +73,10 @@ enum class DigSaved { SAVING, SAVED, NOT_THERE, FAILED }
 
 enum class DigStage { PICK, DIALS, DECK }
 
-// a playlist, an album or an artist to start from in place of one song; [around] is what a new playlist with the finds is called
+// a playlist, a mix, an album or an artist to start from in place of one song; [around] is what a new playlist with the finds is called
 data class DigList(val kind: String, val id: String, val title: String, val art: String = "", val around: String = "") {
     // the others are no place to put songs, so their finds go where those of a single song go
-    val isPlaylist: Boolean get() = kind != "album" && kind != "artist"
+    val isPlaylist: Boolean get() = kind != "album" && kind != "artist" && kind != MIX_KIND
 }
 
 // a song to say yes or no to
