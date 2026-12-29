@@ -319,8 +319,9 @@ fun PlayerScreen(
     ) {
         val short = maxHeight < 700.dp
         val moreMenu: @Composable () -> Unit = {
-            var showMenu by remember { mutableStateOf(false) }
-            var linking by remember { mutableStateOf(false) }
+            // closes with its song, so nothing picked in it goes to the next one
+            var showMenu by remember(song.id) { mutableStateOf(false) }
+            var linking by remember(song.id) { mutableStateOf(false) }
             Box {
                 Icon(
                     Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),

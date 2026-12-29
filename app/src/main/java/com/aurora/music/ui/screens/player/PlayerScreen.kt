@@ -428,8 +428,9 @@ fun PlayerScreen(
             }
         }
         val moreMenu: @Composable () -> Unit = {
-            var showMenu by remember { mutableStateOf(false) }
-            var page by remember { mutableStateOf<SongMenuPage?>(null) }
+            // closes with its song, so nothing picked in it goes to the next one
+            var showMenu by remember(song.id) { mutableStateOf(false) }
+            var page by remember(song.id) { mutableStateOf<SongMenuPage?>(null) }
             Box {
                 Icon(
                     if (onCover) Icons.Filled.MoreHoriz else Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
