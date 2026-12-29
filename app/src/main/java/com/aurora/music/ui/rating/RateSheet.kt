@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -226,10 +225,12 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
     if (accounts.listenBrainz != null && subject.kind == RatingKind.SONG) {
         val loved = state.feeling > 0
         val hated = state.feeling < 0
-        Row(Modifier.fillMaxWidth().padding(top = if (stars) 8.dp else 20.dp).alpha(dim), Arrangement.spacedBy(12.dp)) {
-            Feeling(appString(R.string.rating_love), if (loved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, loved, target != null) { onFeel(if (loved) 0 else 1) }
-            Feeling(appString(R.string.rating_hate), Icons.Filled.HeartBroken, hated, target != null) { onFeel(if (hated) 0 else -1) }
+        val place = Modifier.fillMaxWidth().padding(top = if (stars) 8.dp else 20.dp).alpha(dim)
+        val buttons = @Composable { each: Modifier ->
+            Feeling(appString(R.string.rating_love), if (loved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, loved, target != null, each) { onFeel(if (loved) 0 else 1) }
+            Feeling(appString(R.string.rating_hate), Icons.Filled.HeartBroken, hated, target != null, each) { onFeel(if (hated) 0 else -1) }
         }
+        if (bigText()) Column(place, Arrangement.spacedBy(8.dp)) { buttons(Modifier.fillMaxWidth()) } else Row(place, Arrangement.spacedBy(12.dp)) { buttons(Modifier.weight(1f)) }
         if (!stars) {
             val (icon, said) = when {
                 target == null -> null to R.string.rating_looking
@@ -297,13 +298,13 @@ private fun SheetAction(name: String, onClick: () -> Unit) =
     TextButton(onClick, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 12.dp)) { Text(name, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 
 @Composable
-private fun RowScope.Feeling(name: String, icon: ImageVector, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun Feeling(name: String, icon: ImageVector, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val framed = !isPaperTheme() && (isClassicLook() || look() == PageLayout.CONSOLE)
     val line = if (on) BorderStroke(2.dp, colors.primary) else if (framed) BorderStroke(1.dp, colors.onSurfaceVariant.copy(alpha = 0.75f)) else null
-    OutlinedButton(onClick, Modifier.weight(1f).heightIn(min = 48.dp).semantics { selected = on }, enabled, if (isClassicLook()) MaterialTheme.shapes.medium else ButtonDefaults.outlinedShape, border = line, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+    OutlinedButton(onClick, modifier.heightIn(min = 48.dp).semantics { selected = on }, enabled, if (isClassicLook()) MaterialTheme.shapes.medium else ButtonDefaults.outlinedShape, border = line, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
         Icon(icon, null, Modifier.size(20.dp).likePop(on, Unit), tint = if (on) colors.primary else colors.onSurface)
-        Text(name, Modifier.padding(start = 8.dp), color = colors.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(name, Modifier.padding(start = 8.dp), color = colors.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

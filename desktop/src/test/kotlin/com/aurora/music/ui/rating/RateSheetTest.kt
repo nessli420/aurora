@@ -603,6 +603,12 @@ class RateSheetTest {
         }
     }
 
+    @Test fun loveAndHateGetALineEachInLargeText() {
+        for ((font, below) in listOf(1f to false, 1.5f to true)) phone(StillRatings(sample.everything, matched), font = font) {
+            assertEquals(below, onNodeWithText("Hate").fetchSemanticsNode().boundsInRoot.top >= onNodeWithText("Love").fetchSemanticsNode().boundsInRoot.bottom)
+        }
+    }
+
     private val spoken = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
 
     @Test fun theEndOfALookupIsReadOut() {
