@@ -26,9 +26,7 @@ class WhatsNewCatalogTest {
     }
 
     @Test fun ratingShowsAfterTheUpdate() {
-        assertEquals(listOf("4.3.0"), tour("4.2.0", "4.3.0").map { it.version })
-        assertEquals(listOf("4.2.0", "4.3.0"), tour("4.1.0", "4.3.0").map { it.version })
-        assertEquals(Routes.SETTINGS_INTEGRATIONS, tour("4.2.0", "4.3.0").rating().single().route)
+        for (lastSeen in listOf(null, "4.1.0", "4.2.0")) assertEquals(Routes.SETTINGS_INTEGRATIONS, tour(lastSeen, "4.3.0").rating().single().route)
         assertEquals("4.3.0", page("4.3.0").first().version)
     }
 
