@@ -97,7 +97,7 @@ class RatingCenter(
     override fun isMissing(subject: RatingSubject): Boolean = answer(subject) == RatingMatch.Missing
 
     private fun answer(subject: RatingSubject): RatingMatch? =
-        saved.known(seen(subject))?.target?.let { if (it.mbid == NO_MATCH) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]
+        saved.known(seen(subject))?.target?.let { if (it.mbid == NO_MATCH) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]?.let(::current)
 
     private fun seen(subject: RatingSubject) = Seen(subject, "")
 
@@ -124,7 +124,7 @@ class RatingCenter(
 
     private suspend fun look(subject: RatingSubject): RatingMatch {
         val seen = seen(subject)
-        val match = if (saved.known(seen, asked = seen.ids.isEmpty()) == null) lookUp(subject) else null
+        val match = if (saved.known(seen, asked = seen.ids.isEmpty()) == null) current(lookUp(subject)) else null
         return synchronized(lookups) {
             // what was picked meanwhile wins
             answer(subject)?.let { return it }
@@ -138,14 +138,15 @@ class RatingCenter(
 
     override suspend fun search(kind: RatingKind, text: String): List<RatingTarget>? = searchFor(kind, text)
 
-    override suspend fun versions(subject: RatingSubject): List<RatingTarget>? = when (val match = unsure[subject] ?: lookUp(subject)) {
+    override suspend fun versions(subject: RatingSubject): List<RatingTarget>? = when (val match = current(unsure[subject] ?: lookUp(subject))) {
         is RatingMatch.Unclear -> match.options.also { unsure[subject] = match }
         RatingMatch.Unreachable -> null
         else -> emptyList()
     }
 
     override fun choose(subject: RatingSubject, target: RatingTarget) = synchronized(lookups) {
-        saved.setMatch(seen(subject), target, picked = true, offered = (unsure[subject] as? RatingMatch.Unclear)?.options.orEmpty().any { it.mbid == target.mbid })
+        val now = current(target)
+        saved.setMatch(seen(subject), now, picked = true, offered = (unsure[subject]?.let(::current) as? RatingMatch.Unclear)?.options.orEmpty().any { it.mbid == now.mbid })
     }
 
     override fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NO_MATCH, subject.title, subject.artist, subject.album))
@@ -187,6 +188,14 @@ class RatingCenter(
     }
 
     private fun idOf(mbid: String) = merged[mbid] ?: mbid
+
+    private fun current(target: RatingTarget) = target.copy(mbid = idOf(target.mbid))
+
+    private fun current(match: RatingMatch): RatingMatch = when (match) {
+        is RatingMatch.Found -> RatingMatch.Found(current(match.target))
+        is RatingMatch.Unclear -> RatingMatch.Unclear(match.options.map(::current).distinctBy { it.mbid })
+        else -> match
+    }
 
     // musicbrainz put [from] together with [to]; all at once, as the sheet can close at any moment. [there] is what [listener] has for the new id on listenbrainz, null when it can't tell
     private fun move(kind: RatingKind, from: String, to: String, listener: String?, there: Int?): Unit = synchronized(stars) { synchronized(feelings) {

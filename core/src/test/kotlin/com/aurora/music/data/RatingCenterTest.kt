@@ -1105,6 +1105,24 @@ class RatingCenterTest {
         assertEquals(setOf("alice song=4", "alice song:1", "alice new:1", "alice song:0"), sent.toSet())
     }
 
+    @Test fun theVersionsToPickFromHaveTheNewId() = test {
+        lookUp = { RatingMatch.Unclear(listOf(song, other, moved)) }
+        val ratings = open()
+        runCurrent()
+        ratings.find(subject); ratings.choose(subject, song); ratings.rate(song, 4); ratings.untilSent()
+        merge()
+        ratings.refresh(song)
+        // the search can still have the old one after this
+        for (which in listOf(subject, subject.copy(title = "Song again"))) assertEquals(listOf(moved, other), ratings.versions(which))
+        // from a list that was open all the time
+        ratings.choose(subject, song)
+        ratings.kill()
+        val again = open()
+        runCurrent()
+        assertEquals(moved, again.known(subject))
+        assertEquals(4, again.now(again.known(subject)!!).stars)
+    }
+
     @Test fun whatWaitsForAMergedSongGoesOutUnderTheNewIdOnly() = test {
         listens.value = listener("alice")
         val ratings = open()
