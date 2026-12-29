@@ -1,0 +1,110 @@
+package com.aurora.music.data.remote
+
+import com.aurora.music.data.CommunityRating
+import com.aurora.music.data.MusicBrainzLogin
+import com.aurora.music.data.PendingRating
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingTarget
+import com.aurora.music.data.SubmitResult
+import com.aurora.music.data.artwork.CoverArtClient
+import com.aurora.music.data.artwork.CoverSearchRateLimit
+import com.aurora.music.playback.network.DlnaClient.Companion.xmlEscape
+import com.google.gson.Gson
+import com.google.gson.JsonParseException
+import com.google.gson.annotations.SerializedName
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
+
+// [mine] is in stars, 0 when not rated and null when unknown
+data class RatingReading(val mine: Int?, val community: CommunityRating?)
+
+class MusicBrainzRatings(
+    private val http: OkHttpClient = AuroraHttp.base.newBuilder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build(),
+    private val login: MusicBrainzLogin,
+    private val beforeRequest: suspend () -> Unit = { CoverSearchRateLimit.awaitTurn() },
+) {
+    private class Answer(val code: Int, val body: String)
+    // both values are 0 to 5, null without a rating
+    private class Votes(val value: Float?, @SerializedName("votes-count") val votes: Int?)
+    private class Entity(val rating: Votes?, @SerializedName("user-rating") val userRating: Votes?)
+
+    private val gson = Gson()
+
+    // musicbrainz takes all of them or none
+    suspend fun send(ratings: List<PendingRating>): SubmitResult {
+        if (ratings.isEmpty()) return SubmitResult.SENT
+        val request = request(API.newBuilder().addPathSegment("rating").addQueryParameter("client", CLIENT).build())
+            .post(xml(ratings).toRequestBody("application/xml; charset=utf-8".toMediaType()))
+        return try {
+            val code = signedIn(request)?.code
+            when {
+                code == null || code == 401 -> SubmitResult.UNAUTHORIZED
+                code in 200..299 -> SubmitResult.SENT
+                code == 429 || code >= 500 -> SubmitResult.RETRY
+                else -> SubmitResult.REJECTED
+            }
+        } catch (e: IOException) {
+            SubmitResult.RETRY
+        }
+    }
+
+    // null when musicbrainz can't be asked
+    suspend fun read(target: RatingTarget): RatingReading? = try {
+        val answer = signedIn(lookup(target, "ratings+user-ratings"))?.takeIf { it.code != 401 } ?: ask(lookup(target, "ratings"))
+        if (answer.code in 200..299) gson.fromJson(answer.body, Entity::class.java)?.let(::reading) else null
+    } catch (e: IOException) {
+        null
+    } catch (e: JsonParseException) {
+        null
+    }
+
+    private fun reading(entity: Entity) = RatingReading(
+        mine = entity.userRating?.let { (it.value ?: 0f).roundToInt() },
+        community = entity.rating?.let { all -> all.value?.let { CommunityRating(it, all.votes ?: 0) } }?.takeIf { it.votes > 0 },
+    )
+
+    // null when there is no login to ask with
+    private suspend fun signedIn(request: Request.Builder): Answer? {
+        val token = login.token() ?: return null
+        val answer = ask(request.header("Authorization", "Bearer $token"))
+        if (answer.code != 401) return answer
+        login.tokenRefused(token)
+        return login.token()?.let { ask(request.header("Authorization", "Bearer $it")) }
+    }
+
+    private suspend fun ask(request: Request.Builder): Answer {
+        beforeRequest()
+        return withContext(Dispatchers.IO) { http.answer(request.build()) { Answer(it.code, it.body?.string().orEmpty()) } }
+    }
+
+    private fun lookup(target: RatingTarget, inc: String) = request(API.newBuilder().addPathSegment(target.kind.element).addPathSegment(target.mbid)
+        .addEncodedQueryParameter("inc", inc).addQueryParameter("fmt", "json").build())
+
+    private fun request(url: HttpUrl) = Request.Builder().url(url).header("User-Agent", CoverArtClient.USER_AGENT)
+
+    private fun xml(ratings: List<PendingRating>) = buildString {
+        append("<?xml version=\"1.0\" encoding=\"UTF-8\"?><metadata xmlns=\"http://musicbrainz.org/ns/mmd-2.0#\">")
+        ratings.groupBy { it.kind.element }.toSortedMap().forEach { (element, group) ->
+            append("<$element-list>")
+            group.forEach { append("<$element id=\"${xmlEscape(it.mbid)}\"><user-rating>${it.value * 20}</user-rating></$element>") }
+            append("</$element-list>")
+        }
+        append("</metadata>")
+    }
+
+    private val RatingKind.element get() = if (this == RatingKind.SONG) "recording" else "release-group"
+
+    private companion object {
+        val API = "https://musicbrainz.org/ws/2".toHttpUrl()
+        const val CLIENT = "aurora-1.0"
+    }
+}
