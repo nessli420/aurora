@@ -30,6 +30,7 @@ import org.junit.Test
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 
 class SettingsFileTest {
@@ -45,7 +46,13 @@ class SettingsFileTest {
     private class Disk : ForwardingFileSystem(FileSystem.SYSTEM) {
         val calls = mutableListOf<String>()
         @Volatile var full = false
+        @Volatile var inUse = false
         @Volatile var onSync = {}
+
+        override fun atomicMove(source: Path, target: Path) {
+            if (inUse) throw AccessDeniedException("$target")
+            super.atomicMove(source, target)
+        }
 
         override fun openReadWrite(file: Path, mustCreate: Boolean, mustExist: Boolean): FileHandle {
             if (full) throw IOException("There is not enough space on the disk")
@@ -125,6 +132,18 @@ class SettingsFileTest {
             withTimeoutOrNull(5_000) { seen.first { it.last() == value } }
             assertEquals(value, seen.value.last())
         }
+    }
+
+    // datastore shows a save before it replaces the file, which windows can refuse
+    @Test fun aSaveThatDidNotReachTheFileIsNotShown() = runBlocking {
+        val store = settingsDataStore(file, scope, disk)
+        store.edit { it[theme] = "dark" }
+        disk.inUse = true
+        assertThrows(IOException::class.java) { runBlocking { store.edit { it[theme] = "light" } } }
+        assertEquals("dark", store.data.first()[theme])
+        disk.inUse = false
+        store.edit { it[theme] = "light" }
+        assertEquals("light", store.data.first()[theme])
     }
 
     @Test fun aFullDiskKeepsTheOldSettingAndTellsTheListenerOnce() = runBlocking {

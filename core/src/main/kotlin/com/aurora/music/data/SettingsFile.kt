@@ -66,6 +66,11 @@ private class UnfinishedSaveIsUnseen(private val saves: InterProcessCoordinator)
     override suspend fun <T> tryLock(block: suspend (Boolean) -> T): T =
         saves.tryLock { alone -> if (alone) block(true) else withContext(DuringSave) { block(false) } }
 
+    // a save also shows before the file is replaced, so after one that fails the file is read again
+    override suspend fun <T> lock(block: suspend () -> T): T = saves.lock {
+        try { block() } catch (e: Throwable) { saves.incrementAndGetVersion(); throw e }
+    }
+
     override suspend fun getVersion(): Int = saves.getVersion() - if (currentCoroutineContext()[DuringSave] == null) 0 else 1
 
     private object DuringSave : CoroutineContext.Element, CoroutineContext.Key<DuringSave> {
