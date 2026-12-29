@@ -37,6 +37,9 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Collections
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class DigTest {
     @get:Rule val temp = TemporaryFolder()
@@ -327,6 +330,24 @@ class DigTest {
         val w = World()
         w.others = { id -> if (id.last().digitToInt() % 2 == 0) listOf(song("first-$id", (warm + cold).first { it.id == id }.artist, "Tune $id") to 200_000_000L) else emptyList() }
         assertTrue(w.cards(4).all { it.song.id.last().digitToInt() % 2 == 1 })
+    }
+
+    @Test fun aLateCountDoesNotMakeAHitUnknownAgain() {
+        val w = World()
+        val late = CompletableFuture<Song>()
+        val compared = CountDownLatch(1)
+        // while the first song is counted a page brings its plays too, so it is compared before its own count is there
+        w.plays = { id -> if (id != "seed" && late.complete((warm + cold).first { it.id == id })) { compared.await(5, TimeUnit.SECONDS); Thread.sleep(300) }; 2_000 }
+        w.pages = { id ->
+            if (id == "ar-seed") MusicIndex.Page(emptyList(), listOf(MusicIndex.Related("UCnear", "Near", 900)))
+            else MusicIndex.Page(listOf(late.get(5, TimeUnit.SECONDS).copy(id = "page") to 700L), emptyList())
+        }
+        w.others = { id -> if (id == late.join().id) compared.countDown(); listOf(song("first-$id", (warm + cold).first { it.id == id }.artist, "Tune $id") to 200_000_000L) }
+        w.dig.start(w.start)
+        w.wait { it.places != null && !it.measuring }
+        w.dig.set(DigDial.POPULARITY, 8)
+        w.dig.dig()
+        assertEquals("all of them are hits", null, w.wait { it.card != null || it.end != null }.card?.song?.title)
     }
 
     @Test fun aReuploadIsNoFind() {

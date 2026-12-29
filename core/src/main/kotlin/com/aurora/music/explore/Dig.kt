@@ -684,7 +684,8 @@ class Dig(
                 var counted: Counted? = null
                 work(scope, { counted = count(find) }) {
                     counts--
-                    counted?.let { it.on(find); refused = if (it.answered) 0 else refused + 1 }
+                    // one that comes after the comparison knows less
+                    counted?.let { if (!find.compared) it.on(find); refused = if (it.answered) 0 else refused + 1 }
                 }
             }
             for (find in plan.versions.take(if (plan.enough) 1 else SHOWN * 2)) {
