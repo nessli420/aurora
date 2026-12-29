@@ -51,6 +51,7 @@ import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.SongRatings
+import com.aurora.music.data.named
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.formatTime
@@ -68,10 +69,10 @@ internal fun VersionPicker(
     ratings: SongRatings, subject: RatingSubject, artworkUrl: String, options: List<RatingTarget>?, chosen: RatingTarget?, typing: Boolean, lists: MutableMap<Pair<RatingKind, String>, List<RatingTarget>>,
     onBack: (() -> Unit)?, onSearch: () -> Unit, onNone: () -> Unit, kinds: @Composable () -> Unit, onPick: (RatingTarget) -> Unit,
 ) {
-    var name by remember { mutableStateOf(listOf(subject.title, subject.artist).filter { it.isNotBlank() }.joinToString(" ")) }
+    var name by remember { mutableStateOf(subject.named().run { listOf(title, artist) }.filter { it.isNotBlank() }.joinToString(" ")) }
     var found by remember { mutableStateOf(options ?: lists[subject.kind to name.trim()]) }
     var failed by remember { mutableStateOf(false) }
-    var searches by remember { mutableIntStateOf(if (found == null) 1 else 0) }
+    var searches by remember { mutableIntStateOf(if (found == null && !(typing && name.isBlank())) 1 else 0) }
     LaunchedEffect(searches) {
         if (searches == 0) return@LaunchedEffect
         val wanted = subject.kind to name.trim()
@@ -91,6 +92,8 @@ internal fun VersionPicker(
         shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { search() }),
         trailingIcon = { IconButton(search) { Icon(Icons.Filled.Search, appString(R.string.text_search_bce064)) } })
     val shown = found
+    // nothing to look for yet
+    if (shown == null && searches == 0) return
     if (failed) return Unreachable { searches++ }
     if (shown != null && shown.isEmpty()) Text(appString(R.string.rating_search_none), Modifier.fillMaxWidth().padding(vertical = 28.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)

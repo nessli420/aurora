@@ -23,11 +23,6 @@ class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
         null
     }
 
-    private fun RatingSubject.named(): RatingSubject {
-        fun known(name: String) = name.takeUnless { it in StandIn.UNKNOWN || it == "Unknown Album" }.orEmpty()
-        return copy(artist = known(artist), album = known(album), title = if (kind == RatingKind.ALBUM) known(title) else title)
-    }
-
     private suspend fun byId(subject: RatingSubject): RatingMatch? =
         if (subject.hasId) lookup.byId(subject.kind, subject.mbid)?.takeIf { !it.video }?.let { RatingMatch.Found(it.target(subject.album)) } else null
 
@@ -59,6 +54,12 @@ class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
     private companion object {
         const val PATIENCE_MS = 25_000L
     }
+}
+
+// without the words that stand in for a missing name
+fun RatingSubject.named(): RatingSubject {
+    fun known(name: String) = name.takeUnless { it in StandIn.UNKNOWN || it == "Unknown Album" }.orEmpty()
+    return copy(artist = known(artist), album = known(album), title = if (kind == RatingKind.ALBUM) known(title) else title)
 }
 
 private val MBID = Regex("[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}")

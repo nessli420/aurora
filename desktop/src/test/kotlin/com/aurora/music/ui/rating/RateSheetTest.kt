@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsFocused
@@ -57,6 +58,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -330,6 +332,25 @@ class RateSheetTest {
             onAllNodesWithContentDescription("Your rating").assertCountEquals(0)
             // the album still can
             onNodeWithText("Album").assertIsDisplayed()
+        }
+    }
+
+    @Test fun whatStandsInForAMissingNameIsNotSearchedFor() {
+        for ((title, artist, name) in listOf(Triple("Low Winter Sun", "Unknown Artist", "Low Winter Sun"), Triple("Unknown Album", "Mara Quinn", "Mara Quinn"), Triple("Unknown Album", "<unknown>", ""))) {
+            val album = RatingSubject(RatingKind.ALBUM, title, artist)
+            val ratings = StillRatings(found = mapOf(album to RatingMatch.Missing), results = emptyList())
+            sheet(ratings, RateRequest(null, album)) {
+                onNodeWithText("Search By Name").performClick()
+                settle()
+                onNode(hasSetTextAction()).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(name)))
+                assertEquals(listOf("search $name").filter { name.isNotEmpty() }, ratings.asked.filter { it.startsWith("search") })
+                onAllNodesWithText("Nothing found", substring = true).assertCountEquals(if (name.isEmpty()) 0 else 1)
+                onNode(hasSetTextAction()).performTextReplacement("tide")
+                onNode(hasSetTextAction()).performImeAction()
+                settle()
+                assertEquals("search tide", ratings.asked.last())
+                onNodeWithText("Nothing found", substring = true).assertIsDisplayed()
+            }
         }
     }
 
