@@ -1,0 +1,121 @@
+package com.aurora.music.data
+
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+
+// ratings a service doesn't have yet, kept on disk until it does; only the newest one for a song or album counts
+class RatingQueue(
+    private val scope: CoroutineScope,
+    file: File?,
+    private val retryDelaysMs: List<Long> = listOf(15_000, 30_000, 60_000, 120_000, 300_000),
+    // false while there is no account to send to
+    private val ready: () -> Boolean = { true },
+    // how many fit in one request
+    private val batch: Int,
+    private val send: suspend (List<PendingRating>) -> SubmitResult,
+) {
+    // a rating as gson reads it, where anything can be missing
+    private class Read(val kind: RatingKind? = null, val mbid: String? = null, val value: Int? = null) {
+        fun rating() = if (kind == null || mbid.isNullOrBlank() || value == null) null else PendingRating(kind, mbid, value)
+    }
+
+    private val gson = Gson()
+    private val lock = Any()
+    private val running = AtomicBoolean(false)
+    private val login = AtomicInteger()
+    private val _pending = MutableStateFlow(file?.let(::load).orEmpty())
+    private val writer = file?.let { StoreWriter(it, ::persistBackupFileAtomically) { gson.toJson(_pending.value.values.toList()).toByteArray(Charsets.UTF_8) } }
+    private val _loginRefused = MutableStateFlow(false)
+
+    // by mbid
+    val pending: StateFlow<Map<String, PendingRating>> = _pending.asStateFlow()
+    // the service takes nothing from this login any more, so everything waits for a new one
+    val loginRefused: StateFlow<Boolean> = _loginRefused.asStateFlow()
+    val size: Int get() = _pending.value.size
+
+    fun waiting(mbid: String): PendingRating? = _pending.value[mbid]
+
+    fun put(item: PendingRating) {
+        synchronized(lock) { change(_pending.value + (item.mbid to item)) }
+        flush()
+    }
+
+    // for signing out
+    fun clear() = synchronized(lock) { forgetLogin(); change(emptyMap()) }
+
+    // the account signed in, so what was refused before may work now
+    fun loginChanged() {
+        synchronized(lock) { forgetLogin() }
+        flush()
+    }
+
+    // starts a drain when none runs, safe to call whenever the account or the connection might have changed
+    fun flush() {
+        if (!running.compareAndSet(false, true)) return
+        scope.launch {
+            val refused = try { drain() } finally { running.set(false) }
+            // a rating added while the last check ran would otherwise wait for the next one
+            if (refused != login.get() && ready() && size > 0) flush()
+        }
+    }
+
+    // for an app that is about to close
+    fun flushNow(): Boolean = writer?.flushNow() ?: true
+
+    // returns the login that was refused, null when nothing is left to send
+    private suspend fun drain(): Int? {
+        var failures = 0
+        var most = batch
+        while (ready()) {
+            val (current, next) = synchronized(lock) { login.get() to _pending.value.values.take(most) }
+            if (next.isEmpty()) return null
+            // on disk before it is sent, or closing the app now could lose it
+            flushNow()
+            val result = try { send(next) } catch (_: IOException) { SubmitResult.RETRY }
+            if (result == SubmitResult.RETRY) {
+                delay(retryDelaysMs[minOf(failures++, retryDelaysMs.lastIndex)])
+                continue
+            }
+            failures = 0
+            synchronized(lock) {
+                when {
+                    // the answer was for a login that is gone, so they are sent again with the new one
+                    current != login.get() -> Unit
+                    result == SubmitResult.UNAUTHORIZED -> { _loginRefused.value = true; return current }
+                    // smaller requests until the bad one is alone
+                    result == SubmitResult.REJECTED && next.size > 1 -> most = next.size / 2
+                    else -> {
+                        if (result == SubmitResult.SENT) _loginRefused.value = false else most = batch
+                        // one that was replaced on the way still has to go
+                        change(_pending.value - next.filter { it == waiting(it.mbid) }.map { it.mbid }.toSet())
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    // callers hold the lock
+    private fun forgetLogin() { login.incrementAndGet(); _loginRefused.value = false }
+
+    // callers hold the lock
+    private fun change(next: Map<String, PendingRating>) {
+        if (next == _pending.value) return
+        _pending.value = next
+        writer?.changed()
+    }
+
+    private fun load(file: File): Map<String, PendingRating>? = readStoreFile(file) {
+        gson.fromJson<List<Read?>>(it.readText(), object : TypeToken<List<Read?>>() {}.type)?.mapNotNull { it?.rating() }?.associateBy { it.mbid }
+    }
+}
