@@ -16,6 +16,7 @@ import com.aurora.music.data.SearchResults
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.remote.MusicIndex
+import com.aurora.music.foryou.MIX_KIND
 import com.aurora.music.foryou.MixClock
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
@@ -110,7 +111,7 @@ class DigTest {
         val sources = EverySource({ active }, { listOf(server) }, { null }) { if (it.type == ServerType.YOUTUBE_MUSIC) open else uploads?.takeIf { up -> up.session.type == it.type } }
         val history = PlayHistoryStore(dir)
         val store = LocalStore(dir)
-        val repository = MusicRepository({ active }, DownloadManager(dir, { "file://$it" }, { null }), ownPlaylists = store, outside = { sources.outside(it) })
+        val repository = MusicRepository({ active }, DownloadManager(dir, { "file://$it" }, { null }), mixes = { id -> own.detail(MIX_KIND, id) }, ownPlaylists = store, outside = { sources.outside(it) })
         var plays: (String) -> Long = { 2_000 }
         var ear: SongEar = Deaf
         var state = ExploreState()
@@ -507,6 +508,16 @@ class DigTest {
         w.dig.choose(emptyList())
         w.dig.start(w.start)
         assertEquals("a choice made there is kept", emptyList<DigPlace>(), w.dig.state.value.chosen)
+    }
+
+    @Test fun aMixPutsItsFindsWhereASongDoesToo() {
+        val w = World()
+        w.own.lists["daily-1"] = ArrayList(listOf("mine-w1", "mine-x"))
+        w.digging(places = emptyList())
+        val hearts = w.place(DigPlace.Kind.LIKED, ServerType.YOUTUBE_MUSIC)
+        w.dig.choose(listOf(hearts))
+        val s = w.digging(DigList(MIX_KIND, "daily-1", "Daily Mix 1", around = "Around Daily Mix 1"))
+        assertEquals("a mix takes no songs, and nothing is made beside it either", listOf(hearts.key), s.chosen.map { it.key })
     }
 
     @Test fun aPlaylistThatCantBeReadSaysSo() {

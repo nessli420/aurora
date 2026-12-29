@@ -241,7 +241,7 @@ class Dig(
             if (standing.isEmpty()) return@launch here { it.copy(unread = true, measuring = false) }
             inList = songs.mapTo(HashSet(), ::seenAs)
             listArtists = songs.mapTo(HashSet()) { ExploreEngine.artistKey(it.artist) }
-            lead = if (list.isPlaylist) null else leadOf(list, songs)
+            lead = if (list.kind == ALBUM || list.kind == ARTIST) leadOf(list, songs) else null
             roots = standing
             here { it.copy(ready = true, listSize = songs.size) }
             findPlaces(standing.first())
@@ -860,6 +860,7 @@ class Dig(
         const val SUGGESTED = 24
         const val REMEMBERED = 2_000
         const val LIKED = "liked"
+        const val ALBUM = "album"
         const val ARTIST = "artist"
         const val ROOTS = 12
         const val MEASURED = 4
