@@ -205,6 +205,12 @@ class MusicBrainzSettingsTest {
         }
     }
 
+    @Test fun aLoginWhoseNameCouldNotBeReadCountsAsConnected() = page(FakeMusicBrainzLogin("")) {
+        sees(R.string.musicbrainz_disconnect)
+        assertEquals(1, count(appString(R.string.text_connected_c2f9b7)))
+        listOf(R.string.musicbrainz_get_key, R.string.musicbrainz_connect, R.string.musicbrainz_your_ratings).forEach { assertEquals(0, count(appString(it))) }
+    }
+
     @Test fun disconnectingFinishesWithoutThePage() {
         val login = FakeMusicBrainzLogin("alex").apply { leave = CompletableDeferred() }
         page(login) {
@@ -252,9 +258,12 @@ class MusicBrainzSettingsTest {
                 }
                 waitUntil(timeoutMillis = 5_000) { count("alex") == 1 }
                 val others = count(appString(R.string.text_not_connected_8b02f3))
+                login.name.value = ""
+                waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(appString(R.string.text_connected_c2f9b7))).fetchSemanticsNodes().size == 1 }
+                assertEquals(others, count(appString(R.string.text_not_connected_8b02f3)))
                 onNode(hasText("MusicBrainz")).performClick()
                 login.refused.value = true
-                waitUntil(timeoutMillis = 5_000) { count("alex") == 0 && count(appString(R.string.text_not_connected_8b02f3)) == others + 1 }
+                waitUntil(timeoutMillis = 5_000) { count(appString(R.string.text_not_connected_8b02f3)) == others + 1 }
                 listenBrainz = true
                 sees(R.string.musicbrainz_love_hate)
             }

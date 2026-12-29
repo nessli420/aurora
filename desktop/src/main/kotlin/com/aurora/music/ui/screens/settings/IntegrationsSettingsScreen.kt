@@ -79,7 +79,7 @@ fun IntegrationsSettingsScreen(
                 SettingsRowDivider()
                 IntegrationRow(Icons.Filled.Album, "ListenBrainz", appString(R.string.text_send_listens_to_your_open_music_profile_5a7b48), connectionLabel(if (listenBrainzRefused) "" else listenBrainz.token, listenBrainz.enabled, listenBrainz.username), onOpenListenBrainz)
                 SettingsRowDivider()
-                IntegrationRow(Icons.Filled.Star, "MusicBrainz", appString(R.string.musicbrainz_summary), musicBrainzName?.takeUnless { musicBrainzRefused } ?: appString(R.string.text_not_connected_8b02f3), onOpenMusicBrainz)
+                IntegrationRow(Icons.Filled.Star, "MusicBrainz", appString(R.string.musicbrainz_summary), musicBrainzName?.takeUnless { musicBrainzRefused }?.ifEmpty { appString(R.string.text_connected_c2f9b7) } ?: appString(R.string.text_not_connected_8b02f3), onOpenMusicBrainz)
                 SettingsRowDivider()
                 IntegrationRow(Icons.Filled.Forum, "Discord", appString(R.string.text_share_your_current_track_and_artwork_11d20a), discordLabel(discord, discordUser), onOpenDiscord)
             }

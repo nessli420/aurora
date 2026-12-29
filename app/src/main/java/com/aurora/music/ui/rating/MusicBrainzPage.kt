@@ -84,13 +84,15 @@ private const val REDIRECT_FIELD = "Redirect URIs"
 @Composable
 internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, String>, onOpen: (String) -> Unit) {
     val login = connect.login
-    val name by remember(login) { login.name.map { it.orEmpty() } }.collectAsState(null)
+    // empty until the login has been read; the name in it is null while signed out and "" when it couldn't be read
+    val read by remember(login) { login.name.map { listOf(it) } }.collectAsState(emptyList())
     val refused by login.refused.collectAsState()
-    val user = name ?: return
+    if (read.isEmpty()) return
+    val user = read.first()
     Column(Modifier.fillMaxWidth()) {
-        if (user.isEmpty()) Steps(onOpen) else Account(user, refused, onOpen)
-        if (user.isEmpty() || refused) SignIn(connect, keys, again = user.isNotEmpty(), onOpen)
-        if (user.isNotEmpty()) Disconnect(login)
+        if (user == null) Steps(onOpen) else Account(user, refused, onOpen)
+        if (user == null || refused) SignIn(connect, keys, again = user != null, onOpen)
+        if (user != null) Disconnect(login)
         Note(appString(R.string.musicbrainz_public))
     }
 }
@@ -120,8 +122,10 @@ private fun Steps(onOpen: (String) -> Unit) {
 private fun Account(name: String, refused: Boolean, onOpen: (String) -> Unit) {
     SettingsSectionTitle(appString(R.string.text_account_85dfa3))
     SettingsGroup {
-        RowScaffold(Icons.Filled.Person, name, if (refused) null else appString(R.string.text_connected_c2f9b7), null) {}
+        RowScaffold(Icons.Filled.Person, name.ifEmpty { "MusicBrainz" }, if (refused) null else appString(R.string.text_connected_c2f9b7), null) {}
         if (refused) Problem(appString(R.string.musicbrainz_refused))
+        // the address needs the name
+        if (name.isEmpty()) return@SettingsGroup
         SettingsRowDivider()
         RowScaffold(Icons.Filled.LibraryMusic, appString(R.string.musicbrainz_your_ratings), appString(R.string.musicbrainz_your_ratings_summary),
             { onOpen("https://musicbrainz.org/user/${URLEncoder.encode(name, "UTF-8").replace("+", "%20")}/ratings") }) {

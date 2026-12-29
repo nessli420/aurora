@@ -56,6 +56,7 @@ class MusicBrainzShotsTest {
         "waiting" to { State(FakeMusicBrainzLogin(), tap = appString(R.string.musicbrainz_connect)) },
     ) + (MusicBrainzSignIn.entries - MusicBrainzSignIn.DONE).associate { "no-${it.name.lowercase().replace('_', '-')}" to { State(FakeMusicBrainzLogin(), outcome = it, tap = appString(R.string.musicbrainz_connect)) } } + mapOf(
         "connected" to { State(FakeMusicBrainzLogin("alex")) },
+        "nameless" to { State(FakeMusicBrainzLogin("")) },
         "refused" to { State(FakeMusicBrainzLogin("alex", refused = true)) },
     )
 
