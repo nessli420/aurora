@@ -136,8 +136,9 @@ class DiagnosticRecorder(
         return generateSequence(1) { it + 1 }.map { File(dir, if (it == 1) "$name$ENDING" else "$name-$it$ENDING") }.first { !it.exists() }
     }
 
+    // a class the packaged app lacks is an error and no exception
     private suspend fun <T> quietly(otherwise: T, read: suspend () -> T): T =
-        try { read() } catch (e: CancellationException) { throw e } catch (_: Exception) { otherwise }
+        try { read() } catch (e: CancellationException) { throw e } catch (_: Throwable) { otherwise }
 
     companion object {
         const val MAX_BYTES = 10L * 1024 * 1024

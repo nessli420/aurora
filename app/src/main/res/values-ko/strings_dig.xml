@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"계속하기"</string>
     <string name="dig_from">"%1$s에서 시작"</string>
     <string name="dig_from_song">"이 곡에서 파기"</string>
-    <string name="dig_from_playlist">"이 플레이리스트에서 파기"</string>
-    <string name="dig_from_album">"이 앨범에서 파기"</string>
-    <string name="dig_from_artist">"이 아티스트에서 파기"</string>
+    <string name="dig_list_hint">"한 곡씩, 좋은지 아닌지 고르기"</string>
     <string name="dig_pick_hint">"좋아하는 곡을 고르세요. 비슷한 곡이 한 곡씩 나옵니다."</string>
     <string name="dig_search">"모든 소스에서 검색"</string>
     <string name="dig_yours">"또는 내 곡 중에서"</string>

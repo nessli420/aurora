@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"जारी रखें"</string>
     <string name="dig_from">"%1$s से"</string>
     <string name="dig_from_song">"इस गाने से खोजें"</string>
-    <string name="dig_from_playlist">"इस प्लेलिस्ट से खोजें"</string>
-    <string name="dig_from_album">"इस एल्बम से खोजें"</string>
-    <string name="dig_from_artist">"इस कलाकार से खोजें"</string>
+    <string name="dig_list_hint">"एक-एक गाना, हाँ या ना"</string>
     <string name="dig_pick_hint">"अपनी पसंद का गाना चुनें। वैसे ही गाने एक-एक करके मिलेंगे।"</string>
     <string name="dig_search">"अपने सभी स्रोतों में खोजें"</string>
     <string name="dig_yours">"या अपना कोई गाना"</string>

@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"Продолжить"</string>
     <string name="dig_from">"Начало: %1$s"</string>
     <string name="dig_from_song">"Искать от этой песни"</string>
-    <string name="dig_from_playlist">"Искать от этого плейлиста"</string>
-    <string name="dig_from_album">"Искать от этого альбома"</string>
-    <string name="dig_from_artist">"Искать от этого исполнителя"</string>
+    <string name="dig_list_hint">"По одной песне, да или нет"</string>
     <string name="dig_pick_hint">"Выберите песню, которая вам нравится. Вы получите похожие, одну за другой."</string>
     <string name="dig_search">"Поиск по всем источникам"</string>
     <string name="dig_yours">"Или одна из ваших"</string>

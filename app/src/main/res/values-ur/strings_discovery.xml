@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"\u2067دریافت کریں\u2069"</string>
+    <string name="discovery_explore_hint">"\u2067ملتے جلتے گانے اور فنکار\u2069"</string>
+    <string name="discovery_explore_empty">"\u2067آپ کے کسی بھی ذریعے میں ان گانوں جیسا کچھ نہیں ہے۔\u2069"</string>
     <string name="discovery_explore_failed">"\u2067دریافت لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔\u2069"</string>
     <string name="discovery_related">"\u2067متعلقہ\u2069"</string>
     <string name="discovery_related_empty">"\u2067آپ کے کسی بھی ذریعے میں اس گانے جیسا کچھ نہیں ہے۔\u2069"</string>

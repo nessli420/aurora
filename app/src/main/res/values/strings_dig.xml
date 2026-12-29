@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"Carry On"</string>
     <string name="dig_from">"From %1$s"</string>
     <string name="dig_from_song">"Dig From This Song"</string>
-    <string name="dig_from_playlist">"Dig From This Playlist"</string>
-    <string name="dig_from_album">"Dig From This Album"</string>
-    <string name="dig_from_artist">"Dig From This Artist"</string>
+    <string name="dig_list_hint">"One song at a time, yes or no"</string>
     <string name="dig_pick_hint">"Pick a song you like. You get others like it, one at a time."</string>
     <string name="dig_search">"Search all your sources"</string>
     <string name="dig_yours">"Or One Of Yours"</string>

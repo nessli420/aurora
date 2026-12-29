@@ -78,7 +78,7 @@ import com.aurora.music.ui.theme.paperSquare
 // starts digging from a song; null where there is nothing to dig in
 val LocalDig = compositionLocalOf<((Song) -> Unit)?> { null }
 
-// and from a playlist, an album or an artist
+// and from a playlist, a mix, an album or an artist
 val LocalDigList = compositionLocalOf<((DigList) -> Unit)?> { null }
 
 @Composable
@@ -87,13 +87,6 @@ internal fun digList(kind: String, id: String, title: String, art: String, track
     val spoken = remember(kind, tracks) { kind == "album" && tracks.isNotEmpty() && tracks.none(ExploreEngine::isSong) }
     return if (!spoken && kind in setOf("playlist", "liked", "smart", MIX_KIND, "album", "artist")) DigList(kind, id, title, art, appString(R.string.dig_playlist_name, title)) else null
 }
-
-@Composable
-internal fun digLabel(list: DigList): String = appString(when (list.kind) {
-    "album" -> R.string.dig_from_album
-    "artist" -> R.string.dig_from_artist
-    else -> R.string.dig_from_playlist
-})
 
 private val SideFrom = 760.dp
 private val SideWidth = 340.dp

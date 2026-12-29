@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"Jelajahi"</string>
+    <string name="discovery_explore_hint">"Lagu dan artis serupa"</string>
+    <string name="discovery_explore_empty">"Tidak ada sumbermu yang punya lagu mirip lagu-lagu ini."</string>
     <string name="discovery_explore_failed">"Jelajahi tidak dapat dimuat. Periksa koneksi Anda lalu coba lagi."</string>
     <string name="discovery_related">"Terkait"</string>
     <string name="discovery_related_empty">"Tidak ada sumbermu yang punya lagu mirip lagu ini."</string>

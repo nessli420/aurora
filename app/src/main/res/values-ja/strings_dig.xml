@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"続ける"</string>
     <string name="dig_from">"%1$s から"</string>
     <string name="dig_from_song">"この曲から掘る"</string>
-    <string name="dig_from_playlist">"このプレイリストから掘る"</string>
-    <string name="dig_from_album">"このアルバムから掘る"</string>
-    <string name="dig_from_artist">"このアーティストから掘る"</string>
+    <string name="dig_list_hint">"1曲ずつ、好きかどうかを選ぶ"</string>
     <string name="dig_pick_hint">"好きな曲を選んでください。似た曲が 1 曲ずつ届きます。"</string>
     <string name="dig_search">"すべてのソースを検索"</string>
     <string name="dig_yours">"または自分の曲から"</string>

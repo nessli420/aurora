@@ -39,8 +39,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.ln
-import kotlin.random.Random
 
 // what the screens ask of [Dig]
 interface DigModel {
@@ -234,14 +232,12 @@ class Dig(
             fun here(change: (DigState) -> DigState) = _state.update { s -> if (s.list === list) change(s) else s }
             here { it.copy(unread = false, measuring = true) }
             val page = async { quietly(LIBRARY_MS) { repository.detail(list.kind, list.id) } }
-            // an artist is what their page plays, not every album
-            val played = if (list.kind == ARTIST) page.await()?.tracks.orEmpty() else emptyList()
-            val songs = played.ifEmpty { quietly(LIBRARY_MS) { repository.allTracks(list.kind, list.id) }.orEmpty() }.ifEmpty { page.await()?.tracks.orEmpty() }
+            val songs = background.songsOf(list, repository) { page.await() }
             val standing = standFor(songs, ROOTS)
             if (standing.isEmpty()) return@launch here { it.copy(unread = true, measuring = false) }
             inList = songs.mapTo(HashSet(), ::seenAs)
             listArtists = songs.mapTo(HashSet()) { ExploreEngine.artistKey(it.artist) }
-            lead = if (list.isPlaylist) null else leadOf(list, songs)
+            lead = if (list.kind == ALBUM || list.kind == ARTIST) leadOf(list, songs) else null
             roots = standing
             here { it.copy(ready = true, listSize = songs.size) }
             findPlaces(standing.first())
@@ -254,13 +250,6 @@ class Dig(
     private fun leadOf(list: DigList, songs: List<Song>): String? =
         ExploreEngine.artistKey(list.title).takeIf { list.kind == ARTIST && it in listArtists }
             ?: songs.groupingBy { ExploreEngine.artistKey(it.artist) }.eachCount().entries.firstOrNull { it.value * 2 > songs.size }?.key
-
-    // a handful out of a whole list, more often by the artists it has most of
-    private fun standFor(songs: List<Song>, count: Int): List<Song> {
-        val byArtist = songs.filter { ExploreEngine.isSong(it) && !isImportedSongId(it.id) }.distinctBy(ExploreEngine::trackKey).groupBy { ExploreEngine.artistKey(it.artist) }.values
-            .sortedByDescending { ln(Random.nextDouble().coerceAtLeast(1e-9)) / it.size }.map { it.shuffled() }
-        return (0 until (byArtist.maxOfOrNull { it.size } ?: 0)).asSequence().flatMap { i -> byArtist.asSequence().mapNotNull { it.getOrNull(i) } }.take(count).toList()
-    }
 
     // where the songs it starts from sit on the dials; for several that is the middle
     private suspend fun measure(songs: List<Song>) {
@@ -860,6 +849,7 @@ class Dig(
         const val SUGGESTED = 24
         const val REMEMBERED = 2_000
         const val LIKED = "liked"
+        const val ALBUM = "album"
         const val ARTIST = "artist"
         const val ROOTS = 12
         const val MEASURED = 4

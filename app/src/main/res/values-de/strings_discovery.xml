@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"Entdecken"</string>
+    <string name="discovery_explore_hint">"Ähnliche Songs und Künstler"</string>
+    <string name="discovery_explore_empty">"Keine deiner Quellen hat etwas Ähnliches zu diesen Songs."</string>
     <string name="discovery_explore_failed">"Entdecken konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut."</string>
     <string name="discovery_related">"Ähnlich"</string>
     <string name="discovery_related_empty">"Keine deiner Quellen hat etwas Ähnliches zu diesem Song."</string>

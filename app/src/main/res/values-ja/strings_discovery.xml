@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"探索"</string>
+    <string name="discovery_explore_hint">"似た曲とアーティスト"</string>
+    <string name="discovery_explore_empty">"どのソースにもこれらの曲に似たものはありません。"</string>
     <string name="discovery_explore_failed">"探索を読み込めませんでした。接続を確認してもう一度お試しください。"</string>
     <string name="discovery_related">"関連"</string>
     <string name="discovery_related_empty">"どのソースにもこの曲に似たものはありません。"</string>

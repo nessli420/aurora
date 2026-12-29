@@ -16,7 +16,6 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.IosShare
@@ -81,8 +80,7 @@ import com.aurora.music.ui.components.LocalSpokenFinished
 import com.aurora.music.ui.components.LocalStartRadio
 import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.SpokenFinishedMenuItem
-import com.aurora.music.ui.explore.LocalDigList
-import com.aurora.music.ui.explore.digLabel
+import com.aurora.music.ui.explore.ExploreItems
 import com.aurora.music.ui.explore.digList
 import com.aurora.music.ui.offline.PlaylistOfflineDialog
 import com.aurora.music.ui.playing.DetailPlaybackMenuItems
@@ -157,9 +155,7 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
     LocalStartRadio.current?.let { start ->
         option(appString(R.string.discovery_start_radio), Icons.Filled.Radio, enabled = enabled) { menus.startRadio(item, page, start) }
     }
-    val dig = LocalDigList.current
-    val digFrom = digList(kind, item.id, item.title, item.artUrl, page?.tracks ?: data?.tracks.orEmpty())
-    if (dig != null && digFrom != null) option(digLabel(digFrom), Icons.Filled.Explore, enabled = enabled) { dig(digFrom) }
+    digList(kind, item.id, item.title, item.artUrl, page?.tracks ?: data?.tracks.orEmpty())?.let { ExploreItems(it, enabled, onDismiss = onDismiss) }
     if (album) {
         val known = remember(page?.data) { page == null || page.data.artistId() != null }
         if (known) option(appString(R.string.text_go_to_artist_d8f70c), Icons.Filled.Person) { menus.openArtist(item, page, onOpen) }

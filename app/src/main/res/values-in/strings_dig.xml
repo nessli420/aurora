@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"Lanjutkan"</string>
     <string name="dig_from">"Dari %1$s"</string>
     <string name="dig_from_song">"Gali dari lagu ini"</string>
-    <string name="dig_from_playlist">"Gali dari playlist ini"</string>
-    <string name="dig_from_album">"Gali dari album ini"</string>
-    <string name="dig_from_artist">"Gali dari artis ini"</string>
+    <string name="dig_list_hint">"Satu per satu, ya atau tidak"</string>
     <string name="dig_pick_hint">"Pilih lagu yang Anda suka. Anda akan mendapat lagu serupa, satu per satu."</string>
     <string name="dig_search">"Cari di semua sumber Anda"</string>
     <string name="dig_yours">"Atau salah satu milik Anda"</string>

@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"\u2067متابعة\u2069"</string>
     <string name="dig_from">"\u2067من %1$s\u2069"</string>
     <string name="dig_from_song">"\u2067ابحث انطلاقًا من هذه الأغنية\u2069"</string>
-    <string name="dig_from_playlist">"\u2067ابحث انطلاقًا من قائمة التشغيل هذه\u2069"</string>
-    <string name="dig_from_album">"\u2067ابحث انطلاقًا من هذا الألبوم\u2069"</string>
-    <string name="dig_from_artist">"\u2067ابحث انطلاقًا من هذا الفنان\u2069"</string>
+    <string name="dig_list_hint">"\u2067أغنية تلو الأخرى، نعم أو لا\u2069"</string>
     <string name="dig_pick_hint">"\u2067اختر أغنية تعجبك. ستصلك أغانٍ تشبهها، واحدة تلو الأخرى.\u2069"</string>
     <string name="dig_search">"\u2067ابحث في كل مصادرك\u2069"</string>
     <string name="dig_yours">"\u2067أو واحدة من أغانيك\u2069"</string>

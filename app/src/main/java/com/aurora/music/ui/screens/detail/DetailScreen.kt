@@ -78,8 +78,7 @@ import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.CollectionPage
 import com.aurora.music.ui.collection.ratingSubject
 import com.aurora.music.ui.rating.albumStars
-import com.aurora.music.ui.explore.LocalDigList
-import com.aurora.music.ui.explore.digLabel
+import com.aurora.music.ui.explore.ExploreButton
 import com.aurora.music.ui.explore.digList
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.ui.artwork.LikedSongsArtwork
@@ -264,10 +263,10 @@ fun DetailScreen(
     val likeable = canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)
     // sort, like and download, in the header of either look
     val digButton: @Composable () -> Unit = {
-        LocalDigList.current?.let { dig ->
-            digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt, tracks)?.let { list ->
-                Icon(Icons.Filled.Explore, digLabel(list), tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable(enabled = tracks.isNotEmpty()) { dig(list) }.padding(12.dp))
+        digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt, tracks)?.let { list ->
+            ExploreButton(list) { label, open ->
+                Icon(Icons.Filled.Explore, label, tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable(enabled = tracks.isNotEmpty(), onClick = open).padding(12.dp))
             }
         }
     }

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"Обзор"</string>
+    <string name="discovery_explore_hint">"Похожие песни и исполнители"</string>
+    <string name="discovery_explore_empty">"Ни в одном из ваших источников нет ничего похожего на эти песни."</string>
     <string name="discovery_explore_failed">"Не удалось загрузить обзор. Проверьте подключение и повторите попытку."</string>
     <string name="discovery_related">"Похожее"</string>
     <string name="discovery_related_empty">"Ни в одном из ваших источников нет ничего похожего на эту песню."</string>
