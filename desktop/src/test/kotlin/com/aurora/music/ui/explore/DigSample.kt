@@ -53,6 +53,7 @@ internal class StillRelated(private val page: RelatedPage) : RelatedModel {
         sample.cards.map { it.song }.distinctBy { it.artist }.mapIndexed { i, song -> Artist(song.artistId, song.artist, art.getOrElse(i % art.size.coerceAtLeast(1)) { "" }, 0) },
         sample.cards.take(6).map { it.song }.map { Album(it.albumId, it.album, sample.seed.artist, it.artworkUrl, 2024, 9, 2100) }, waiting = false))
     override fun of(song: Song): Flow<RelatedPage> = flowOf(page)
+    override fun of(list: DigList): Flow<RelatedPage> = flowOf(page)
     override fun sourceOf(song: Song) = "YouTube Music"
 }
 
