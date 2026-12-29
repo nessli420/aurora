@@ -71,10 +71,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aurora.music.model.Song
 import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.data.DOWNLOADED_ALBUM
 import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.CollectionPage
+import com.aurora.music.ui.collection.ratingSubject
+import com.aurora.music.ui.rating.albumStars
 import com.aurora.music.ui.explore.LocalDigList
 import com.aurora.music.ui.explore.digLabel
 import com.aurora.music.ui.explore.digList
@@ -332,6 +335,8 @@ fun DetailScreen(
                 }
             }
     }
+    val rated = remember(data, itemKind) { if (itemKind == "album" || itemKind == DOWNLOADED_ALBUM) data.ratingSubject() else null }
+    val stars = albumStars(rated, info.artUrl)
     val menuButton: @Composable (Color, Backdrop?) -> Unit = { tint, backdrop ->
                     Box {
                         if (glass) GlassIconButton(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d), onClick = { headerMenu = true }, backdrop = backdrop)
@@ -363,7 +368,7 @@ fun DetailScreen(
             val wide = compactHeader || this@BoxWithConstraints.maxWidth >= 700.dp
             val kind = info.typeLabel.localizedMediaType()
             val detail = CoverDetail(info.title, info.subtitle, info.description, listOf(kind, collectionMeta).filter { it.isNotBlank() }.joinToString(" · "),
-                info.isArtist, if (artistId.isBlank()) null else ({ onOpenDetail("artist", artistId) }))
+                info.isArtist, if (artistId.isBlank()) null else ({ onOpenDetail("artist", artistId) }), stars)
             val menu: @Composable () -> Unit = { menuButton(MaterialTheme.colorScheme.onSurface, ambient) }
             val title: @Composable (@Composable (Modifier) -> Unit) -> Unit = { com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist, it) }
             val followed: (@Composable () -> Unit)? = follow?.let { { com.aurora.music.ui.components.FollowButton(it, onToggleFollow) } }
@@ -412,7 +417,8 @@ fun DetailScreen(
                             maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         if (collectionMeta.isNotBlank()) Text(collectionMeta, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(16.dp))
+                        stars?.invoke(false)
+                        Spacer(Modifier.height(if (stars == null) 16.dp else 4.dp))
                         actionsRow(Modifier.fillMaxWidth(), true)
                     }
                 }
@@ -464,7 +470,7 @@ fun DetailScreen(
                 }
                 Column(Modifier.align(if (wideHeader) Alignment.CenterStart else Alignment.BottomStart)
                     .padding(start = if (wideHeader) 320.dp else 20.dp, end = 20.dp,
-                        top = if (wideHeader) 48.dp else 0.dp, bottom = 14.dp)) {
+                        top = if (wideHeader) 48.dp else 0.dp, bottom = if (stars == null) 14.dp else 0.dp)) {
                     Eyebrow(info.typeLabel.localizedMediaType(), if (lightPage) MaterialTheme.colorScheme.primary else accent)
                     Spacer(Modifier.height(6.dp))
                     com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
@@ -487,7 +493,11 @@ fun DetailScreen(
         }
 
         if (!compactHeader && !look) item {
-            actionsRow(Modifier.fillMaxWidth().padding(start = 20.dp, end = if (glass) 20.dp else 8.dp, top = 8.dp, bottom = 8.dp), false)
+            Column {
+            // below the fixed height of the artwork, where large text has room
+            if (stars != null) Box(Modifier.padding(start = 20.dp)) { stars(false) }
+            actionsRow(Modifier.fillMaxWidth().padding(start = 20.dp, end = if (glass) 20.dp else 8.dp, top = if (stars == null) 8.dp else 4.dp, bottom = 8.dp), false)
+            }
         }
 
         if (info.isArtist && artistInfo != null &&

@@ -110,10 +110,13 @@ import com.aurora.music.localization.localizedMediaType
 import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.data.DOWNLOADED_ALBUM
 import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.CollectionPage
+import com.aurora.music.ui.collection.ratingSubject
+import com.aurora.music.ui.rating.albumStars
 import com.aurora.music.ui.explore.LocalDigList
 import com.aurora.music.ui.explore.digLabel
 import com.aurora.music.ui.explore.digList
@@ -371,6 +374,8 @@ fun DetailScreen(
             listTools(motion)
         }
     }
+    val rated = remember(data, itemKind) { if (isAlbum || itemKind == DOWNLOADED_ALBUM) data.ratingSubject() else null }
+    val stars = albumStars(rated, info.artUrl)
     val menuButton: @Composable (Color, Modifier) -> Unit = { tint, modifier ->
         Box(modifier) {
             HeaderIcon(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d), tint) { headerMenu = true }
@@ -467,7 +472,7 @@ fun DetailScreen(
                             menuButton(MaterialTheme.colorScheme.onSurface, Modifier.offset(x = 12.dp))
                         },
                         titled = { title -> com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist, title) },
-                        tools = { mixTools(Modifier); listTools(Modifier) },
+                        tools = { mixTools(Modifier); listTools(Modifier) }, stars = stars,
                     ), wide, pageHeight, gutter)
                 } else if (wide) {
                     WideDetailHeader(pageHeight, gutter, accent) { headerArt, artGap, titleStyle ->
@@ -496,7 +501,8 @@ fun DetailScreen(
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 MetaLine(albumArtist, onArtist, metaParts, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.height(16.dp))
+                                if (stars != null) { Spacer(Modifier.height(4.dp)); stars(false) }
+                                Spacer(Modifier.height(if (stars == null) 16.dp else 8.dp))
                                 actionsRow(Modifier.fillMaxWidth(), true)
                             }
                         }
@@ -518,7 +524,7 @@ fun DetailScreen(
                             // the art fades into the page, so light pages need dark type under the title
                             val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
                             val ink = if (lightPage) MaterialTheme.colorScheme.onSurface else Color.White
-                            Column(Modifier.align(Alignment.BottomStart).padding(start = gutter, end = gutter, bottom = 14.dp)) {
+                            Column(Modifier.align(Alignment.BottomStart).padding(start = gutter, end = gutter, bottom = if (stars == null) 14.dp else 4.dp)) {
                                 Eyebrow(info.typeLabel.localizedMediaType(), if (lightPage) MaterialTheme.colorScheme.primary else accent)
                                 Spacer(Modifier.height(6.dp))
                                 com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
@@ -534,6 +540,8 @@ fun DetailScreen(
                                 MetaLine(albumArtist, onArtist, metaParts, ink, ink.copy(alpha = 0.85f))
                             }
                         }
+                        // below the fixed height of the artwork, where large text has room
+                        if (stars != null) Box(Modifier.padding(start = gutter)) { stars(false) }
                         actionsRow(Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 8.dp), false)
                     }
                 }

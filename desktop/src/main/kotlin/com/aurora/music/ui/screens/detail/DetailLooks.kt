@@ -90,6 +90,7 @@ internal class DetailHead(
     val corner: @Composable () -> Unit,
     val titled: @Composable (@Composable (Modifier) -> Unit) -> Unit,
     val tools: @Composable () -> Unit,
+    val stars: (@Composable (centered: Boolean) -> Unit)? = null,
 )
 
 @Composable
@@ -136,6 +137,7 @@ private fun HeadTexts(head: DetailHead, title: TextStyle, facts: Boolean = true,
         }
         val line = if (cover) listOf(head.kind) + head.facts else head.facts
         if (facts && line.isNotEmpty()) Text(line.joinToString(" · "), style = type.bodyMedium, color = quiet, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        head.stars?.invoke(false)
         if (head.description.isNotBlank()) Text(head.description, style = type.bodyMedium, color = quiet, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 560.dp).padding(top = 8.dp))
     }
