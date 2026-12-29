@@ -4,6 +4,8 @@ import com.aurora.music.data.remote.JellyfinClient
 import com.aurora.music.data.remote.RatingLookup
 import com.aurora.music.data.remote.SubsonicClient
 import com.aurora.music.data.remote.testClientInfo
+import com.aurora.music.model.Song
+import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -21,6 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
 // servers also send tracks and releases, which look the same but can't be rated
@@ -213,6 +216,33 @@ class MusicBrainzIdsTest {
             assertEquals(listOf("blue", null, "blue"), listOf(ben("1"), ben("2"), elsewhere("2")).map { ratings.known(album.copy(itemId = it))?.mbid })
         } finally {
             scope.cancel()
+        }
+    }
+
+    // the lists made from downloads name an album by a hash
+    @Test fun aDownloadedAlbumHasItsStarsInListsWithoutAConnection() = runBlocking {
+        val session = Session("https://one", "anna", "salt", "token")
+        val source = SubsonicBackend(SubsonicClient(session), { 0 }, { it })
+        val dir = folder.newFolder()
+        val audio = File(dir, "s1.audio").apply { writeText("audio") }
+        val song = Song("s1", "Mysterons", "Portishead", "Dummy", "", 306, streamUrl = "https://one/s1", albumId = "42")
+        File(dir, "index.json").writeText(Gson().toJson(listOf(DownloadedSong("s1", song.title, song.artist, song.album, "42", "ar1", 306, audio.path, "", serverId = session.server, playbackSource = source.playbackSourceIdentity(song)))))
+        for (library in listOf(source, MergedBackend(listOf(source), session))) {
+            val repository = MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { true })
+            val row = repository.allAlbums().single().ratingSubject()
+            val page = row.copy(itemId = repository.detail("album", row.itemId)!!.tracks.single().albumId, partId = release)
+            assertEquals("42", page.itemId)
+            val scope = CoroutineScope(Dispatchers.Default)
+            try {
+                val ratings = RatingCenter(folder.newFolder(), scope, Nobody, emptyFlow(), { RatingMatch.Unreachable }, { _, _ -> null }, serverOf = EverySource({ library }, { emptyList() }, { null }, { null })::serverOf)
+                fun target(mbid: String) = RatingTarget(RatingKind.ALBUM, mbid, "Dummy", "Portishead")
+                for ((where, pick) in listOf(page to "found", row to "corrected in the list", row to "once more", page to "on the page")) {
+                    ratings.choose(where, target(pick))
+                    assertEquals(List(2) { pick }, listOf(row, page).map { (ratings.find(it) as? RatingMatch.Found)?.target?.mbid })
+                }
+            } finally {
+                scope.cancel()
+            }
         }
     }
 

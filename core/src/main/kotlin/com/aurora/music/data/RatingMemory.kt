@@ -12,6 +12,8 @@ data class Matched(
     // for sources that only have its name
     val names: Set<String> = emptySet(),
 ) {
+    internal val nameOnly get() = place != null && serverIn(place).let { it == PAGE || it == OF_SONG }
+
     // true for the same one, false for another one, null when that can't be told
     internal fun byId(ids: Set<String>): Boolean? = if (this.ids.isEmpty() || ids.isEmpty()) null else ids.any(this.ids::contains)
     internal fun byPlace(place: String?): Boolean? = if (this.place == null || place == null || serverIn(this.place) != serverIn(place)) null else this.place == place
@@ -92,8 +94,9 @@ internal fun Matches.with(seen: Seen, target: RatingTarget, picked: Boolean, off
     val alike = this[seen.title].orEmpty()
     val own = alike.own(seen)
     val ids = seen.ids + own?.ids.orEmpty()
-    // a mere name can only mean the one it was shown
-    val same = alike.filter { it.isSame(ids, seen.place) }.ifEmpty { listOfNotNull(if (seen.nameOnly) known(seen) else null) }
+    val shown = known(seen)?.target?.mbid
+    // a mere name can only mean the ones that show the same
+    val same = alike.filter { it.isSame(ids, seen.place) || (seen.nameOnly || it.nameOnly) && it.target.mbid == shown && it.names.any(seen.sharedBy::contains) }
     val sure = picked || same.any { it.picked }
     // who made it goes with the match
     fun Matched?.names() = this?.names.orEmpty().filterTo(HashSet()) { serverIn(it) != MADE_BY }
