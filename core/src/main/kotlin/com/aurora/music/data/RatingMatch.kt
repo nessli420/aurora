@@ -70,9 +70,9 @@ private fun wordsWithMarks(title: String) = if (title.all { it.code < 0x900 }) n
 private fun creditWords(title: String, artist: String) =
     artistKey((listOf(artist) + GUEST.findAll(title).map { it.groupValues[1] + it.groupValues[2] }).joinToString(" ")).split(' ').toSet() - JOINING
 
-// what makes another version although [RatingSubject.key] leaves it out: guests of a song, and marks that make another word
+// what makes another one although [RatingSubject.key] leaves it out: guests of a song, whoever else an album is by, and marks that make another word
 internal fun versionKey(kind: RatingKind, title: String, artist: String): String {
-    val guests = if (kind == RatingKind.SONG) creditWords(title, artist) - artistKey(leadCredit(artist)).split(' ').toSet() else emptySet()
+    val guests = if (kind == RatingKind.SONG) creditWords(title, artist) - artistKey(leadCredit(artist)).split(' ').toSet() else credits(artist).drop(1).map(::artistKey).toSet()
     return wordsWithMarks(title).orEmpty() + "|" + guests.sorted().joinToString(" ")
 }
 

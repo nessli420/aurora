@@ -415,6 +415,20 @@ class RatingCenterTest {
         assertEquals(listOf(5, 0), listOf(tides, foxgloves).map { ratings.now(ratings.known(it)!!).stars })
     }
 
+    @Test fun anAlbumOfTwoArtistsIsNotTheOneThatEachHasOfThatName() = test {
+        val ratings = open()
+        val pages = listOf("Ella Fitzgerald & Louis Armstrong", "Ella Fitzgerald", "Louis Armstrong").map { page.copy(title = "The Best Of", artist = it) }
+        val both = album.copy(mbid = "both", title = "The Best Of", artist = pages[0].artist)
+        lookUp = { RatingMatch.Found(both) }
+        // a song of the second one, of the first one, and the page itself
+        for (from in listOf(pages[2].copy(ofSong = true), pages[1].copy(ofSong = true), pages[0])) {
+            ratings.find(from)
+            assertEquals("$from", listOf("both", null, null), pages.map { ratings.on(it) })
+        }
+        ratings.choose(pages[2].copy(ofSong = true), both.copy(mbid = "another"))
+        assertEquals(listOf("another", null, null), pages.map { ratings.on(it) })
+    }
+
     @Test fun anArtistInAnotherScriptIsStillTheOneOfTheSong() = test {
         val ratings = open()
         val script = album.copy(artist = "\u041a\u0438\u043d\u043e")

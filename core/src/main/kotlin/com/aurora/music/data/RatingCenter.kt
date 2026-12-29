@@ -140,7 +140,7 @@ class RatingCenter(
         when (match) {
             is RatingMatch.Found -> {
                 saved.setMatch(subject.filed, match.target)
-                listOf(subject.byName, subject.by(match.target)).forEach { if (kept(it) == null) saved.setMatch(it.names, match.target) }
+                pages(subject, match.target, offered = true).forEach { if (kept(it) == null) saved.setMatch(it.names, match.target) }
             }
             RatingMatch.Unreachable -> Unit
             else -> unsure[subject] = match
@@ -158,19 +158,19 @@ class RatingCenter(
 
     override fun choose(subject: RatingSubject, target: RatingTarget) = synchronized(lookups) {
         val before = known(subject)
-        // a name in another script counts where the lookup offered it for this artist
-        val own = artistsMatch(target.artist, subject.artist) || !byMany(target.artist) && target in (unsure[subject] as? RatingMatch.Unclear)?.options.orEmpty()
-        val pages = when {
-            !subject.ofSong -> listOf(subject.byName)
-            target.mbid == NONE -> emptyList()
-            // an album of that name by the song's own artist is still what that page is about
-            else -> listOfNotNull(subject.byName.takeIf { own }, subject.by(target))
-        }
+        val pages = pages(subject, target, offered = target in (unsure[subject] as? RatingMatch.Unclear)?.options.orEmpty())
         val sources = pages.flatMap { listOf(it.names, it.loose) }.toSet()
         // sources that had the same match follow
         val same = saved.saved.value.matches.filter { (key, match) -> match == before && (key in sources || key.substringBeforeLast('|') in sources) }.keys
         val names = pages.filter { !subject.ofSong || kept(it) == null }.map { it.names }
         (same + names + subject.filed).forEach { saved.setMatch(it, target) }
+    }
+
+    // the pages a match is for; an artist in another script is still the one of the song where the lookup [offered] it
+    private fun pages(subject: RatingSubject, target: RatingTarget, offered: Boolean): List<RatingSubject> = when {
+        !subject.ofSong -> listOf(subject.byName)
+        target.mbid == NONE -> emptyList()
+        else -> listOfNotNull(subject.by(target), subject.byName.takeIf { offered && !byMany(target.artist) && !artistsMatch(target.artist, it.artist) })
     }
 
     override fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NONE, subject.title, subject.artist, subject.album))
