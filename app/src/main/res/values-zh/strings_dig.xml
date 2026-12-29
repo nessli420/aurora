@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"继续"</string>
     <string name="dig_from">"从 %1$s 开始"</string>
     <string name="dig_from_song">"从这首歌开始挖掘"</string>
-    <string name="dig_from_playlist">"从这个播放列表开始挖掘"</string>
-    <string name="dig_from_album">"从这张专辑开始挖掘"</string>
-    <string name="dig_from_artist">"从这位艺人开始挖掘"</string>
+    <string name="dig_list_hint">"一次一首，喜欢或不喜欢"</string>
     <string name="dig_pick_hint">"选一首你喜欢的歌，相似的歌会一首一首出现。"</string>
     <string name="dig_search">"搜索所有来源"</string>
     <string name="dig_yours">"或从你的歌里选"</string>

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"Ontdekken"</string>
+    <string name="discovery_explore_hint">"Vergelijkbare nummers en artiesten"</string>
+    <string name="discovery_explore_empty">"Geen van je bronnen heeft iets dat op deze nummers lijkt."</string>
     <string name="discovery_explore_failed">"Ontdekken kon niet worden geladen. Controleer je verbinding en probeer het opnieuw."</string>
     <string name="discovery_related">"Gerelateerd"</string>
     <string name="discovery_related_empty">"Geen van je bronnen heeft iets dat op dit nummer lijkt."</string>

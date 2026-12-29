@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"Continuar"</string>
     <string name="dig_from">"A partir de %1$s"</string>
     <string name="dig_from_song">"Buscar a partir de esta canción"</string>
-    <string name="dig_from_playlist">"Buscar a partir de esta lista"</string>
-    <string name="dig_from_album">"Buscar a partir de este álbum"</string>
-    <string name="dig_from_artist">"Buscar a partir de este artista"</string>
+    <string name="dig_list_hint">"Canción a canción, sí o no"</string>
     <string name="dig_pick_hint">"Elige una canción que te guste. Recibirás otras parecidas, de una en una."</string>
     <string name="dig_search">"Busca en todas tus fuentes"</string>
     <string name="dig_yours">"O una de las tuyas"</string>

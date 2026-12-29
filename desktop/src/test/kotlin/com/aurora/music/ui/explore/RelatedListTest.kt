@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.aurora.music.explore.DigList
 import com.aurora.music.explore.RelatedPage
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.components.FeedSection
@@ -30,13 +31,14 @@ class RelatedListTest {
     private val songs = sample.cards.map { it.song }
     private val asked = mutableListOf<String>()
 
-    private fun pane(model: StillRelated = StillRelated(sample), sheet: Boolean = false, block: SkikoComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
+    private fun pane(model: StillRelated = StillRelated(sample), sheet: Boolean = false, list: DigList? = null, block: SkikoComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         val host = stillHost(CoroutineScope(Dispatchers.Unconfined), asked).over({ asked += "leave"; it() }) { section, open -> FeedSection(section, 0.dp, open) { _, _ -> } }
         runSkikoComposeUiTest(size = Size(520f, 900f)) {
             setContent {
                 environment.Content {
-                    CompositionLocalProvider(LocalDig provides { asked += "dig ${it.title}" }, LocalRelated provides { asked += "related ${it.title}" }) {
-                        if (sheet) RelatedSheet(model, host, sample.seed, 16.dp) { asked += "closed" } else RelatedPane(model, host, sample.seed)
+                    CompositionLocalProvider(LocalDig provides { asked += "dig ${it.title}" }, LocalRelated provides { asked += "related ${it.title}" }, LocalDigList provides { asked += "dig list ${it.title}" }) {
+                        if (list != null) RelatedSheet(model, host, list, 16.dp) { asked += "closed" }
+                        else if (sheet) RelatedSheet(model, host, sample.seed, 16.dp) { asked += "closed" } else RelatedPane(model, host, sample.seed)
                     }
                 }
             }
@@ -78,6 +80,19 @@ class RelatedListTest {
             onNodeWithText("None of your sources", substring = true).assertExists()
         }
         pane(StillRelated(RelatedPage())) { onAllNodesWithText("None of your sources", substring = true).assertCountEquals(0) }
+    }
+
+    @Test fun aListHasASheetOfItsOwn() {
+        val list = DigList("playlist", "p1", "Late Night Drive")
+        pane(list = list) {
+            onNodeWithText("Explore").assertIsDisplayed()
+            onNodeWithText("Late Night Drive").assertIsDisplayed()
+            onNodeWithText(songs[0].title).performClick()
+            onNodeWithText("Dig Deeper").performClick()
+            assertEquals(listOf("play ${songs[0].title} of ${songs.size}", "dig list Late Night Drive"), asked)
+        }
+        pane(StillRelated(RelatedPage(waiting = false)), list = list) { onNodeWithText("like these songs", substring = true).assertExists() }
+        pane(StillRelated(RelatedPage(waiting = false, unread = true)), list = list) { onNodeWithText("read these songs", substring = true).assertExists() }
     }
 
     @Test fun theSheetSaysWhichSongItIsAbout() = pane(sheet = true) {

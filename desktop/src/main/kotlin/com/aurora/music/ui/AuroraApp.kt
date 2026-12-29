@@ -650,7 +650,8 @@ private fun Shell(
         )
     }
     var relatedSong by remember { mutableStateOf<Song?>(null) }
-    fun leavePlayer(open: () -> Unit) { relatedSong = null; player.setExpanded(false); open() }
+    var relatedList by remember { mutableStateOf<com.aurora.music.explore.DigList?>(null) }
+    fun leavePlayer(open: () -> Unit) { relatedSong = null; relatedList = null; player.setExpanded(false); open() }
     fun hostOver(margin: Dp) = exploreHost.over(::leavePlayer) { section, open ->
         Box(Modifier.padding(horizontal = margin)) { com.aurora.music.ui.components.FeedSection(section, margin, open) { songs, index -> player.playAll(songs, index) } }
     }
@@ -1168,7 +1169,8 @@ private fun Shell(
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
         com.aurora.music.ui.playlist.LocalSelectionController provides selection,
         com.aurora.music.ui.components.LocalStartRadio provides startRadio,
-        com.aurora.music.ui.explore.LocalRelated provides remember { { song: Song -> relatedSong = song } }.takeIf { exploreAvailable },
+        com.aurora.music.ui.explore.LocalRelated provides remember { { song: Song -> relatedList = null; relatedSong = song } }.takeIf { exploreAvailable },
+        com.aurora.music.ui.explore.LocalRelatedList provides remember { { list: com.aurora.music.explore.DigList -> relatedSong = null; relatedList = list } }.takeIf { exploreAvailable },
         com.aurora.music.ui.explore.LocalDig provides remember(container, openDigging) { { song: Song -> container.dig.start(song, elsewhere = true); openDigging() } }.takeIf { exploreAvailable },
         com.aurora.music.ui.explore.LocalDigList provides remember(container, openDigging) { { list: com.aurora.music.explore.DigList -> container.dig.start(list); openDigging() } }.takeIf { exploreAvailable },
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
@@ -1225,6 +1227,7 @@ private fun Shell(
     com.aurora.music.ui.playlist.SelectionDialogs(selection)
     CollectionMenuHost(collectionMenus)
     relatedSong?.let { song -> com.aurora.music.ui.explore.RelatedSheet(container.related, sheetHost, song, 16.dp) { relatedSong = null } }
+    relatedList?.let { list -> com.aurora.music.ui.explore.RelatedSheet(container.related, sheetHost, list, 16.dp) { relatedList = null } }
     matchSong?.let { song -> com.aurora.music.ui.components.MatchPickerDialog(song, ::confirm, onSwap = { player.swapCurrent(it, replacing = song.id) }) { matchSong = null } }
     com.aurora.music.ui.components.GuestLikesPrompt(savedSessions, container.guestLikes, container::moveGuestLikes, container::guestLikesHeld,
         onMoved = { player.refreshLikes() }, notify = ::confirm, canTake = container::acceptsGuestLikes)

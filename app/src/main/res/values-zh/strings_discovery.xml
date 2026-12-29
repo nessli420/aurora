@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"探索"</string>
+    <string name="discovery_explore_hint">"相似的歌曲和艺人"</string>
+    <string name="discovery_explore_empty">"你的任何来源里都没有与这些歌曲相似的内容。"</string>
     <string name="discovery_explore_failed">"无法加载探索页。请检查网络连接后重试。"</string>
     <string name="discovery_related">"相关"</string>
     <string name="discovery_related_empty">"你的任何来源里都没有与这首歌相似的内容。"</string>

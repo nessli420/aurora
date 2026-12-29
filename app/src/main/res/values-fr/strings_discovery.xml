@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"Explorer"</string>
+    <string name="discovery_explore_hint">"Morceaux et artistes similaires"</string>
+    <string name="discovery_explore_empty">"Aucune de vos sources n\'a rien de similaire à ces morceaux."</string>
     <string name="discovery_explore_failed">"Impossible de charger Explorer. Vérifie ta connexion et réessaie."</string>
     <string name="discovery_related">"Similaires"</string>
     <string name="discovery_related_empty">"Aucune de vos sources n\'a rien de similaire à ce morceau."</string>

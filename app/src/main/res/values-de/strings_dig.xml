@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"Weitermachen"</string>
     <string name="dig_from">"Ausgehend von %1$s"</string>
     <string name="dig_from_song">"Von diesem Song aus graben"</string>
-    <string name="dig_from_playlist">"Von dieser Playlist aus graben"</string>
-    <string name="dig_from_album">"Von diesem Album aus graben"</string>
-    <string name="dig_from_artist">"Von diesem Künstler aus graben"</string>
+    <string name="dig_list_hint">"Song für Song, ja oder nein"</string>
     <string name="dig_pick_hint">"Wähle einen Song, der dir gefällt. Du bekommst ähnliche, einen nach dem anderen."</string>
     <string name="dig_search">"Alle Quellen durchsuchen"</string>
     <string name="dig_yours">"Oder einen von deinen"</string>

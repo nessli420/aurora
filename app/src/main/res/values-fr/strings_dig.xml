@@ -6,9 +6,7 @@
     <string name="dig_carry_on">"Continuer"</string>
     <string name="dig_from">"À partir de %1$s"</string>
     <string name="dig_from_song">"Creuser à partir de ce morceau"</string>
-    <string name="dig_from_playlist">"Creuser à partir de cette playlist"</string>
-    <string name="dig_from_album">"Creuser à partir de cet album"</string>
-    <string name="dig_from_artist">"Creuser à partir de cet artiste"</string>
+    <string name="dig_list_hint">"Un morceau à la fois, oui ou non"</string>
     <string name="dig_pick_hint">"Choisis un morceau que tu aimes. Tu en reçois d\'autres du même genre, un par un."</string>
     <string name="dig_search">"Chercher dans toutes tes sources"</string>
     <string name="dig_yours">"Ou l\'un des tiens"</string>

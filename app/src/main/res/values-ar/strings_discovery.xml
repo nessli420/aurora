@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discovery_explore">"\u2067استكشاف\u2069"</string>
+    <string name="discovery_explore_hint">"\u2067أغانٍ وفنانون مشابهون\u2069"</string>
+    <string name="discovery_explore_empty">"\u2067لا يوجد في أي من مصادرك شيء يشبه هذه الأغاني.\u2069"</string>
     <string name="discovery_explore_failed">"\u2067تعذر تحميل الاستكشاف. تحقق من اتصالك وحاول مرة أخرى.\u2069"</string>
     <string name="discovery_related">"\u2067ذات صلة\u2069"</string>
     <string name="discovery_related_empty">"\u2067لا يوجد في أي من مصادرك شيء يشبه هذه الأغنية.\u2069"</string>
