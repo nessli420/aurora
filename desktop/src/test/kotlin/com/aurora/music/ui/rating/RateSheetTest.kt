@@ -901,6 +901,43 @@ class RateSheetTest {
         }
     }
 
+    @Test fun aVersionInBetweenKeepsWhatItHad() {
+        // also when it had just as many
+        for (had in listOf(5, 4)) {
+            val ratings = StillRatings(sample.everything, matched, mapOf("s4" to RatingState(had, 1)), sample.versions)
+            sheet(ratings) {
+                press(Key.Four)
+                change("Early Tapes · 2012")
+                onNode(hasStateDescription("4 of 5")).assertExists()
+                change("Live in Galway · 2016")
+                assertEquals(listOf("rate s1 4", "rate s1 0", "rate s4 4", "rate s4 $had", "rate s2 4"), ratings.sent())
+            }
+        }
+        val ratings = StillRatings(sample.everything, matched, mapOf("s4" to RatingState(5, -1)), sample.versions)
+        sheet(ratings) {
+            onNodeWithText("Love").performClick()
+            change("Early Tapes · 2012")
+            onNode(hasStateDescription("5 of 5")).assertExists()
+            change("Live in Galway · 2016")
+            assertEquals(listOf("feel s1 1", "feel s1 0", "feel s4 1", "feel s4 -1", "feel s2 1"), ratings.sent())
+        }
+    }
+
+    @Test fun aSongRatedBeforeKeepsItsStarsAndLoveThroughTwoCorrections() {
+        for ((end, moved) in listOf("None Of These" to emptyList<String>(), "Live in Galway · 2016" to listOf("rate s2 2"))) {
+            val ratings = StillRatings(sample.everything, mapOf(sample.song to RatingMatch.Unclear(sample.versions)), mapOf("s1" to RatingState(5, 1)))
+            sheet(ratings) {
+                onNodeWithText("Early Tapes · 2012").performClick()
+                settle()
+                press(Key.Two)
+                change("Low Winter Sun · 2014")
+                change(end)
+                assertEquals(listOf("rate s4 2", "rate s4 0", "rate s1 2", "rate s1 5") + moved, ratings.sent())
+                assertEquals(RatingState(5, 1), ratings.of("s1").value)
+            }
+        }
+    }
+
     // as when musicbrainz put both together and couldn't be asked about it yet
     @Test fun aVersionThatIsTheSameSongByNowKeepsWhatWasGiven() {
         val still = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(2)), sample.versions)
