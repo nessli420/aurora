@@ -33,15 +33,19 @@ class RatingsTest {
         assertEquals(mapOf("2" to CommunityRating(4.35f, 12)), reopened().community)
     }
 
-    @Test fun whatIsTakenBackLeavesNothingBehind() {
+    @Test fun onlyARatingThatWasTakenBackIsRemembered() {
         val ratings = Ratings(tmp.root)
         ratings.setMatch("song|a", target("1")); ratings.setMatch("song|a", null)
-        ratings.setStars("1", 4); ratings.setStars("1", 0)
-        ratings.setFeeling("1", 1); ratings.setFeeling("1", 0)
         ratings.setCommunity("1", CommunityRating(3f, 1)); ratings.setCommunity("1", null)
+        ratings.setStars("1", 0); ratings.setFeeling("1", 0)
         assertNull(ratings.match("song|a"))
         assertEquals(Ratings.Saved(), ratings.saved.value)
         assertNull(ratings.exportBackup(null))
+
+        ratings.setStars("1", 4); ratings.setStars("1", 0)
+        ratings.setFeeling("1", 1); ratings.setFeeling("1", 0)
+        assertTrue(ratings.flushNow())
+        assertEquals(Ratings.Saved(stars = mapOf("1" to 0), feelings = mapOf("1" to 0)), reopened())
     }
 
     @Test fun disconnectingForgetsOnlyWhatBelongsToThatLogin() {
@@ -74,7 +78,7 @@ class RatingsTest {
         val undo = here.restoreBackup(backup)
         val restored = Ratings.Saved(
             mapOf("both" to target("1"), "here" to target("3"), "old" to target("2")),
-            mapOf("1" to 5, "3" to 2, "2" to 3), mapOf("3" to -1, "1" to 1), mapOf("3" to CommunityRating(4f, 7)),
+            mapOf("1" to 1, "3" to 2, "2" to 3), mapOf("3" to -1, "1" to 1), mapOf("3" to CommunityRating(4f, 7)),
         )
         assertEquals(restored, here.saved.value)
         assertEquals(restored, reopened())
@@ -84,6 +88,29 @@ class RatingsTest {
         assertTrue(undo())
         assertEquals(before.copy(community = before.community + ("1" to CommunityRating(3f, 4))), here.saved.value)
         assertEquals(here.saved.value, reopened())
+    }
+
+    @Test fun anOlderBackupLeavesWhatWasRatedSinceAlone() {
+        val here = Ratings(tmp.root)
+        here.setMatch("song", target("wrong")); here.setMatch("album", target("2"))
+        here.setStars("1", 2); here.setStars("2", 3)
+        here.setFeeling("1", 1); here.setFeeling("2", -1)
+        val backup = here.exportBackup(null)!!
+        here.setMatch("song", target("right"))
+        here.setStars("right", 5); here.setStars("1", 5); here.setStars("2", 0)
+        here.setFeeling("1", -1); here.setFeeling("2", 0)
+        val before = here.saved.value
+        here.restoreBackup(backup)
+        assertEquals(before, here.saved.value)
+        assertEquals(before, reopened())
+
+        // the last one that was taken back stays away too
+        val single = ratings("single")
+        single.setStars("1", 2)
+        val older = single.exportBackup(null)!!
+        single.setStars("1", 0)
+        single.restoreBackup(older)
+        assertEquals(mapOf("1" to 0), single.saved.value.stars)
     }
 
     @Test fun aNewerRatingIsNotUndoneWithTheBackup() {
@@ -119,9 +146,9 @@ class RatingsTest {
     @Test fun entriesThatMakeNoSenseAreLeftOut() {
         file.writeText(
             """{"matches":{"a":{"kind":"SONG","mbid":"1"},"b":{"kind":"PLANET","mbid":"2"},"c":{"kind":"SONG"},"d":null},
-            "stars":{"1":4,"2":0,"3":900,"4":null},"feelings":{"1":-1,"2":7},"community":{"1":null}}""",
+            "stars":{"1":4,"2":0,"3":900,"4":null,"5":-1},"feelings":{"1":-1,"2":7},"community":{"1":null}}""",
         )
-        assertEquals(Ratings.Saved(mapOf("a" to RatingTarget(RatingKind.SONG, "1", "", "")), mapOf("1" to 4), mapOf("1" to -1)), reopened())
+        assertEquals(Ratings.Saved(mapOf("a" to RatingTarget(RatingKind.SONG, "1", "", "")), mapOf("1" to 4, "2" to 0), mapOf("1" to -1)), reopened())
     }
 
     @Test fun theOldestMatchesAndAveragesMakeRoomButNothingOfTheListenersOwn() {
