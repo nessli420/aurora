@@ -191,7 +191,7 @@ class MetaBrainzAuth(
         unsaved = null
         val login = login()
         if (login.refreshToken.isEmpty()) return null
-        if (now() < login.expiresAt) return login.token
+        if (now() < login.expiresAt) return tokenOf(login)
         if (closing) throw IOException("Aurora is closing")
         // a refresh token works once, so a full disk has to show before it is sent
         save(login.copy(expiresAt = now()))
@@ -205,8 +205,13 @@ class MetaBrainzAuth(
         unsaved = renewed
         save(renewed)
         unsaved = null
-        if (renewed.username.isNullOrEmpty()) username(renewed.token)?.let { settings.saveMusicBrainz(renewed.copy(username = it)) }
-        return renewed.token
+        return tokenOf(renewed)
+    }
+
+    // the name doesn't always come with the login
+    private suspend fun tokenOf(login: MusicBrainzAccount): String {
+        if (login.username.isNullOrEmpty()) username(login.token)?.let { settings.saveMusicBrainz(login.copy(username = it)) }
+        return login.token
     }
 
     private suspend fun save(login: MusicBrainzAccount) {
