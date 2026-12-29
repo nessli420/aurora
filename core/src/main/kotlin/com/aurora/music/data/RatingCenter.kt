@@ -246,7 +246,9 @@ class RatingCenter(
         }
     }
 
-    private suspend fun readWhatWaits() = (stars.unread() + feelings.unread()).distinctBy { it.mbid }.forEach { refresh(RatingTarget(it.kind, it.mbid, "", "")) }
+    private suspend fun readWhatWaits() = (stars.unread() + feelings.unread()).distinctBy { it.mbid }.forEach {
+        if (!stars.asks(it.mbid) && !feelings.asks(it.mbid)) refresh(RatingTarget(it.kind, it.mbid, "", ""))
+    }
 
     override fun correct(from: RatingTarget, to: RatingTarget?) {
         stars.correct(from, to)
@@ -299,8 +301,8 @@ class RatingCenter(
         // somebody is signed in, so an empty account after this is a sign-out
         @Volatile private var seen = false
         val queue = RatingQueue(scope, file, ready = { seen && wanted() && account.value != null && samePerson(account.value, owner()) }, batch = batch, held = ::unread, send = ::deliver)
-        // the newest question for each song or album, gone once its answer would be out of date
-        private val asked = HashMap<String, Any>()
+        // the questions about each song or album that are on their way, gone once their answers would be out of date
+        private val asked = HashMap<String, Set<Any>>()
         // what is saved for these is on the website, or will be once it is sent
         private val read = HashSet<String>()
         @Volatile private var open = false
@@ -350,6 +352,8 @@ class RatingCenter(
 
         fun unread() = before().keys.filter(::unread).mapNotNull(queue::waiting)
 
+        fun asks(mbid: String) = synchronized(this) { !asked[mbid].isNullOrEmpty() }
+
         fun sheet(open: Boolean) = synchronized(this) {
             this.open = open
             if (!open) before().forEach { (mbid, had) ->
@@ -393,7 +397,7 @@ class RatingCenter(
             if (had != null && given != null) queue.put(given.copy(mbid = to))
             note(from, null)
             showWaiting()
-            asked.remove(from)?.let { if (queue.waiting(to) == null || unread(to)) asked[to] = it }
+            asked.remove(from)?.let { if (queue.waiting(to) == null || unread(to)) asked[to] = asked[to].orEmpty() + it }
         }
 
         // callers hold the lock
@@ -414,13 +418,18 @@ class RatingCenter(
             // one more try for what a refused login left waiting
             queue.flush()
             val question = Any()
-            synchronized(this) { if (queue.waiting(mbid) == null || unread(mbid)) { asked[mbid] = question; read -= mbid } }
-            val value = ask()
-            synchronized(this) {
-                val now = idOf(mbid)
-                if (asked[now] === question) {
-                    asked -= now
-                    if (value != null && value in range) learn(now, value)
+            synchronized(this) { if (queue.waiting(mbid) == null || unread(mbid)) { asked[mbid] = asked[mbid].orEmpty() + question; read -= mbid } }
+            var value: Int? = null
+            // also for whoever stops waiting, or it would count as on its way for good
+            try { value = ask() } finally {
+                synchronized(this) {
+                    val now = idOf(mbid)
+                    val open = asked[now].orEmpty()
+                    if (question in open) {
+                        // the first answer is enough for all of them
+                        asked[now] = if (value == null) open - question else emptySet()
+                        if (value != null && value in range) learn(now, value)
+                    }
                 }
             }
             return value != null

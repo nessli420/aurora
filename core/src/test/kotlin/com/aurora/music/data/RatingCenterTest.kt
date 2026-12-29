@@ -1641,6 +1641,51 @@ class RatingCenterTest {
         }
     }
 
+    @Test fun oneAnswerIsWaitedForHoweverLongItTakes() = test {
+        listens.value = listener("alice")
+        val ratings = sheet()
+        val hold = Held("ws/2/recording/song").also { held = it }
+        val reading = launch { ratings.refresh(song) }
+        hold.answered.await()
+        ratings.rate(song, 4)
+        // the window comes back again and again
+        repeat(20) { ratings.center.flush(); delay(10_000) }
+        assertEquals(1, tries)
+        assertEquals(RatingState(4, starsWaiting = true), ratings.now())
+        held = null
+        hold.go.complete(Unit); reading.join()
+        ratings.untilSent()
+        assertEquals("read once and sent once", 2, tries)
+        assertEquals(4, stars["alice song"])
+    }
+
+    // as when the page behind the sheet asks too, and no longer needs to know once there are stars
+    @Test fun aQuestionThatIsGivenUpTakesNoOtherWithIt() = test {
+        listens.value = listener("alice")
+        for (both in listOf(true, false)) {
+            tries = 0
+            val ratings = sheet(tmp.newFolder())
+            val hold = Held("ws/2/recording/song").also { held = it }
+            val first = launch { ratings.refresh(song) }
+            hold.answered.await()
+            held = null
+            val page = Held("ws/2/recording/song").also { held = it }
+            val second = launch { ratings.refresh(song) }
+            page.answered.await()
+            held = null
+            ratings.rate(song, 4)
+            second.cancelAndJoin()
+            if (!both) first.cancelAndJoin()
+            hold.go.complete(Unit); page.go.complete(Unit)
+            first.join()
+            // nobody waits for an answer any more, so it is asked for again
+            if (!both) ratings.center.flush()
+            ratings.untilSent()
+            assertEquals("reads and the one that is sent", if (both) 3 else 4, tries)
+            ratings.kill()
+        }
+    }
+
     @Test fun aVersionInBetweenThatHadJustAsManyPassesThemOn() = test {
         listens.value = listener("alice")
         stars["alice other"] = 4; feelings["alice other"] = 1
