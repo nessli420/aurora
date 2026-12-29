@@ -66,6 +66,7 @@ class MetaBrainzAuthTest {
         @Volatile var challenge = ""
         @Volatile var delayMs = 0L
         @Volatile var instead: MockResponse? = null
+        @Volatile var nameless = false
         private var made = 0
         val refreshes get() = forms.count { it["grant_type"] == "refresh_token" }
 
@@ -76,7 +77,7 @@ class MetaBrainzAuthTest {
         }
 
         override fun dispatch(request: RecordedRequest): MockResponse {
-            if (request.path == "/oauth2/userinfo") return if (request.getHeader("Authorization").orEmpty().startsWith("Bearer meba_"))
+            if (request.path == "/oauth2/userinfo") return if (nameless) json(503, "busy") else if (request.getHeader("Authorization").orEmpty().startsWith("Bearer meba_"))
                 json(200, """{"sub":"12345","username":"alice","member_since":null}""") else json(403, """{"error":"invalid access token"}""")
             val form = "http://x/?${request.body.readUtf8()}".toHttpUrl().let { url -> url.queryParameterNames.associateWith { url.queryParameter(it).orEmpty() } }
             forms += form
@@ -278,6 +279,17 @@ class MetaBrainzAuthTest {
         anHourLater()
         offline { auth.token() }
         assertEquals(1, site.refreshes)
+    }
+
+    @Test fun aNameThatDidNotComeIsAskedForAgain() = runBlocking {
+        site.nameless = true
+        val auth = signedIn()
+        assertEquals("meba_access1", auth.token())
+        assertEquals("", auth.name.first())
+        site.nameless = false
+        assertEquals("meba_access1", auth.token())
+        assertEquals("alice", auth.name.first())
+        assertEquals(0, site.refreshes)
     }
 
     @Test fun beingOfflineIsNoRefusal() = runBlocking {
