@@ -444,6 +444,12 @@ class DigTest {
         assertFalse(turnedDown in met)
     }
 
+    @Test fun whatTheFileFillsIsSetUpBeforeItIsRead() {
+        // in the order they are declared in, so anything after [loading] could be emptied again
+        val order = Dig::class.java.declaredFields.map { it.name }
+        for (filled in listOf("_state", "past", "usualPlaces")) assertTrue(filled, order.indexOf(filled) in 0 until order.indexOf("loading"))
+    }
+
     // a playlist of aurora's own, with songs of a catalogue in it
     private fun World.playlist(vararg songs: Song): DigList = runBlocking { DigList("playlist", repository.savePlaylistCopy("Mixed", songs.map(::there))!!, "Mixed", around = "Around Mixed") }
 

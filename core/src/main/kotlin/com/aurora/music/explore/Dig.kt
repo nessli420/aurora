@@ -91,7 +91,6 @@ class Dig(
     private var listing: Job? = null
     private var knowing: Pair<String, Deferred<Known>>? = null
     @Volatile private var past = emptyList<PastAnswer>()
-    private val loading = background.async { load() }
     private val inPlaylists = ConcurrentHashMap<String, Set<String>>()
     // one song after the other, in the order they were liked
     private var keeping: Job? = null
@@ -107,6 +106,8 @@ class Dig(
     @Volatile private var listArtists = emptySet<String>()
     // who an album or an artist's page is by
     @Volatile private var lead: String? = null
+    // after the fields it fills, which would be emptied again otherwise
+    private val loading = background.async { load() }
 
     private class PastAnswer(val song: String?, val artist: String?, val liked: Boolean, val at: Long)
     private class SavedPlace(val kind: String?, val source: String?, val id: String?, val title: String?, val label: String?, val art: String?)
