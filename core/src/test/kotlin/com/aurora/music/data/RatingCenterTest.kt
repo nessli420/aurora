@@ -55,6 +55,8 @@ class RatingCenterTest {
     private val sent = CopyOnWriteArrayList<String>()
     @Volatile private var online = true
     @Volatile private var busy = false
+    // addresses with this in them don't answer
+    @Volatile private var silent: String? = null
     @Volatile private var held: Held? = null
 
     // songs that neither service knows
@@ -90,7 +92,7 @@ class RatingCenterTest {
         val path = request.requestUrl!!.pathSegments
         fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
         return when {
-            busy -> MockResponse().setResponseCode(503)
+            busy || silent?.let { it in request.path!! } == true -> MockResponse().setResponseCode(503)
             token != null && token in refusedTokens -> MockResponse().setResponseCode(401)
             path.last() == "rating" -> {
                 val given = RATED.findAll(request.body.readUtf8()).associate { it.groupValues[1] to it.groupValues[2].toInt() / 20 }
@@ -833,6 +835,71 @@ class RatingCenterTest {
         assertEquals(mapOf("alice new" to -1, "alice song" to 0), feelings.toMap())
     }
 
+    @Test fun aFeelingOfTheNewIdIsNotOverwrittenWhileListenBrainzIsAway() = test {
+        listens.value = listener("alice")
+        average["new"] = CommunityRating(4f, 9)
+        for (givenHere in listOf(true, false)) {
+            val dir = tmp.newFolder()
+            val ratings = open(dir)
+            runCurrent()
+            ratings.find(subject)
+            ratings.feel(song, 1)
+            if (givenHere) ratings.feel(moved, -1) else feelings["alice new"] = -1
+            ratings.untilSent(); ratings.untilSent(moved)
+            merge()
+            silent = "feedback"
+            repeat(2) { ratings.refresh(ratings.known(subject)!!) }
+            assertEquals("the average is there anyway", RatingState(0, 1, community = CommunityRating(4f, 9)), ratings.now())
+            silent = null
+            ratings.refresh(ratings.known(subject)!!)
+            assertEquals(moved, ratings.known(subject))
+            assertEquals(RatingState(0, -1, community = CommunityRating(4f, 9)), ratings.untilSent(moved))
+            ratings.kill()
+            open(dir).run { untilSent(song); kill() }
+            assertEquals("$givenHere", mapOf("alice new" to -1, "alice song" to 0), feelings.toMap())
+            feelings.clear(); merged.clear()
+        }
+    }
+
+    @Test fun aLoveFromTheWebsiteIsNotLostWhenListenBrainzMissesAQuestion() = test {
+        listens.value = listener("alice")
+        for (id in listOf("song", "new")) {
+            feelings.clear(); merged.clear()
+            feelings["alice song"] = 1
+            val ratings = open(tmp.newFolder())
+            runCurrent()
+            ratings.find(subject)
+            merge()
+            silent = "recording_mbids=$id"
+            ratings.refresh(ratings.known(subject)!!)
+            silent = null
+            ratings.refresh(ratings.known(subject)!!)
+            assertEquals(id, RatingState(0, 1), ratings.untilSent(ratings.known(subject)!!))
+            assertEquals(id, 1, feelings["alice new"])
+            ratings.kill()
+        }
+    }
+
+    @Test fun whatWaitsIsNewerThanWhatTheNewIdHasAlsoWhileListenBrainzIsAway() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        ratings.feel(song, 1); ratings.feel(moved, 1)
+        ratings.untilSent(); ratings.untilSent(moved)
+        merge()
+        silent = "feedback"
+        ratings.feel(song, -1)
+        ratings.refresh(song)
+        silent = null
+        ratings.center.flush()
+        assertEquals(RatingState(0, -1), ratings.untilSent(moved))
+        ratings.refresh(moved)
+        assertEquals(RatingState(0, -1), ratings.now(moved))
+        ratings.kill()
+        open().untilSent(song)
+        assertEquals(mapOf("alice new" to -1, "alice song" to 0), feelings.toMap())
+    }
+
     @Test fun aSheetThatStillHasTheOldIdRatesTheNewOne() = test {
         listens.value = listener("alice")
         stars["alice song"] = 1
@@ -915,21 +982,28 @@ class RatingCenterTest {
         assertEquals(mapOf("alice new" to 1, "alice song" to 0, "alice other" to 1), feelings.toMap())
     }
 
-    @Test fun aLoveFromABackupMovesBeforeItsOwnerIsHere() = test {
-        feelings["alice song"] = 1
-        merge()
-        val ratings = open()
-        runCurrent()
-        ratings.center.saved.restoreBackup("""{"feelings":{"song":1},"listenBrainz":"alice"}""")
-        ratings.refresh(song)
-        assertTrue(sent.isEmpty())
-        listens.value = listener("alice")
-        runCurrent()
-        ratings.untilSent(moved)
-        ratings.refresh(moved)
-        assertEquals(RatingState(0, 1), ratings.now(moved))
-        ratings.feel(other, 1); ratings.untilSent(other)
-        assertEquals(mapOf("alice new" to 1, "alice song" to 0, "alice other" to 1), feelings.toMap())
+    @Test fun aLoveFromABackupMovesOnceItsOwnerIsHere() = test {
+        for (own in listOf(0, -1)) {
+            listens.value = ListenBrainzAccount()
+            feelings.clear(); merged.clear(); sent.clear()
+            feelings["alice song"] = 1; feelings["alice new"] = own
+            val ratings = open(tmp.newFolder())
+            runCurrent()
+            ratings.find(subject)
+            merge()
+            ratings.center.saved.restoreBackup("""{"feelings":{"song":1},"listenBrainz":"alice"}""")
+            ratings.refresh(ratings.known(subject)!!)
+            assertTrue(sent.isEmpty())
+            listens.value = listener("alice")
+            runCurrent()
+            ratings.refresh(ratings.known(subject)!!)
+            val now = if (own == 0) 1 else own
+            assertEquals(RatingState(0, now), ratings.untilSent(moved))
+            assertEquals(moved, ratings.known(subject))
+            ratings.feel(other, 1); ratings.untilSent(other)
+            assertEquals(mapOf("alice new" to now, "alice song" to 0, "alice other" to 1), feelings.toMap())
+            ratings.kill()
+        }
     }
 
     @Test fun aMergedAlbumKeepsItsStars() = test {

@@ -177,28 +177,31 @@ class RatingCenter(
     override suspend fun refresh(target: RatingTarget): Unit = coroutineScope {
         val mbid = idOf(target.mbid)
         val song = target.kind == RatingKind.SONG
-        val feeling = launch { if (song) feelings.refresh(mbid) { feelings.account.value?.let { listenBrainz.feedbackOf(it, mbid) } } }
+        val feeling = async { song && feelings.refresh(mbid) { feelings.account.value?.let { listenBrainz.feedbackOf(it, mbid) } } }
         stars.refresh(mbid) {
             musicBrainz(LoginOf(stars.owner())).read(target.copy(mbid = mbid))?.also { read ->
                 if (read.mbid != mbid) {
                     // what listenbrainz says about the old id moves too
-                    feeling.join()
+                    val told = feeling.await()
                     val listener = feelings.account.value.takeIf { song }
-                    val there = listener?.let { listenBrainz.feedbackOf(it, read.mbid) }
-                    move(target.kind, mbid, read.mbid) { there.takeIf { feelings.account.value == listener } }
+                    move(target.kind, mbid, read.mbid, listener, listener?.takeIf { told }?.let { listenBrainz.feedbackOf(it, read.mbid) })
                 }
-                saved.setCommunity(read.mbid, read.community)
+                saved.setCommunity(idOf(mbid), read.community)
             }?.mine
         }
     }
 
     private fun idOf(mbid: String) = merged[mbid] ?: mbid
 
-    // musicbrainz put [from] together with [to]; all at once, as the sheet can close at any moment. [there] is what listenbrainz has for the new id
-    private fun move(kind: RatingKind, from: String, to: String, there: () -> Int?): Unit = synchronized(stars) { synchronized(feelings) {
+    // musicbrainz put [from] together with [to]; all at once, as the sheet can close at any moment. [there] is what [listener] has for the new id on listenbrainz, null when it can't tell
+    private fun move(kind: RatingKind, from: String, to: String, listener: String?, there: Int?): Unit = synchronized(stars) { synchronized(feelings) {
         if (idOf(from) == to) return
         val feeling = saved.saved.value.feelings[from]
-        val given = feeling != null && (feeling != 0 || feelings.queue.waiting(from) != null)
+        val waits = feelings.queue.waiting(from) != null
+        val kept = there.takeIf { feelings.account.value == listener }
+        // a love or hate that listenbrainz can't tell now would be lost, so the old id stays until it can; one that still waits is newer anyway
+        if (kept == null && !waits && (listener != null || (feeling ?: 0) != 0)) return
+        val given = feeling != null && (feeling != 0 || waits)
         merged.replaceAll { _, id -> if (id == from) to else id }
         merged -= to
         merged[from] = to
@@ -206,10 +209,9 @@ class RatingCenter(
         stars.move(from, to)
         // without a feeling only the end of an earlier move can wait there
         if (feeling != null) feelings.move(from, to)
-        // listenbrainz keeps both ids apart, so love and hate are given to the new one and taken from the old one, once its owner is signed in
-        val kept = there()
+        // listenbrainz keeps both ids apart, so love and hate are given to the new one and taken from the old one
         if (feelings.queue.waiting(to) == null) {
-            if (feeling != null && feeling != 0 && (kept ?: 0) == 0) feelings.put(kind, to, feeling) else if (kept != null) saved.setFeeling(to, kept)
+            if (feeling != null && feeling != 0 && kept == 0) feelings.put(kind, to, feeling) else if (kept != null) saved.setFeeling(to, kept)
         }
         if (given) feelings.put(kind, from, 0)
     } }
@@ -313,8 +315,8 @@ class RatingCenter(
             asked.remove(from)?.let { if (queue.waiting(to) == null) asked[to] = it }
         }
 
-        // [ask] answers null when it couldn't be told
-        suspend fun refresh(mbid: String, ask: suspend () -> Int?) {
+        // false when it couldn't be told, for which [ask] answers null
+        suspend fun refresh(mbid: String, ask: suspend () -> Int?): Boolean {
             // one more try for what a refused login left waiting
             queue.flush()
             val question = Any()
@@ -322,10 +324,12 @@ class RatingCenter(
             val value = ask()
             synchronized(this) {
                 val now = idOf(mbid)
-                if (asked[now] !== question) return
-                asked -= now
-                if (value != null && value in range) save(now, value)
+                if (asked[now] === question) {
+                    asked -= now
+                    if (value != null && value in range) save(now, value)
+                }
             }
+            return value != null
         }
 
         // [name] is null when signed out, and empty for a login that didn't tell whose it is
