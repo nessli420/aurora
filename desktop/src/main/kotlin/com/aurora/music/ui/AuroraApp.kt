@@ -1017,6 +1017,7 @@ private fun Shell(
                 onOpenLyrics = { nav.navigate(Routes.SETTINGS_INTEGRATION_LYRICS) },
                 onOpenLastfm = { nav.navigate(Routes.SETTINGS_INTEGRATION_LASTFM) },
                 onOpenListenBrainz = { nav.navigate(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) },
+                onOpenMusicBrainz = { nav.navigate(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) },
                 onOpenArtistInfo = { nav.navigate(Routes.SETTINGS_INTEGRATION_ARTIST_INFO) },
                 onOpenDiscord = { nav.navigate(Routes.SETTINGS_INTEGRATION_DISCORD) },
                 onOpenAcoustId = { nav.navigate(Routes.SETTINGS_INTEGRATION_ACOUSTID) },
@@ -1048,6 +1049,7 @@ private fun Shell(
         composable(Routes.SETTINGS_INTEGRATION_LYRICS) { LyricsIntegrationScreen(padding, pop) }
         composable(Routes.SETTINGS_INTEGRATION_LASTFM) { LastfmIntegrationScreen(padding, pop) }
         composable(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) { ListenBrainzIntegrationScreen(padding, pop) }
+        composable(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) { com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen(padding, pop) }
         composable(Routes.SETTINGS_INTEGRATION_ARTIST_INFO) { ArtistInfoIntegrationScreen(padding, pop) }
         Routes.APPEARANCE_PAGES.forEach { route ->
             composable(route) { AppearanceScreen(padding, onBack = pop, page = route, onOpen = { nav.navigate(it) }) }

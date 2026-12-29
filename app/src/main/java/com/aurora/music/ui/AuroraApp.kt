@@ -1046,6 +1046,7 @@ fun AuroraApp() {
                         onOpenLyrics = { nav.navigate(Routes.SETTINGS_INTEGRATION_LYRICS) },
                         onOpenLastfm = { nav.navigate(Routes.SETTINGS_INTEGRATION_LASTFM) },
                         onOpenListenBrainz = { nav.navigate(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) },
+                        onOpenMusicBrainz = { nav.navigate(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) },
                         onOpenDiscord = { nav.navigate(Routes.SETTINGS_INTEGRATION_DISCORD) },
                         onOpenArtistInfo = { nav.navigate(Routes.SETTINGS_INTEGRATION_ARTIST_INFO) },
                         onOpenAcoustId = { nav.navigate(Routes.SETTINGS_INTEGRATION_ACOUSTID) },
@@ -1060,6 +1061,9 @@ fun AuroraApp() {
                 }
                 composable(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) {
                     com.aurora.music.ui.screens.settings.ListenBrainzIntegrationScreen(padding) { nav.popBackStack() }
+                }
+                composable(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) {
+                    com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen(padding, onBack = { nav.popBackStack() })
                 }
                 composable(Routes.SETTINGS_INTEGRATION_DISCORD) {
                     com.aurora.music.ui.screens.settings.DiscordIntegrationScreen(
