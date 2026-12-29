@@ -83,6 +83,7 @@ class SubsonicBackend(
             dateAddedSec = com.aurora.music.util.parseIsoEpochSec(created),
             trackNumber = track,
             discNumber = discNumber,
+            mbid = musicBrainzId.orEmpty(),
         )
         return localize(base)
     }
