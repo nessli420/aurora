@@ -57,6 +57,7 @@ data class BaseItemDto(
     val Path: String? = null,            // needs Fields=Path
     val Genres: List<String>? = null,    // needs Fields=Genres
     val DateCreated: String? = null,     // needs Fields=DateCreated
+    val ProviderIds: Map<String, String>? = null,   // needs Fields=ProviderIds
     val PlaylistItemId: String? = null,
     val Overview: String? = null,
 )

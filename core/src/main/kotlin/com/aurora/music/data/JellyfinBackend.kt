@@ -73,6 +73,8 @@ class JellyfinBackend(
             dateAddedSec = com.aurora.music.util.parseIsoEpochSec(DateCreated),
             trackNumber = IndexNumber ?: 0,
             discNumber = ParentIndexNumber ?: 0,
+            // servers before 10.11 only have the track id, which is one release's and not the recording
+            mbid = ProviderIds?.get("MusicBrainzRecording").orEmpty(),
         )
         return localize(base)
     }
@@ -86,6 +88,7 @@ class JellyfinBackend(
         songCount = ChildCount ?: 0,
         durationSec = ((RunTimeTicks ?: 0L) / TICKS_PER_SEC).toInt(),
         playCount = UserData?.PlayCount ?: 0,
+        mbid = ProviderIds?.get("MusicBrainzReleaseGroup").orEmpty(),
     )
 
     private fun BaseItemDto.toArtist(): Artist = Artist(
@@ -108,7 +111,7 @@ class JellyfinBackend(
         runCatching { client.api.items(uid, params + ("EnableTotalRecordCount" to "false")).Items }.getOrDefault(emptyList())
 
     private fun albumParams(sortBy: String, order: String, limit: Int, extra: Map<String, String> = emptyMap()) =
-        mapOf("IncludeItemTypes" to "MusicAlbum", "Recursive" to "true", "SortBy" to sortBy, "SortOrder" to order, "Limit" to "$limit") + extra
+        mapOf("IncludeItemTypes" to "MusicAlbum", "Recursive" to "true", "SortBy" to sortBy, "SortOrder" to order, "Limit" to "$limit", "Fields" to "ProviderIds") + extra
 
     override suspend fun ping(): Boolean =
         runCatching { client.api.publicInfo().isSuccessful }.getOrDefault(false)
@@ -138,6 +141,7 @@ class JellyfinBackend(
     override suspend fun allSongs(): List<Song> =
         items(mapOf("IncludeItemTypes" to "Audio", "Recursive" to "true", "SortBy" to "Random", "Limit" to "200", "Fields" to "MediaSources,Genres,DateCreated")).map { it.toSong() }
 
+    // lists that grow with the library don't ask for the ids, a missing one only costs a search later
     override suspend fun librarySongs(limit: Int): List<Song> =
         items(mapOf("IncludeItemTypes" to "Audio", "Recursive" to "true", "SortBy" to "SortName", "Limit" to "$limit", "Fields" to "MediaSources,Path,Genres,DateCreated")).map { it.toSong() }
 
@@ -165,7 +169,7 @@ class JellyfinBackend(
         runCatching { client.api.item(uid, id).toSong() }.getOrNull()
 
     override suspend fun search(query: String): SearchResults {
-        val all = items(mapOf("SearchTerm" to query, "Recursive" to "true", "IncludeItemTypes" to "Audio,MusicAlbum,MusicArtist", "Limit" to "60", "Fields" to "MediaSources,Genres,DateCreated"))
+        val all = items(mapOf("SearchTerm" to query, "Recursive" to "true", "IncludeItemTypes" to "Audio,MusicAlbum,MusicArtist", "Limit" to "60", "Fields" to "MediaSources,Genres,DateCreated,ProviderIds"))
         return SearchResults(
             songs = all.filter { it.Type == "Audio" }.map { it.toSong() },
             albums = all.filter { it.Type == "MusicAlbum" }.map { it.toAlbum() },
@@ -206,7 +210,7 @@ class JellyfinBackend(
 
     override suspend fun radio(seedId: String): List<Song> {
         val similar = runCatching {
-            client.api.similar(seedId, mapOf("userId" to uid, "limit" to "30", "fields" to "MediaSources,Genres,DateCreated")).Items
+            client.api.similar(seedId, mapOf("userId" to uid, "limit" to "30", "fields" to "MediaSources,Genres,DateCreated,ProviderIds")).Items
         }.getOrDefault(emptyList()).filter { it.Type == "Audio" }.map { it.toSong() }
         return similar.ifEmpty { allSongs().shuffled().take(30) }
     }
@@ -256,7 +260,7 @@ class JellyfinBackend(
         when (kind) {
             "album" -> {
                 val a = client.api.item(uid, id)
-                val tracks = items(mapOf("ParentId" to id, "IncludeItemTypes" to "Audio", "SortBy" to "ParentIndexNumber,IndexNumber,SortName", "Fields" to "MediaSources,Genres,DateCreated")).map { it.toSong() }
+                val tracks = items(mapOf("ParentId" to id, "IncludeItemTypes" to "Audio", "SortBy" to "ParentIndexNumber,IndexNumber,SortName", "Fields" to "MediaSources,Genres,DateCreated,ProviderIds")).map { it.toSong() }
                 val typeLabel = releaseTypeLabel(inferReleaseType(tracks.size, tracks.sumOf { it.durationSec }))
                 DetailData(
                     DetailInfo(a.Name ?: "Album", albumLine(a.AlbumArtist ?: a.Artists?.firstOrNull(), a.ProductionYear ?: 0), client.coverArtUrl(a.imageId()), accentArgbFor(a.Id), false, tracks.size, typeLabel),
@@ -265,8 +269,8 @@ class JellyfinBackend(
             }
             "artist" -> coroutineScope {
                 val artist = async { client.api.item(uid, id) }
-                val albumList = async { items(mapOf("IncludeItemTypes" to "MusicAlbum", "ArtistIds" to id, "Recursive" to "true", "SortBy" to "ProductionYear,SortName", "SortOrder" to "Descending")).map { it.toAlbum() } }
-                val trackList = async { items(mapOf("IncludeItemTypes" to "Audio", "ArtistIds" to id, "Recursive" to "true", "Limit" to "60", "Fields" to "MediaSources,DateCreated")).map { it.toSong() } }
+                val albumList = async { items(mapOf("IncludeItemTypes" to "MusicAlbum", "ArtistIds" to id, "Recursive" to "true", "SortBy" to "ProductionYear,SortName", "SortOrder" to "Descending", "Fields" to "ProviderIds")).map { it.toAlbum() } }
+                val trackList = async { items(mapOf("IncludeItemTypes" to "Audio", "ArtistIds" to id, "Recursive" to "true", "Limit" to "60", "Fields" to "MediaSources,DateCreated,ProviderIds")).map { it.toSong() } }
                 val ar = artist.await()
                 val albums = albumList.await()
                 val tracks = trackList.await()
@@ -278,7 +282,7 @@ class JellyfinBackend(
             }
             "playlist" -> {
                 val p = client.api.item(uid, id)
-                val page = client.api.playlistItems(id, mapOf("userId" to uid, "Fields" to "MediaSources,Genres,DateCreated"))
+                val page = client.api.playlistItems(id, mapOf("userId" to uid, "Fields" to "MediaSources,Genres,DateCreated,ProviderIds"))
                 val tracks = page.Items.map { it.toSong() }
                 val total = maxOf(page.TotalRecordCount, tracks.size)
                 DetailData(
@@ -303,7 +307,7 @@ class JellyfinBackend(
         val result = mutableListOf<Song>()
         var playlistTotal: Int? = null
         while (true) {
-            val params = mutableMapOf("Fields" to "MediaSources,Genres,DateCreated,ArtistItems", "StartIndex" to "${result.size}", "Limit" to "200")
+            val params = mutableMapOf("Fields" to "MediaSources,Genres,DateCreated,ArtistItems,ProviderIds", "StartIndex" to "${result.size}", "Limit" to "200")
             val page = if (kind == "playlist") client.api.playlistItems(id, params + ("userId" to uid)) else {
                 params["IncludeItemTypes"] = "Audio"
                 params["SortBy"] = "Album,ParentIndexNumber,IndexNumber,SortName"

@@ -102,6 +102,7 @@ data class SongDto(
     val path: String? = null,
     val created: String? = null,
     val playCount: Int = 0,
+    val musicBrainzId: String? = null,    // opensubsonic; the recording here, but the release on an album
 )
 
 data class MusicFoldersDto(val musicFolder: List<MusicFolderDto> = emptyList())
