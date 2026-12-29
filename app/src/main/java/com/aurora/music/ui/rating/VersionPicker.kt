@@ -1,0 +1,137 @@
+package com.aurora.music.ui.rating
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.aurora.music.R
+import com.aurora.music.data.PageLayout
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingSubject
+import com.aurora.music.data.RatingTarget
+import com.aurora.music.data.SongRatings
+import com.aurora.music.localization.appString
+import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.formatTime
+import com.aurora.music.ui.explore.bigText
+import com.aurora.music.ui.theme.OutlinedTextField
+import com.aurora.music.ui.theme.look
+import kotlin.math.abs
+
+// as many seconds apart still count as the same length
+private const val SAME = 2
+
+// the versions musicbrainz lists; without [options] it looks for the name, which can be changed while [typing]
+@Composable
+internal fun VersionPicker(
+    ratings: SongRatings, subject: RatingSubject, artworkUrl: String, options: List<RatingTarget>?, chosen: RatingTarget?, typing: Boolean,
+    onBack: (() -> Unit)?, onSearch: () -> Unit, onNone: () -> Unit, onPick: (RatingTarget) -> Unit,
+) {
+    var name by remember { mutableStateOf(listOf(subject.title, subject.artist).filter { it.isNotBlank() }.joinToString(" ")) }
+    var found by remember { mutableStateOf(options) }
+    var failed by remember { mutableStateOf(false) }
+    var searches by remember { mutableIntStateOf(if (options == null) 1 else 0) }
+    LaunchedEffect(searches) {
+        if (searches == 0) return@LaunchedEffect
+        found = null
+        failed = false
+        found = ratings.search(subject.kind, name.trim())
+        failed = found == null
+    }
+    val search = { if (name.isNotBlank()) searches++ }
+
+    SheetHead(appString(if (typing) R.string.rating_search else R.string.rating_which), if (options != null) appString(R.string.rating_which_hint, subject.title) else joined(subject.title, subject.artist), if (onBack == null) 16.dp else 0.dp) {
+        if (onBack == null) Artwork(artworkUrl, MaterialTheme.colorScheme.primary, Modifier.size(64.dp), corner = 10.dp)
+        else IconButton(onBack, Modifier.offset(x = (-12).dp).size(48.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36)) }
+    }
+    if (typing) OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth().padding(top = 16.dp), singleLine = true, label = { Text(appString(R.string.rating_search_label)) },
+        shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { search() }),
+        trailingIcon = { IconButton(search) { Icon(Icons.Filled.Search, appString(R.string.text_search_bce064)) } })
+    val shown = found
+    if (failed) return Unreachable { searches++ }
+    if (shown != null && shown.isEmpty()) Text(appString(R.string.rating_search_none), Modifier.fillMaxWidth().padding(vertical = 28.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    else Column(Modifier.padding(top = if (typing) 8.dp else 20.dp).selectableGroup()) {
+        if (!typing) Rule()
+        if (shown == null) repeat(4) { Column(Modifier.heightIn(min = 68.dp).padding(vertical = 12.dp), Arrangement.spacedBy(2.dp)) {
+            Line(null, MaterialTheme.typography.bodyLarge, MaterialTheme.colorScheme.onSurface, 176.dp)
+            Line(null, MaterialTheme.typography.bodyMedium, MaterialTheme.colorScheme.onSurface, 96.dp)
+        }; Rule() }
+        else shown.forEach { VersionRow(it, subject, it.mbid == chosen?.mbid) { onPick(it) }; Rule() }
+    }
+    if (options != null) SheetActions(appString(R.string.rating_search) to onSearch, appString(R.string.rating_none_of_these) to onNone)
+    else if (!typing) SheetActions(appString(R.string.rating_search) to onSearch)
+}
+
+// spotlight has no lines between its rows
+@Composable
+private fun Rule() { if (look() != PageLayout.SPOTLIGHT) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))) }
+
+@Composable
+private fun VersionRow(target: RatingTarget, subject: RatingSubject, chosen: Boolean, onPick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val same = target.lengthSec > 0 && subject.durationSec > 0 && abs(target.lengthSec - subject.durationSec) <= SAME
+    // the names only where they aren't the ones asked for
+    val named = target.title.equals(subject.title, true) && target.artist.equals(subject.artist, true)
+    val made = joined(if (target.kind == RatingKind.SONG) target.album else target.title, target.year.takeIf { it > 0 }?.toString())
+    val first = if (target.kind == RatingKind.ALBUM || named && made.isNotEmpty()) made else target.title
+    val lines = if (bigText()) 3 else 1
+    Row(Modifier.bleed().clip(MaterialTheme.shapes.small).selectable(chosen, role = Role.RadioButton, onClick = onPick).pointerHoverIcon(PointerIcon.Hand)
+        .heightIn(min = 68.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 14.dp), Arrangement.spacedBy(2.dp)) {
+            Text(first, style = type.bodyLarge, maxLines = lines, overflow = TextOverflow.Ellipsis)
+            Text(joined(target.artist.takeUnless { named }, made.takeUnless { it == first }, target.version(), if (same) appString(R.string.rating_same_length) else null),
+                style = type.bodyMedium, color = colors.onSurfaceVariant, maxLines = lines + 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (chosen) Icon(Icons.Filled.Check, null, Modifier.padding(end = 8.dp).size(20.dp), tint = colors.primary)
+        if (target.lengthSec > 0) Text(formatTime(target.lengthSec), style = type.bodyMedium.copy(fontFeatureSettings = "tnum"), fontWeight = if (same) FontWeight.SemiBold else null, color = if (same) colors.onSurface else colors.onSurfaceVariant)
+    }
+}
+
+// musicbrainz only says what sets a version apart, in english
+private fun RatingTarget.version(): String? = when (note.trim().lowercase()) {
+    "" -> if (kind == RatingKind.ALBUM) appString(R.string.text_album_dfb4c9) else if (album.isNotBlank()) appString(R.string.rating_version_album) else null
+    "live" -> appString(R.string.rating_version_live)
+    "remix" -> appString(R.string.rating_version_remix)
+    "demo" -> appString(R.string.rating_version_demo)
+    "single" -> appString(R.string.text_single_dd1186)
+    else -> note.trim().replaceFirstChar { it.uppercase() }
+}
