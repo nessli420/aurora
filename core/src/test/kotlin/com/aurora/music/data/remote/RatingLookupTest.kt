@@ -7,20 +7,26 @@ import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.artwork.CoverArtClient
 import com.aurora.music.data.artwork.CoverSearchRateLimit
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class RatingLookupTest {
     private val server = MockWebServer()
@@ -157,6 +163,23 @@ class RatingLookupTest {
         find(RatingSubject(RatingKind.SONG, """Say "Hi" \ OR *""", """A"B""", durationSec = 100))
         val query = asked.first().queryParameter("query")!!
         assertTrue(query, query.startsWith("""recording:"Say \"Hi\" \\ OR *" AND artist:"A\"B" AND dur:[92000 TO 108000]"""))
+    }
+
+    @Test fun aCancelledSearchDoesNotGoOnAsIfItFailed() = runBlocking {
+        val slow = MockWebServer().apply {
+            protocols = listOf(Protocol.H2_PRIOR_KNOWLEDGE)
+            enqueue(json("""{"recordings":[]}""").setHeadersDelay(1, TimeUnit.SECONDS))
+        }
+        val http = OkHttpClient.Builder().protocols(listOf(Protocol.H2_PRIOR_KNOWLEDGE)).build()
+        var wentOn = false
+        val search = launch(Dispatchers.Default) {
+            RatingMatcher(RatingLookup(http, slow.url("/"), beforeRequest = {})).search(RatingKind.SONG, "harbor lights")
+            wentOn = true
+        }
+        slow.takeRequest(5, TimeUnit.SECONDS)
+        search.cancelAndJoin()
+        slow.shutdown()
+        assertFalse(wentOn)
     }
 
     @Test fun aLookupGoesBeforeCoversAndTheNewestBeforeTheOthers() = runBlocking {

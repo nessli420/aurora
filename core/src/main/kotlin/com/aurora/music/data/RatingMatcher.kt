@@ -1,6 +1,8 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.RatingLookup
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 
@@ -15,7 +17,11 @@ class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
         return asked { sortForSearch(text, lookup.search(kind, typedQuery(kind, text)).ifEmpty { lookup.search(kind, looseQuery(kind, text)) }) }
     }
 
-    private suspend fun <T : Any> asked(block: suspend () -> T): T? = try { withTimeoutOrNull(PATIENCE_MS) { block() } } catch (_: IOException) { null }
+    private suspend fun <T : Any> asked(block: suspend () -> T): T? = try { withTimeoutOrNull(PATIENCE_MS) { block() } } catch (_: IOException) {
+        // a request that was cancelled fails the same way
+        currentCoroutineContext().ensureActive()
+        null
+    }
 
     private suspend fun byId(subject: RatingSubject): RatingMatch? =
         if (subject.hasId) lookup.byId(subject.kind, subject.mbid)?.takeIf { !it.video }?.let { RatingMatch.Found(it.target(subject.album)) } else null
