@@ -133,7 +133,8 @@ class MusicBrainzShotsTest {
     @Test fun around() {
         AccountEnvironment().use { environment ->
             for ((name, page) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
-                "list" to { IntegrationsSettingsScreen(PaddingValues(), {}, {}, {}, {}, {}, login = FakeMusicBrainzLogin("alex")) },
+                "list" to { IntegrationsSettingsScreen(PaddingValues(), {}, {}, {}, {}, {}, musicBrainz = MusicBrainzConnect(FakeMusicBrainzLogin("alex"), environment.container.scope)) },
+                "list-connecting" to { IntegrationsSettingsScreen(PaddingValues(), {}, {}, {}, {}, {}, musicBrainz = remember { MusicBrainzConnect(FakeMusicBrainzLogin(), environment.container.scope).apply { start("id", "secret") {} } }) },
                 "listenbrainz" to { ListenBrainzIntegrationScreen(PaddingValues()) {} },
             )) EdtScene(390, 700) { environment.Content { CompositionLocalProvider(LocalPageGutter provides 12.dp) { page() } } }.use { it.settle(500); it.frame(16).saveTo(dir, "around-$name") }
         }

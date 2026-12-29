@@ -34,6 +34,7 @@ import com.aurora.music.data.*
 import com.aurora.music.data.remote.LastfmException
 import com.aurora.music.ui.rating.MusicBrainzConnect
 import com.aurora.music.ui.rating.MusicBrainzPage
+import com.aurora.music.ui.rating.musicBrainzStatus
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -54,7 +55,7 @@ fun IntegrationsSettingsScreen(
     onOpenDiscord: () -> Unit = {},
     onOpenAcoustId: () -> Unit = {},
     onOpenMusicBrainz: () -> Unit = {},
-    login: MusicBrainzLogin = LocalDesktopContainer.current.musicBrainzLogin,
+    musicBrainz: MusicBrainzConnect = LocalDesktopContainer.current.musicBrainzConnect,
 ) {
     val store = LocalDesktopContainer.current.settingsStore
     val acoustId by store.acoustIdKey.collectAsStateWithLifecycle(initialValue = "")
@@ -68,8 +69,6 @@ fun IntegrationsSettingsScreen(
     val listenBrainz by store.listenBrainz.collectAsStateWithLifecycle(initialValue = ListenBrainzAccount())
     val lastfmRefused by LocalDesktopContainer.current.lastfm.loginRefused.collectAsStateWithLifecycle()
     val listenBrainzRefused by LocalDesktopContainer.current.listenBrainz.loginRefused.collectAsStateWithLifecycle()
-    val musicBrainzName by login.name.collectAsStateWithLifecycle(initialValue = null)
-    val musicBrainzRefused by login.refused.collectAsStateWithLifecycle()
 
     SettingsPage(appString(R.string.text_integrations_a7881c), contentPadding, onBack) {
         item { SettingsSectionTitle(appString(R.string.text_listening_sharing_ecf6a1)) }
@@ -79,7 +78,7 @@ fun IntegrationsSettingsScreen(
                 SettingsRowDivider()
                 IntegrationRow(Icons.Filled.Album, "ListenBrainz", appString(R.string.text_send_listens_to_your_open_music_profile_5a7b48), connectionLabel(if (listenBrainzRefused) "" else listenBrainz.token, listenBrainz.enabled, listenBrainz.username), onOpenListenBrainz)
                 SettingsRowDivider()
-                IntegrationRow(Icons.Filled.Star, "MusicBrainz", appString(R.string.musicbrainz_summary), musicBrainzName?.takeUnless { musicBrainzRefused }?.ifEmpty { appString(R.string.text_connected_c2f9b7) } ?: appString(R.string.text_not_connected_8b02f3), onOpenMusicBrainz)
+                IntegrationRow(Icons.Filled.Star, "MusicBrainz", appString(R.string.musicbrainz_summary), musicBrainzStatus(musicBrainz, store), onOpenMusicBrainz)
                 SettingsRowDivider()
                 IntegrationRow(Icons.Filled.Forum, "Discord", appString(R.string.text_share_your_current_track_and_artwork_11d20a), discordLabel(discord, discordUser), onOpenDiscord)
             }

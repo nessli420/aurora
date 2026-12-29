@@ -346,13 +346,14 @@ class MusicBrainzSettingsTest {
     @Test fun theListSaysWhoIsConnected() {
         val login = FakeMusicBrainzLogin("alex")
         AccountEnvironment().use { environment ->
+            val connect = MusicBrainzConnect(login, environment.container.scope)
             runSkikoComposeUiTest(size = Size(840f, 1800f)) {
                 var listenBrainz by mutableStateOf(false)
                 setContent {
                     environment.Content {
                         if (listenBrainz) ListenBrainzIntegrationScreen(PaddingValues(), onBack = {})
                         else IntegrationsSettingsScreen(PaddingValues(), onBack = {}, onOpenLyrics = {}, onOpenLastfm = {}, onOpenListenBrainz = {}, onOpenArtistInfo = {},
-                            onOpenMusicBrainz = { opened += "musicbrainz" }, login = login)
+                            onOpenMusicBrainz = { opened += "musicbrainz" }, musicBrainz = connect)
                     }
                 }
                 waitUntil(timeoutMillis = 5_000) { count("alex") == 1 }
@@ -363,6 +364,13 @@ class MusicBrainzSettingsTest {
                 onNode(hasText("MusicBrainz")).performClick()
                 login.refused.value = true
                 waitUntil(timeoutMillis = 5_000) { count(appString(R.string.text_not_connected_8b02f3)) == others + 1 }
+                connect.start("an-id", "a-secret") {}
+                sees(R.string.text_connecting_fd3e79)
+                login.answer.complete(MusicBrainzSignIn.DONE)
+                waitUntil(timeoutMillis = 5_000) { count("alex") == 1 }
+                runBlocking { environment.container.settingsStore.setMusicBrainzSend(false) }
+                sees(R.string.text_paused_c7dfb6)
+                assertEquals(0, count("alex"))
                 listenBrainz = true
                 sees(R.string.musicbrainz_love_hate)
             }

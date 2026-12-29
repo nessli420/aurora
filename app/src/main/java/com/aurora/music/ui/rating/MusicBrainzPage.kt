@@ -187,6 +187,21 @@ private fun YourRatings(user: String, now: Connected, refused: Boolean, onOpen: 
 internal fun Ratings.Saved.rated(): Pair<Int, Int> =
     matches.values.distinctBy { it.mbid }.filter { (stars[it.mbid] ?: 0) > 0 }.partition { it.kind == RatingKind.SONG }.let { (songs, albums) -> songs.size to albums.size }
 
+// what the list of integrations says next to its name
+@Composable
+internal fun musicBrainzStatus(connect: MusicBrainzConnect, settings: IntegrationSettings): String {
+    val name by connect.login.name.collectAsState(null)
+    val refused by connect.login.refused.collectAsState()
+    val send by settings.musicBrainzSend.collectAsState(true)
+    val user = name.takeUnless { refused }
+    return when {
+        connect.last?.waiting == true -> appString(R.string.text_connecting_fd3e79)
+        user == null -> appString(R.string.text_not_connected_8b02f3)
+        !send -> appString(R.string.text_paused_c7dfb6)
+        else -> user.ifEmpty { appString(R.string.text_connected_c2f9b7) }
+    }
+}
+
 @Composable
 private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, again: Boolean, onOpen: (String) -> Unit) {
     val last = connect.last
