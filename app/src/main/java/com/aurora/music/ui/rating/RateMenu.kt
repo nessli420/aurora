@@ -75,8 +75,6 @@ import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.SongRatings
-import com.aurora.music.data.albumSubject
-import com.aurora.music.data.ratingSubject
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.STARS_BY_POINTER
@@ -115,11 +113,6 @@ class LiveRatings(private val ratings: SongRatings) : SongRatings by ratings {
 
 // stations, episodes, chapters and mixes are no songs
 internal fun Song.canBeRated() = Autoplay.follows(this) && title.isNotBlank() && artist.isNotBlank()
-
-@Composable
-fun RateMenuItem(song: Song, close: () -> Unit) {
-    if (song.canBeRated()) RateMenuItem(remember(song) { RateRequest(song.ratingSubject(), song.albumSubject(), song.artworkUrl) }, close)
-}
 
 @Composable
 internal fun RateMenuItem(request: RateRequest?, close: () -> Unit, pointer: Boolean = STARS_BY_POINTER) {

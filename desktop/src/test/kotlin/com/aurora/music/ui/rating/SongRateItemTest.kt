@@ -1,12 +1,16 @@
 package com.aurora.music.ui.rating
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -62,7 +66,8 @@ class SongRateItemTest {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides { request: RateRequest -> opened += request; Unit }.takeIf { connected }) {
-                        Column { songs.forEach { SongRateItem(it) {} } }
+                        // as wide as its widest row, like a menu
+                        Column(Modifier.width(IntrinsicSize.Max)) { songs.forEach { SongRateItem(it) {} } }
                     }
                 }
             }
@@ -106,17 +111,20 @@ class SongRateItemTest {
         val held = CountDownLatch(IO_THREADS)
         repeat(IO_THREADS) { busy.launch { held.countDown(); done.await(20, TimeUnit.SECONDS) } }
         held.await(20, TimeUnit.SECONDS)
+        val wide: Float
         try {
             songs = listOf(song(flac("MUSICBRAINZ_TRACKID=$one")))
             waitForIdle()
             onNodeWithText(rate).assertIsNotEnabled().performClick()
             assertEquals(emptyList<Any>(), asked + opened)
+            wide = onNodeWithText(rate).fetchSemanticsNode().boundsInRoot.width
         } finally {
             done.countDown()
             busy.cancel()
         }
         waitUntil(timeoutMillis = 10_000) { asked.size == 1 }
         assertEquals(one, asked.single())
+        assertEquals("the menu keeps its width", wide, onNodeWithText(rate).assertIsEnabled().fetchSemanticsNode().boundsInRoot.width)
     }
 
     @Test fun signedOutThereIsNoRow() = menu {

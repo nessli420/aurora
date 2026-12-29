@@ -345,7 +345,7 @@ class RateMenuTest {
     @Test fun aRowThatSlidesUnderARestingPointerRatesNothing() {
         val ratings = MenuRatings(song.ratingSubject() to 0)
         var above by mutableStateOf(0)
-        screen(ratings, content = { Column(Modifier.width(300.dp).padding(top = above.dp)) { RateMenuItem(song) {} } }) {
+        screen(ratings, content = { Column(Modifier.width(300.dp).padding(top = above.dp)) { SongRateItem(song) {} } }) {
             row().performMouseInput { moveTo(Offset(width - 25f, 40f)) }
             above = 20
             waitForIdle()
