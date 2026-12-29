@@ -128,6 +128,11 @@ interface SongRatings {
     suspend fun refresh(target: RatingTarget)
     fun rate(target: RatingTarget, stars: Int)
     fun feel(target: RatingTarget, feeling: Int)
+
+    // the rating sheet opens or closes; while it is open, nothing goes out over a rating of the website that isn't read yet
+    fun sheet(open: Boolean) = Unit
+    // the open sheet had the wrong version, so what was given to [from] goes to [to] and [from] gets back what it had
+    fun correct(from: RatingTarget, to: RatingTarget?) = Unit
 }
 
 enum class MusicBrainzSignIn { DONE, REFUSED, WRONG_KEY, PORT_TAKEN, TIMED_OUT, OFFLINE }

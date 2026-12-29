@@ -4,6 +4,7 @@ import com.aurora.music.data.remote.ListenBrainzClient
 import com.aurora.music.data.remote.MusicBrainzRatings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -47,10 +48,10 @@ class RatingCenter(
         if (!flushQueues()) throw IOException("What waits could not be saved")
         persistBackupFileAtomically(file, bytes)
     }
-    private val stars: Service = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0, 0..5, { sending }, { saved.saved.value.musicBrainz }, saved::setStars, saved::starsBelongTo, saved::forgetStars) { owner, items ->
+    private val stars: Service = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0, 0..5, { sending }, { saved.saved.value.musicBrainz }, { saved.saved.value.stars }, saved::setStars, { saved.saved.value.starsBefore }, saved::setStarsBefore, saved::starsBelongTo, saved::forgetStars) { owner, items ->
         musicBrainz(LoginOf(owner)).send(items)
     }
-    private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, feelingPauseMs, -1..1, { true }, { saved.saved.value.listenBrainz }, saved::setFeeling, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
+    private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, feelingPauseMs, -1..1, { true }, { saved.saved.value.listenBrainz }, { saved.saved.value.feelings }, saved::setFeeling, { saved.saved.value.feelingsBefore }, saved::setFeelingBefore, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
         val account = listener
         if (!samePerson(account.username, owner)) SubmitResult.UNAUTHORIZED else items.single().let { listenBrainz.feedback(account.token, it.mbid, it.value) }
     }
@@ -65,6 +66,8 @@ class RatingCenter(
     private val unsure = ConcurrentHashMap<RatingSubject, RatingMatch>()
     // new ids by the old ones, which an open sheet or menu still has
     private val merged = ConcurrentHashMap<String, String>()
+    // asks the website again for as long as the sheet is open
+    @Volatile private var asking: Job? = null
 
     override val accounts: StateFlow<RatingAccounts> =
         combine(stars.account, feelings.account, login.refused, stars.queue.loginRefused, feelings.queue.loginRefused) { musicBrainz, listenBrainz, refused, starsRefused, feelingsRefused ->
@@ -206,7 +209,7 @@ class RatingCenter(
     private fun move(kind: RatingKind, from: String, to: String, listener: String?, there: Int?): Unit = synchronized(stars) { synchronized(feelings) {
         if (idOf(from) == to) return
         val feeling = saved.saved.value.feelings[from]
-        val waits = feelings.queue.waiting(from) != null
+        val waits = feelings.queue.waiting(from) != null && !feelings.unread(from)
         val kept = there.takeIf { feelings.account.value == listener }
         // a love or hate that listenbrainz can't tell now would be lost, so the old id stays until it can; one that still waits is newer anyway
         if (kept == null && !waits && (listener != null || (feeling ?: 0) != 0)) return
@@ -231,10 +234,28 @@ class RatingCenter(
         if (target.kind == RatingKind.SONG) feelings.give(target, feeling)
     }
 
+    override fun sheet(open: Boolean) {
+        asking?.cancel()
+        stars.sheet(open)
+        feelings.sheet(open)
+        asking = if (!open) null else scope.launch {
+            var wait = AGAIN_MS
+            while (true) { delay(wait); readWhatWaits(); wait = minOf(wait * 2, AGAIN_AT_MOST_MS) }
+        }
+    }
+
+    private suspend fun readWhatWaits() = (stars.unread() + feelings.unread()).distinctBy { it.mbid }.forEach { refresh(RatingTarget(it.kind, it.mbid, "", "")) }
+
+    override fun correct(from: RatingTarget, to: RatingTarget?) {
+        stars.correct(from, to)
+        feelings.correct(from, to)
+    }
+
     // for a connection that is back
     fun flush() {
         stars.queue.flush()
         feelings.queue.flush()
+        scope.launch { readWhatWaits() }
     }
 
     // for a new musicbrainz sign-in, as one by the same person can look like no change at all
@@ -262,7 +283,11 @@ class RatingCenter(
         private val wanted: () -> Boolean,
         // whose ratings are saved here
         val owner: () -> String?,
-        private val save: (String, Int) -> Unit,
+        private val values: () -> Map<String, Int>,
+        private val save: (String, Int?) -> Unit,
+        // of what the open sheet gave others
+        private val before: () -> Map<String, Before>,
+        private val note: (String, Before?) -> Unit,
         private val belongTo: (String) -> Unit,
         private val forget: () -> Unit,
         private val send: suspend (String?, List<PendingRating>) -> SubmitResult,
@@ -271,9 +296,12 @@ class RatingCenter(
         val account = MutableStateFlow(owner())
         // somebody is signed in, so an empty account after this is a sign-out
         @Volatile private var seen = false
-        val queue = RatingQueue(scope, file, ready = { seen && wanted() && account.value != null && samePerson(account.value, owner()) }, batch = batch, send = ::deliver)
+        val queue = RatingQueue(scope, file, ready = { seen && wanted() && account.value != null && samePerson(account.value, owner()) }, batch = batch, held = ::unread, send = ::deliver)
         // the newest question for each song or album, gone once its answer would be out of date
         private val asked = HashMap<String, Any>()
+        // what is saved for these is on the website, or will be once it is sent
+        private val read = HashSet<String>()
+        @Volatile private var open = false
         // by mbid, until another one is given; it only changes together with what waits
         val turnedDown: MutableSet<String> = ConcurrentHashMap.newKeySet()
         @Volatile private var sentAt = System.nanoTime() - pauseMs * 1_000_000
@@ -288,7 +316,7 @@ class RatingCenter(
             val result = if (fit.isEmpty()) SubmitResult.SENT else send(owner, fit)
             if (result == SubmitResult.REJECTED && items.size == 1) {
                 // it isn't on the profile and never will be
-                synchronized(this) { items.single().let { if (it == queue.waiting(it.mbid)) { save(it.mbid, 0); turnedDown += it.mbid } } }
+                synchronized(this) { items.single().let { if (it == queue.waiting(it.mbid)) { save(it.mbid, 0); turnedDown += it.mbid; read -= it.mbid } } }
                 saved.flushNow()
             }
             return result
@@ -297,23 +325,86 @@ class RatingCenter(
         // the app can have been killed before the newest ones were saved with the others
         fun showWaiting() = queue.pending.value.values.forEach { if (owner() != null && it.value in range) save(it.mbid, it.value) }
 
-        fun give(target: RatingTarget, value: Int) = synchronized(this) {
-            if (value in range && account.value != null) put(target.kind, idOf(target.mbid), value)
+        fun give(target: RatingTarget, value: Int): Unit = synchronized(this) {
+            if (value !in range || account.value == null) return
+            val mbid = idOf(target.mbid)
+            val here = values()[mbid]
+            if (open && mbid !in before()) note(mbid, Before(here, if (mbid in read || queue.waiting(mbid) != null) here ?: 0 else null))
+            put(target.kind, mbid, value)
         }
 
         // callers hold the lock
         fun put(kind: RatingKind, mbid: String, value: Int) {
-            asked -= mbid
+            // the answer is still what was there before one that isn't sent
+            if (!unread(mbid)) asked -= mbid
             turnedDown -= mbid
+            read += mbid
             queue.put(PendingRating(kind, mbid, value))
             save(mbid, value)
         }
 
+        // given in the open sheet, but what the website had isn't known, so sending it could lose an older one for good
+        fun unread(mbid: String) = before()[mbid]?.let { it.there == null } == true
+
+        fun unread() = before().keys.filter(::unread).mapNotNull(queue::waiting)
+
+        fun sheet(open: Boolean) = synchronized(this) {
+            this.open = open
+            if (!open) before().forEach { (mbid, had) ->
+                if (had.there == null && had.undone(values()[mbid] ?: 0)) withdraw(mbid, had)
+                asked -= mbid
+                note(mbid, null)
+                queue.flush()
+            }
+        }
+
+        // callers hold the lock; it never went out, so the website still has what it had
+        private fun withdraw(mbid: String, had: Before) {
+            queue.drop(mbid)
+            read -= mbid
+            save(mbid, had.here)
+        }
+
+        fun correct(from: RatingTarget, to: RatingTarget?): Unit = synchronized(this) {
+            val wrong = idOf(from.mbid)
+            val right = to?.let { idOf(it.mbid) }
+            val had = before()[wrong]
+            if (had == null || wrong == right || account.value == null) return
+            val given = values()[wrong] ?: 0
+            if (had.there == null) withdraw(wrong, had) else had.back(given)?.let { put(from.kind, wrong, it) }
+            note(wrong, null)
+            // last, as both can be one song by now
+            if (right != null && given != 0 && !had.undone(given)) {
+                note(right, Before(values()[right], queue.waiting(right)?.value, moved = true))
+                put(from.kind, right, given)
+            }
+        }
+
         // callers hold the lock
         fun move(from: String, to: String) {
+            val given = queue.waiting(from)
+            val other = queue.waiting(to)
+            val had = before()[from]
+            if (had != null) note(to, if (other == null) had else had.copy(there = other.value))
             queue.move(from, to)
+            // what the open sheet gave is newer than what waits for the other one
+            if (had != null && given != null) queue.put(given.copy(mbid = to))
+            note(from, null)
             showWaiting()
-            asked.remove(from)?.let { if (queue.waiting(to) == null) asked[to] = it }
+            asked.remove(from)?.let { if (queue.waiting(to) == null || unread(to)) asked[to] = it }
+        }
+
+        // callers hold the lock
+        private fun learn(mbid: String, value: Int) {
+            val had = before()[mbid]?.takeIf { it.there == null }
+            if (had != null && !had.undone(values()[mbid] ?: 0)) {
+                note(mbid, had.copy(there = value))
+                queue.flush()
+            } else {
+                if (had != null) { withdraw(mbid, had); note(mbid, null) }
+                save(mbid, value)
+            }
+            read += mbid
         }
 
         // false when it couldn't be told, for which [ask] answers null
@@ -321,13 +412,13 @@ class RatingCenter(
             // one more try for what a refused login left waiting
             queue.flush()
             val question = Any()
-            synchronized(this) { if (queue.waiting(mbid) == null) asked[mbid] = question }
+            synchronized(this) { if (queue.waiting(mbid) == null || unread(mbid)) { asked[mbid] = question; read -= mbid } }
             val value = ask()
             synchronized(this) {
                 val now = idOf(mbid)
                 if (asked[now] === question) {
                     asked -= now
-                    if (value != null && value in range) save(now, value)
+                    if (value != null && value in range) learn(now, value)
                 }
             }
             return value != null
@@ -342,6 +433,7 @@ class RatingCenter(
                     account.value = null
                     queue.clear()
                     asked.clear()
+                    read.clear()
                     turnedDown.clear()
                     // a backup without a name can be anybody's
                     if (owner() != null) forget()
@@ -360,6 +452,8 @@ class RatingCenter(
         const val STARS_AT_ONCE = 50
         const val NAME_MS = 60_000L
         const val LINGER_MS = 2_000L
+        const val AGAIN_MS = 15_000L
+        const val AGAIN_AT_MOST_MS = 300_000L
 
         // ignoring the case would also take a dotless i for the other one
         fun samePerson(one: String?, other: String?) = one?.lowercase() == other?.lowercase()

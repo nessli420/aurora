@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1408,6 +1409,312 @@ class RatingCenterTest {
         sendStars.value = true
         ratings.untilSent(album)
         assertEquals(listOf("alice new album=3"), sent)
+    }
+
+    // a wrong version in the rating sheet
+
+    private val third = RatingTarget(RatingKind.SONG, "third", "Third", "Artist")
+
+    private suspend fun TestScope.sheet(dir: File = tmp.root) = open(dir).also { ratings ->
+        ratings.accounts.first { it == RatingAccounts("alice", "alice") }
+        ratings.sheet(true)
+    }
+
+    private suspend fun SongRatings.allSent() = listOf(song, other, third, moved).forEach { untilSent(it) }
+
+    @Test fun aVersionLeftBehindGetsBackWhatOnlyTheWebsiteHad() = test {
+        listens.value = listener("alice")
+        for (early in listOf(true, false)) {
+            stars += mapOf("alice song" to 5, "alice other" to 2); stars -= "alice third"
+            feelings += mapOf("alice song" to -1, "alice other" to -1); feelings -= "alice third"
+            val ratings = sheet(tmp.newFolder())
+            val hold = Held("song").also { held = it }
+            val reading = launch { ratings.refresh(song) }
+            hold.answered.await()
+            held = null
+            if (!early) { hold.go.complete(Unit); reading.join() }
+            ratings.rate(song, 4); ratings.feel(song, 1)
+            assertEquals(4 to 1, ratings.now().run { this.stars to feeling })
+            hold.go.complete(Unit); reading.join()
+            ratings.allSent()
+            assertEquals("$early", 4 to 1, stars["alice song"] to feelings["alice song"])
+
+            ratings.correct(song, other)
+            assertEquals(RatingState(4, 1, starsWaiting = true, feelingWaiting = true), ratings.now(other))
+            ratings.refresh(other)
+            ratings.allSent()
+            assertEquals("$early", 4 to 1, stars["alice other"] to feelings["alice other"])
+
+            ratings.correct(other, third)
+            ratings.refresh(third)
+            ratings.allSent()
+            assertEquals("$early", mapOf("alice song" to 5, "alice other" to 2, "alice third" to 4), stars.toMap())
+            assertEquals("$early", mapOf("alice song" to -1, "alice other" to -1, "alice third" to 1), feelings.toMap())
+            ratings.kill()
+        }
+    }
+
+    @Test fun nothingGoesOutOverARatingThatCannotBeRead() = test {
+        listens.value = listener("alice")
+        stars["alice song"] = 5; feelings["alice song"] = -1
+        val ratings = sheet()
+        silent = "song"
+        ratings.refresh(song)
+        ratings.rate(song, 4); ratings.feel(song, 1)
+        ratings.center.flush()
+        delay(600_000)
+        assertEquals(RatingState(4, 1, starsWaiting = true, feelingWaiting = true), ratings.now())
+        assertTrue("$sent", sent.isEmpty())
+        // the right one can be read
+        ratings.correct(song, other)
+        ratings.refresh(other)
+        ratings.allSent()
+        assertEquals(mapOf("alice song" to 5, "alice other" to 4), stars.toMap())
+        assertEquals(mapOf("alice song" to -1, "alice other" to 1), feelings.toMap())
+        assertEquals("nothing is known about it again", setOf("other"), ratings.center.saved.saved.value.stars.keys)
+        silent = null
+        ratings.refresh(song)
+        assertEquals(RatingState(5, -1), ratings.now())
+    }
+
+    @Test fun whatWaitsForAnAnswerGoesOutWithIt() = test {
+        listens.value = listener("alice")
+        for (offline in listOf(true, false)) {
+            stars["alice song"] = 5; feelings["alice song"] = -1
+            val ratings = sheet(tmp.newFolder())
+            if (offline) online = false else silent = "song"
+            ratings.refresh(song)
+            ratings.rate(song, 4); ratings.feel(song, 1)
+            delay(1_000)
+            online = true; silent = null
+            // a busy website says nothing when it is back
+            if (offline) ratings.center.flush()
+            ratings.allSent()
+            assertEquals(4 to 1, stars["alice song"] to feelings["alice song"])
+            ratings.correct(song, null)
+            ratings.allSent()
+            assertEquals(5 to -1, stars["alice song"] to feelings["alice song"])
+            ratings.kill()
+        }
+    }
+
+    @Test fun aSheetThatClosesSendsWhatWasGiven() = test {
+        listens.value = listener("alice")
+        stars["alice song"] = 5; feelings["alice song"] = -1
+        silent = "song"
+        val ratings = sheet()
+        ratings.rate(song, 4); ratings.feel(song, 1)
+        ratings.sheet(false)
+        ratings.allSent()
+        assertEquals(4 to 1, stars["alice song"] to feelings["alice song"])
+        // the next time it is open that is a rating from before
+        ratings.sheet(true)
+        ratings.correct(song, other)
+        ratings.allSent()
+        assertEquals(setOf("alice song=4", "alice song:1"), sent.toSet())
+    }
+
+    @Test fun whatIsTakenBackToWhatItWasDoesNotMove() = test {
+        listens.value = listener("alice")
+        stars += mapOf("alice song" to 3, "alice other" to 5); feelings += mapOf("alice song" to 1, "alice other" to -1)
+        val had = stars.toMap() to feelings.toMap()
+        val ratings = sheet()
+        ratings.refresh(song)
+        ratings.rate(song, 5); ratings.rate(song, 3)
+        ratings.feel(song, 0); ratings.feel(song, 1)
+        ratings.correct(song, other)
+        ratings.refresh(other)
+        ratings.allSent()
+        assertEquals(had, stars.toMap() to feelings.toMap())
+        assertEquals(listOf(RatingState(3, 1), RatingState(5, -1)), listOf(song, other).map { ratings.now(it) })
+    }
+
+    // somebody who saw no stars gave some by mistake and took them away again
+    @Test fun aSlipBeforeTheAnswerDeletesNothing() = test {
+        listens.value = listener("alice")
+        for (closes in listOf(true, false)) {
+            stars["alice song"] = 5; feelings["alice song"] = -1
+            val ratings = sheet(tmp.newFolder())
+            silent = "song"
+            ratings.rate(song, 4); ratings.rate(song, 0)
+            ratings.feel(song, 1); ratings.feel(song, 0)
+            if (closes) ratings.sheet(false)
+            silent = null
+            ratings.refresh(song)
+            ratings.allSent()
+            assertEquals("$closes", RatingState(5, -1), ratings.now())
+            assertTrue("$sent", sent.isEmpty())
+            ratings.kill()
+        }
+    }
+
+    @Test fun aVersionInBetweenThatHadJustAsManyPassesThemOn() = test {
+        listens.value = listener("alice")
+        stars["alice other"] = 4; feelings["alice other"] = 1
+        val ratings = sheet()
+        ratings.refresh(song)
+        ratings.rate(song, 4); ratings.feel(song, 1)
+        for ((from, to) in listOf(song to other, other to third)) { ratings.correct(from, to); ratings.refresh(to) }
+        ratings.allSent()
+        assertEquals(mapOf("alice song" to 0, "alice other" to 4, "alice third" to 4), stars.toMap())
+        assertEquals(mapOf("alice song" to 0, "alice other" to 1, "alice third" to 1), feelings.toMap())
+    }
+
+    @Test fun whatWasSeenAndTakenAwayStaysAway() = test {
+        listens.value = listener("alice")
+        stars += mapOf("alice song" to 5, "alice other" to 3); feelings += mapOf("alice song" to 1, "alice other" to -1)
+        val ratings = sheet()
+        ratings.refresh(song)
+        ratings.rate(song, 0); ratings.feel(song, 0)
+        ratings.correct(song, other)
+        ratings.refresh(other)
+        ratings.allSent()
+        assertEquals(mapOf("alice song" to 0, "alice other" to 3) to mapOf("alice song" to 0, "alice other" to -1), stars.toMap() to feelings.toMap())
+        // but not what lay under the ones that came from another version
+        ratings.rate(third, 4); ratings.feel(third, 1)
+        ratings.correct(third, other)
+        ratings.refresh(other)
+        ratings.allSent()
+        ratings.rate(other, 0); ratings.feel(other, 0)
+        ratings.allSent()
+        ratings.correct(other, song)
+        ratings.allSent()
+        assertEquals(3 to -1, stars["alice other"] to feelings["alice other"])
+        assertEquals(0 to 0, stars["alice song"] to feelings["alice song"])
+    }
+
+    @Test fun whatStillWaitedBeforeTheSheetComesBack() = test {
+        listens.value = listener("alice")
+        sendStars.value = false
+        stars["alice song"] = 5
+        val ratings = open()
+        ratings.accounts.first { it == RatingAccounts("alice", "alice") }
+        ratings.rate(song, 3)
+        ratings.sheet(true)
+        ratings.refresh(song)
+        ratings.rate(song, 4)
+        ratings.correct(song, other)
+        ratings.refresh(other)
+        assertEquals(listOf(3, 4), listOf(song, other).map { ratings.now(it).stars })
+        sendStars.value = true
+        ratings.allSent()
+        assertEquals(mapOf("alice song" to 3, "alice other" to 4), stars.toMap())
+    }
+
+    @Test fun anAppThatClosesHalfwayLosesNothing() = test {
+        listens.value = listener("alice")
+        fun reset() { sent.clear(); stars.clear(); feelings.clear(); stars["alice song"] = 5; feelings["alice song"] = -1 }
+        // before the website said what it has
+        reset()
+        silent = "song"
+        val first = tmp.newFolder()
+        sheet(first).run { rate(song, 4); feel(song, 1); kill() }
+        val again = open(first)
+        again.accounts.first { it.musicBrainz != null && it.listenBrainz != null }
+        assertEquals(RatingState(4, 1, starsWaiting = true, feelingWaiting = true), again.now())
+        silent = null
+        // android opens the sheet again
+        again.sheet(true)
+        again.refresh(song)
+        again.allSent()
+        assertEquals(4 to 1, stars["alice song"] to feelings["alice song"])
+        again.kill()
+        sheet(first).run { correct(song, other); refresh(other); allSent(); kill() }
+        assertEquals(mapOf("alice song" to 5, "alice other" to 4) to mapOf("alice song" to -1, "alice other" to 1), stars.toMap() to feelings.toMap())
+
+        // after the version was picked
+        reset()
+        val second = tmp.newFolder()
+        sheet(second).run { refresh(song); rate(song, 4); feel(song, 1); allSent(); online = false; correct(song, other); kill() }
+        online = true
+        open(second).run { sheet(false); accounts.first { it.musicBrainz != null && it.listenBrainz != null }; allSent(); kill() }
+        assertEquals(mapOf("alice song" to 5, "alice other" to 4) to mapOf("alice song" to -1, "alice other" to 1), stars.toMap() to feelings.toMap())
+    }
+
+    @Test fun signingOutEndsWhatCouldStillMove() = test {
+        listens.value = listener("alice")
+        for (read in listOf(true, false)) for (next in listOf("alice", "bob")) {
+            stars.clear(); feelings.clear()
+            stars += mapOf("alice song" to 5, "$next other" to 2); feelings += mapOf("alice song" to -1, "$next other" to -1)
+            fake.signIn("alice"); listens.value = listener("alice")
+            val ratings = sheet(tmp.newFolder())
+            silent = "song".takeUnless { read }
+            ratings.refresh(song)
+            ratings.rate(song, 4); ratings.feel(song, 1)
+            if (read) ratings.allSent()
+            fake.signOut(); listens.value = ListenBrainzAccount()
+            runCurrent()
+            ratings.correct(song, other)
+            fake.signIn(next); listens.value = listener(next)
+            ratings.accounts.first { it == RatingAccounts(next, next) }
+            silent = null
+            ratings.correct(song, other)
+            ratings.refresh(other)
+            ratings.allSent()
+            val song = if (read) 4 to 1 else 5 to -1
+            assertEquals("$read $next", mapOf("alice song" to song.first, "$next other" to 2) to mapOf("alice song" to song.second, "$next other" to -1), stars.toMap() to feelings.toMap())
+            ratings.kill()
+        }
+    }
+
+    @Test fun aWrongVersionThatWasMergedMeanwhileIsLeftUnderItsNewId() = test {
+        listens.value = listener("alice")
+        for (away in listOf(false, true)) {
+            stars.clear(); feelings.clear(); merged.clear()
+            stars["alice song"] = 2; feelings["alice song"] = -1
+            merge()
+            val ratings = sheet(tmp.newFolder())
+            silent = "get-feedback".takeIf { away }
+            val hold = Held("ws/2/recording").also { held = it }
+            val reading = launch { ratings.refresh(song) }
+            hold.answered.await()
+            ratings.rate(song, 4); ratings.feel(song, 1)
+            held = null
+            hold.go.complete(Unit)
+            reading.join()
+            if (away) {
+                ratings.until { !it.starsWaiting }
+                assertEquals("listenbrainz said nothing yet", mapOf("alice song" to -1), feelings.toMap())
+                silent = null
+                ratings.refresh(song)
+            }
+            ratings.allSent()
+            assertEquals("$away", 4 to 1, stars["alice new"] to feelings["alice new"])
+            ratings.correct(moved, third)
+            ratings.refresh(third)
+            ratings.allSent()
+            assertEquals("$away", mapOf("alice new" to 2, "alice third" to 4), stars.toMap())
+            assertEquals("$away", 1 to -1, feelings["alice third"] to feelings["alice new"])
+            ratings.kill()
+        }
+    }
+
+    // the website puts the wrong and the right one together
+    @Test fun aVersionThatIsTheSameSongByNowKeepsWhatWasGiven() = test {
+        listens.value = listener("alice")
+        for (sends in listOf(true, false)) {
+            stars.clear(); feelings.clear(); merged.clear()
+            stars["alice song"] = 2
+            sendStars.value = true
+            val ratings = sheet(tmp.newFolder())
+            ratings.refresh(song)
+            ratings.rate(song, 4)
+            ratings.allSent()
+            merge("other", "song")
+            sendStars.value = sends
+            runCurrent()
+            ratings.correct(song, other)
+            ratings.refresh(other)
+            assertEquals("$sends", listOf(4, 4), listOf(song, other).map { ratings.now(it).stars })
+            if (!sends) {
+                ratings.correct(other, third)
+                ratings.refresh(third)
+                sendStars.value = true
+            }
+            ratings.allSent()
+            assertEquals("$sends", if (sends) mapOf("alice song" to 4) else mapOf("alice song" to 2, "alice third" to 4), stars.toMap())
+            ratings.kill()
+        }
     }
 
     // accounts
