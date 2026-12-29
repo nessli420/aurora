@@ -229,6 +229,74 @@ class RatingCenterTest {
         assertEquals(RatingMatch.Found(song), here.find(subject))
     }
 
+    // it would take "none" for a song, so it must not find one where it looks
+    @Test fun anOlderAuroraReadsTheFileAndLooksUpWhatHasNone() = test {
+        val ratings = open()
+        val server = subject.copy(mbid = "1")
+        ratings.chooseNone(subject); ratings.chooseNone(server)
+        ratings.choose(guest, song)
+        assertTrue(ratings.center.flushNow())
+        val saved = JsonParser.parseString(File(tmp.root, "ratings.json").readText()).asJsonObject["matches"].asJsonObject
+        assertEquals(3, saved.size())
+        for (one in saved.entrySet()) assertTrue("$one", one.value.asJsonObject.keySet().containsAll(listOf("kind", "mbid", "title", "artist", "album")))
+        for (key in listOf(subject.key, "${subject.key}|1")) assertFalse(key, saved.has(key))
+    }
+
+    private val guest = subject.copy(title = "Song (feat. Ann Lee)")
+
+    @Test fun aMatchIsNotUsedForAnotherVersion() = test {
+        val versions = listOf(subject to guest, subject to subject.copy(artist = "Artist feat. Ann Lee"), guest to guest.copy(title = "Song [ft. Bob Ray]")) +
+            listOf("バード" to "ハート", "तेरा" to "तेरी", "เสื้อ" to "เสือ").flatMap { (one, two) -> RatingKind.entries.map { RatingSubject(it, one, "Artist") to RatingSubject(it, two, "Artist") } }
+        for ((one, two) in versions) {
+            assertEquals("the shared key can't tell them apart", one.key, two.key)
+            val dir = tmp.newFolder()
+            val ratings = open(dir)
+            ratings.choose(one, song)
+            assertNull("$two", ratings.known(two))
+            ratings.choose(two, other)
+            ratings.kill()
+            assertEquals("$one", listOf(song, other), open(dir).let { again -> listOf(one, two).map { again.known(it) } })
+        }
+    }
+
+    @Test fun theSameVersionSharesItsMatchHoweverItIsWritten() = test {
+        val ratings = open()
+        ratings.choose(guest, song)
+        for (same in listOf(subject.copy(artist = "Artist feat. Ann Lee"), subject.copy(artist = "Artist & Ann Lee"), guest.copy(title = "Song ft. Ann Lee", artist = "The Artist, Ann Lee"), guest.copy(videoId = "1")))
+            assertEquals("$same", song, ratings.known(same))
+        // a guest on one song says nothing about the album
+        ratings.choose(RatingSubject(RatingKind.ALBUM, "Album", "Artist feat. Ann Lee"), album)
+        assertEquals(album, ratings.known(RatingSubject(RatingKind.ALBUM, "Album", "Artist")))
+    }
+
+    @Test fun matchesFromBeforeTheVersionsWereToldApartCountWhereTheyFit() = test {
+        val bird = RatingSubject(RatingKind.SONG, "バード", "Artist")
+        fun target(mbid: String, title: String = "Song", artist: String = "Artist") = RatingTarget(RatingKind.SONG, mbid, title, artist)
+        suspend fun with(saved: Map<String, RatingTarget>, check: suspend (Run) -> Unit) = tmp.newFolder().let { dir ->
+            Ratings(dir).run { saved.forEach(::setMatch); setStars("1", 4); starsBelongTo("alice"); flushNow() }
+            open(dir).let { check(it); it.kill() }
+        }
+        with(mapOf(subject.key to target("1"))) {
+            assertEquals("1", it.known(subject)!!.mbid)
+            assertEquals(4, it.now(it.known(subject)!!).stars)
+            assertEquals(null, it.known(guest))
+        }
+        with(mapOf(subject.key to target("1", artist = "Artist feat. Ann Lee"))) { assertEquals(listOf(null, "1"), listOf(subject, guest).map { one -> it.known(one)?.mbid }) }
+        with(mapOf(bird.key to target("1", "バード"))) { assertEquals(listOf("1", null), listOf(bird, bird.copy(title = "ハート")).map { one -> it.known(one)?.mbid }) }
+        // the same id is always the same song, whatever it is called
+        with(mapOf("${subject.key}|a" to target("1", "Another Name"), "${subject.key}|b" to target("1", "Another Name"))) {
+            assertEquals("1", it.known(guest.copy(mbid = "A"))!!.mbid)
+            it.choose(subject.copy(mbid = "a"), other)
+            assertEquals("sources that had the same match still follow", listOf(other, other), listOf("a", "b").map { id -> it.known(subject.copy(mbid = id)) })
+        }
+        assertTrue(lookups.isEmpty())
+        // what a song without an id has from then is not replaced by a lookup for another source
+        with(mapOf(subject.key to target("1"))) {
+            it.find(subject.copy(mbid = "new here"))
+            assertEquals("1", it.known(subject)!!.mbid)
+        }
+    }
+
     @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {
         val (first, second) = listOf("A", "b").map { subject.copy(title = "[untitled]", mbid = it) }
         lookUp = { RatingMatch.Found(song.copy(mbid = it.mbid.lowercase())) }

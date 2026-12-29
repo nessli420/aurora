@@ -95,7 +95,13 @@ class RatingCenter(
     override fun isMissing(subject: RatingSubject): Boolean = answer(subject) == RatingMatch.Missing
 
     private fun answer(subject: RatingSubject): RatingMatch? =
-        saved.match(subject.filed)?.let { if (it.mbid == NONE) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]
+        kept(subject)?.let { if (it.mbid == NONE) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]
+
+    private fun kept(subject: RatingSubject): RatingTarget? = saved.match(subject.filed) ?: when {
+        // the rest was filed before the key told versions apart, so without an id it only counts when its own names tell the same version
+        subject.mbid.isNotBlank() -> saved.match("${subject.loose}|${subject.mbid.trim().lowercase()}")
+        else -> saved.match(subject.loose)?.takeIf { versionKey(it.kind, it.title, it.artist) == subject.version }
+    }
 
     // goes on for a moment when the menu that asked is closed, so the sheet it opened gets the same answer
     override suspend fun find(subject: RatingSubject): RatingMatch {
@@ -124,7 +130,7 @@ class RatingCenter(
         when (match) {
             is RatingMatch.Found -> {
                 saved.setMatch(subject.filed, match.target)
-                if (saved.match(subject.names) == null) saved.setMatch(subject.names, match.target)
+                if (kept(subject.byName) == null) saved.setMatch(subject.names, match.target)
             }
             RatingMatch.Unreachable -> Unit
             else -> unsure[subject] = match
@@ -136,9 +142,11 @@ class RatingCenter(
 
     override fun choose(subject: RatingSubject, target: RatingTarget) = synchronized(lookups) {
         val before = known(subject)
+        val names = subject.names
+        val sources = setOf(names, subject.loose)
         // sources that had the same match follow
-        val same = saved.saved.value.matches.filter { (key, match) -> match == before && key.startsWith(subject.names + "|") }.keys
-        (same + subject.filed + subject.names).forEach { saved.setMatch(it, target) }
+        val same = saved.saved.value.matches.filter { (key, match) -> match == before && (key in sources || key.substringBeforeLast('|') in sources) }.keys
+        (same + subject.filed + names).forEach { saved.setMatch(it, target) }
     }
 
     override fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NONE, subject.title, subject.artist, subject.album))
@@ -188,7 +196,14 @@ class RatingCenter(
     private fun flushQueues() = listOf(stars.queue.flushNow(), feelings.queue.flushNow()).all { it }
 
     // "÷" and "×" leave nothing in the key that tells them apart
-    private val RatingSubject.names: String get() = if (recordingKey(title).isBlank()) "$key|${title.trim().lowercase()}" else key
+    private val RatingSubject.loose: String get() = if (recordingKey(title).isBlank()) "$key|${title.trim().lowercase()}" else key
+
+    private val RatingSubject.version: String get() = versionKey(kind, title, artist)
+
+    private val RatingSubject.names: String get() = "$loose|$version"
+
+    // known by its names only
+    private val RatingSubject.byName: RatingSubject get() = copy(mbid = "")
 
     // an album can have several songs called "intro", which only their ids tell apart
     private val RatingSubject.filed: String get() = if (mbid.isBlank()) names else "$names|${mbid.trim().lowercase()}"
