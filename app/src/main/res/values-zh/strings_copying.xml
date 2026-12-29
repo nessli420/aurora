@@ -68,4 +68,14 @@
     <string name="copy_error_large">"一次复制的内容太多。请少选一些。"</string>
     <string name="copy_error_failed">"复制失败。没有任何更改。"</string>
     <string name="copy_error_failed_there">"在 %1$s 上复制失败。那里没有任何更改。"</string>
+    <string name="copy_trust">"复制时不再询问"</string>
+    <string name="copy_trust_note">"在两台设备上各同意一次。之后无论由哪台发起，两者之间的复制和同步都不再询问。"</string>
+    <string name="copy_trust_other">"与此设备互相复制时不询问"</string>
+    <string name="copy_trust_ask">"%1$s 想与此设备复制和同步，且不再每次询问。"</string>
+    <string name="copy_trust_ask_note">"允许后，两台设备可随时读取和更改对方的播放列表、喜欢、历史记录和统计数据，并控制对方的播放。你可以在任意一台上关闭。"</string>
+    <string name="copy_trust_hint">"要跳过此询问，请在设置的“%2$s”中开启“%1$s”。"</string>
+    <string name="copy_sync">"与其他设备同步"</string>
+    <string name="copy_synced">"“%1$s”现在与 %2$s 上的内容相同。"</string>
+    <string name="copy_updated">"%1$s 更新了此设备。"</string>
+    <string name="copy_ask_sync">"%1$s 想同步此播放列表。在任一设备上添加或移除的歌曲会在两台设备上同时更改。"</string>
 </resources>

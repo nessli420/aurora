@@ -68,4 +68,14 @@
     <string name="copy_error_large">"C'est trop à copier en une fois. Choisissez moins d'éléments."</string>
     <string name="copy_error_failed">"Échec de la copie. Rien n'a été modifié."</string>
     <string name="copy_error_failed_there">"Échec de la copie sur %1$s. Rien n'y a été modifié."</string>
+    <string name="copy_trust">"Copier sans demander"</string>
+    <string name="copy_trust_note">"Acceptez une fois sur les deux appareils. Ensuite, copier et synchroniser entre eux ne demande plus rien, quel que soit celui qui commence."</string>
+    <string name="copy_trust_other">"Copie vers et depuis cet appareil sans demander"</string>
+    <string name="copy_trust_ask">"%1$s veut copier et synchroniser avec cet appareil sans demander à chaque fois."</string>
+    <string name="copy_trust_ask_note">"Si vous l'autorisez, chaque appareil peut à tout moment lire et modifier les playlists, les likes, l'historique et les statistiques de l'autre, et contrôler sa lecture. Vous pouvez le désactiver sur l'un ou l'autre."</string>
+    <string name="copy_trust_hint">"Pour ne plus voir cette question, activez %1$s sous %2$s dans les paramètres."</string>
+    <string name="copy_sync">"Synchroniser avec un autre appareil"</string>
+    <string name="copy_synced">"%1$s est maintenant identique sur %2$s."</string>
+    <string name="copy_updated">"%1$s a mis à jour cet appareil."</string>
+    <string name="copy_ask_sync">"%1$s veut synchroniser cette playlist. Les titres ajoutés ou retirés sur l'un des appareils changent alors sur les deux."</string>
 </resources>

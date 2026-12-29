@@ -1199,6 +1199,7 @@ fun AuroraApp() {
             confirm(appString(if (ok) R.string.text_playlist_exported_0efbda else R.string.text_export_failed_d6c17e))
         }
     }
+    val playlistSync = remember(container) { com.aurora.music.ui.copying.PlaylistSync(container.deviceCopies) }
     val collectionMenus = remember(container, playerVM, taps) {
         CollectionMenus(container.repository, container.settingsStore, playerVM.follows, scope, taps,
             connection = { connection },
@@ -1242,6 +1243,7 @@ fun AuroraApp() {
             }
         },
         LocalCollectionMenus provides collectionMenus,
+        com.aurora.music.ui.copying.LocalPlaylistSync provides playlistSync,
         LocalQueuePlayback provides remember(playerVM, playerState.origin, playerState.isPlaying, playerState.shuffle, playerState.smartShuffle, playerState.remote) {
             QueuePlayback(playerState.origin, playerState.isPlaying, CollectionShuffle.from(playerState.shuffle, playerState.smartShuffle),
                 smartAvailable = !playerState.remote, toggle = playerVM::togglePlay,
@@ -2219,6 +2221,11 @@ fun AuroraApp() {
         container::keepsFollows, container::moveFollows, onMoved = { playerVM.follows.refresh() }, notify = ::confirm)
 
     com.aurora.music.ui.copying.CopyAskDialog(container.deviceCopies.desk)
+    com.aurora.music.ui.copying.TrustAskDialog(container.deviceCopies.trust)
+    com.aurora.music.ui.copying.CopyNews(container.deviceCopies.desk, ::confirm)
+    com.aurora.music.ui.copying.PlaylistSyncHost(playlistSync, { com.aurora.music.ui.screens.settings.copyPeers(container.networkOutput) }, ::confirm) { icon, label, detail, selected, onClick ->
+        com.aurora.music.ui.screens.player.ConnectRow(icon, label, detail, selected, onClick)
+    }
     val tour = whatsNew?.let { versions -> WhatsNewCatalog.releases.filter { it.version in versions }.reversed() }
     if (tour != null) {
         val whatsNewEnabled by container.settingsStore.whatsNewEnabled.collectAsStateWithLifecycle(initialValue = true)

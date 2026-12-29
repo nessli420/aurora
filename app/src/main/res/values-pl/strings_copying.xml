@@ -68,4 +68,14 @@
     <string name="copy_error_large">"To za dużo na jeden raz. Wybierz mniej rzeczy."</string>
     <string name="copy_error_failed">"Kopiowanie nie powiodło się. Nic się nie zmieniło."</string>
     <string name="copy_error_failed_there">"Kopiowanie na %1$s nie powiodło się. Nic się tam nie zmieniło."</string>
+    <string name="copy_trust">"Kopiowanie bez pytania"</string>
+    <string name="copy_trust_note">"Wyraź zgodę raz na obu urządzeniach. Potem kopiowanie i synchronizacja między nimi nie wymagają pytania, niezależnie od tego, które zaczyna."</string>
+    <string name="copy_trust_other">"Kopiuje na to urządzenie i z niego bez pytania"</string>
+    <string name="copy_trust_ask">"%1$s chce kopiować i synchronizować z tym urządzeniem bez pytania za każdym razem."</string>
+    <string name="copy_trust_ask_note">"Jeśli zezwolisz, oba urządzenia będą mogły w każdej chwili odczytywać i zmieniać nawzajem swoje playlisty, polubienia, historię i statystyki oraz sterować swoim odtwarzaniem. Możesz to wyłączyć na każdym z nich."</string>
+    <string name="copy_trust_hint">"Aby pominąć to pytanie, włącz %1$s w sekcji %2$s w ustawieniach."</string>
+    <string name="copy_sync">"Synchronizuj z innym urządzeniem"</string>
+    <string name="copy_synced">"%1$s: teraz tak samo na %2$s."</string>
+    <string name="copy_updated">"%1$s: zaktualizowano to urządzenie."</string>
+    <string name="copy_ask_sync">"%1$s chce zsynchronizować tę playlistę. Utwory dodane lub usunięte na jednym z urządzeń zmienią się wtedy na obu."</string>
 </resources>

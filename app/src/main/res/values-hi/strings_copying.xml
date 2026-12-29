@@ -68,4 +68,14 @@
     <string name="copy_error_large">"एक बार में कॉपी करने के लिए यह बहुत ज़्यादा है। कम चीज़ें चुनें।"</string>
     <string name="copy_error_failed">"कॉपी नहीं हो सका। कुछ नहीं बदला।"</string>
     <string name="copy_error_failed_there">"%1$s पर कॉपी नहीं हो सका। वहाँ कुछ नहीं बदला।"</string>
+    <string name="copy_trust">"बिना पूछे कॉपी करें"</string>
+    <string name="copy_trust_note">"दोनों डिवाइसों पर एक बार सहमति दें। उसके बाद उनके बीच कॉपी और सिंक करने पर कुछ नहीं पूछा जाएगा, चाहे शुरुआत कोई भी करे।"</string>
+    <string name="copy_trust_other">"बिना पूछे इस डिवाइस पर और इससे कॉपी करता है"</string>
+    <string name="copy_trust_ask">"%1$s हर बार पूछे बिना इस डिवाइस के साथ कॉपी और सिंक करना चाहता है।"</string>
+    <string name="copy_trust_ask_note">"अनुमति देने पर दोनों डिवाइस कभी भी एक-दूसरे की प्लेलिस्ट, पसंद, इतिहास और आँकड़े पढ़ और बदल सकेंगे, और एक-दूसरे का प्लेबैक नियंत्रित कर सकेंगे। आप इसे किसी भी डिवाइस पर बंद कर सकते हैं।"</string>
+    <string name="copy_trust_hint">"यह सवाल छोड़ने के लिए सेटिंग्स में %2$s के अंतर्गत %1$s चालू करें।"</string>
+    <string name="copy_sync">"दूसरे डिवाइस के साथ सिंक करें"</string>
+    <string name="copy_synced">"%1$s अब %2$s पर भी एक जैसी है।"</string>
+    <string name="copy_updated">"%1$s ने इस डिवाइस को अपडेट किया।"</string>
+    <string name="copy_ask_sync">"%1$s इस प्लेलिस्ट को सिंक करना चाहता है। किसी भी डिवाइस पर जोड़े या हटाए गए गाने दोनों पर बदल जाएंगे।"</string>
 </resources>

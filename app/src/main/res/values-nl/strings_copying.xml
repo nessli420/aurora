@@ -68,4 +68,14 @@
     <string name="copy_error_large">"Dit is te veel om in één keer te kopiëren. Kies minder."</string>
     <string name="copy_error_failed">"Kopiëren is mislukt. Er is niets veranderd."</string>
     <string name="copy_error_failed_there">"Kopiëren is mislukt op %1$s. Daar is niets veranderd."</string>
+    <string name="copy_trust">"Kopiëren zonder te vragen"</string>
+    <string name="copy_trust_note">"Ga één keer akkoord op beide apparaten. Daarna wordt er bij kopiëren en synchroniseren niets meer gevraagd, welk apparaat er ook begint."</string>
+    <string name="copy_trust_other">"Kopieert zonder te vragen van en naar dit apparaat"</string>
+    <string name="copy_trust_ask">"%1$s wil kopiëren en synchroniseren met dit apparaat zonder het elke keer te vragen."</string>
+    <string name="copy_trust_ask_note">"Als je dit toestaat, kunnen beide apparaten altijd elkaars playlists, likes, geschiedenis en statistieken lezen en wijzigen, en elkaars weergave bedienen. Je kunt het op allebei weer uitzetten."</string>
+    <string name="copy_trust_hint">"Wil je deze vraag overslaan? Zet dan %1$s aan onder %2$s in de instellingen."</string>
+    <string name="copy_sync">"Synchroniseren met ander apparaat"</string>
+    <string name="copy_synced">"%1$s is nu hetzelfde op %2$s."</string>
+    <string name="copy_updated">"%1$s heeft dit apparaat bijgewerkt."</string>
+    <string name="copy_ask_sync">"%1$s wil deze playlist synchroniseren. Nummers die op een van de apparaten zijn toegevoegd of verwijderd, veranderen dan op allebei."</string>
 </resources>

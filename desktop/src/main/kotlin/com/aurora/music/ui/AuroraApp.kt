@@ -1141,6 +1141,7 @@ private fun Shell(
     } }
     val connection by androidx.compose.runtime.rememberUpdatedState(CollectionConnection(currentServer, remember(session) { session?.accountKey() },
         offlineMode, keepsDownloads, pins = pins))
+    val playlistSync = remember(container) { com.aurora.music.ui.copying.PlaylistSync(container.deviceCopies) }
     val collectionMenus = remember(container, player, taps) {
         CollectionMenus(container.repository, container.settingsStore, container.follows, scope, taps,
             connection = { connection },
@@ -1191,6 +1192,7 @@ private fun Shell(
             }
         },
         LocalCollectionMenus provides collectionMenus,
+        com.aurora.music.ui.copying.LocalPlaylistSync provides playlistSync.takeIf { connect != null },
         LocalQueuePlayback provides remember(player, playerState.origin, playerState.isPlaying, playerState.shuffle, playerState.smartShuffle, playerState.remote) {
             QueuePlayback(playerState.origin, playerState.isPlaying, CollectionShuffle.from(playerState.shuffle, playerState.smartShuffle),
                 smartAvailable = !playerState.remote, toggle = player::togglePlay,
@@ -1973,6 +1975,11 @@ private fun Shell(
                 }
             }
             com.aurora.music.ui.copying.CopyAskDialog(container.deviceCopies.desk)
+            com.aurora.music.ui.copying.TrustAskDialog(container.deviceCopies.trust)
+            com.aurora.music.ui.copying.CopyNews(container.deviceCopies.desk, ::confirm)
+            if (connect != null) com.aurora.music.ui.copying.PlaylistSyncHost(playlistSync, { com.aurora.music.ui.screens.settings.copyPeers(connect) }, ::confirm) { icon, label, detail, selected, onClick ->
+                com.aurora.music.ui.screens.player.DeviceRow(icon, label, detail, selected, onClick = onClick)
+            }
             val tour = whatsNew?.let { versions -> WhatsNewCatalog.releases.filter { it.version in versions }.reversed() }
             if (tour != null) {
                 val whatsNewEnabled by store.whatsNewEnabled.collectAsStateWithLifecycle(initialValue = true)

@@ -68,4 +68,14 @@
     <string name="copy_error_large">"This is too much to copy at once. Choose fewer things."</string>
     <string name="copy_error_failed">"Copying failed. Nothing was changed."</string>
     <string name="copy_error_failed_there">"Copying failed on %1$s. Nothing was changed there."</string>
+    <string name="copy_trust">"Copy Without Asking"</string>
+    <string name="copy_trust_note">"Agree once on both devices. After that, copying and syncing between them needs no question, whichever one starts."</string>
+    <string name="copy_trust_other">"Copies to and from this device without asking"</string>
+    <string name="copy_trust_ask">"%1$s wants to copy and sync with this device without asking each time."</string>
+    <string name="copy_trust_ask_note">"If you allow it, both devices can read and change each other's playlists, likes, history and statistics at any time, and control each other's playback. You can turn it off on either one."</string>
+    <string name="copy_trust_hint">"To skip this question, turn on %1$s under %2$s in the settings."</string>
+    <string name="copy_sync">"Sync With Another Device"</string>
+    <string name="copy_synced">"%1$s is now the same on %2$s."</string>
+    <string name="copy_updated">"%1$s updated this device."</string>
+    <string name="copy_ask_sync">"%1$s wants to sync this playlist. Songs added or removed on either device then change on both."</string>
 </resources>

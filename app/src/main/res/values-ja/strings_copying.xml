@@ -68,4 +68,14 @@
     <string name="copy_error_large">"一度にコピーするには多すぎます。減らしてください。"</string>
     <string name="copy_error_failed">"コピーに失敗しました。何も変更されていません。"</string>
     <string name="copy_error_failed_there">"%1$sでコピーに失敗しました。そちらでは何も変更されていません。"</string>
+    <string name="copy_trust">"確認なしでコピー"</string>
+    <string name="copy_trust_note">"両方のデバイスで一度だけ許可します。その後は、どちらから始めても、コピーや同期のときに確認は表示されません。"</string>
+    <string name="copy_trust_other">"確認なしでこのデバイスとの間でコピーします"</string>
+    <string name="copy_trust_ask">"%1$sが、毎回確認せずにこのデバイスとコピーや同期をしようとしています。"</string>
+    <string name="copy_trust_ask_note">"許可すると、両方のデバイスがいつでも互いのプレイリスト、いいね、履歴、統計を読み取って変更し、互いの再生を操作できるようになります。どちらのデバイスでもオフにできます。"</string>
+    <string name="copy_trust_hint">"この確認を省くには、設定の「%2$s」で「%1$s」をオンにしてください。"</string>
+    <string name="copy_sync">"別のデバイスと同期"</string>
+    <string name="copy_synced">"「%1$s」は%2$sと同じ内容になりました。"</string>
+    <string name="copy_updated">"%1$sがこのデバイスを更新しました。"</string>
+    <string name="copy_ask_sync">"%1$sがこのプレイリストを同期しようとしています。どちらかで追加または削除した曲は、両方に反映されます。"</string>
 </resources>

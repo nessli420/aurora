@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,10 +38,12 @@ import com.aurora.music.data.copying.CopyResult
 import com.aurora.music.data.copying.CopyRun
 import com.aurora.music.data.copying.CopyStep
 import com.aurora.music.data.copying.DeviceCopies
+import com.aurora.music.data.copying.DeviceTrust
 import com.aurora.music.localization.appString
 import com.aurora.music.playback.network.endpoint.CopyDirection
 import com.aurora.music.playback.network.endpoint.DiscoveredRenderer
 import com.aurora.music.playback.network.endpoint.EndpointTls
+import com.aurora.music.playback.network.endpoint.PairedController
 import com.aurora.music.playback.network.endpoint.PairedRenderer
 import com.aurora.music.ui.screens.player.ConnectPairDialog
 import com.aurora.music.ui.screens.settings.SegmentedRow
@@ -49,7 +52,9 @@ import com.aurora.music.ui.screens.settings.SettingsSectionTitle
 import com.aurora.music.ui.screens.settings.SettingsSwitchRow
 import com.aurora.music.ui.theme.Button
 import com.aurora.music.ui.theme.TextButton
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 
 /** The other devices, as the app itself keeps them for remote control. */
@@ -62,6 +67,8 @@ class CopyPeers(
     /** The key of a device nobody paired with yet, to compare with what it shows itself. */
     val identify: suspend (DiscoveredRenderer) -> String?,
     val pair: (DiscoveredRenderer, String, String) -> Unit,
+    // who may reach this device
+    val controllers: List<PairedController> = emptyList(),
 )
 
 // what was asked for in the first place is on, the rest is there to choose
@@ -79,18 +86,25 @@ internal fun CopyPage(copies: DeviceCopies, peers: CopyPeers, row: @Composable (
     val parts = CopyPart.entries.filter { it.name in picked && (fetching || (counts[it] ?: 0) > 0) }.toSet()
     val peer = peers.paired.firstOrNull { it.id == chosen } ?: peers.paired.singleOrNull()
     fun start(to: PairedRenderer, fetch: Boolean, what: Set<CopyPart>) = if (fetch) copies.runner.fetch(to, what) else copies.runner.send(to, what)
+    fun again(to: PairedRenderer, before: CopyRun) {
+        copies.runner.dismiss()
+        before.only?.let { copies.runner.sync(to, it) } ?: start(to, before.direction == CopyDirection.FETCH, before.parts)
+    }
 
     Column(Modifier.fillMaxWidth()) {
         val current = run
         if (current != null) {
-            SettingsSectionTitle(appString(if (current.direction == CopyDirection.SEND) R.string.copy_to else R.string.copy_from, current.device))
+            SettingsSectionTitle(appString(if (current.direction == CopyDirection.FETCH) R.string.copy_from else R.string.copy_to, current.device))
             SettingsGroup {
-                RunBlock(current, copies, onAgain = peer?.let { { copies.runner.dismiss(); start(it, current.direction == CopyDirection.FETCH, current.parts) } })
+                RunBlock(current, copies, onAgain = peer?.let { { again(it, current) } })
             }
             return@Column
         }
         SettingsSectionTitle(appString(R.string.copy_device))
-        SettingsGroup { PeerChoice(peers, peer, row) { chosen = it } }
+        SettingsGroup {
+            PeerChoice(peers, peer, row) { chosen = it }
+            TrustChoice(copies.trust, peers, peer)
+        }
         SettingsSectionTitle(appString(R.string.copy_what))
         SettingsGroup {
             SegmentedRow(appString(R.string.copy_direction), listOf(appString(R.string.copy_send), appString(R.string.copy_fetch)), if (fetching) 1 else 0) { fetching = it == 1 }
@@ -111,7 +125,30 @@ internal fun CopyPage(copies: DeviceCopies, peers: CopyPeers, row: @Composable (
 }
 
 @Composable
-private fun PeerChoice(peers: CopyPeers, selected: PairedRenderer?, row: @Composable (ImageVector, String, String?, Boolean, () -> Unit) -> Unit, onChoose: (String) -> Unit) {
+private fun TrustChoice(trust: DeviceTrust, peers: CopyPeers, peer: PairedRenderer?) {
+    val run by trust.run.collectAsState()
+    val changes by trust.changes.collectAsState()
+    val allowed by produceState(emptyList<PairedController>(), changes, peers.controllers) { value = withContext(Dispatchers.IO) { trust.trusted() } }
+    if (peer != null) {
+        val asking = run?.takeIf { it.device == peer.id }
+        SettingsSwitchRow(title = appString(R.string.copy_trust), subtitle = appString(R.string.copy_trust_note), checked = peer.trusted || asking?.waiting == true,
+            onCheckedChange = { on -> if (on) { trust.dismiss(); trust.ask(peer) } else if (asking?.waiting == true) trust.cancel() else trust.end(peer) })
+        if (asking?.waiting == true) Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Note(appString(R.string.copy_asking, peer.name))
+            CopyBar(null)
+        }
+        asking?.error?.let {
+            Text(copyProblemText(it, peer.name), Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+    }
+    // what the switch above says nothing about: devices this one can't start a copy with itself
+    allowed.filter { one -> peers.paired.none { it.trusted && it.id == one.device } }.forEach { one ->
+        SettingsSwitchRow(title = one.name, subtitle = appString(R.string.copy_trust_other), checked = true, onCheckedChange = { trust.end(one.id) })
+    }
+}
+
+@Composable
+internal fun PeerChoice(peers: CopyPeers, selected: PairedRenderer?, row: @Composable (ImageVector, String, String?, Boolean, () -> Unit) -> Unit, onChoose: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf<String?>(null) }
     var pairing by remember { mutableStateOf<Pair<DiscoveredRenderer, String>?>(null) }
@@ -156,13 +193,7 @@ private fun RunBlock(run: CopyRun, copies: DeviceCopies, onAgain: (() -> Unit)?)
             CopyStep.FAILED -> Text(copyProblemText(run.error, run.device), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             CopyStep.CANCELLED -> Text(appString(R.string.copy_cancelled), style = MaterialTheme.typography.bodyMedium)
             else -> {
-                Text(when (run.step) {
-                    CopyStep.PREPARING -> appString(R.string.copy_preparing)
-                    CopyStep.ASKING -> appString(R.string.copy_asking, run.device)
-                    CopyStep.CHECKING -> appString(R.string.copy_checking)
-                    CopyStep.MERGING -> appString(R.string.copy_merging)
-                    else -> appString(R.string.copy_moving)
-                }, style = MaterialTheme.typography.bodyMedium)
+                Text(copyStepText(run), style = MaterialTheme.typography.bodyMedium)
                 CopyBar(run.progress)
             }
         }
@@ -180,6 +211,14 @@ private fun RunBlock(run: CopyRun, copies: DeviceCopies, onAgain: (() -> Unit)?)
             }
         }
     }
+}
+
+internal fun copyStepText(run: CopyRun): String = when (run.step) {
+    CopyStep.PREPARING -> appString(R.string.copy_preparing)
+    CopyStep.ASKING -> appString(R.string.copy_asking, run.device)
+    CopyStep.CHECKING -> appString(R.string.copy_checking)
+    CopyStep.MERGING -> appString(R.string.copy_merging)
+    else -> appString(R.string.copy_moving)
 }
 
 @Composable

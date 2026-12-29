@@ -68,4 +68,14 @@
     <string name="copy_error_large">"È troppo da copiare in una volta. Scegli meno cose."</string>
     <string name="copy_error_failed">"Copia non riuscita. Non è cambiato nulla."</string>
     <string name="copy_error_failed_there">"Copia non riuscita su %1$s. Lì non è cambiato nulla."</string>
+    <string name="copy_trust">"Copia senza chiedere"</string>
+    <string name="copy_trust_note">"Accetta una volta su entrambi i dispositivi. Dopo, copiare e sincronizzare tra loro non richiede più domande, chiunque inizi."</string>
+    <string name="copy_trust_other">"Copia da e verso questo dispositivo senza chiedere"</string>
+    <string name="copy_trust_ask">"%1$s vuole copiare e sincronizzare con questo dispositivo senza chiedere ogni volta."</string>
+    <string name="copy_trust_ask_note">"Se lo consenti, ogni dispositivo può leggere e modificare in qualsiasi momento playlist, Mi piace, cronologia e statistiche dell'altro, e controllarne la riproduzione. Puoi disattivarlo su uno qualsiasi dei due."</string>
+    <string name="copy_trust_hint">"Per saltare questa domanda, attiva %1$s in %2$s nelle impostazioni."</string>
+    <string name="copy_sync">"Sincronizza con un altro dispositivo"</string>
+    <string name="copy_synced">"%1$s ora è uguale su %2$s."</string>
+    <string name="copy_updated">"%1$s ha aggiornato questo dispositivo."</string>
+    <string name="copy_ask_sync">"%1$s vuole sincronizzare questa playlist. I brani aggiunti o rimossi su uno dei dispositivi cambiano così su entrambi."</string>
 </resources>
