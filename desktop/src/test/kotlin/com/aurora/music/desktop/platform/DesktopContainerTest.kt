@@ -28,6 +28,7 @@ import com.aurora.music.ui.rating.FakeBrainz
 import com.aurora.music.viewmodel.LibraryViewModel
 import com.google.gson.Gson
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -67,8 +68,8 @@ class DesktopContainerTest {
     private val paths by lazy { DesktopPaths(File(temp.root, "Roaming"), File(temp.root, "Local")) }
     private val subsonic = Session("http://127.0.0.1:9", "alice", "salt", "token")
 
-    private fun container(web: OkHttpClient? = null, block: suspend DesktopContainer.() -> Unit) {
-        val container = DesktopContainer(paths, web = web)
+    private fun container(web: OkHttpClient? = null, keyring: KeyringNotice = KeyringNotice(), block: suspend DesktopContainer.() -> Unit) {
+        val container = DesktopContainer(paths, web = web, keyringNotice = keyring)
         try {
             runBlocking { container.block() }
         } finally {
@@ -454,6 +455,23 @@ class DesktopContainerTest {
             }
             assertEquals("new-refresh", settingsStore.musicBrainz.first().refreshToken)
         }
+    }
+
+    @Test fun aMusicBrainzLoginThatWontLastIsSaidOnce() = FakeBrainz().use { brainz ->
+        suspend fun DesktopContainer.toldAfterSigningIn(): List<String> {
+            val told = CopyOnWriteArrayList<String>()
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { sourceErrors.collect { told += it } }
+            sessionReady.await { it != null }
+            delay(300)
+            assertEquals("not before a sign-in", emptyList<String>(), told)
+            settingsStore.saveMusicBrainz(login)
+            delay(1_000)
+            settingsStore.saveMusicBrainz(login.copy(token = "renewed"))
+            delay(300)
+            return told
+        }
+        container(brainz.web, KeyringNotice { true }) { assertEquals(listOf(appString(R.string.keyring_missing)), toldAfterSigningIn()) }
+        container(brainz.web, KeyringNotice { false }) { assertEquals(emptyList<String>(), toldAfterSigningIn()) }
     }
 
     @Test fun theBrowserShowsTheTextsOfTheApp() = FakeBrainz().use { brainz ->

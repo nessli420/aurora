@@ -96,6 +96,7 @@ class DesktopContainer(
     val clientInfo: ClientInfo = desktopClientInfo,
     // what tests put in the place of the internet
     private val web: OkHttpClient? = null,
+    private val keyringNotice: com.aurora.music.desktop.platform.KeyringNotice = com.aurora.music.desktop.platform.KeyringNotice(),
 ) : AutoCloseable {
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -368,6 +369,7 @@ class DesktopContainer(
     val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope)
     // reads its files before a menu needs them, and sends what still waits
     init { scope.launch(Dispatchers.IO) { ratings } }
+    init { scope.launch { if (keyringNotice.isDueAfter(settingsStore.musicBrainz)) report(appString(R.string.keyring_missing)) } }
 
     val visualizer = VisualizerController(scope)
     val volumeKeys = VolumeKeys()
@@ -637,8 +639,6 @@ class DesktopContainer(
         // the login was just sealed, or not
         if (keyringNotice.isDue(session)) report(appString(R.string.keyring_missing))
     }
-
-    private val keyringNotice = com.aurora.music.desktop.platform.KeyringNotice()
 
     suspend fun switchSession(session: Session) = applySession(session)
 
