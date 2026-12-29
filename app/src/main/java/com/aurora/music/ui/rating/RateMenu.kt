@@ -258,7 +258,7 @@ private fun Stars(lit: Int, cell: Dp, modifier: Modifier = Modifier, ink: Color 
 
 // love and hate alone take no stars
 @Composable
-private fun SongRatings.takesStars() = accounts.collectAsState().value.musicBrainz != null
+internal fun SongRatings.takesStars() = accounts.collectAsState().value.musicBrainz != null
 
 @Composable
 private fun SongRatings.starsOf(target: RatingTarget?): Int {

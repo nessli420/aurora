@@ -439,6 +439,8 @@ class RateMenuTest {
             assertEquals(listOf(RateRequest(null, album.ratingSubject(), album.artworkUrl)), opened)
         }
         listOf("playlist", "artist", "smart", "liked").forEach { kind -> menuOf(CollectionItem(kind, "x", "X")) { onAllNodesWithText(rate).assertCountEquals(0) } }
+        // listenbrainz knows no albums
+        menuOf(album.asCollection(), MenuRatings(answer = found).apply { accounts.value = RatingAccounts(listenBrainz = "alex") }) { onAllNodesWithText(rate).assertCountEquals(0) }
     }
 
     private fun session(type: ServerType) = Session("https://$type.invalid", "Listener", "", "token", type, "listener")

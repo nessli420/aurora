@@ -90,8 +90,10 @@ import com.aurora.music.ui.playing.FindPlayingSongMenuItem
 import com.aurora.music.ui.playing.LocalQueuePlayback
 import com.aurora.music.ui.playlist.DeletePlaylistDialog
 import com.aurora.music.ui.rating.LocalRate
+import com.aurora.music.ui.rating.LocalSongRatings
 import com.aurora.music.ui.rating.RateMenuItem
 import com.aurora.music.ui.rating.RateRequest
+import com.aurora.music.ui.rating.takesStars
 import com.aurora.music.ui.screens.library.FolderEdits
 import com.aurora.music.ui.screens.library.FolderPrompt
 import com.aurora.music.ui.screens.library.FolderPromptDialog
@@ -121,7 +123,8 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
     val album = kind == "album" || kind == DOWNLOADED_ALBUM
     // some lists leave the artist out or have the year in its place
     val named = item.rated?.takeIf { it.artist.isNotBlank() && it.artist.toIntOrNull() == null }
-    val rates = album && LocalRate.current != null && remember(item.id) { !menus.repository.isSpokenAlbum(item.id) }
+    // love and hate are only for songs
+    val rates = album && LocalRate.current != null && LocalSongRatings.current?.takesStars() == true && remember(item.id) { !menus.repository.isSpokenAlbum(item.id) }
     // only its page tells whether a playlist can be edited and where it is filed, whether a book is finished, and who made a pinned album
     val asks = playlist || kind == "album" && LocalSpokenFinished.current != null && menus.repository.hasSpokenSource || rates && named == null
     val data by produceState(page?.data, item.id, page?.data) { if (page == null && asks) value = tryLoad { menus.repository.detail(kind, item.id) }.getOrNull() }
