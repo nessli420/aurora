@@ -253,6 +253,17 @@ class RatingClientsTest {
         }
     }
 
+    @Test fun aValueThatIsNoNumberReadsAsUnknown() = runBlocking {
+        for (value in listOf("\"n/a\"", "\"\"", "NaN", "{}")) {
+            answer(200, """{"rating":{"value":4.4,"votes-count":42},"user-rating":{"value":$value}}""")
+            assertNull(value, musicBrainz().read(song))
+        }
+        for (value in listOf("NaN", "Infinity", "-1", "88")) {
+            answer(200, """{"rating":{"value":$value,"votes-count":42},"user-rating":{"value":4}}""")
+            assertEquals(value, RatingReading(4, null), musicBrainz().read(song))
+        }
+    }
+
     @Test fun whoStopsWaitingGetsNoAnswer() = runBlocking {
         val waiting = MusicBrainzRatings(http, Login("first")) { awaitCancellation() }
         val sending = async(start = CoroutineStart.UNDISPATCHED) { waiting.send(fourStars) }
