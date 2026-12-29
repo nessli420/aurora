@@ -66,7 +66,8 @@ private val RatingSubject.hasId get() = MBID.matches(mbid)
 
 private fun quoted(text: String) = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-private fun leadArtist(artist: String) = leadCredit(artist).let { if (it.startsWith("the ", ignoreCase = true)) it.drop(4) else it }
+// a recording can be filed under any one of them, such as only the orchestra
+private fun creditedTo(artist: String) = credits(artist).take(MOST_NAMES).map { "artist:${quoted(if (it.startsWith("the ", ignoreCase = true)) it.drop(4) else it)}" }
 
 private fun around(durationSec: Int) = "dur:[${(durationSec - 8).coerceAtLeast(0) * 1000} TO ${(durationSec + 8) * 1000}]"
 
@@ -74,6 +75,7 @@ private fun around(durationSec: Int) = "dur:[${(durationSec - 8).coerceAtLeast(0
 private fun releaseNamed(album: String) = VersionedTitle(album).name.takeIf { recordingKey(it).isNotBlank() }?.let { "release:${quoted(it)}" }
 
 private const val NO_LIVE = "NOT comment:live"
+private const val MOST_NAMES = 5
 
 private val PART = Regex("""\bPt\.?(?=\s)""", RegexOption.IGNORE_CASE)
 
@@ -86,13 +88,17 @@ private fun titled(field: String, title: VersionedTitle) = if (recordingKey(titl
 // live versions and dj mixes fill the first pages of a well-known song, so the query itself leaves them out
 internal fun narrowQuery(subject: RatingSubject): String {
     val title = VersionedTitle(subject.title)
-    val artist = leadArtist(subject.artist)
-    val by = if (artist.isBlank()) null else "artist:${quoted(artist)}"
-    if (subject.kind == RatingKind.ALBUM) return listOfNotNull(either(titled("releasegroup", title) + listOfNotNull(releaseNamed(subject.title))) ?: "primarytype:album", by).joinToString(" AND ")
+    val artists = creditedTo(subject.artist)
+    val by = either(artists)
+    if (subject.kind == RatingKind.ALBUM) {
+        val named = either(titled("releasegroup", title) + listOfNotNull(releaseNamed(subject.title))) ?: return listOfNotNull("primarytype:album", by).joinToString(" AND ")
+        // the artist of a song on a soundtrack isn't the artist of the soundtrack
+        return listOfNotNull(named, if (by == null) null else either((artists + "artist:${quoted(MIXED)}").distinct())).joinToString(" AND ")
+    }
     val length = if (subject.durationSec > 0) around(subject.durationSec) else null
     val album = releaseNamed(subject.album)
     val which = when {
-        "live" in title.words -> listOfNotNull("(recording:live OR comment:live OR secondarytype:live)", either(listOfNotNull(length, album)))
+        "live" in title.words || "live" in VersionedTitle(subject.album).words -> listOfNotNull("(recording:live OR comment:live OR secondarytype:live)", either(listOfNotNull(length, album)))
         // two of the three have to fit: the length, the album, not live
         length != null && album != null -> listOf("(($length AND $album) OR (($length OR $album) AND $NO_LIVE))")
         length != null -> listOf(length, NO_LIVE)
@@ -103,11 +109,9 @@ internal fun narrowQuery(subject: RatingSubject): String {
 
 internal fun wideQuery(subject: RatingSubject): String {
     val title = VersionedTitle(subject.title)
-    val artist = leadArtist(subject.artist)
     if (subject.kind == RatingKind.ALBUM) return either(titled("releasegroup", title)).orEmpty()
-    val by = listOfNotNull(if (artist.isBlank()) null else "artist:${quoted(artist)}",
-        // the artist can be listed under a name in another script
-        if (subject.durationSec > 0) releaseNamed(subject.album)?.let { "(${around(subject.durationSec)} AND $it)" } else null)
+    // the artist can be listed under a name in another script
+    val by = creditedTo(subject.artist) + listOfNotNull(if (subject.durationSec > 0) releaseNamed(subject.album)?.let { "(${around(subject.durationSec)} AND $it)" } else null)
     return listOfNotNull(either(titled("recording", title)), either(by), "NOT video:true").joinToString(" AND ")
 }
 

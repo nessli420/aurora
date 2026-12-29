@@ -71,8 +71,10 @@ private fun normalized(value: String) = markFreeKey(value, Normalizer.Form.NFD)
 
 internal fun artistKey(name: String) = normalized(name).removePrefix("the ")
 
+internal fun credits(artist: String) = recordingTitle(artist).split(CREDIT_SEPARATOR).filter { it.isNotBlank() }
+
 // the artist named first in a credit such as "a, b & c"
-internal fun leadCredit(artist: String) = recordingTitle(artist).split(CREDIT_SEPARATOR).firstOrNull { it.isNotBlank() }.orEmpty()
+internal fun leadCredit(artist: String) = credits(artist).firstOrNull().orEmpty()
 
 internal fun artistsMatch(a: String, b: String): Boolean {
     fun credits(value: String) = recordingTitle(value).lowercase(Locale.ROOT)
