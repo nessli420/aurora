@@ -116,7 +116,7 @@ class RatingCenterTest {
                 val mbid = request.requestUrl!!.queryParameter("recording_mbids")
                 json("""{"feedback":[{"recording_mbid":"$mbid","score":${feelings["${path[3]} $mbid"] ?: 0}}]}""")
             }
-            path.last() in unknown -> MockResponse().setResponseCode(404)
+            path.last() in unknown -> json("""{"error":"Not Found"}""").setResponseCode(404)
             else -> {
                 val mbid = merged[path.last()] ?: path.last()
                 val all = average[mbid]
@@ -1639,6 +1639,18 @@ class RatingCenterTest {
             assertTrue("$sent", sent.isEmpty())
             ratings.kill()
         }
+    }
+
+    @Test fun anOpenSheetSaysWhenMusicBrainzNoLongerHasTheVersion() = test {
+        listens.value = listener("alice")
+        unknown += "song"
+        val ratings = sheet()
+        ratings.refresh(song)
+        ratings.rate(song, 4)
+        assertEquals(RatingState(starsTurnedDown = true), ratings.untilSent())
+        ratings.sheet(false)
+        assertEquals(RatingState(starsTurnedDown = true), ratings.now())
+        assertTrue("$sent", sent.isEmpty())
     }
 
     @Test fun oneAnswerIsWaitedForHoweverLongItTakes() = test {

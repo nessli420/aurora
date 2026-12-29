@@ -279,10 +279,15 @@ class RatingClientsTest {
     }
 
     @Test fun anAnswerThatIsNoneReadsAsUnknown() = runBlocking {
-        for ((code, text) in listOf(404 to """{"error":"Not Found"}""", 200 to "<html>Sign in to the hotel network</html>", 200 to "")) {
+        for ((code, text) in listOf(404 to "<html>Not Found</html>", 404 to "", 403 to """{"error":"Forbidden"}""", 200 to "<html>Sign in to the hotel network</html>", 200 to "")) {
             answer(code, text)
             assertNull("$code $text", musicBrainz().read(song))
         }
+    }
+
+    @Test fun whatMusicBrainzNoLongerHasIsNotRated() = runBlocking {
+        answer(404, """{"error":"Not Found","help":"For usage, please see: https://musicbrainz.org/development/mmd"}""")
+        assertEquals(RatingReading(0, null, SONG), musicBrainz().read(song))
     }
 
     @Test fun aValueThatIsNoNumberReadsAsUnknown() = runBlocking {

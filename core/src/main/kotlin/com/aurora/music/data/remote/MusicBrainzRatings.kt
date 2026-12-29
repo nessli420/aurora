@@ -39,7 +39,7 @@ class MusicBrainzRatings(
     private class Answer(val code: Int, val body: String)
     // both values are 0 to 5, null without a rating
     private class Votes(val value: Float?, @SerializedName("votes-count") val votes: Int?)
-    private class Entity(val id: String?, val rating: Votes?, @SerializedName("user-rating") val userRating: Votes?)
+    private class Entity(val id: String?, val rating: Votes?, @SerializedName("user-rating") val userRating: Votes?, val error: String?)
 
     private val gson = Gson()
     // a redirect would drop the ratings on the way; a read follows it, since that is how a merged song is found
@@ -66,7 +66,14 @@ class MusicBrainzRatings(
     // null when musicbrainz can't be asked
     suspend fun read(target: RatingTarget): RatingReading? = try {
         val answer = signedIn(lookup(target, "ratings+user-ratings"))?.takeIf { it.code != 401 } ?: ask(lookup(target, "ratings"))
-        if (answer.code in 200..299) gson.fromJson(answer.body, Entity::class.java)?.let { reading(it, target.mbid) } else null
+        val entity = gson.fromJson(answer.body, Entity::class.java)
+        when {
+            entity == null -> null
+            answer.code in 200..299 -> reading(entity, target.mbid)
+            // musicbrainz itself says that it is gone, and what was given to it with it
+            answer.code == 404 && entity.error != null -> RatingReading(0, null, target.mbid)
+            else -> null
+        }
     } catch (e: IOException) {
         null
     } catch (e: JsonParseException) {
