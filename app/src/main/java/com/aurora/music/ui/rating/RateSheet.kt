@@ -128,6 +128,9 @@ enum class RatingService { MUSICBRAINZ, LISTENBRAINZ }
 // as long as windows waits for a second click
 private const val DOUBLE_CLICK_MS = 500L
 
+// most ratings are there sooner, which is nothing to wait for
+private const val LATE_MS = 2_500L
+
 // goes around the whole app; [onConnect] opens the page where that service is signed in, [average] shows what others gave
 @Composable
 fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, average: Boolean = true, content: @Composable () -> Unit) {
@@ -243,11 +246,14 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
     if (stars) {
         RatingStars(state.stars, onRate, Modifier.padding(top = 20.dp).align(Alignment.CenterHorizontally).alpha(dim), enabled = target != null)
         val refused = accounts.musicBrainzRefused
+        // a new one on its way doesn't take back that the last one was saved
+        val saved = remember(target) { booleanArrayOf(false) }
+        if (!state.starsWaiting) saved[0] = state.stars > 0
         val (icon, said) = when {
             target == null -> null to R.string.rating_looking
             refused -> Icons.Filled.ErrorOutline to R.string.rating_refused
-            state.starsWaiting -> Icons.Filled.Schedule to R.string.rating_waiting
-            state.stars > 0 -> Icons.Filled.CheckCircle to R.string.rating_saved
+            isLate(state.starsWaiting, target) -> Icons.Filled.Schedule to R.string.rating_waiting
+            state.stars > 0 && saved[0] -> Icons.Filled.CheckCircle to R.string.rating_saved
             else -> null to R.string.rating_hint
         }
         val again = appString(R.string.rating_connect_again)
@@ -270,11 +276,13 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
         }
         if (bigText()) Column(place, Arrangement.spacedBy(8.dp)) { buttons(Modifier.fillMaxWidth()) } else Row(place, Arrangement.spacedBy(12.dp)) { buttons(Modifier.weight(1f)) }
         val refused = accounts.listenBrainzRefused
-        if (!stars || refused) {
+        val late = isLate(state.feelingWaiting, target)
+        if (!stars || refused || late) {
             val (icon, said) = when {
                 refused -> Icons.Filled.ErrorOutline to R.string.rating_feeling_refused
                 target == null -> null to R.string.rating_looking
-                state.feelingWaiting -> Icons.Filled.Schedule to R.string.rating_feeling_waiting
+                late -> Icons.Filled.Schedule to R.string.rating_feeling_waiting
+                state.feelingWaiting -> null to R.string.rating_feeling_hint
                 loved -> Icons.Filled.CheckCircle to R.string.rating_loved
                 hated -> Icons.Filled.CheckCircle to R.string.rating_hated
                 else -> null to R.string.rating_feeling_hint
@@ -285,6 +293,14 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
     RateCard(target?.title, target?.line(subject.artist), eyebrow = appString(R.string.rating_found_as), label = appString(R.string.rating_change), onClick = onChange.takeIf { target != null })
     if (!stars) RateCard(appString(R.string.rating_connect), appString(R.string.rating_connect_hint)) { onConnect(RatingService.MUSICBRAINZ) }
     else if (average) Community(state.community, looking)
+}
+
+// true for one that takes long, or that waited before the sheet was open
+@Composable
+private fun isLate(waiting: Boolean, target: RatingTarget?): Boolean {
+    var late by remember(target) { mutableStateOf(waiting) }
+    LaunchedEffect(target, waiting) { if (!waiting) late = false else if (!late) { delay(LATE_MS); late = true } }
+    return waiting && late
 }
 
 @Composable

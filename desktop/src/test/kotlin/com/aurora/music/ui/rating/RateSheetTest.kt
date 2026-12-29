@@ -329,11 +329,55 @@ class RateSheetTest {
         val ratings = StillRatings(found = matched, sends = false)
         sheet(ratings) {
             press(Key.Four)
+            onNodeWithText("Remove Rating").assertIsDisplayed()
+            mainClock.advanceTimeBy(3_000)
             onNodeWithText("Waiting for MusicBrainz").assertIsDisplayed()
             onNodeWithText("Remove Rating").performClick()
             waitForIdle()
             onNodeWithText("Waiting for MusicBrainz").assertIsDisplayed()
             onAllNodesWithText("Remove Rating").assertCountEquals(0)
+        }
+    }
+
+    // each one takes a second or two
+    @Test fun aRatingThatIsSentInTimeIsNeverCalledWaiting() {
+        val ratings = StillRatings(sample.everything, matched, sends = false)
+        fun sent() = ratings.of("s1").update { it.copy(starsWaiting = false, feelingWaiting = false) }
+        sheet(ratings) {
+            fun waits() = onAllNodesWithText("Waiting for", substring = true).assertCountEquals(0)
+            press(Key.Four)
+            onNodeWithText("Love").performClick()
+            settle()
+            waits()
+            onAllNodesWithText("Saved to MusicBrainz").assertCountEquals(0)
+            sent()
+            waitForIdle()
+            onNodeWithText("Saved to MusicBrainz").assertIsDisplayed()
+            press(Key.Five)
+            settle()
+            waits()
+            onNodeWithText("Saved to MusicBrainz").assertIsDisplayed()
+            sent()
+            mainClock.advanceTimeBy(3_000)
+            waits()
+        }
+    }
+
+    // with stars in the sheet love and hate have no line of their own
+    @Test fun aLoveThatWaitsLongSaysSoBesideTheStars() {
+        val ratings = StillRatings(sample.everything, matched, sends = false)
+        sheet(ratings) {
+            onNodeWithText("Love").performClick()
+            mainClock.advanceTimeBy(3_000)
+            onNodeWithText("Waiting for ListenBrainz").assertIsDisplayed()
+            ratings.of("s1").update { it.copy(feelingWaiting = false) }
+            settle()
+            onAllNodesWithText("ListenBrainz", substring = true).assertCountEquals(0)
+        }
+        // and at once when it waited before
+        sheet(StillRatings(sample.everything, matched, mapOf("s1" to RatingState(4, 1, starsWaiting = true, feelingWaiting = true)), known = true)) {
+            onNodeWithText("Waiting for ListenBrainz").assertIsDisplayed()
+            onNodeWithText("Waiting for MusicBrainz").assertIsDisplayed()
         }
     }
 
