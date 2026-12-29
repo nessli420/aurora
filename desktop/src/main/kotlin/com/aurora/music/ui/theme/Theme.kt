@@ -16,8 +16,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -28,6 +30,7 @@ import com.aurora.music.data.AccentMode
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.localization.AppStrings
 import com.aurora.music.ui.playing.playerAccent
 import com.aurora.music.util.dominantFade
 import com.aurora.music.util.rememberDominantTarget
@@ -254,7 +257,7 @@ fun AuroraTheme(
 
     MaterialTheme(
         colorScheme = colors,
-        typography = auroraTypography(uiPrefs.fontScale, uiPrefs.themeStyle, uiPrefs.typeface),
+        typography = key(AppStrings.languageTag.collectAsState().value) { auroraTypography(uiPrefs.fontScale, uiPrefs.themeStyle, uiPrefs.typeface) },
         shapes = auroraShapes(uiPrefs.cornerStyle, uiPrefs.themeStyle),
     ) {
         // content renders outside any m3 surface so set default content color else text falls back to black

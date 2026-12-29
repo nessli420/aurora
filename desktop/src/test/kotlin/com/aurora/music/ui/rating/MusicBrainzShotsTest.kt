@@ -125,6 +125,8 @@ class MusicBrainzShotsTest {
     @Test fun arabic() = try {
         AppStrings.setLocale("ar")
         shoot("arabic", UiPrefs(), rtl = true)
+        shoot("arabic-spotlight", layout(PageLayout.SPOTLIGHT), rtl = true)
+        shoot("arabic-drift", layout(PageLayout.DRIFT), rtl = true)
     } finally {
         AppStrings.setLocale("")
     }
