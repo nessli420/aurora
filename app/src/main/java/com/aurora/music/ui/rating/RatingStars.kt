@@ -1,8 +1,12 @@
 package com.aurora.music.ui.rating
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,28 +78,37 @@ internal fun starsSaid(stars: Int): String = if (stars == 0) appString(R.string.
 fun RatingStars(stars: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, cell: DpSize = DpSize(60.dp, 60.dp), star: Dp = 40.dp) {
     var held by remember { mutableStateOf<Int?>(null) }
     var pointed by remember { mutableIntStateOf(0) }
+    var touched by remember { mutableStateOf(false) }
     // the star let go of stays until the rating itself has changed
-    LaunchedEffect(stars) { held = null }
+    LaunchedEffect(stars) { if (!touched) held = null }
     val rate by rememberUpdatedState { value: Int -> if (value != stars) onRate(value) else held = null }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val haptics = LocalHapticFeedback.current
     val name = appString(R.string.rating_yours)
     val said = starsSaid(stars)
-    val touch = if (!enabled) Modifier else Modifier.pointerHoverIcon(PointerIcon.Hand).pointerInput(rtl) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val touch = if (!enabled) Modifier else Modifier.focusable(interactionSource = interaction).pointerHoverIcon(PointerIcon.Hand).pointerInput(rtl) {
         fun starAt(x: Float) = ((if (rtl) size.width - x else x) / size.width * STARS).toInt().coerceIn(0, STARS - 1) + 1
         fun hold(x: Float) { val at = starAt(x); if (at != held) { held = at; haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) } }
         awaitEachGesture {
             val down = awaitFirstDown()
+            touched = true
             hold(down.position.x)
             var sliding = false
-            while (true) {
-                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                if (change == null || change.isConsumed) { held = null; break }
-                if (!change.pressed) { change.consume(); held?.let(rate); break }
-                if (abs(change.position.x - down.position.x) > viewConfiguration.touchSlop) sliding = true
-                if (sliding) { change.consume(); hold(change.position.x) }
-                // up and down belongs to the sheet
-                else if (change.position.y !in 0f..size.height.toFloat() || awaitPointerEvent(PointerEventPass.Final).changes.any { it.isConsumed }) { held = null; break }
+            try {
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                    if (change == null || change.isConsumed) { held = null; break }
+                    if (!change.pressed) { change.consume(); held?.let(rate); break }
+                    val moved = change.position - down.position
+                    if (abs(moved.x) > viewConfiguration.touchSlop && abs(moved.x) > abs(moved.y)) sliding = true
+                    if (sliding) { change.consume(); hold(change.position.x) }
+                    // up and down belongs to the sheet
+                    else if (change.position.y !in 0f..size.height.toFloat() || awaitPointerEvent(PointerEventPass.Final).changes.any { it.isConsumed }) { held = null; break }
+                }
+            } finally {
+                touched = false
             }
         }
     }.pointerInput(rtl) {
@@ -107,7 +120,8 @@ fun RatingStars(stars: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier
             }
         }
     }
-    Row(modifier.widthIn(max = cell.width * STARS).fillMaxWidth().then(touch).clearAndSetSemantics {
+    val mark = if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, MaterialTheme.shapes.medium) else Modifier
+    Row(modifier.widthIn(max = cell.width * STARS).fillMaxWidth().then(mark).then(touch).clearAndSetSemantics {
         contentDescription = name
         stateDescription = said
         progressBarRangeInfo = ProgressBarRangeInfo(stars.toFloat(), 0f..STARS.toFloat(), STARS - 1)

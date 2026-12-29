@@ -1,19 +1,35 @@
 package com.aurora.music.ui.rating
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -21,8 +37,10 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -31,22 +49,29 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.RatingAccounts
+import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingState
+import com.aurora.music.data.RatingSubject
+import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
 import com.aurora.music.ui.theme.AuroraTheme
+import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,10 +94,25 @@ class RateSheetTest {
             }
         }
         onNodeWithText("Rate").performClick()
-        waitForIdle()
+        settle()
         block()
     }
 
+    // the sheet by itself at the bottom of a phone
+    private fun phone(ratings: StillRatings, width: Int = 412, font: Float = 1f, block: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(width.toFloat(), 915f)) {
+        setContent {
+            CompositionLocalProvider(LocalWindowLayout provides WindowLayout(width, 915), LocalDensity provides Density(1f, font)) {
+                AuroraTheme(UiPrefs()) {
+                    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp), Alignment.BottomCenter) { Column { RateSheet(ratings, ratings.accounts.collectAsState().value, sample.both) { connected += it } } }
+                }
+            }
+        }
+        settle()
+        block()
+    }
+
+    private fun SkikoComposeUiTest.settle() { waitForIdle(); mainClock.advanceTimeBy(1_000); waitForIdle() }
+    private fun SkikoComposeUiTest.change(to: String) { onNodeWithText("Found on MusicBrainz as").performClick(); settle(); onNodeWithText(to).performClick(); settle() }
     private fun SkikoComposeUiTest.stars() = onNodeWithContentDescription("Your rating")
     private fun SkikoComposeUiTest.press(key: Key) { onNode(isDialog()).performKeyInput { pressKey(key) }; waitForIdle() }
     private fun StillRatings.sent() = asked.filter { it.startsWith("rate") || it.startsWith("feel") }
@@ -283,7 +323,7 @@ class RateSheetTest {
         val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)))
         sheet(ratings) {
             onNodeWithText("None Of These").performClick()
-            waitForIdle()
+            settle()
             onNodeWithText("Not On MusicBrainz").assertIsDisplayed()
             onAllNodesWithContentDescription("Your rating").assertCountEquals(0)
             // the album still can
@@ -316,17 +356,17 @@ class RateSheetTest {
         val ratings = StillRatings(found = matched, results = sample.versions)
         sheet(ratings) {
             onNodeWithText("Found on MusicBrainz as").performClick()
-            waitForIdle()
+            settle()
             onNodeWithText("Low Winter Sun · 2014").assertIsSelected()
             onAllNodesWithText("None Of These").assertCountEquals(0)
             press(Key.Four)
             assertEquals(emptyList<String>(), ratings.sent())
             onNodeWithContentDescription("Back").performClick()
-            waitForIdle()
+            settle()
             onNodeWithText("Found on MusicBrainz as").performClick()
-            waitForIdle()
+            settle()
             onNodeWithText("Early Tapes · 2012").performClick()
-            waitForIdle()
+            settle()
             assertTrue("choose Tidewater s4" in ratings.asked)
             onNodeWithText("Early Tapes · 2012 · 3:20").assertIsDisplayed()
         }
@@ -353,6 +393,55 @@ class RateSheetTest {
         sheet(ratings) {
             assertEquals(listOf("refresh s1"), ratings.asked)
             onNodeWithText("Tap or slide to rate").assertIsDisplayed()
+        }
+    }
+
+    private class Touch(base: ViewConfiguration) : ViewConfiguration by base { override val touchSlop get() = 8f }
+
+    @Test fun aFlickThatLeansScrolls() {
+        for (lean in listOf(40f, 80f, 120f, 200f)) for (time in listOf(80L, 150L, 300L)) runSkikoComposeUiTest(size = Size(400f, 600f)) {
+            val rated = mutableListOf<Int>()
+            val scroll = ScrollState(0)
+            setContent {
+                CompositionLocalProvider(LocalViewConfiguration provides Touch(LocalViewConfiguration.current)) {
+                    Column(Modifier.verticalScroll(scroll)) { Spacer(Modifier.height(400.dp)); RatingStars(0, { rated += it }); Spacer(Modifier.height(900.dp)) }
+                }
+            }
+            stars().performTouchInput { swipe(center, Offset(centerX + lean, centerY - 300f), time) }
+            waitForIdle()
+            assertEquals("$lean to the side in $time ms", emptyList<Int>(), rated)
+            assertTrue("$lean to the side in $time ms", scroll.value > 0)
+        }
+    }
+
+    @Test fun aFingerOnTheStarsCountsWhileTheWebsiteAnswers() {
+        for (slides in listOf(false, true)) {
+            val ratings = StillRatings(found = matched)
+            sheet(ratings) {
+                stars().performTouchInput { down(Offset(width * if (slides) 0.1f else 0.9f, centerY)); if (slides) { moveTo(center); moveTo(Offset(width * 0.9f, centerY)) } }
+                ratings.of("s1").update { it.copy(stars = 2) }
+                waitForIdle()
+                stars().performTouchInput { up() }
+                waitForIdle()
+                assertEquals(listOf("rate s1 5"), ratings.sent())
+                // and the next answer shows again
+                ratings.of("s1").update { it.copy(stars = 3) }
+                waitForIdle()
+                onNode(hasStateDescription("3 of 5")).assertExists()
+            }
+        }
+    }
+
+    @Test fun tabLeadsToTheStars() {
+        val ratings = StillRatings(found = matched)
+        sheet(ratings) {
+            press(Key.Tab)
+            press(Key.Tab)
+            onNodeWithText("Album").assertIsFocused()
+            press(Key.Tab)
+            stars().assertIsFocused()
+            press(Key.Four)
+            assertEquals(listOf("rate s1 4"), ratings.sent())
         }
     }
 }
