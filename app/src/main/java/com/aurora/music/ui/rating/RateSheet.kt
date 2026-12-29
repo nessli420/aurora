@@ -127,7 +127,6 @@ import com.aurora.music.ui.theme.likePop
 import com.aurora.music.ui.theme.look
 import com.aurora.music.ui.theme.screenEnter
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -141,8 +140,8 @@ private const val LATE_MS = 2_500L
 
 // goes around the whole app; [onConnect] opens the page where that service is signed in, [average] shows what others gave
 @Composable
-fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, average: Boolean = true, content: @Composable () -> Unit) {
-    val accounts by remember(ratings) { ratings?.accounts ?: MutableStateFlow(RatingAccounts()) }.collectAsState()
+fun RateHost(ratings: SongRatings, onConnect: (RatingService) -> Unit, average: Boolean = true, content: @Composable () -> Unit) {
+    val accounts by ratings.accounts.collectAsState()
     // android builds the screen anew when a phone is folded or the language changes
     var open by rememberSaveable(stateSaver = RateRequest.Saved) { mutableStateOf(null) }
     val rate = remember { { request: RateRequest -> open = request } }
@@ -151,7 +150,7 @@ fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, average:
     CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides rate.takeIf { accounts.any }) {
         content()
         val request = open
-        if (ratings != null && request != null && accounts.any) PartLook(AppPart.OTHER) {
+        if (request != null && accounts.any) PartLook(AppPart.OTHER) {
             PlaylistPickerFrame(busy = false, onDismiss = { open = null }) { RateSheet(ratings, accounts, request, average) { open = null; onConnect(it) } }
         }
     }

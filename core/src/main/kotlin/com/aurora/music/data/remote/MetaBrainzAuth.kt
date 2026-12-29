@@ -63,7 +63,7 @@ class MetaBrainzAuth(
     // the address that opens the app from the browser, null on desktop
     private val returnTo: String? = null,
     // null while aurora still has to finish it, which only android asks for
-    private val page: (worked: Boolean?) -> SignInPage = ::englishPage,
+    private val page: (worked: Boolean?) -> SignInPage,
     private val port: Int = PORT,
     private val server: String = "https://metabrainz.org",
     private val waitMs: Long = 10 * 60_000L,
@@ -311,12 +311,6 @@ class MetaBrainzAuth(
 
 private fun Response.json(): JsonObject? = runCatching { JsonParser.parseString(body?.string()).asJsonObject }.getOrNull()
 private fun JsonObject.text(name: String): String? = get(name)?.takeIf { it.isJsonPrimitive }?.asString?.ifBlank { null }
-
-private fun englishPage(worked: Boolean?) = when (worked) {
-    null -> SignInPage("Almost done", "Go back to Aurora to finish connecting to MusicBrainz.", "Open Aurora")
-    true -> SignInPage("Connected to MusicBrainz", "You can close this page and go back to Aurora.", "Open Aurora")
-    false -> SignInPage("Not connected", "Aurora couldn’t connect to your MusicBrainz account. Go back to Aurora and try again.", "Open Aurora")
-}
 
 private fun respond(status: Int, html: String, written: () -> Unit = {}): HttpResponse {
     val bytes = html.toByteArray()

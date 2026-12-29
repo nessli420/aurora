@@ -113,7 +113,7 @@ class MetaBrainzAuthTest {
     }
 
     private fun auth(mark: File? = null, returnTo: String? = null, port: Int = 0, waitMs: Long = 20_000, retryMs: Long = 20_000, client: OkHttpClient? = null) =
-        MetaBrainzAuth(settings, scope, mark, returnTo, port = port, server = "http://localhost:${web.port}", waitMs = waitMs, retryMs = retryMs, client = client, now = { time })
+        MetaBrainzAuth(settings, scope, mark, returnTo, { SignInPage(when (it) { null -> "Almost done"; true -> "Connected"; false -> "Not connected" }, "", "Open Aurora") }, port, server = "http://localhost:${web.port}", waitMs = waitMs, retryMs = retryMs, client = client, now = { time })
 
     private fun cutOff(isCutOff: () -> Boolean) = OkHttpClient.Builder().dns(object : Dns {
         override fun lookup(hostname: String) = if (isCutOff()) throw UnknownHostException(hostname) else Dns.SYSTEM.lookup(hostname)
@@ -158,7 +158,7 @@ class MetaBrainzAuthTest {
         assertEquals("id" to "mebs_secret", settings.musicBrainzKeys.first())
         assertEquals(0, site.refreshes)
         until { pages.size == 1 }
-        assertTrue(pages.single(), "Connected to MusicBrainz" in pages.single() && "aurora://" !in pages.single())
+        assertTrue(pages.single(), "Connected" in pages.single() && "aurora://" !in pages.single())
         // nothing listens any more
         assertThrows(IOException::class.java) { visit(callback(asked)) }
         Unit
