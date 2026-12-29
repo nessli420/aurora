@@ -45,7 +45,8 @@ class CopyStores(
     private val settings: SettingsStore,
     private val detailsOn: suspend () -> Boolean,
     private val limits: CopyLimits = CopyLimits(),
-    private val changed: suspend () -> Unit = {},
+    // gets the ids of the playlists that came along
+    private val changed: suspend (Set<String>) -> Unit = {},
 ) {
     private val mutex = Mutex()
 
@@ -72,6 +73,15 @@ class CopyStores(
         )
     }
 
+    // the playlist an [id] on screen stands for, null for one that lives on a server or in an account
+    suspend fun playlist(id: String): OnePlaylist? = withContext(Dispatchers.IO) {
+        val raw = stripMergeNamespace(id)
+        val title = local.playlists().firstOrNull { it.id == raw }?.title
+            ?: ServerType.entries.filter { it.supportsGuest }.firstNotNullOfOrNull { guests.playlist(it, raw) }?.name
+            ?: settings.copyLists().smart.firstOrNull { it.id == raw }?.name
+        title?.let { OnePlaylist(raw, it) }
+    }
+
     // a pin of the device's own albums and artists goes by ids that only exist here
     private fun travels(pin: com.aurora.music.data.Pin) = '@' !in pin.serverId && !pin.id.startsWith("local-album") && !pin.id.startsWith("local-artist") &&
         !pin.id.startsWith("local-dsd") && (pin.serverId != "local" || pin.id.startsWith(LOCAL_PLAYLIST_PREFIX) || pin.kind !in setOf("album", "artist", "folder"))
@@ -84,7 +94,8 @@ class CopyStores(
         return raw.startsWith("local-") || library.song(raw)?.let { TrackMatch.identity(it.title) == TrackMatch.identity(title) } == true
     }
 
-    suspend fun write(parts: Set<CopyPart>, to: File, name: String, onProgress: (Float) -> Unit = {}): CopyFile = withContext(Dispatchers.IO) {
+    // [only] leaves every playlist but that one out
+    suspend fun write(parts: Set<CopyPart>, to: File, name: String, only: String? = null, onProgress: (Float) -> Unit = {}): CopyFile = withContext(Dispatchers.IO) {
         ready()
         val lists = settings.copyLists()
         val files = local.savedFiles()
@@ -100,13 +111,14 @@ class CopyStores(
             fun ownSong(id: String) = stripMergeNamespace(id).let { raw -> if (raw !in sent) catalogSong(raw)?.let { sent += raw; writer.song(it) } }
             if (CopyPart.PLAYLISTS in parts) {
                 for (p in local.playlists()) {
+                    if (only != null && p.id != only) continue
                     val lent = p.foreign.orEmpty().mapTo(HashSet()) { it.id }
                     p.trackIds.orEmpty().forEach { if (MERGE_NAMESPACE_SEP !in it && it !in lent) song(it) }
                     p.edited.orEmpty().keys.forEach { if (MERGE_NAMESPACE_SEP !in it && it !in lent) song(it) }
                     writer.playlist(p)
                 }
-                types.forEach { type -> guests.playlists(type).forEach { writer.guestPlaylist(type, it) } }
-                lists.smart.forEach(writer::smartPlaylist)
+                types.forEach { type -> guests.playlists(type).forEach { if (only == null || it.id == only) writer.guestPlaylist(type, it) } }
+                lists.smart.filter { only == null || it.id == only }.forEach(writer::smartPlaylist)
             }
             if (CopyPart.LIKES in parts) {
                 local.likedIds().toList().let { ids -> ids.forEach(::song); writer.likes(ids) }
@@ -180,7 +192,8 @@ class CopyStores(
                 run.takeBack()
                 throw failure
             }
-            runCatching { changed() }
+            // a sync that found nothing new leaves the pages alone
+            if (!result.changesNothing || copy.parts != setOf(CopyPart.PLAYLISTS)) runCatching { changed(copy.playlistIds) }
             result
         }
     }

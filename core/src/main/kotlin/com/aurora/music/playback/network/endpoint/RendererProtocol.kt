@@ -110,7 +110,15 @@ data class DiscoveredRenderer(val id: String, val name: String, val address: Str
 data class PairingWindow(val code: String, val expiresAtMs: Long) {
     override fun toString(): String = "PairingWindow(expiresAtMs=$expiresAtMs)"
 }
-data class PairedController(val id: String, val name: String, val pairedAtMs: Long)
+data class PairedController(
+    val id: String,
+    val name: String,
+    val pairedAtMs: Long,
+    // may copy without a question
+    val trusted: Boolean = false,
+    // the id it answers under itself, once both trust each other
+    val device: String? = null,
+)
 data class PairedRenderer(
     val id: String,
     val name: String,
@@ -119,6 +127,8 @@ data class PairedRenderer(
     val clientId: String,
     val token: String,
     val addresses: List<String> = emptyList(),
+    // both devices agreed to copy without asking
+    val trusted: Boolean = false,
 ) {
     override fun toString(): String = "PairedRenderer(id=$id, name=$name, address=$address)"
 }
