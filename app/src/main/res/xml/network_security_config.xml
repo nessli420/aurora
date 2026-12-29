@@ -19,6 +19,8 @@
         <domain includeSubdomains="true">audioscrobbler.com</domain>
         <domain includeSubdomains="true">last.fm</domain>
         <domain includeSubdomains="true">listenbrainz.org</domain>
+        <domain includeSubdomains="true">musicbrainz.org</domain>
+        <domain includeSubdomains="true">metabrainz.org</domain>
         <domain includeSubdomains="true">github.com</domain>
         <domain includeSubdomains="true">githubusercontent.com</domain>
         <trust-anchors>

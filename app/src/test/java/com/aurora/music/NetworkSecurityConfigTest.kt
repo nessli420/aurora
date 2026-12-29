@@ -22,7 +22,7 @@ class NetworkSecurityConfigTest {
     @Test fun servicesThatGetALoginOnlyTrustTheAuthoritiesOfAndroidItself() {
         listOf("accounts.google.com", "music.youtube.com", "accounts.spotify.com", "api-partner.spotify.com", "spclient.wg.spotify.com",
             "amp-api.music.apple.com", "api-v2.soundcloud.com", "secure.soundcloud.com", "discord.com", "gateway.discord.gg",
-            "ws.audioscrobbler.com", "www.last.fm", "api.listenbrainz.org", "api.github.com", "objects.githubusercontent.com",
+            "ws.audioscrobbler.com", "www.last.fm", "api.listenbrainz.org", "musicbrainz.org", "metabrainz.org", "api.github.com", "objects.githubusercontent.com",
         ).forEach { assertEquals(it, listOf("system"), authoritiesFor(it)) }
     }
 
