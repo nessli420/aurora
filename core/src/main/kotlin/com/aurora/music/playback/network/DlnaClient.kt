@@ -347,7 +347,7 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
             return hours * 3_600_000 + minutes * 60_000 + (seconds * 1_000).toLong()
         }
         // a tag can hold control characters, xml can't
-        private fun xmlEscape(value: String): String = value.filterNot { it < ' ' && it !in "\t\n\r" }.replace("&", "&amp;")
+        internal fun xmlEscape(value: String): String = value.filterNot { it < ' ' && it !in "\t\n\r" }.replace("&", "&amp;")
             .replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
     }
 }
