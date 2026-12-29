@@ -90,6 +90,7 @@ import com.aurora.music.data.RatingAccounts
 import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingState
+import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.SongRatings
 import com.aurora.music.data.ThemeStyle
@@ -193,14 +194,14 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
             if (both) KindSwitch(album) { turned = it }
             when (match) {
                 RatingMatch.Missing -> {
-                    RateCard(appString(R.string.rating_missing), appString(if (album) R.string.rating_missing_album else R.string.rating_missing_song), top = 20.dp, spoken = true)
+                    RateCard(appString(R.string.rating_missing), appString(if (album) R.string.rating_missing_album else if (accounts.musicBrainz == null) R.string.rating_missing_feeling else R.string.rating_missing_song), top = 20.dp, spoken = true)
                     SheetActions(appString(R.string.rating_search) to { picking = true })
                 }
                 RatingMatch.Unreachable -> Unreachable { matches.remove(subject.kind) }
-                else -> Rating(accounts, subject.kind, target, state, rate, onFeel = feel, onChange = { picking = false })
+                else -> Rating(accounts, subject, target, state, rate, onFeel = feel, onChange = { picking = false })
             }
             if (accounts.musicBrainzRefused) RateCard(appString(R.string.rating_refused), appString(R.string.rating_refused_hint), alarming = true) { onConnect(RatingService.MUSICBRAINZ) }
-            else if (accounts.musicBrainz == null) RateCard(appString(R.string.rating_connect), appString(R.string.rating_connect_hint)) { onConnect(RatingService.MUSICBRAINZ) }
+            else if (accounts.musicBrainz == null && (match == null || target != null)) RateCard(appString(R.string.rating_connect), appString(R.string.rating_connect_hint)) { onConnect(RatingService.MUSICBRAINZ) }
             if (accounts.listenBrainzRefused && !album) RateCard(appString(R.string.rating_feeling_refused), appString(R.string.rating_feeling_refused_hint), alarming = true) { onConnect(RatingService.LISTENBRAINZ) }
             state.community?.takeIf { it.votes > 0 && accounts.musicBrainz != null }?.let { Community(it) }
         }
@@ -209,7 +210,7 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
 
 // [target] is null while it is looked up, with everything in the place it will have
 @Composable
-private fun ColumnScope.Rating(accounts: RatingAccounts, kind: RatingKind, target: RatingTarget?, state: RatingState, onRate: (Int) -> Unit, onFeel: (Int) -> Unit, onChange: () -> Unit) {
+private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject, target: RatingTarget?, state: RatingState, onRate: (Int) -> Unit, onFeel: (Int) -> Unit, onChange: () -> Unit) {
     val stars = accounts.musicBrainz != null
     val dim by animateFloatAsState(if (target == null) 0.4f else 1f, Motion.state(), label = "looking")
     if (stars) {
@@ -222,7 +223,7 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, kind: RatingKind, targe
         }
         Status(icon, appString(said), removable = target != null && state.stars > 0) { onRate(0) }
     }
-    if (accounts.listenBrainz != null && kind == RatingKind.SONG) {
+    if (accounts.listenBrainz != null && subject.kind == RatingKind.SONG) {
         val loved = state.feeling > 0
         val hated = state.feeling < 0
         Row(Modifier.fillMaxWidth().padding(top = if (stars) 8.dp else 20.dp).alpha(dim), Arrangement.spacedBy(12.dp)) {
@@ -240,7 +241,7 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, kind: RatingKind, targe
             Status(icon, appString(said))
         }
     }
-    RateCard(target?.title, target?.line(), eyebrow = appString(R.string.rating_found_as), label = appString(R.string.rating_change), onClick = onChange.takeIf { target != null })
+    RateCard(target?.title, target?.line(subject.artist), eyebrow = appString(R.string.rating_found_as), label = appString(R.string.rating_change), onClick = onChange.takeIf { target != null })
 }
 
 @Composable
@@ -316,7 +317,7 @@ internal fun RateCard(title: String?, detail: String?, eyebrow: String? = null, 
         Column(Modifier.weight(1f).then(if (spoken) Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite } else Modifier), Arrangement.spacedBy(2.dp)) {
             if (eyebrow != null) Line(eyebrow.takeIf { title != null }, type.bodyMedium, colors.onSurfaceVariant, 148.dp)
             Line(title, type.titleMedium.copy(fontWeight = FontWeight.SemiBold), if (alarming) colors.error else colors.onSurface, 104.dp)
-            Line(detail, type.bodyMedium, colors.onSurfaceVariant, 200.dp)
+            if (detail != "") Line(detail, type.bodyMedium, colors.onSurfaceVariant, 200.dp)
         }
         if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.padding(start = 12.dp), tint = colors.onSurface)
     }
@@ -364,7 +365,7 @@ private fun Community(rating: CommunityRating) = Row(Modifier.fillMaxWidth().pad
 internal fun joined(vararg parts: String?): String = parts.filterNot { it.isNullOrBlank() }.joinToString(if (bigText()) ", " else " · ")
 
 @Composable
-private fun RatingTarget.line(): String = if (kind == RatingKind.ALBUM) joined(artist, year.takeIf { it > 0 }?.toString()) else joined(album, year.takeIf { it > 0 }?.toString(), lengthSec.takeIf { it > 0 }?.let(::formatTime))
+private fun RatingTarget.line(wanted: String): String = if (kind == RatingKind.ALBUM) joined(artist, year.takeIf { it > 0 }?.toString()) else joined(artist.takeUnless { it.equals(wanted, true) }, album, year.takeIf { it > 0 }?.toString(), lengthSec.takeIf { it > 0 }?.let(::formatTime))
 
 private val Bleed = 8.dp
 

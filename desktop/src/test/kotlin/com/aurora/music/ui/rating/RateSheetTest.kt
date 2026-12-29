@@ -577,6 +577,23 @@ class RateSheetTest {
         }
     }
 
+    // the lookup is the same with or without the login
+    @Test fun connectingIsNoWayToFindASong() {
+        for ((match, said) in mapOf(RatingMatch.Missing to "Only songs listed there can be loved or hated. Edits and uploads are often missing.", RatingMatch.Unreachable to "You're offline, or it's busy right now."))
+            sheet(StillRatings(sample.feelings, mapOf(sample.song to match))) {
+                onNodeWithText(said, substring = true).assertExists()
+                onAllNodesWithText("Connect MusicBrainz").assertCountEquals(0)
+            }
+    }
+
+    @Test fun theCardNamesAnotherArtist() = sheet(StillRatings(found = mapOf(sample.song to RatingMatch.Found(sample.searched[2])))) {
+        onNode(hasText("Found on MusicBrainz as") and hasText("Kestrel & Vane")).assertExists()
+    }
+
+    @Test fun aCardWithNothingMoreToSayHasNoEmptyLine() = sheet(StillRatings(found = mapOf(sample.song to RatingMatch.Found(RatingTarget(RatingKind.SONG, "s7", "Tidewater", "Mara Quinn"))))) {
+        assertEquals(listOf("Found on MusicBrainz as", "Tidewater"), onNodeWithText("Found on MusicBrainz as").fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text })
+    }
+
     @Test fun aVersionSaysWhatIsKnownAboutIt() {
         val notes = listOf("", "ep", "live, compilation", "soundtrack, dj-mix", "live, 2014-06-12: Royal Albert Hall", "video")
         val options = notes.mapIndexed { i, note -> sample.songTarget.copy(mbid = "n$i", year = 2001 + i, lengthSec = if (i == 0) 193 else 300, note = note) }

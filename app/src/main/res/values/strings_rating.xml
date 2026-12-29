@@ -29,6 +29,7 @@
     <string name="rating_feeling_refused_hint">"Connect again to send what you love and hate. It waits until then."</string>
     <string name="rating_missing">"Not On MusicBrainz"</string>
     <string name="rating_missing_song">"Only songs listed there can be rated. Edits and uploads are often missing."</string>
+    <string name="rating_missing_feeling">"Only songs listed there can be loved or hated. Edits and uploads are often missing."</string>
     <string name="rating_missing_album">"Only albums listed there can be rated. Mixtapes and playlists are often missing."</string>
     <string name="rating_unreachable">"Couldn\'t reach MusicBrainz"</string>
     <string name="rating_unreachable_hint">"You\'re offline, or it\'s busy right now."</string>
