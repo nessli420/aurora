@@ -52,7 +52,11 @@ class RatingCenter(
     @Volatile private var listener = ListenBrainzAccount()
     // off until the setting is read
     @Volatile private var sending = false
-    private val lookups = ConcurrentHashMap<String, Deferred<RatingMatch>>()
+
+    private class Lookup(val match: Deferred<RatingMatch>) { var waiting = 0 }
+    private val lookups = HashMap<RatingSubject, Lookup>()
+    // what musicbrainz doesn't have or can't tell apart, for this run of the app
+    private val unsure = ConcurrentHashMap<RatingSubject, RatingMatch>()
 
     override val accounts: StateFlow<RatingAccounts> =
         combine(stars.account, feelings.account, login.refused, stars.queue.loginRefused, feelings.queue.loginRefused) { musicBrainz, listenBrainz, refused, starsRefused, feelingsRefused ->
@@ -84,26 +88,57 @@ class RatingCenter(
         }
     }
 
-    override fun known(subject: RatingSubject): RatingTarget? = saved.match(subject.filed)
+    override fun known(subject: RatingSubject): RatingTarget? = (answer(subject) as? RatingMatch.Found)?.target
 
-    // goes on when the menu that asked is closed, so the sheet it opened gets the same answer
-    override suspend fun find(subject: RatingSubject): RatingMatch = known(subject)?.let { RatingMatch.Found(it) } ?: synchronized(lookups) {
-        lookups[subject.filed]?.takeIf { it.isActive } ?: scope.async { keep(subject, lookUp(subject)) }.also { lookup ->
-            lookups[subject.filed] = lookup
-            lookup.invokeOnCompletion { lookups.remove(subject.filed, lookup) }
+    private fun answer(subject: RatingSubject): RatingMatch? =
+        saved.match(subject.filed)?.let { if (it.mbid == NONE) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]
+
+    // goes on for a moment when the menu that asked is closed, so the sheet it opened gets the same answer
+    override suspend fun find(subject: RatingSubject): RatingMatch {
+        val lookup = synchronized(lookups) {
+            answer(subject)?.let { return it }
+            (lookups[subject]?.takeIf { it.match.isActive } ?: Lookup(scope.async { keep(subject, lookUp(subject)) }).also { lookups[subject] = it }).also { it.waiting++ }
         }
-    }.await()
+        try {
+            return lookup.match.await()
+        } finally {
+            synchronized(lookups) { if (--lookup.waiting == 0) scope.launch { delay(LINGER_MS); drop(subject, lookup) } }
+        }
+    }
+
+    // or closed menus would use up the one request a second
+    private fun drop(subject: RatingSubject, lookup: Lookup) = synchronized(lookups) {
+        if (lookup.waiting == 0) {
+            lookup.match.cancel()
+            lookups.remove(subject, lookup)
+        }
+    }
 
     // what was picked meanwhile wins
     private fun keep(subject: RatingSubject, match: RatingMatch): RatingMatch = synchronized(lookups) {
-        known(subject)?.let { return RatingMatch.Found(it) }
-        if (match is RatingMatch.Found) saved.setMatch(subject.filed, match.target)
+        answer(subject)?.let { return it }
+        when (match) {
+            is RatingMatch.Found -> {
+                saved.setMatch(subject.filed, match.target)
+                if (saved.match(subject.names) == null) saved.setMatch(subject.names, match.target)
+            }
+            RatingMatch.Unreachable -> Unit
+            else -> unsure[subject] = match
+        }
         match
     }
 
     override suspend fun search(kind: RatingKind, text: String): List<RatingTarget>? = searchFor(kind, text)
 
-    override fun choose(subject: RatingSubject, target: RatingTarget) = synchronized(lookups) { saved.setMatch(subject.filed, target) }
+    override fun choose(subject: RatingSubject, target: RatingTarget) = synchronized(lookups) {
+        val before = known(subject)
+        // sources that had the same match follow
+        val same = saved.saved.value.matches.filter { (key, match) -> match == before && key.startsWith(subject.names + "|") }.keys
+        (same + subject.filed + subject.names).forEach { saved.setMatch(it, target) }
+    }
+
+    // none of these, which is remembered like a pick
+    fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NONE, subject.title, subject.artist, subject.album))
 
     override fun state(target: RatingTarget): Flow<RatingState> =
         combine(saved.saved, stars.queue.pending, feelings.queue.pending, stars.account, feelings.account) { kept, starsWaiting, feelingsWaiting, musicBrainz, listenBrainz ->
@@ -147,7 +182,10 @@ class RatingCenter(
     private fun flushQueues() = listOf(stars.queue.flushNow(), feelings.queue.flushNow()).all { it }
 
     // "÷" and "×" leave nothing in the key that tells them apart
-    private val RatingSubject.filed: String get() = if (recordingKey(title).isBlank()) "$key|${title.trim().lowercase()}" else key
+    private val RatingSubject.names: String get() = if (recordingKey(title).isBlank()) "$key|${title.trim().lowercase()}" else key
+
+    // an album can have several songs called "intro", which only their ids tell apart
+    private val RatingSubject.filed: String get() = if (mbid.isBlank()) names else "$names|${mbid.trim().lowercase()}"
 
     // no token when somebody else signed in meanwhile, so ratings can't end up on their profile
     private inner class LoginOf(private val owner: String?) : MusicBrainzLogin by login {
@@ -239,6 +277,9 @@ class RatingCenter(
     private companion object {
         const val STARS_AT_ONCE = 50
         const val NAME_MS = 60_000L
+        const val LINGER_MS = 2_000L
+        // in place of an id
+        const val NONE = "none"
 
         // ignoring the case would also take a dotless i for the other one
         fun samePerson(one: String?, other: String?) = one?.lowercase() == other?.lowercase()
