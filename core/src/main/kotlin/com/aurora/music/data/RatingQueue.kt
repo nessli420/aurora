@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger
 // ratings a service doesn't have yet, kept on disk until it does; only the newest one for a song or album counts
 class RatingQueue(
     private val scope: CoroutineScope,
-    file: File?,
+    private val file: File?,
     private val retryDelaysMs: List<Long> = listOf(15_000, 30_000, 60_000, 120_000, 300_000),
     // false while there is no account to send to
     private val ready: () -> Boolean = { true },
@@ -55,7 +55,7 @@ class RatingQueue(
     }
 
     // for signing out
-    fun clear() = synchronized(lock) { forgetLogin(); change(emptyMap()) }
+    fun clear() = synchronized(lock) { forgetLogin(); change(emptyMap()); file?.let(::unreadableCopies).orEmpty().forEach { it.delete() } }
 
     // the account signed in, so what was refused before may work now
     fun loginChanged() {

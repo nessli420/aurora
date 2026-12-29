@@ -289,6 +289,14 @@ class RatingQueueTest {
         }
     }
 
+    @Test fun signingOutLeavesNoUnreadableCopyBehind() = runTest {
+        file.writeText("not json")
+        val q = queue(file, ready = { false }) { SubmitResult.SENT }
+        assertEquals(1, unreadableCopies(file).size)
+        q.clear()
+        assertEquals(emptyList<File>(), unreadableCopies(file))
+    }
+
     @Test fun entriesThatMakeNoSenseDoNotTakeTheOthersWithThem() = runTest {
         file.writeText("""[null,{},{"kind":"PLANET","mbid":"x","value":1},{"kind":"SONG","mbid":" ","value":1},{"kind":"SONG","mbid":"y"},{"kind":"ALBUM","mbid":"a","value":4}]""")
         assertEquals(listOf(PendingRating(RatingKind.ALBUM, "a", 4)), reopened())

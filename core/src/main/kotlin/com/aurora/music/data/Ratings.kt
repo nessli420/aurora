@@ -65,9 +65,12 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
 
     fun feelingsBelongTo(name: String) = change { it.copy(feelings = if (it.listenBrainz.allows(name)) it.feelings else emptyMap(), listenBrainz = name) }
 
-    fun forgetStars() = change { it.copy(stars = emptyMap(), musicBrainz = null) }
+    fun forgetStars() = change { it.copy(stars = emptyMap(), musicBrainz = null) }.also { forgetCopies() }
 
-    fun forgetFeelings() = change { it.copy(feelings = emptyMap(), listenBrainz = null) }
+    fun forgetFeelings() = change { it.copy(feelings = emptyMap(), listenBrainz = null) }.also { forgetCopies() }
+
+    // what was put aside unread holds them too
+    private fun forgetCopies() = unreadableCopies(file).forEach { it.delete() }
 
     fun flushNow(): Boolean = writer.flushNow()
 
@@ -127,10 +130,10 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
         // taking one back is remembered, or an older backup would bring it again
         fun Map<String, Int>.withRating(mbid: String, value: Int) = with(mbid, value.takeIf { it != 0 || mbid in this })
 
-        fun String?.allows(name: String) = this == null || equals(name, ignoreCase = true)
+        fun String?.allows(name: String) = this == null || lowercase() == name.lowercase()
 
         // somebody else's stay out; while nobody is signed in here they wait for that name
-        fun takes(owner: String?, here: Map<String, Int>, from: String?) = owner.equals(from, ignoreCase = true) || owner == null && here.isEmpty()
+        fun takes(owner: String?, here: Map<String, Int>, from: String?) = owner?.lowercase() == from?.lowercase() || owner == null && here.isEmpty()
 
         // a changed one counts as new
         fun <T : Any> Map<String, T>.with(key: String, value: T?): Map<String, T> = if (value == null) this - key else this - key + (key to value)
