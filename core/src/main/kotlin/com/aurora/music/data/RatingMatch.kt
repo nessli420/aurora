@@ -1,5 +1,7 @@
 package com.aurora.music.data
 
+import com.aurora.music.util.markFreeKey
+import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.math.log2
 
@@ -122,10 +124,12 @@ private fun judgeAlbum(subject: RatingSubject, wanted: VersionedTitle, c: Rating
 
 // for a search by hand, where [text] can hold the title and the artist in any order
 internal fun sortForSearch(text: String, candidates: List<RatingCandidate>): List<RatingTarget> {
-    val typed = recordingKey(text).split(' ').toSet()
+    fun words(text: String) = markFreeKey(text, Normalizer.Form.NFD).split(' ').toSet()
+    val typed = words(text)
     fun points(c: RatingCandidate): Double {
         val odd = OTHER_VERSION.findAll(recordingKey(c.note)).any { it.value !in typed } || (ODD_ALBUMS - typed).any { c.isAll(it) || it in c.types } || c.video
-        return log2(1.0 + c.releaseCount) - 3.0 * (recordingKey(c.title).split(' ').toSet() - typed).size - (if (odd) WRONG else 0.0) + (if ("album" in c.types) 3 else 0)
+        val unlike = (words(recordingTitle(c.title)) - typed).size + (typed - words((c.artists + c.artist + c.title).joinToString(" "))).size
+        return log2(1.0 + c.releaseCount) - 3.0 * unlike - (if (odd) WRONG else 0.0) + (if ("album" in c.types) 3 else 0)
     }
     return candidates.distinctBy { it.mbid }.sortedByDescending(::points).map { it.target() }
 }
