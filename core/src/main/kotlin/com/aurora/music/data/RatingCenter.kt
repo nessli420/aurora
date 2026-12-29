@@ -199,15 +199,17 @@ class RatingCenter(
         val mbid = idOf(target.mbid)
         val song = target.kind == RatingKind.SONG
         val feeling = async { song && feelings.refresh(mbid) { feelings.account.value?.let { listenBrainz.feedbackOf(it, mbid) } } }
+        val asker = stars.owner()
         stars.refresh(mbid) {
-            musicBrainz(LoginOf(stars.owner())).read(target.copy(mbid = mbid))?.also { read ->
+            musicBrainz(LoginOf(asker)).read(target.copy(mbid = mbid))?.also { read ->
                 if (read.mbid != mbid) {
                     // what listenbrainz says about the old id moves too
                     val told = feeling.await()
                     val listener = feelings.account.value.takeIf { song }
                     move(target.kind, mbid, read.mbid, listener, listener?.takeIf { told }?.let { listenBrainz.feedbackOf(it, read.mbid) })
                 }
-                saved.setCommunity(idOf(mbid), read.community?.copy(mine = read.mine))
+                // somebody else can be here by now
+                synchronized(stars) { saved.setCommunity(idOf(mbid), read.community?.copy(mine = read.mine.takeIf { samePerson(stars.owner(), asker) })) }
             }?.mine
         }
     }

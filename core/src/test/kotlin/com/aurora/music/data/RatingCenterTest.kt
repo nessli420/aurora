@@ -986,6 +986,23 @@ class RatingCenterTest {
         assertEquals(emptyMap<String, Int>(), ratings.center.saved.saved.value.stars)
     }
 
+    @Test fun theRatingOfSomebodyWhoSignedOutIsNotTakenOutOfTheAverageOfTheNext() = test {
+        stars["alice song"] = 1; average["song"] = CommunityRating(3f, 3)
+        val ratings = open()
+        runCurrent()
+        val hold = Held("ws/2/recording").also { held = it }
+        val reading = launch { ratings.refresh(song) }
+        hold.answered.await()
+        fake.signOut()
+        runCurrent()
+        hold.go.complete(Unit)
+        reading.join()
+        assertEquals(mapOf("song" to CommunityRating(3f, 3)), ratings.center.saved.saved.value.community)
+        fake.signIn("bob")
+        runCurrent()
+        assertEquals(CommunityRating(3f, 3), ratings.now().community)
+    }
+
     // songs and albums that musicbrainz put together
 
     private val moved = song.copy(mbid = "new")
