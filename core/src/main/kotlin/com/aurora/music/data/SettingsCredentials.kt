@@ -31,14 +31,13 @@ private val ACCOUNT_KEYS = with(SettingsKeys) {
 }
 
 // a backup without sign-ins keeps the accounts already on this device
-fun Preferences.withAccountsFrom(device: Preferences): Preferences {
-    val kept = when {
-        this == withoutCredentials() -> ACCOUNT_KEYS
-        // and one with sign-ins never has this login
-        SettingsKeys.MUSICBRAINZ_USER !in this && SettingsKeys.MUSICBRAINZ_USER in device -> MUSICBRAINZ_KEYS
-        else -> return this
-    }
-    return toMutablePreferences().apply {
-        kept.forEach { key -> device[key]?.let { this[key] = it } ?: remove(key) }
-    }.toPreferences()
-}
+fun Preferences.withAccountsFrom(device: Preferences): Preferences =
+    if (this != withoutCredentials()) this else taking(ACCOUNT_KEYS, device)
+
+// no backup has this login, so restoring one keeps it and the key it was made with
+fun Preferences.withMusicBrainzFrom(device: Preferences): Preferences =
+    if (SettingsKeys.MUSICBRAINZ_USER !in device) this else taking(MUSICBRAINZ_KEYS, device)
+
+private fun Preferences.taking(keys: List<Preferences.Key<String>>, device: Preferences) = toMutablePreferences().apply {
+    keys.forEach { key -> device[key]?.let { this[key] = it } ?: remove(key) }
+}.toPreferences()
