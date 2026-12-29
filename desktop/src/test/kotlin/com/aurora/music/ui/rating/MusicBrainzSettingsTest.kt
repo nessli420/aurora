@@ -22,8 +22,11 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzSignIn
 import com.aurora.music.data.RatingCenter
@@ -59,15 +62,15 @@ class MusicBrainzSettingsTest {
     private lateinit var settings: SettingsStore
     private lateinit var ratings: RatingCenter
 
-    private fun page(login: FakeMusicBrainzLogin, keys: Pair<String, String> = "" to "", block: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
+    private fun page(login: FakeMusicBrainzLogin, keys: Pair<String, String> = "" to "", height: Float = 1600f, bar: Dp = 0.dp, block: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         val connect = MusicBrainzConnect(login, environment.container.scope)
         settings = environment.container.settingsStore
         ratings = environment.ratings(login)
-        runSkikoComposeUiTest(size = Size(420f, 1600f)) {
+        runSkikoComposeUiTest(size = Size(420f, height)) {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalUriHandler provides browser, LocalClipboardManager provides clipboard) {
-                        if (shown) MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, keys, ratings)
+                        if (shown) MusicBrainzIntegrationScreen(PaddingValues(bottom = bar), onBack = {}, connect, keys, ratings)
                     }
                 }
             }
@@ -176,6 +179,29 @@ class MusicBrainzSettingsTest {
             misses(R.string.musicbrainz_offline)
         }
         assertEquals(List(6) { "an-id" to "a-secret" }, login.tries)
+    }
+
+    // on a phone the player and the menu lie over the end of the page
+    @Test fun aMessageAndTheRowBelowItStayAboveTheBar() {
+        val login = FakeMusicBrainzLogin()
+        page(login, height = 760f, bar = 160.dp) {
+            fun above(message: Int) {
+                sees(message)
+                waitForIdle()
+                val (said, row) = listOf(message, R.string.musicbrainz_connect).map { onNode(hasText(appString(it))).fetchSemanticsNode() }
+                assertTrue("${appString(message)} at ${said.boundsInRoot}", said.boundsInRoot.height >= said.size.height && said.boundsInRoot.top > 60)
+                assertTrue("the row ends at ${row.positionInRoot.y + row.size.height}", row.positionInRoot.y + row.size.height <= 600)
+            }
+            fun connect() = onNode(hasText(appString(R.string.musicbrainz_connect))).performScrollTo().performClick()
+            sees(R.string.musicbrainz_connect)
+            connect()
+            above(R.string.musicbrainz_keys_missing)
+            fill()
+            connect()
+            sees(R.string.musicbrainz_waiting)
+            login.answer.complete(MusicBrainzSignIn.WRONG_KEY)
+            above(R.string.musicbrainz_wrong_key)
+        }
     }
 
     @Test fun waitingCanBeCancelledAndStartedAgain() {

@@ -393,7 +393,7 @@ fun MusicBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Un
     val store = LocalDesktopContainer.current.settingsStore
     val uriHandler = LocalUriHandler.current
     SettingsPage("MusicBrainz", contentPadding, onBack) {
-        item { MusicBrainzPage(connect, keys, ratings, store) { runCatching { uriHandler.openUri(it) } } }
+        item { MusicBrainzPage(connect, keys, ratings, store, contentPadding.calculateBottomPadding()) { runCatching { uriHandler.openUri(it) } } }
     }
 }
 

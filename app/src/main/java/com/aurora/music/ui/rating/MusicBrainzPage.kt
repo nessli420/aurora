@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -34,15 +36,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +57,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzLogin
@@ -94,9 +102,9 @@ private const val REDIRECT_FIELD = "Redirect URIs"
 // [user] is null while signed out and "" when the name couldn't be read
 private class Connected(val user: String?, val send: Boolean, val average: Boolean, val saved: Ratings.Saved, val waiting: Int)
 
-// what the page of both apps shows; [keys] is the id and secret of the last sign-in, [onOpen] shows an address in the browser
+// what the page of both apps shows; [keys] is the id and secret of the last sign-in, [under] is how much of the page its bar covers, [onOpen] shows an address in the browser
 @Composable
-internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, String>, ratings: RatingCenter, settings: IntegrationSettings, onOpen: (String) -> Unit) {
+internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, String>, ratings: RatingCenter, settings: IntegrationSettings, under: Dp, onOpen: (String) -> Unit) {
     val login = connect.login
     // null until all of it has been read, or a switch would turn itself off in front of somebody
     val read by remember(login, ratings, settings) {
@@ -107,7 +115,7 @@ internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, Str
     val user = now.user
     Column(Modifier.fillMaxWidth()) {
         if (user == null) Steps(onOpen) else Account(user, now, refused, settings)
-        if (user == null || refused) SignIn(connect, keys, again = user != null, onOpen)
+        if (user == null || refused) SignIn(connect, keys, again = user != null, under, onOpen)
         // the address of the ratings needs the name, and nothing is rated without one
         if (!user.isNullOrEmpty()) YourRatings(user, now, refused, onOpen)
         if (user != null) Disconnect(login)
@@ -212,7 +220,7 @@ internal fun musicBrainzStatus(connect: MusicBrainzConnect, ratings: RatingCente
 }
 
 @Composable
-private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, again: Boolean, onOpen: (String) -> Unit) {
+private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, again: Boolean, under: Dp, onOpen: (String) -> Unit) {
     val last = connect.last
     val saved = last?.let { it.id to it.secret } ?: keys
     var id by rememberSaveable { mutableStateOf<String?>(null) }
@@ -253,9 +261,17 @@ private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, agai
                 visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { start() }), modifier = fieldModifier())
             // what came of the last try stands until its keys are changed
-            (problem ?: last?.takeIf { it.id == clientId.trim() && it.secret == clientSecret.trim() }?.outcome?.problem())?.let { Problem(it) }
-            SettingsNavRow(Icons.Filled.Star, if (!again) appString(R.string.musicbrainz_connect) else appString(R.string.musicbrainz_sign_in_again),
-                appString(R.string.musicbrainz_connect_summary), if (again || bigText()) null else appString(R.string.text_connect_b65463), onClick = ::start)
+            val said = problem ?: last?.takeIf { it.id == clientId.trim() && it.secret == clientSecret.trim() }?.outcome?.problem()
+            val view = remember { BringIntoViewRequester() }
+            var tall by remember { mutableIntStateOf(0) }
+            val covered = with(LocalDensity.current) { under.toPx() }
+            // it would push the row below it behind the bar; a frame later both have their place
+            LaunchedEffect(said) { if (said != null) { withFrameNanos {}; view.bringIntoView(Rect(0f, 0f, 1f, tall + covered)) } }
+            Column(Modifier.bringIntoViewRequester(view).onSizeChanged { tall = it.height }) {
+                if (said != null) Problem(said)
+                SettingsNavRow(Icons.Filled.Star, if (!again) appString(R.string.musicbrainz_connect) else appString(R.string.musicbrainz_sign_in_again),
+                    appString(R.string.musicbrainz_connect_summary), if (again || bigText()) null else appString(R.string.text_connect_b65463), onClick = ::start)
+            }
         }
     }
     if (last?.waiting == true) Note(appString(R.string.musicbrainz_waiting_note, REDIRECT_FIELD, shown(MetaBrainzAuth.CALLBACK)))
