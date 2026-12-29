@@ -1,7 +1,12 @@
 package com.aurora.music.ui.rating
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -393,11 +398,13 @@ internal fun Line(text: String?, style: TextStyle, color: Color, width: Dp) {
 // a screen reader has nothing to stop for here
 @Composable
 private fun Modifier.bar(): Modifier {
-    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val color = MaterialTheme.colorScheme.onSurface
     val square = isPaperTheme()
+    // it breathes, as an answer can take many seconds
+    val alpha by rememberInfiniteTransition(label = "searching").animateFloat(0.1f, 0.2f, infiniteRepeatable(tween(900, easing = Motion.EaseInOut), RepeatMode.Reverse), label = "searching")
     return clearAndSetSemantics {}.drawBehind {
         val high = size.height * 0.7f
-        drawRoundRect(color, Offset(0f, (size.height - high) / 2), Size(size.width, high), CornerRadius(if (square) 0f else high / 2))
+        drawRoundRect(color, Offset(0f, (size.height - high) / 2), Size(size.width, high), CornerRadius(if (square) 0f else high / 2), alpha = alpha)
     }
 }
 

@@ -95,9 +95,11 @@ import com.aurora.music.data.UiPrefs
 import com.aurora.music.desktop.ui.BackDispatcher
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
+import com.aurora.music.ui.testing.EdtScene
 import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.update
+import org.jetbrains.skia.EncodedImageFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -323,6 +325,17 @@ class RateSheetTest {
             onNodeWithText("Love").assertIsNotEnabled()
             assertEquals(emptyList<String>(), ratings.sent())
         }
+    }
+
+    // an answer can take many seconds, and these tests stop what never ends
+    @Test fun somethingMovesWhileItSearchesAndNothingAfter() {
+        fun moves(ratings: StillRatings) = EdtScene(600, 900) { AuroraTheme(UiPrefs()) { Column { RateSheet(ratings, sample.stars, sample.both) {} } } }.use { scene ->
+            fun shot(): ByteArray { repeat(10) { scene.frame(50) }; return scene.frame(50).encodeToData(EncodedImageFormat.PNG)!!.bytes }
+            repeat(4) { shot() }
+            !shot().contentEquals(shot())
+        }
+        assertTrue(moves(StillRatings()))
+        assertFalse(moves(StillRatings(found = matched)))
     }
 
     @Test fun aRatingThatWaitsSaysSo() {
