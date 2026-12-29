@@ -609,6 +609,21 @@ class RateMenuTest {
         assertEquals("a menu reads nothing", emptyList<String>(), menu.read)
     }
 
+    @Test fun theWebsiteIsAskedOnceForEachLoginAboutAnAlbumWithoutStars() {
+        val ratings = MenuRatings(album to 0)
+        var there by mutableStateOf(true)
+        screen(ratings, content = { if (there) Page() }) {
+            fun visit(times: Int) = repeat(times) { there = true; waitForIdle(); there = false; waitForIdle() }
+            visit(5)
+            assertEquals(1, ratings.read.size)
+            // the same person again, who may have rated it there meanwhile
+            ratings.accounts.value = RatingAccounts()
+            ratings.accounts.value = RatingAccounts(musicBrainz = "alex")
+            visit(5)
+            assertEquals(2, ratings.read.size)
+        }
+    }
+
     @Test fun aRatedAlbumsPageHasItsStarsFromTheFirstFrame() {
         val memory = MenuRatings(album to 4)
         // joined from several parts, as the real ones are

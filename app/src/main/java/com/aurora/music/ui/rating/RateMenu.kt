@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.Autoplay
 import com.aurora.music.data.PageLayout
+import com.aurora.music.data.RatingAccounts
 import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.RatingTarget
@@ -217,9 +218,29 @@ internal fun albumStars(album: RatingSubject?, artworkUrl: String): (@Composable
     val rated = target.takeIf { ratings.takesStars() }
     val stars = ratings.starsOf(rated)
     // a new login knows only what is on the website
-    LaunchedEffect(ratings, rated, stars == 0) { if (rated != null && stars == 0 && !ratings.accounts.value.musicBrainzRefused) ratings.refresh(rated) }
+    LaunchedEffect(ratings, rated, stars == 0) {
+        val login = ratings.accounts.value
+        if (rated == null || stars > 0 || login.musicBrainzRefused || Unrated.has(login, rated)) return@LaunchedEffect
+        ratings.refresh(rated)
+        Unrated.add(login, rated)
+    }
     if (stars == 0) return null
     return { centered -> AlbumStars(stars, centered) { open(RateRequest(null, album, artworkUrl)) } }
+}
+
+// albums without stars that a login has asked the website about, for ten minutes as it may not have answered
+private object Unrated {
+    private var login: RatingAccounts? = null
+    private val asked = HashMap<String, Long>()
+
+    // every sign-in makes a new one, also when it is the same person
+    fun has(login: RatingAccounts, album: RatingTarget) = this.login === login && asked[album.mbid]?.let { System.nanoTime() - it < 600_000_000_000 } == true
+
+    fun add(login: RatingAccounts, album: RatingTarget) {
+        if (this.login !== login) asked.clear()
+        this.login = login
+        asked[album.mbid] = System.nanoTime()
+    }
 }
 
 @Composable
