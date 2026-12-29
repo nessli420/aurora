@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.player
 
+import com.aurora.music.ui.components.AtPointer
 import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.ui.playing.queueMoves
 import com.aurora.music.localization.appPlural
@@ -11,7 +12,6 @@ import com.aurora.music.R
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueuePlayNext
 import androidx.compose.material3.DropdownMenu
@@ -20,7 +20,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.unit.round
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -388,7 +387,7 @@ private fun QueueTrackRow(
             }
         }
         contextAt?.let { at ->
-            Box(Modifier.offset { at.round() }) {
+            AtPointer(at) {
                 if (linking) CopyLinkMenu(song) { linking = false; contextAt = null }
                 DropdownMenu(expanded = !linking, onDismissRequest = { contextAt = null }) {
                     DropdownMenuItem(

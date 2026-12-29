@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.library
 
 import androidx.compose.runtime.key
+import com.aurora.music.ui.components.AtPointer
 import com.aurora.music.ui.components.ReflowingRow
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,7 +68,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import com.aurora.music.R
 import com.aurora.music.data.LibraryTabs
 import com.aurora.music.data.Pin
@@ -151,7 +150,7 @@ private fun MenuBox(row: LibRow, actions: LibActions, modifier: Modifier = Modif
     var at by remember { mutableStateOf<Offset?>(null) }
     Box(modifier.onSecondaryPress { at = it }) {
         content()
-        at?.let { Box(Modifier.offset { it.round() }) { ContextMenu(row, actions, onDismiss = { at = null }) } }
+        at?.let { AtPointer(it) { ContextMenu(row, actions, onDismiss = { at = null }) } }
     }
 }
 

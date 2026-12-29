@@ -48,6 +48,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -268,7 +269,7 @@ internal fun CollectionMenuHost(menus: CollectionMenus) {
     Box(Modifier.size(0.dp).onGloballyPositioned { origin = it.positionInWindow() }) {
         menus.shown?.let { shown ->
             val size = with(LocalDensity.current) { shown.anchor.size.toDpSize() }
-            Box(Modifier.offset { (shown.anchor.topLeft - origin).round() }.wrapContentSize(Alignment.TopStart, unbounded = true).size(size)) {
+            Box(Modifier.offset { (shown.anchor.topLeft - origin).round() }.wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true).size(size)) {
                 CollectionMenu(shown.item, expanded = true, onOpen = shown.open) { menus.shown = null }
             }
         }

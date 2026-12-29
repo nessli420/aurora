@@ -1,20 +1,26 @@
 package com.aurora.music.ui.library
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -28,6 +34,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.PageLayout
@@ -54,7 +61,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 @OptIn(ExperimentalTestApi::class)
 class LibraryRowsTest {
@@ -62,6 +71,7 @@ class LibraryRowsTest {
     private var pins by mutableStateOf(emptyList<Pin>())
     private var page by mutableIntStateOf(PageLayout.CLASSIC)
     private var open by mutableStateOf(true)
+    private var direction by mutableStateOf(LayoutDirection.Ltr)
     private val done = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val named = mutableListOf<String>()
     private lateinit var smart: Flow<List<SmartPlaylist>>
@@ -73,7 +83,7 @@ class LibraryRowsTest {
             setContent {
                 val pages = rememberSaveableStateHolder()
                 environment.Content(UiPrefs(pageLayout = page)) { WithMenus(done) {
-                    if (open) pages.SaveableStateProvider("library") { LibraryScreen(
+                    if (open) CompositionLocalProvider(LocalLayoutDirection provides direction) { pages.SaveableStateProvider("library") { LibraryScreen(
                         contentPadding = PaddingValues(bottom = 96.dp), state = state, username = "Mara", likedIds = emptySet(), currentSongId = "", isPlaying = false,
                         onFilter = { state = state.copy(filter = it) }, onSort = { state = state.copy(sort = it) }, onToggleLayout = {}, onOpenDrawer = {},
                         onPlayAll = { _, _ -> }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
@@ -82,7 +92,7 @@ class LibraryRowsTest {
                         onPlayCollection = { _, _ -> }, onShuffleCollection = { _, _ -> },
                         pins = pins, onVisibleSongs = { visible = it },
                         folderEdits = FolderEdits({ name, _ -> named += name; true }, { id, name -> named += "$id $name"; true }, { true }, { _, _ -> true }),
-                    ) }
+                    ) } }
                 } }
             }
             test()
@@ -116,6 +126,35 @@ class LibraryRowsTest {
             val pinned = likeFromMenuAfter("Second pin") { pins = pins.drop(1) }
             assertEquals("$shape liked pin $pinned", emptyList<String>(), pinned - "x2")
             runOnIdle { pins = emptyList() }
+        }
+    }
+
+    @Test fun aMenuOpensAtThePointerAlsoFromRightToLeft() = library {
+        fun opens(where: String, title: String) {
+            waitForIdle()
+            // the middle of a row is in the same place from both sides
+            val clicked = onAllNodesWithText(title).onFirst().fetchSemanticsNode().run { positionInWindow.x + size.width * 0.4f }
+            onAllNodesWithText(title).onFirst().performMouseInput { rightClick(Offset(width * 0.4f, height / 2f)) }
+            waitForIdle()
+            val menu = onAllNodes(hasClickAction() and hasAnyAncestor(isPopup())).onFirst().fetchSemanticsNode().boundsInWindow
+            // on either side of it, whichever has room
+            assertTrue("$where $direction, clicked at $clicked, menu at $menu", minOf(abs(menu.left - clicked), abs(menu.right - clicked)) < 2f)
+            onNode(isPopup()).performKeyInput { pressKey(Key.Escape) }
+            waitForIdle()
+            onAllNodes(isPopup()).assertCountEquals(0)
+        }
+        for (to in LayoutDirection.entries) {
+            runOnIdle { direction = to }
+            for (layout in LibraryLayout.entries) {
+                runOnIdle { page = PageLayout.CLASSIC; state = Samples.library(LibraryFilter.PLAYLISTS, layout) }
+                opens("$layout", "Late Night Drive")
+            }
+            for (shape in PageLayout.CLASSIC..PageLayout.COVER) {
+                runOnIdle { page = shape; state = Samples.library(LibraryFilter.ALL) }
+                opens("layout $shape", "Late Night Drive")
+            }
+            runOnIdle { page = PageLayout.CLASSIC; state = Samples.library(LibraryFilter.SONGS) }
+            opens("songs", Samples.songs.last().title)
         }
     }
 

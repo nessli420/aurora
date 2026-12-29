@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,7 +58,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import com.aurora.music.R
 import com.aurora.music.data.LibraryTabs
 import com.aurora.music.data.Pin
@@ -71,6 +69,7 @@ import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.artwork.LikedSongsArtwork
+import com.aurora.music.ui.components.AtPointer
 import com.aurora.music.ui.components.ReflowingRow
 import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.components.coverHover
@@ -276,7 +275,7 @@ internal fun RowMenuBox(row: LibRow?, actions: LibActions, modifier: Modifier = 
     var at by remember { mutableStateOf<Offset?>(null) }
     Box(modifier.then(if (row != null && row.menu) Modifier.onSecondaryPress { at = it } else Modifier)) {
         content()
-        if (row != null) at?.let { Box(Modifier.offset { it.round() }) { ContextMenu(row, actions, onDismiss = { at = null }) } }
+        if (row != null) at?.let { AtPointer(it) { ContextMenu(row, actions, onDismiss = { at = null }) } }
     }
 }
 

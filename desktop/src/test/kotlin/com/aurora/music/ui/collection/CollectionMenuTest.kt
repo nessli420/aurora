@@ -3,7 +3,18 @@ package com.aurora.music.ui.collection
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.unit.LayoutDirection
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeFeedItem
 import com.aurora.music.data.HomeFeedSection
@@ -19,6 +30,7 @@ import com.aurora.music.foryou.MIX_KIND
 import com.aurora.music.foryou.MixKind
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
+import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.home.BrowseScene
 import com.aurora.music.ui.home.Sample
 import com.aurora.music.ui.library.Samples
@@ -98,6 +110,20 @@ class CollectionMenuTest {
             }
             assertEquals("$layout misses some", emptySet<Pair<String, String>>(), expected - seen)
             assertEquals("$layout has menus for nothing else", emptySet<Pair<String, String>>(), seen - expected)
+        }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun theMenuOfAHeldCardOpensUnderItAlsoFromRightToLeft() = AccountEnvironment().use { environment ->
+        val card = Rect(400f, 100f, 550f, 250f)
+        for (direction in LayoutDirection.entries) runSkikoComposeUiTest(size = Size(1000f, 800f)) {
+            setContent { environment.Content { CompositionLocalProvider(LocalLayoutDirection provides direction) { WithMenus {
+                val menus = LocalCollectionMenus.current
+                LaunchedEffect(Unit) { menus?.show(Sample.albums[0].asCollection(), card) }
+            } } } }
+            waitForIdle()
+            val menu = onAllNodes(hasClickAction() and hasAnyAncestor(isPopup())).onFirst().fetchSemanticsNode().boundsInWindow
+            if (direction == LayoutDirection.Ltr) assertEquals("$menu", card.left, menu.left, 1f) else assertEquals("$menu", card.right, menu.right, 1f)
         }
     }
 

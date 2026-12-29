@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -105,7 +104,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import com.aurora.music.R
 import com.aurora.music.data.ThemeStyle
@@ -497,7 +495,7 @@ fun SongRow(
     }
     }
     contextAt?.let { at ->
-        Box(Modifier.offset { at.round() }) {
+        AtPointer(at) {
             if (linking) com.aurora.music.ui.screens.player.CopyLinkMenu(song) { linking = false; contextAt = null }
             DropdownMenu(expanded = !linking, onDismissRequest = { contextAt = null }) { menuItems { contextAt = null } }
         }

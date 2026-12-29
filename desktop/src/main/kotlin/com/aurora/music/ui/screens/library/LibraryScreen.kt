@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.components.AtPointer
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.components.coverHairline
 import com.aurora.music.data.PageLayout
@@ -56,7 +57,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -151,7 +151,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.model.LibraryFilter
@@ -998,7 +997,7 @@ private fun QuickTileCard(tile: QuickTile, actions: LibActions, modifier: Modifi
             }
         }
         if (row != null) contextAt?.let { at ->
-            Box(Modifier.offset { at.round() }) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
+            AtPointer(at) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
         }
     }
 }
@@ -1532,7 +1531,7 @@ internal fun LibListItem(row: LibRow, columns: List<TableColumn>, actions: LibAc
         }
     }
     if (row.menu) contextAt?.let { at ->
-        Box(Modifier.offset { at.round() }) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
+        AtPointer(at) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
     }
     }
 }
@@ -1599,7 +1598,7 @@ internal fun LibCard(row: LibRow, actions: LibActions, onClick: () -> Unit) {
         if (bare) Spacer(Modifier.height(6.dp))
     }
     if (row.menu) contextAt?.let { at ->
-        Box(Modifier.offset { at.round() }) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
+        AtPointer(at) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
     }
     }
 }
