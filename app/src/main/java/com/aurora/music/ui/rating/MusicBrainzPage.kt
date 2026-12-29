@@ -210,10 +210,11 @@ internal fun musicBrainzStatus(connect: MusicBrainzConnect, ratings: RatingCente
     val name by connect.login.name.collectAsState(null)
     val refused = refused(connect.login, ratings)
     val send by settings.musicBrainzSend.collectAsState(true)
-    val user = name.takeUnless { refused }
+    val user = name
     return when {
         connect.last?.waiting == true -> appString(R.string.text_connecting_fd3e79)
         user == null -> appString(R.string.text_not_connected_8b02f3)
+        refused -> appString(R.string.musicbrainz_sign_in_again)
         !send -> appString(R.string.text_paused_c7dfb6)
         else -> user.ifEmpty { appString(R.string.text_connected_c2f9b7) }
     }

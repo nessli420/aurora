@@ -418,7 +418,8 @@ class MusicBrainzSettingsTest {
                 assertEquals(others, count(appString(R.string.text_not_connected_8b02f3)))
                 onNode(hasText("MusicBrainz")).performClick()
                 login.refused.value = true
-                waitUntil(timeoutMillis = 5_000) { count(appString(R.string.text_not_connected_8b02f3)) == others + 1 }
+                sees(R.string.musicbrainz_sign_in_again)
+                assertEquals("not the same as never connected", others, count(appString(R.string.text_not_connected_8b02f3)))
                 connect.start("an-id", "a-secret") {}
                 sees(R.string.text_connecting_fd3e79)
                 login.answer.complete(MusicBrainzSignIn.DONE)
