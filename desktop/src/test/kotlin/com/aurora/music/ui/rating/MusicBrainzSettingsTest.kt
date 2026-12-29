@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzSignIn
 import com.aurora.music.data.RatingCenter
@@ -34,6 +35,7 @@ import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.SettingsSearch
 import com.aurora.music.data.SettingsStore
+import com.aurora.music.data.settings.IntegrationSettings
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.localization.StringTable
 import com.aurora.music.localization.appPlural
@@ -45,6 +47,7 @@ import com.aurora.music.ui.screens.settings.ListenBrainzIntegrationScreen
 import com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen
 import com.aurora.music.ui.screens.settings.SettingsSearchIndex
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -52,6 +55,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.util.Locale
 
 @OptIn(ExperimentalTestApi::class)
@@ -138,6 +142,7 @@ class MusicBrainzSettingsTest {
             field(R.string.text_client_id_a766cd).performTextReplacement("old-id")
             tap(R.string.musicbrainz_connect)
             sees(R.string.musicbrainz_waiting)
+            waitUntil(timeoutMillis = 5_000) { login.tries.isNotEmpty() }
         }
         assertEquals(listOf("old-id" to "old-secret"), login.tries)
     }
@@ -179,6 +184,7 @@ class MusicBrainzSettingsTest {
             tap(R.string.musicbrainz_connect)
             sees(R.string.musicbrainz_waiting)
             misses(R.string.musicbrainz_offline)
+            waitUntil(timeoutMillis = 5_000) { login.tries.size == 6 }
         }
         assertEquals(List(6) { "an-id" to "a-secret" }, login.tries)
     }
@@ -269,6 +275,17 @@ class MusicBrainzSettingsTest {
             waitUntil(timeoutMillis = 5_000) { runBlocking { settings.musicBrainzTry.first() } == null }
         }
         assertEquals(List(2) { "an-id" to "a-secret" }, login.tries)
+    }
+
+    @Test fun aSettingsFileInUseDoesNotStopASignIn() = AccountEnvironment().use { environment ->
+        val login = FakeMusicBrainzLogin().apply { answer.complete(MusicBrainzSignIn.DONE) }
+        val inUse = object : IntegrationSettings by environment.container.settingsStore {
+            override suspend fun setMusicBrainzTry(keys: Pair<String, String>?): Preferences = throw IOException("in use")
+        }
+        val connect = MusicBrainzConnect(login, environment.container.scope, inUse)
+        connect.start("an-id", "a-secret") {}
+        runBlocking { withTimeout(5_000) { while (connect.last?.waiting != false) delay(10) } }
+        assertEquals(MusicBrainzSignIn.DONE, connect.last?.outcome)
     }
 
     @Test fun aNewTryDoesNotWaitForTheEndOfACancelledOne() {

@@ -9,9 +9,11 @@ import com.aurora.music.data.settings.IntegrationSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 // signs in without its page, which a narrower window or a turned tablet takes away
 class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: CoroutineScope, private val settings: IntegrationSettings, private val onSignedIn: () -> Unit = {}) {
@@ -40,14 +42,19 @@ class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: Corouti
         last = attempt
         attempt.job = scope.launch {
             try {
-                settings.setMusicBrainzTry(id to secret)
+                remember(id to secret)
                 attempt.outcome = login.signIn(id, secret) { attempt.page = it; open(it) }
                 if (attempt.outcome == MusicBrainzSignIn.DONE) onSignedIn()
                 attempt.waiting = false
             } finally {
-                if (last === attempt) withContext(NonCancellable) { settings.setMusicBrainzTry(null) }
+                if (last === attempt) withContext(NonCancellable) { remember(null) }
             }
         }
+    }
+
+    // windows can hold on to the settings file for a moment, and the sign-in goes on without it
+    private suspend fun remember(keys: Pair<String, String>?) {
+        repeat(3) { try { settings.setMusicBrainzTry(keys); return } catch (_: IOException) { delay(100) } }
     }
 
     fun cancel() {
