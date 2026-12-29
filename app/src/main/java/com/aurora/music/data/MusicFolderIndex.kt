@@ -5,7 +5,6 @@ import android.net.Uri
 import android.util.AtomicFile
 import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
-import com.google.gson.Gson
 import java.io.File
 import java.io.FileNotFoundException
 
@@ -19,7 +18,6 @@ internal data class MusicFolderSnapshot(val excluded: Set<String>, val documents
 
 internal class MusicFolderIndex(context: Context) {
     private val directory = File(context.noBackupFilesDir, "music-folders-v1")
-    private val gson = Gson()
 
     private fun filename(tree: Uri) = sha256Hex(tree.toString()) + ".json"
     private fun file(tree: Uri) = AtomicFile(File(directory, filename(tree)))
@@ -56,4 +54,6 @@ internal class MusicFolderIndex(context: Context) {
         directory.listFiles()?.filter { it.name.removeSuffix(".new").removeSuffix(".bak") !in selected }
             ?.forEach { it.delete() }
     }
+
+    internal companion object { val gson = songGson }
 }
