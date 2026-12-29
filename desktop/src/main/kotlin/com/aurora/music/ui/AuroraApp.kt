@@ -8,6 +8,9 @@ import com.aurora.music.ui.playing.LocalFindPlayingSong
 import com.aurora.music.ui.playing.rememberFindPlayingSong
 import com.aurora.music.ui.playing.showSongIn
 import com.aurora.music.ui.playing.songFocus
+import com.aurora.music.ui.rating.LiveRatings
+import com.aurora.music.ui.rating.RateHost
+import com.aurora.music.ui.rating.RatingService
 
 import androidx.compose.animation.AnimatedVisibility
 import com.aurora.music.ui.theme.paperClip
@@ -1049,7 +1052,10 @@ private fun Shell(
         composable(Routes.SETTINGS_INTEGRATION_LYRICS) { LyricsIntegrationScreen(padding, pop) }
         composable(Routes.SETTINGS_INTEGRATION_LASTFM) { LastfmIntegrationScreen(padding, pop) }
         composable(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) { ListenBrainzIntegrationScreen(padding, pop) }
-        composable(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) { com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen(padding, pop) }
+        composable(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) {
+            val keys by store.musicBrainzKeys.collectAsStateWithLifecycle(initialValue = "" to "")
+            com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen(padding, pop, keys = keys)
+        }
         composable(Routes.SETTINGS_INTEGRATION_ARTIST_INFO) { ArtistInfoIntegrationScreen(padding, pop) }
         Routes.APPEARANCE_PAGES.forEach { route ->
             composable(route) { AppearanceScreen(padding, onBack = pop, page = route, onOpen = { nav.navigate(it) }) }
@@ -1165,6 +1171,13 @@ private fun Shell(
     }
     // the sidebar lists playlists too, wherever one was renamed, moved or deleted
     LaunchedEffect(container) { container.repository.playlistChanges.collect { playlistsVersion++ } }
+    RateHost(remember(container) { LiveRatings(container.ratings) }, onConnect = { service ->
+        uncoverPages()
+        relatedSong = null
+        player.setExpanded(false)
+        showVisualizer = false
+        navController.navigate(if (service == RatingService.MUSICBRAINZ) Routes.SETTINGS_INTEGRATION_MUSICBRAINZ else Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) { launchSingleTop = true }
+    }) {
     CompositionLocalProvider(
         LocalShownEntry provides androidx.compose.runtime.rememberUpdatedState(backStackEntry?.id),
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
@@ -2040,6 +2053,7 @@ private fun Shell(
             onEndOfTrack = { player.setSleepEndOfTrack() },
             onDismiss = { showSleep = false },
         )
+    }
     }
 }
 

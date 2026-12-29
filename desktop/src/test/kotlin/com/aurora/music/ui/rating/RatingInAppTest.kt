@@ -1,0 +1,149 @@
+package com.aurora.music.ui.rating
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerButton
+import com.aurora.music.R
+import com.aurora.music.data.MusicBrainzAccount
+import com.aurora.music.data.PlayerStyle
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingTarget
+import com.aurora.music.data.ratingSubject
+import com.aurora.music.desktop.DesktopContainer
+import com.aurora.music.desktop.audio.decode.TestAssets
+import com.aurora.music.desktop.audio.decode.taggedFlac
+import com.aurora.music.localization.appString
+import com.aurora.music.navigation.Routes
+import com.aurora.music.ui.shell.ShellFixtures
+import com.aurora.music.ui.shell.ShellPlayer
+import com.aurora.music.ui.shell.ShellScene
+import com.aurora.music.ui.testing.edt
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.io.File
+import javax.imageio.ImageIO
+
+// the whole app with its own rating center, matcher and clients; only the internet is a fake
+class RatingInAppTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    private val brainz = FakeBrainz()
+    private val rate = appString(R.string.rate_menu_rate)
+
+    @After fun stop() = brainz.close()
+
+    // an album of two files, of which one knows its recording
+    private fun music(): File = temp.newFolder("Music").also { folder ->
+        val cover = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(6, 6, BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray()
+        fun song(title: String, vararg more: String) = File(folder, "$title.flac").writeBytes(
+            taggedFlac(TestAssets.file("lowbits-24.flac").readBytes(), listOf("TITLE=$title", "ARTIST=Mara Quinn", "ALBUM=Low Winter Sun", *more), cover))
+        song("Tidewater", "MUSICBRAINZ_TRACKID=${FakeBrainz.TIDEWATER}")
+        song("Slack Water")
+    }
+
+    private suspend fun DesktopContainer.signedIn(refreshToken: String = "refresh") {
+        settingsStore.saveMusicBrainz(MusicBrainzAccount("alice", if (refreshToken.isEmpty()) "" else "access", refreshToken, Long.MAX_VALUE), "saved-id" to "saved-secret")
+    }
+
+    private fun app(player: ShellPlayer = ShellPlayer(), seed: suspend DesktopContainer.() -> Unit, test: (ShellScene) -> Unit) =
+        ShellScene("rating", player, web = brainz.web, seed = { applySession(authenticator.local()); seed() }).use(test)
+
+    private fun ShellScene.await(what: String, check: () -> Boolean) {
+        val until = System.currentTimeMillis() + 20_000
+        while (!check()) { if (System.currentTimeMillis() > until) error("$what never came, shown: ${labels().map { it.first }}, asked: ${brainz.asked}"); settle(100) }
+    }
+
+    // the newest layer comes last, so a dialog wins over the page below it
+    private fun ShellScene.at(text: String): Offset { await(text) { shows(text) }; settle(300); return labels().last { it.first == text }.second }
+    private fun ShellScene.tap(text: String, button: PointerButton = PointerButton.Primary) = at(text).let { click(it.x, it.y, button) }
+
+    @Test fun fromTheMenuOfASongToTheStarsOnTheAlbumPage() = music().let { folder ->
+        app(seed = { signedIn(); desktopSettings.addMusicFolder(folder.path); folderLibrary.refresh() }) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.await("the library") { scene.container.folderLibrary.songs.size == 2 }
+            edt { scene.nav.navigate(Routes.detail("album", scene.container.folderLibrary.songs.first().albumId)) }
+            scene.awaitRoute(Routes.DETAIL)
+            assertEquals("a page alone asks for nothing", emptyList<String>(), brainz.ratings())
+
+            scene.tap("Tidewater", PointerButton.Secondary)
+            scene.await("the match") { scene.container.ratings.known(scene.container.folderLibrary.songs.single { it.title == "Tidewater" }.ratingSubject()) != null }
+            assertEquals("found by the id in its file, without a search", listOf("GET musicbrainz.org/ws/2/recording/${FakeBrainz.TIDEWATER}"), brainz.ratings())
+            scene.tap(rate)
+            scene.tap(appString(R.string.rating_yours))
+            scene.await("the rating of the song") { brainz.stars[FakeBrainz.TIDEWATER] == 3 }
+
+            scene.tap(appString(R.string.text_album_dfb4c9))
+            scene.await("the album") { scene.shows(appString(R.string.rating_hint)) }
+            scene.tap(appString(R.string.rating_yours))
+            scene.await("the rating of the album") { brainz.stars[FakeBrainz.ALBUM] == 3 }
+            scene.await("nothing waiting") { scene.shows(appString(R.string.rating_saved)) }
+            scene.shot("sheet")
+            // beside the dialog
+            scene.click(4f, 4f)
+            scene.await("the stars on the page") { scene.shows(appString(R.string.rate_menu_yours, 3)) }
+            assertFalse(scene.shows(appString(R.string.rating_yours)))
+            scene.shot("album")
+        }
+    }
+
+    @Test fun aSignedOutAppHasNoRateAndAsksNobody() = music().let { folder ->
+        app(seed = { desktopSettings.addMusicFolder(folder.path); folderLibrary.refresh() }) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.await("the library") { scene.container.folderLibrary.songs.size == 2 }
+            edt { scene.nav.navigate(Routes.detail("album", scene.container.folderLibrary.songs.first().albumId)) }
+            scene.awaitRoute(Routes.DETAIL)
+            scene.tap("Tidewater", PointerButton.Secondary)
+            scene.at(appString(R.string.text_play_5d12bd))
+            assertFalse(scene.shows(rate))
+            assertEquals(emptyList<String>(), brainz.ratings())
+        }
+    }
+
+    @Test fun aRefusedLoginLeadsFromThePlayerToThePageThatStillHasTheKey() {
+        val player = ShellPlayer(ShellFixtures.playing.copy(expanded = true))
+        app(player, seed = { signedIn(refreshToken = "") }) { scene ->
+            scene.tap(appString(R.string.text_more_4bab2d))
+            scene.tap(rate)
+            scene.shot("over-the-player")
+            scene.tap(appString(R.string.rating_refused))
+            scene.awaitRoute(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ)
+            assertFalse(player.state.value.expanded)
+            scene.await("the saved key") { scene.shows("saved-id") }
+            assertFalse("the sheet is closed", scene.shows(appString(R.string.rating_refused)))
+        }
+    }
+
+    @Test fun aRefusedListenBrainzLoginLeadsToItsOwnPage() {
+        brainz.knowsListener = false
+        app(seed = {
+            settingsStore.saveListenBrainz("token", "alice")
+            ratings.choose(ShellFixtures.queue[0].ratingSubject(), RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, "Midnight Bloom", "Lunar Tide"))
+        }, player = ShellPlayer(ShellFixtures.playing.copy(expanded = true))) { scene ->
+            scene.tap(appString(R.string.text_more_4bab2d))
+            scene.tap(rate)
+            scene.tap(appString(R.string.rating_love))
+            scene.tap(appString(R.string.rating_feeling_refused))
+            scene.awaitRoute(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ)
+        }
+    }
+
+    @Test fun everyPlayerLayoutOpensTheSheetOverItself() {
+        val song = ShellFixtures.queue[0].ratingSubject()
+        for (style in listOf(PlayerStyle.CLASSIC, PlayerStyle.SPOTLIGHT, PlayerStyle.CONSOLE, PlayerStyle.DRIFT, PlayerStyle.COVER)) app(ShellPlayer(ShellFixtures.playing.copy(expanded = true)), seed = {
+            signedIn()
+            settingsStore.setPlayerStyle(style)
+            ratings.choose(song, RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, song.title, song.artist))
+        }) { scene ->
+            scene.tap(appString(R.string.text_more_4bab2d))
+            scene.tap(rate)
+            scene.await("the sheet in layout $style") { scene.shows(appString(R.string.rating_yours)) }
+            assertTrue("layout $style", scene.player.state.value.expanded)
+        }
+    }
+}

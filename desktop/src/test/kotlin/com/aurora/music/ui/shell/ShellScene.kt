@@ -118,10 +118,11 @@ internal class ShellScene(
     val player: ShellPlayer = ShellPlayer(),
     width: Int = 1440,
     height: Int = 900,
+    web: okhttp3.OkHttpClient? = null,
     seed: suspend DesktopContainer.() -> Unit = {},
 ) : AutoCloseable {
     private val root = Files.createTempDirectory("aurora-shell").toFile()
-    val container = DesktopContainer(DesktopPaths(File(root, "Roaming"), File(root, "Local")))
+    val container = DesktopContainer(DesktopPaths(File(root, "Roaming"), File(root, "Local")), web = web)
     val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
     var fullscreen by mutableStateOf(false)
     lateinit var nav: NavHostController
@@ -173,7 +174,7 @@ internal class ShellScene(
     }
 
     fun click(x: Float, y: Float, button: PointerButton = PointerButton.Primary) {
-        val pressed = if (button == PointerButton.Back) PointerButtons(isBackPressed = true) else PointerButtons(isPrimaryPressed = true)
+        val pressed = PointerButtons(isPrimaryPressed = button == PointerButton.Primary, isSecondaryPressed = button == PointerButton.Secondary, isBackPressed = button == PointerButton.Back)
         ui.click(x, y, button, pressed)
         settle(400)
     }

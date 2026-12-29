@@ -5,6 +5,9 @@ import com.aurora.music.ui.playing.LocalFindPlayingSong
 import com.aurora.music.ui.playing.rememberFindPlayingSong
 import com.aurora.music.ui.playing.showSongIn
 import com.aurora.music.ui.playing.songFocus
+import com.aurora.music.ui.rating.LiveRatings
+import com.aurora.music.ui.rating.RateHost
+import com.aurora.music.ui.rating.RatingService
 
 import androidx.compose.material.icons.outlined.Check
 import com.aurora.music.ui.theme.paperClip
@@ -1063,7 +1066,8 @@ fun AuroraApp() {
                     com.aurora.music.ui.screens.settings.ListenBrainzIntegrationScreen(padding) { nav.popBackStack() }
                 }
                 composable(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) {
-                    com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen(padding, onBack = { nav.popBackStack() })
+                    val keys by container.settingsStore.musicBrainzKeys.collectAsStateWithLifecycle(initialValue = "" to "")
+                    com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen(padding, onBack = { nav.popBackStack() }, keys = keys)
                 }
                 composable(Routes.SETTINGS_INTEGRATION_DISCORD) {
                     com.aurora.music.ui.screens.settings.DiscordIntegrationScreen(
@@ -1219,6 +1223,10 @@ fun AuroraApp() {
             message = ::confirm,
         )
     }
+    RateHost(remember(container) { LiveRatings(container.ratings) }, onConnect = { service ->
+        showMix = false
+        leaveSheets { navController.navigate(if (service == RatingService.MUSICBRAINZ) Routes.SETTINGS_INTEGRATION_MUSICBRAINZ else Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) { launchSingleTop = true } }
+    }) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalShownEntry provides androidx.compose.runtime.rememberUpdatedState(backStackEntry?.id),
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
@@ -2253,6 +2261,7 @@ fun AuroraApp() {
     if (starPrompt && whatsNew == null && onboarding.phase == SetupPhase.HIDDEN && sessionReady == true && currentRoute != Routes.SIGN_IN) {
         androidx.compose.runtime.LaunchedEffect(Unit) { container.settingsStore.setStarPromptSeen() }
         com.aurora.music.ui.components.StarPrompt(onClose = { starPrompt = false })
+    }
     }
 }
 

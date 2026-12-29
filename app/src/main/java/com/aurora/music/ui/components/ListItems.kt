@@ -20,7 +20,7 @@ import com.aurora.music.ui.playlist.LocalSelectableSongs
 import com.aurora.music.ui.playlist.PickMark
 import com.aurora.music.ui.playlist.pickedRow
 import com.aurora.music.ui.playlist.rememberRowPick
-import com.aurora.music.ui.rating.RateMenuItem
+import com.aurora.music.ui.rating.SongRateItem
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Visibility
@@ -329,7 +329,7 @@ fun SongRow(
                             onClick = { menuOpen = false; onToggleLike() },
                             leadingIcon = { Icon(if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
                         )
-                        RateMenuItem(song) { menuOpen = false }
+                        SongRateItem(song) { menuOpen = false }
                         SpokenFinishedMenuItem(song) { menuOpen = false }
                         DropdownMenuItem(
                             text = { Text(appString(R.string.track_swipe_playlists)) },
