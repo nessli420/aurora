@@ -85,6 +85,7 @@ import com.aurora.music.ui.theme.look
 import com.aurora.music.ui.theme.paperClip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -262,9 +263,13 @@ internal fun SongRatings.takesStars() = accounts.collectAsState().value.musicBra
 
 @Composable
 private fun SongRatings.starsOf(target: RatingTarget?): Int {
-    val flow = remember(this, target) { if (target == null) flowOf(0) else state(target).map { it.stars }.distinctUntilChanged() }
-    // read at once from memory, so a page isn't laid out without its stars first
-    var stars by remember(flow) { mutableIntStateOf(runBlocking { flow.first() }) }
-    LaunchedEffect(flow) { flow.collect { stars = it } }
-    return stars
+    return remember(this, target) { if (target == null) flowOf(0) else state(target).map { it.stars }.distinctUntilChanged() }.atOnce()
+}
+
+// read at once from memory, so nothing is laid out without its stars first
+@Composable
+internal fun <T> Flow<T>.atOnce(): T {
+    var now by remember(this) { mutableStateOf(runBlocking { first() }) }
+    LaunchedEffect(this) { collect { now = it } }
+    return now
 }

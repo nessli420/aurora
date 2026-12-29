@@ -168,7 +168,7 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     val options = (match as? RatingMatch.Unclear)?.options
     val choosing = picking != null || options != null
     val target = (match as? RatingMatch.Found)?.target
-    val state = target?.let { key(it) { remember { ratings.state(it) }.collectAsState(RatingState()).value } } ?: RatingState()
+    val state = target?.let { remember(it) { ratings.state(it) }.atOnce() } ?: RatingState()
     var read by remember(target) { mutableStateOf(false) }
     // what each version had before it was rated here
     val before = remember(request) { HashMap<String, RatingState>() }

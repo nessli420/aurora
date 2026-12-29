@@ -15,8 +15,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -176,6 +179,27 @@ class RateSheetTest {
             val prefs = look.copy(themeMode = mode)
             val (solid, clear) = shot(prefs, false) to shot(prefs, true)
             assertEquals("layout ${prefs.otherStyle}, theme ${prefs.themeStyle}, mode $mode", 0, (0 until solid.width).sumOf { x -> (0 until solid.height).count { y -> solid[x, y] != clear[x, y] } })
+        }
+    }
+
+    @Test fun whatWasRatedBeforeIsThereFromTheFirstFrame() {
+        val ratings = StillRatings(found = matched, states = mapOf("s1" to RatingState(4, community = sample.community), "a1" to RatingState(2)), known = true)
+        val seen = mutableListOf<String>()
+        runSkikoComposeUiTest(size = Size(900f, 1000f)) {
+            var open by mutableStateOf(false)
+            setContent { AuroraTheme(UiPrefs()) { if (open) Column { RateSheet(ratings, sample.stars, sample.both) {} } } }
+            waitForIdle()
+            fun watch() = repeat(20) {
+                mainClock.advanceTimeByFrame()
+                onAllNodesWithContentDescription("Your rating").fetchSemanticsNodes().forEach { seen += it.config[SemanticsProperties.StateDescription] }
+            }
+            mainClock.autoAdvance = false
+            open = true
+            watch()
+            assertEquals(setOf("4 of 5"), seen.toSet())
+            onNodeWithText("Album").performSemanticsAction(SemanticsActions.OnClick)
+            watch()
+            assertEquals(listOf("4 of 5", "2 of 5"), seen.distinct())
         }
     }
 
