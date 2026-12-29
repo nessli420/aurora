@@ -325,7 +325,7 @@ class RatingClientsTest {
         fun item(mbid: String, score: Int) = """{"created":1,"recording_mbid":"$mbid","recording_msid":null,"score":$score,"user_id":"a b"}"""
         answer(200, list(item(OTHER, 1), item(SONG, -1)))
         assertEquals(-1, listenBrainz.feedbackOf("a b/c", SONG.uppercase()))
-        assertEquals("GET /1/feedback/user/a%20b%2Fc/get-feedback-for-recordings?recording_mbids=${SONG.uppercase()} HTTP/1.1", next().requestLine)
+        assertEquals("GET /1/feedback/user/a%20b%2Fc/get-feedback-for-recordings?recording_mbids=$SONG HTTP/1.1", next().requestLine)
         for ((body, expected) in listOf(list(item(SONG, 1)) to 1, list(item(SONG, 0)) to 0, list() to 0, "{}" to null, "<html>" to null)) {
             answer(200, body)
             assertEquals(body, expected, listenBrainz.feedbackOf("somebody", SONG))
