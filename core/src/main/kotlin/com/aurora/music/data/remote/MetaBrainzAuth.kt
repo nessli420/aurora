@@ -71,6 +71,7 @@ class MetaBrainzAuth(
     private var asking: Deferred<Result<String?>>? = null
     // renewed, but the disk didn't take it yet
     private var unsaved: MusicBrainzAccount? = null
+    @Volatile private var closing = false
 
     override val name: Flow<String?> = settings.musicBrainz.map { it.username }.distinctUntilChanged()
     override val refused: StateFlow<Boolean> = settings.musicBrainz.map { it.username != null && it.refreshToken.isEmpty() }
@@ -176,6 +177,12 @@ class MetaBrainzAuth(
         if (login.token == token) settings.saveMusicBrainz(login.copy(expiresAt = 0))
     }
 
+    // before the app and its settings close: a renewed login that comes later is lost
+    fun close() {
+        closing = true
+        runBlocking { withTimeoutOrNull(5_000) { lock.withLock {} } }
+    }
+
     // once begun it runs to its end: a renewed login that isn't saved is lost
     private suspend fun <T> change(work: suspend () -> T): T = lock.withLock { withContext(NonCancellable + Dispatchers.IO) { work() } }
 
@@ -185,6 +192,7 @@ class MetaBrainzAuth(
         val login = login()
         if (login.refreshToken.isEmpty()) return null
         if (now() < login.expiresAt) return login.token
+        if (closing) throw IOException("Aurora is closing")
         // a refresh token works once, so a full disk has to show before it is sent
         save(login.copy(expiresAt = now()))
         val answer = ask(settings.musicBrainzKeys.first(), "grant_type" to "refresh_token", "refresh_token" to login.refreshToken)

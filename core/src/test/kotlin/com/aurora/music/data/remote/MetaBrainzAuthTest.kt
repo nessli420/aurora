@@ -267,6 +267,19 @@ class MetaBrainzAuthTest {
         assertEquals("meba_access2", auth.token())
     }
 
+    @Test fun closingTheAppWaitsForARunningRefreshAndStartsNoOther() = runBlocking {
+        val auth = signedIn()
+        anHourLater()
+        site.delayMs = 500
+        scope.launch { auth.token() }
+        until { site.refreshes == 1 }
+        auth.close()
+        assertEquals("mebr_refresh2", settings.musicBrainz.first().refreshToken)
+        anHourLater()
+        offline { auth.token() }
+        assertEquals(1, site.refreshes)
+    }
+
     @Test fun beingOfflineIsNoRefusal() = runBlocking {
         val auth = signedIn()
         anHourLater()
