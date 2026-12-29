@@ -402,6 +402,20 @@ class MetaBrainzAuthTest {
         assertNull(auth.name.first())
     }
 
+    @Test fun signingOutThatWasNotSavedRevokesNothingAndCanBeTriedAgain() = runBlocking {
+        val auth = signedIn(auth(File(tmp.root, "no-backup/musicbrainz")))
+        disk.full = true
+        auth.signOut()
+        delay(200)
+        assertTrue(site.revoked.isEmpty())
+        disk.full = false
+        assertEquals("alice", auth.name.first())
+        assertEquals("meba_access1", auth.token())
+        auth.signOut()
+        assertNull(auth.name.first())
+        until { site.revoked.toList() == listOf("mebr_refresh1") }
+    }
+
     @Test fun aSignInThatCouldNotBeSavedIsNotDone() = runBlocking {
         val auth = auth()
         disk.full = true

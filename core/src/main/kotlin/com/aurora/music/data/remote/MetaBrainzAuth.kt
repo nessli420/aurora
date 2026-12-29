@@ -152,11 +152,12 @@ class MetaBrainzAuth(
     override suspend fun signOut() {
         val (login, keys) = change {
             val old = unsaved ?: login()
+            // still connected then, and the settings told that they couldn't be saved
+            if (!settings.clearMusicBrainz()) return@change null
             unsaved = null
-            settings.clearMusicBrainz()
             mark?.delete()
             old to settings.musicBrainzKeys.first()
-        }
+        } ?: return
         if (login.refreshToken.isEmpty()) return
         scope.launch {
             try {
