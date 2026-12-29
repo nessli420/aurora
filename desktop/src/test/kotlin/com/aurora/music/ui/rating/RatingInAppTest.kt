@@ -186,4 +186,28 @@ class RatingInAppTest {
             scene.shot("no-browser")
         }
     }
+
+    @Test fun twoSongsOfTheSameNameAreRatedEachForItself() {
+        val folder = temp.newFolder("Music")
+        FakeBrainz.INTERLUDES.forEachIndexed { i, id ->
+            File(folder, "$i.flac").writeBytes(taggedFlac(TestAssets.file("lowbits-24.flac").readBytes(),
+                listOf("TITLE=Interlude", "ARTIST=Mara Quinn", "ALBUM=Low Winter Sun", "TRACKNUMBER=${i + 1}", "MUSICBRAINZ_TRACKID=$id"), ByteArray(0)))
+        }
+        app(seed = { signedIn(); desktopSettings.addMusicFolder(folder.path); folderLibrary.refresh() }) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.await("the library") { scene.container.folderLibrary.songs.size == 2 }
+            edt { scene.nav.navigate(Routes.detail("album", scene.container.folderLibrary.songs.first().albumId)) }
+            scene.awaitRoute(Routes.DETAIL)
+            for ((i, id) in FakeBrainz.INTERLUDES.withIndex()) {
+                scene.await("both songs") { scene.labels().count { it.first == "Interlude" } == 2 }
+                scene.labels().filter { it.first == "Interlude" }.sortedBy { it.second.y }[i].second.let { scene.click(it.x, it.y, PointerButton.Secondary) }
+                scene.await("its lookup") { "GET musicbrainz.org/ws/2/recording/$id" in brainz.ratings() }
+                scene.tap(rate)
+                scene.tap(appString(R.string.rating_yours))
+                scene.await("the rating of song $i") { brainz.stars[id] == 3 }
+                scene.click(4f, 4f)
+            }
+            assertEquals(FakeBrainz.INTERLUDES.associateWith { 3 }, brainz.stars.toMap())
+        }
+    }
 }

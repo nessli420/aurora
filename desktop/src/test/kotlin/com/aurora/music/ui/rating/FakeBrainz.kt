@@ -65,6 +65,7 @@ internal class FakeBrainz : AutoCloseable {
                     json("""{"id":"$id","rating":{"value":3.9,"votes-count":16},"user-rating":{"value":${stars[id]}}}""")
                 }
                 path == "/ws/2/recording/$TIDEWATER" -> json(TIDEWATER_FOUND)
+                path in INTERLUDES.map { "/ws/2/recording/$it" } -> json("""{"id":"${url.pathSegments.last()}","title":"Interlude","length":10000,$BY}""")
                 path == "/ws/2/recording" -> json("""{"recordings":[${if ("Tidewater" in url.queryParameter("query").orEmpty()) TIDEWATER_FOUND else ""}]}""")
                 path == "/ws/2/release-group" -> json("""{"release-groups":[$ALBUM_FOUND]}""")
                 else -> MockResponse().setResponseCode(404)
@@ -78,6 +79,7 @@ internal class FakeBrainz : AutoCloseable {
     companion object {
         const val TIDEWATER = "11111111-1111-4111-8111-111111111111"
         const val ALBUM = "22222222-2222-4222-8222-222222222222"
+        val INTERLUDES = listOf("33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444")
         private val RATED = Regex("""id="([^"]+)"><user-rating>(\d+)</user-rating>""")
         private const val BY = """"artist-credit":[{"name":"Mara Quinn","artist":{"id":"a","name":"Mara Quinn"}}]"""
         private const val ALBUM_FOUND = """{"id":"$ALBUM","title":"Low Winter Sun","primary-type":"Album","first-release-date":"2014-03-01",$BY,"releases":[{"id":"r1","title":"Low Winter Sun","status":"Official"}]}"""
