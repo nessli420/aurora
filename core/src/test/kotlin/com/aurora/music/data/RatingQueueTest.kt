@@ -34,7 +34,7 @@ class RatingQueueTest {
     private fun song(mbid: String, value: Int) = PendingRating(RatingKind.SONG, mbid, value)
 
     private fun TestScope.queue(file: File? = null, batch: Int = 10, ready: () -> Boolean = { true }, send: suspend (List<PendingRating>) -> SubmitResult) =
-        RatingQueue(backgroundScope, file, listOf(1_000, 2_000, 5_000), ready, batch, send)
+        RatingQueue(backgroundScope, file, listOf(1_000, 2_000, 5_000), ready, batch, send = send)
 
     // what a new start of the app finds
     private fun TestScope.reopened() = queue(file, ready = { false }) { SubmitResult.SENT }.pending.value.values.toList()
@@ -157,6 +157,26 @@ class RatingQueueTest {
         assertEquals(listOf(listOf(song("a", 5), PendingRating(RatingKind.ALBUM, "b", 0)), listOf(PendingRating(RatingKind.ALBUM, "b", 0))), onDisk)
         assertTrue(q.flushNow())
         assertEquals(emptyList<PendingRating>(), reopened())
+    }
+
+    @Test fun aFullDiskKeepsNoRatingThatWasReplacedOrBelongsToTheLastAccount() = runTest {
+        var full = false
+        var connected = false
+        for (last in listOf<(RatingQueue) -> Unit>({ connected = true; it.flush(); runCurrent() }, { it.clear() })) {
+            full = false; connected = false
+            val q = RatingQueue(backgroundScope, file, ready = { connected }, batch = 10,
+                persist = { file, bytes -> if (full) throw IOException("disk full") else persistBackupFileAtomically(file, bytes) }) { SubmitResult.SENT }
+            q.put(song("a", 2))
+            assertTrue(q.flushNow())
+            full = true
+            q.put(song("a", 5))
+            assertFalse(q.flushNow())
+            assertEquals("what still waits is better old than gone", listOf(song("a", 2)), reopened())
+            last(q)
+            assertEquals(0, q.size)
+            assertTrue(q.flushNow())
+            assertEquals(emptyList<PendingRating>(), reopened())
+        }
     }
 
     @Test fun whatWaitedIsSentAfterARestart() = runTest {

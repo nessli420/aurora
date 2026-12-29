@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -23,6 +24,7 @@ class RatingQueue(
     private val ready: () -> Boolean = { true },
     // how many fit in one request
     private val batch: Int,
+    private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically,
     private val send: suspend (List<PendingRating>) -> SubmitResult,
 ) {
     // a rating as gson reads it, where anything can be missing
@@ -36,7 +38,7 @@ class RatingQueue(
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val login = AtomicInteger()
     private val _pending = MutableStateFlow(file?.let(::load).orEmpty())
-    private val writer = file?.let { StoreWriter(it, ::persistBackupFileAtomically) { gson.toJson(_pending.value.values.toList()).toByteArray(Charsets.UTF_8) } }
+    private val writer = file?.let { StoreWriter(it, ::save) { gson.toJson(_pending.value.values.toList()).toByteArray(Charsets.UTF_8) } }
     private val _loginRefused = MutableStateFlow(false)
 
     // by mbid
@@ -118,6 +120,11 @@ class RatingQueue(
         if (next == _pending.value) return
         _pending.value = next
         writer?.changed()
+    }
+
+    // a full disk still lets go of a file, and an old one would send its ratings again at the next start
+    private fun save(file: File, bytes: ByteArray) {
+        try { persist(file, bytes) } catch (full: IOException) { if (size > 0) throw full else Files.deleteIfExists(file.toPath()) }
     }
 
     private fun load(file: File): Map<String, PendingRating>? = readStoreFile(file) {
