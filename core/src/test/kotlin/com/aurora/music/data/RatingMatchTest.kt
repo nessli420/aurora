@@ -134,4 +134,11 @@ class RatingMatchTest {
         assertEquals("25d8de5e", sortForSearch("Hurt Johnny Cash", answer("hurt")).first().mbid.take(8))
         assertEquals("f32fab67", sortForSearch("michael jackson thriller", answer("thriller", RatingKind.ALBUM)).first().mbid.take(8))
     }
+
+    @Test fun aSearchByHandPutsTheOneWithEveryWordFirst() {
+        val all = listOf(made("right", releases = 3), made("tides", releases = 6, title = "Tides").copy(artist = "Somebody"), made("lights", releases = 25, title = "Lights").copy(artist = "Somebody Else"))
+        assertEquals("right", sortForSearch("Harbor Lights - Remastered 2011 The Tides", all).first().mbid)
+        assertEquals("right", sortForSearch("Harbor Lights feat. Ann Lee The Tides", all).first().mbid)
+        assertEquals("the", sortForSearch("the harbor lights", listOf(made("a").copy(artist = "Somebody"), made("the", title = "The Harbor Lights").copy(artist = "Somebody"))).first().mbid)
+    }
 }
