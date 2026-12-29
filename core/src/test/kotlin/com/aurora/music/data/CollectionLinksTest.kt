@@ -139,6 +139,20 @@ class CollectionLinksTest {
         assertEquals(listOf("https://SOUNDCLOUD/playlist/5"), merged.collectionLinks("playlist", shared.id).map { it.url })
     }
 
+    @Test fun anAlbumIsByWhoItsPageNamesOrWhoItsSongsDo() {
+        fun by(line: String, vararg artists: String) = DetailData(DetailInfo("Quique", line, "", 0, false, artists.size, "Album"), artists.mapIndexed { i, name -> track("$i", name) }).albumArtist()
+        assertEquals("Seefeel", by("Seefeel • 1993", "Seefeel", "Autechre, Seefeel"))
+        assertEquals("a source that names no artist", "Seefeel", by("Album • 1993", "Autechre", "Seefeel", "Seefeel", "Seefeel, Scanner"))
+        assertEquals("in the language of the device", "Seefeel", by("Álbum • 1993", "Seefeel", "Seefeel", "Autechre"))
+        assertEquals("Seefeel", by("Seefeel · 1993", "Seefeel", "Seefeel"))
+        assertEquals("the whole credit, though its first name is what counts", "Earth, Wind & Fire", by("Album • 1975", "Earth, Wind & Fire", "Earth, Wind & Fire", "Earth, Wind & Fire, Ramsey Lewis"))
+        assertEquals("Seefeel", by("1993", "Seefeel"))
+        assertEquals("a year that is a name", "311", by("311 • 1995", "311"))
+        assertEquals("Various Artists", by("Various Artists • 1994", "Seefeel", "Seefeel", "Autechre"))
+        assertEquals("Warp", by("Warp • 1994", "Seefeel", "Autechre"))
+        assertEquals("Seefeel", by("", "Seefeel", "Autechre"))
+    }
+
     @Test fun anAlbumOpensTheArtistWhoMadeIt() {
         val guest = track("2", "Autechre, Seefeel", "autechre")
         assertEquals("seefeel", albumArtistId("Seefeel", listOf(guest, track("1", "Seefeel", "seefeel"))))

@@ -160,6 +160,13 @@ class YouTubeMusicBackendTest {
         assertEquals(listOf("MPREversions", "VLOLAK5uy_versions", ""), requests)
     }
 
+    @Test fun anAlbumIsByItsArtistThoughItsPageSaysAlbumAndTheYear() = runBlocking {
+        val backend = YouTubeMusicBackend(session, YouTubeMusicTransport { _, _ ->
+            parsed("""{"header":{"musicResponsiveHeaderRenderer":{"title":{"simpleText":"Silt"},"subtitle":{"runs":[{"text":"Album"},{"text":" • "},{"text":"2001"}]},"straplineTextOne":{"runs":[{"text":"Peat"}]}}},"musicShelfRenderer":{"contents":[${track()}]}}""")
+        })
+        assertEquals("Peat", backend.detail("album", "MPREsilt")!!.albumArtist())
+    }
+
     @Test fun albumPlaylistCanBeReadFromRowEndpointWithoutUsingItsSubstitutedVideo() {
         val root = parsed("""{"musicShelfRenderer":{"contents":[{"musicResponsiveListItemRenderer":{"navigationEndpoint":{"watchEndpoint":{"videoId":"sharedvideo","playlistId":"OLAK5uy_versions"}}}}]}}""")
         assertEquals("OLAK5uy_versions", YouTubeMusicParser.albumPlaylistId(root))
