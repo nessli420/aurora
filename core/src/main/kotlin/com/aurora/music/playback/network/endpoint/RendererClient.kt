@@ -117,6 +117,21 @@ class RendererClient private constructor(
         else { readResponse(response); throw RendererException("invalid_response", "Invalid renderer response.") }
     }
 
+    internal suspend fun trustAsk(id: String, offer: TrustOffer?): TrustStatus = trust(CopyJson.encode(id, offer))
+
+    internal suspend fun trustStatus(id: String): TrustStatus = parseTrust(callCancellable("/v1/copy/trust?id=${encoded(id)}"))
+
+    internal suspend fun trustAction(id: String, action: String): TrustStatus = trust(JsonObject().apply { addProperty("action", action); addProperty("id", id) })
+
+    internal suspend fun trustSettled(id: String, client: String?): TrustStatus =
+        trust(JsonObject().apply { addProperty("action", "settled"); addProperty("id", id); client?.let { addProperty("client", it) } })
+
+    private suspend fun trust(body: JsonObject) = parseTrust(callCancellable("/v1/copy/trust", body))
+
+    private fun parseTrust(value: JsonObject): TrustStatus = try { CopyJson.trust(value) } catch (error: RendererException) { throw error } catch (_: Exception) {
+        throw RendererException("invalid_response", "Invalid trust response.")
+    }
+
     private suspend fun copyStatus(body: JsonObject) = parseCopy(callCancellable("/v1/copy", body))
 
     private fun parseCopy(value: JsonObject): CopyStatus = try { CopyJson.status(value) } catch (error: RendererException) { throw error } catch (_: Exception) {

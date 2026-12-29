@@ -164,8 +164,11 @@ class NetworkOutputManager(private val context: Context) {
 
     fun forget(id: String) {
         if (mutable.value.controlling?.id == id) control(null)
+        (context.applicationContext as com.aurora.music.AuroraApplication).container.deviceCopies.trust.forgotten(id)
         trust.forgetRenderer(id); update { it.copy(paired = trust.renderers()) }
     }
+
+    fun reloadPaired() { scope.launch { val paired = withContext(Dispatchers.IO) { trust.renderers() }; update { it.copy(paired = paired) } } }
 
     fun control(peer: PairedRenderer?) {
         if (peer?.id == mutable.value.controlling?.id) return

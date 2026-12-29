@@ -486,11 +486,15 @@ class DesktopContainer(
         com.aurora.music.data.HistoryImporter(playHistory, repository, { listeningDetails }, { settingsStore.insightsPrefs.first().enabled }, { madeForYou.invalidate(); explore.invalidate(); dig.recheck() })
     }
 
+    internal val connectTrust by lazy {
+        com.aurora.music.desktop.connect.ConnectTrustStore(com.aurora.music.desktop.platform.WebCredentials(paths.local, "aurora-connect"))
+    }
+
     /** Copying playlists, likes, history and more to and from another aurora. */
     val deviceCopies by lazy {
         val stores = com.aurora.music.data.copying.CopyStores(folderLibrary, localStore, playHistory, { listeningDetails }, guestLikes, trackChoices, settingsStore,
-            { settingsStore.insightsPrefs.first().enabled }) { sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate(); dig.recheck() }
-        com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(paths.cache, "aurora-copy"), scope) { com.aurora.music.desktop.connect.deviceName() }
+            { settingsStore.insightsPrefs.first().enabled }) { ids -> sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate(); dig.recheck(); repository.copiedPlaylists.emit(ids) }
+        com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(paths.cache, "aurora-copy"), scope, connectTrust) { com.aurora.music.desktop.connect.deviceName() }
     }
 
     /** Recordings of what the app does, and its own log, to look at or hand to somebody who can help. */
