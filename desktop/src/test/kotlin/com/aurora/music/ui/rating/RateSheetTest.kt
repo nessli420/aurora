@@ -1133,7 +1133,7 @@ class RateSheetTest {
         val notes = listOf("", "ep", "live, compilation", "soundtrack, dj-mix", "live, 2014-06-12: Royal Albert Hall", "video")
         val options = notes.mapIndexed { i, note -> sample.songTarget.copy(mbid = "n$i", year = 2001 + i, lengthSec = if (i == 0) 193 else 300, note = note) }
         sheet(StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(options)))) {
-            for ((i, said) in listOf("Same length as yours", "EP", "Live, Compilation", "Soundtrack, DJ mix", "Live, 2014-06-12: Royal Albert Hall", "Video").withIndex())
+            for ((i, said) in listOf("Same length as yours", "EP", "Live, Compilation", "Soundtrack, DJ Mix", "Live, 2014-06-12: Royal Albert Hall", "Video").withIndex())
                 onNode(hasText("Low Winter Sun · ${2001 + i}") and hasText(said)).assertExists()
         }
     }

@@ -37,9 +37,9 @@
     <string name="rating_version_remix">"Remix"</string>
     <string name="rating_version_demo">"Demo"</string>
     <string name="rating_version_ep">"EP"</string>
-    <string name="rating_version_mix">"DJ mix"</string>
+    <string name="rating_version_mix">"DJ Mix"</string>
     <string name="rating_search">"Search By Name"</string>
-    <string name="rating_search_label">"Title and artist"</string>
+    <string name="rating_search_label">"Title And Artist"</string>
     <string name="rating_search_none">"Nothing found. Try fewer words or another spelling."</string>
     <string name="rating_none_of_these">"None Of These"</string>
 </resources>
