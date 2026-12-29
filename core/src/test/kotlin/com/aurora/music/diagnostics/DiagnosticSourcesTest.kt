@@ -1,10 +1,13 @@
 package com.aurora.music.diagnostics
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.aurora.music.data.MusicBrainzAccount
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.remote.AuroraHttp
+import com.aurora.music.util.AppLog
+import com.aurora.music.util.FileLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -55,5 +58,18 @@ class DiagnosticSourcesTest {
         for (left in listOf("example", "somebody", "salty", "hush", "user-id", "client-token")) assertFalse(left, values.any { left in it.key || left in it.value })
         val hidden = DiagnosticDesk.privateIn(login)
         assertEquals(setOf("home.example.org", "somebody", "user-id-1", "hush-token", "salty-salt", "client-token"), hidden.toSet())
+    }
+
+    @Test fun theMusicBrainzLoginIsLeftOutOfEveryLog() = runBlocking {
+        val store = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(temp.root, "s.preferences_pb") }, temp.root, temp.root)
+        store.saveMusicBrainz(MusicBrainzAccount("somebody", "hush-access", "hush-refresh", 1_800_000_000_000), "own-id" to "own-secret")
+        val private = listOf("somebody", "hush-access", "hush-refresh", "own-id", "own-secret")
+        val values = store.diagnosticValues.first()
+        for (left in private + "1800000000000") assertFalse(left, values.any { left in it.value })
+        val log = FileLog(File(temp.root, "log"))
+        log.write(AppLog.Level.WARN, "Test", private.joinToString(" and "), null)
+        val logs = DiagnosticDesk(File(temp.root, "diagnostics"), log, scope, store) { emptyList() }.logs
+        val lines = logs.read(logs.list().single())
+        for (left in private) assertFalse("$left in $lines", lines.any { left in it })
     }
 }

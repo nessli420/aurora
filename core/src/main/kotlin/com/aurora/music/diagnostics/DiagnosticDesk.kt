@@ -1,6 +1,7 @@
 package com.aurora.music.diagnostics
 
 import com.aurora.music.data.DownloadState
+import com.aurora.music.data.MusicBrainzAccount
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.SettingsStore
@@ -31,7 +32,8 @@ class DiagnosticDesk(
         "accounts: " + settings.savedSessions.first().groupingBy { it.typeLabel }.eachCount().entries.joinToString { (type, count) -> if (count > 1) "$count × $type" else type }.ifEmpty { "none" },
         "in use: " + (settings.session.first()?.let { it.typeLabel + if (it.isGuest) " without an account" else "" } ?: "none"))
 
-    private suspend fun accounts(): List<String> = (settings.savedSessions.first() + listOfNotNull(settings.session.first())).flatMap(::privateIn).distinct()
+    private suspend fun accounts(): List<String> = ((settings.savedSessions.first() + listOfNotNull(settings.session.first())).flatMap(::privateIn) +
+        privateIn(settings.musicBrainz.first(), settings.musicBrainzKeys.first())).distinct()
 
     companion object {
         internal fun privateIn(session: Session): List<String> {
@@ -40,6 +42,9 @@ class DiagnosticDesk(
             return listOfNotNull(host?.takeIf { '.' in it && PrivateText.knownHost(it) == null }, session.username.takeUnless { session.isGuest || it.equals(session.typeLabel, ignoreCase = true) },
                 session.userId, session.token.takeIf { it.length >= 6 }, session.salt.takeIf { it.length >= 6 }, session.clientToken.takeIf { it.length >= 6 })
         }
+
+        internal fun privateIn(account: MusicBrainzAccount, keys: Pair<String, String>): List<String> =
+            listOf(account.username.orEmpty(), account.token, account.refreshToken, keys.first, keys.second).filter { it.isNotEmpty() }
 
         /** What both apps watch besides their player. */
         fun shared(offline: Flow<Boolean>, messages: Flow<String>, downloads: Flow<Map<String, DownloadState>>, signalPath: (() -> SignalPath)? = null) = listOfNotNull(
