@@ -36,8 +36,9 @@ fun Song.onlyOnDevice(): Boolean = id.startsWith(DEVICE_NAMESPACE)
 // a scan would have to open every file for this, so it is read once somebody asks
 suspend fun Song.withFileId(): Song = withContext(Dispatchers.IO) {
     val file = if (mbid.isEmpty()) FileLyrics.fileOf(this@withFileId) else null
+    // downloads are all named .audio
     if (file == null) this@withFileId
-    else copy(mbid = runCatching { TagFiles.recordingId(file) }.getOrDefault(""))
+    else copy(mbid = runCatching { TagFiles.recordingId(file, file.extension.takeIf { it != "audio" } ?: suffix) }.getOrDefault(""))
 }
 
 object TagFiles {
@@ -67,7 +68,7 @@ object TagFiles {
     }
 
     // taggers put the recording under this name; the track of the release has a field of its own
-    fun recordingId(file: File): String = AudioFileIO.read(file).tag?.first(FieldKey.MUSICBRAINZ_TRACK_ID).orEmpty()
+    fun recordingId(file: File, format: String): String = AudioFileIO.readAs(file, format.lowercase()).tag?.first(FieldKey.MUSICBRAINZ_TRACK_ID).orEmpty()
 
     // writes only what the listener changed: the editor shows one artist and one genre, putting those back drops all others in an mp3
     fun edit(file: File, before: AudioTags, after: AudioTags, cover: Artwork? = null) {

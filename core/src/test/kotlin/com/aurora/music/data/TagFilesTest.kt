@@ -7,11 +7,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.Tag
@@ -168,6 +170,18 @@ class TagFilesTest {
         assertEquals(recording, served(file.path).withFileId().mbid)
         val shares = listOf("\\\\.\\${file.path}", "\\\\localhost\\${file.path.replaceFirst(':', '$')}")
         assertEquals(listOf("", ""), shares.map { served(it).withFileId().mbid })
+    }
+
+    @Test fun aDownloadHasItsRecordingFromTheServerOrFromItsOwnFile() = runBlocking {
+        val downloads = DownloadManager(temp.newFolder(), { File(it).toURI().toString() }, { recorded().inputStream() })
+        suspend fun saved(id: String, mbid: String): Song {
+            downloads.downloadSong(Song(id, "Title", "Artist", "Album", "", 2, streamUrl = "content://media/$id", suffix = "flac", mbid = mbid))
+            withTimeout(10_000) { downloads.states.first { it[id] == DownloadState.Done } }
+            return downloads.get(id)!!.toSong(downloads.fileUri)
+        }
+        val untold = saved("b", "")
+        // the last one names a path of the server, which is not here
+        assertEquals(listOf("server", recording, recording), listOf(saved("a", "server"), untold, untold.copy(path = "/music/7.flac")).map { it.withFileId().ratingSubject().mbid })
     }
 
     @Test fun aSaveAndItsRefreshOutliveThePage() = runTest {
