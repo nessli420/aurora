@@ -141,8 +141,8 @@ class MetaBrainzAuth(
         val account = answer.account(MusicBrainzAccount())
         val named = account.copy(username = username(account.token).orEmpty())
         val saved = change {
-            unsaved = null
-            try { markHere(); settings.saveMusicBrainz(named, keys) } catch (_: IOException) { false }
+            // what is on the disk stays the login in use until this one is there
+            try { settings.saveMusicBrainz(named, keys).also { if (it) { unsaved = null; markHere() } } } catch (_: IOException) { false }
         }
         return if (saved) MusicBrainzSignIn.DONE else MusicBrainzSignIn.OFFLINE
     }

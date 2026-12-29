@@ -302,13 +302,14 @@ class MetaBrainzAuthTest {
         assertEquals(1, site.refreshes)
         assertEquals("mebr_refresh1", settings.musicBrainz.first().refreshToken)
         offline { auth.token() }
+        assertEquals(MusicBrainzSignIn.OFFLINE, auth.signIn("id", "mebs_secret", ::agree))
         disk.savesLeft = Int.MAX_VALUE
         assertEquals("meba_access2", auth.token())
         assertEquals("mebr_refresh2", settings.musicBrainz.first().refreshToken)
         assertEquals("nothing was sent twice", 1, site.refreshes)
         assertFalse(auth.refused.value)
         anHourLater()
-        assertEquals("meba_access3", auth.token())
+        assertEquals("meba_access4", auth.token())
     }
 
     @Test fun aRefusedRefreshStaysUntilTheNextSignIn() = runBlocking {
@@ -394,5 +395,16 @@ class MetaBrainzAuthTest {
         assertEquals(0, site.refreshes)
         assertTrue(site.revoked.isEmpty())
         assertEquals(listOf("mebr_refresh1"), site.live.toList())
+    }
+
+    @Test fun aCopiedLoginStaysUnusedAfterASignInThatWasNotSaved() = runBlocking {
+        signedIn(auth(File(tmp.root, "no-backup/musicbrainz")))
+        val other = auth(File(tmp.root, "other-phone/musicbrainz"))
+        disk.full = true
+        assertEquals(MusicBrainzSignIn.OFFLINE, other.signIn("id", "mebs_secret", ::agree))
+        disk.full = false
+        anHourLater()
+        assertNull(other.token())
+        assertEquals(0, site.refreshes)
     }
 }
