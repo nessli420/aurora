@@ -42,7 +42,9 @@ import okhttp3.Response
 import okio.BufferedSink
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
 import java.net.InetAddress
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 
 // what the browser shows at the end; [open] is the button that leads back to the app, on android only
@@ -56,10 +58,12 @@ class MetaBrainzAuth(
     private val mark: File?,
     // the address that opens the app from the browser, null on desktop
     private val returnTo: String? = null,
-    private val page: (worked: Boolean) -> SignInPage = ::englishPage,
+    // null while aurora still has to finish it, which only android asks for
+    private val page: (worked: Boolean?) -> SignInPage = ::englishPage,
     private val port: Int = PORT,
     private val server: String = "https://metabrainz.org",
     private val waitMs: Long = 10 * 60_000L,
+    private val retryMs: Long = 30_000,
     client: OkHttpClient? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) : MusicBrainzLogin {
@@ -124,14 +128,15 @@ class MetaBrainzAuth(
         // an old tab or another site can't end a sign-in that isn't theirs
         if (url.queryParameter("state") != state) return respond(400, html(page(false), false, null))
         answer.complete(url)
-        val worked = runBlocking { result.await() } == MusicBrainzSignIn.DONE
+        // android keeps an app behind the browser offline, so there the page brings aurora to the front first
+        val worked = if (returnTo != null && url.queryParameter("code") != null) null else runBlocking { result.await() } == MusicBrainzSignIn.DONE
         return respond(200, html(page(worked), worked, returnTo)) { shown.complete(Unit) }
     }
 
     private suspend fun exchange(code: String?, keys: Pair<String, String>, callback: String, verifier: String): MusicBrainzSignIn {
         if (code == null) return MusicBrainzSignIn.REFUSED
         val answer = try {
-            ask(keys, "grant_type" to "authorization_code", "code" to code, "redirect_uri" to callback, "code_verifier" to verifier)
+            untilSent { ask(keys, "grant_type" to "authorization_code", "code" to code, "redirect_uri" to callback, "code_verifier" to verifier) }
         } catch (_: IOException) {
             return MusicBrainzSignIn.OFFLINE
         }
@@ -147,6 +152,17 @@ class MetaBrainzAuth(
             try { settings.saveMusicBrainz(named, keys).also { if (it) { unsaved = null; markHere() } } } catch (_: IOException) { false }
         }
         return if (saved) MusicBrainzSignIn.DONE else MusicBrainzSignIn.OFFLINE
+    }
+
+    // without an address or a connection nothing was sent, so the code is still good
+    private suspend fun <T> untilSent(ask: suspend () -> T): T {
+        val started = System.nanoTime()
+        while (true) try {
+            return ask()
+        } catch (e: IOException) {
+            if (e !is UnknownHostException && e !is ConnectException || System.nanoTime() - started > retryMs * 1_000_000) throw e
+            delay(500)
+        }
     }
 
     override suspend fun signOut() {
@@ -277,19 +293,21 @@ class MetaBrainzAuth(
 private fun Response.json(): JsonObject? = runCatching { JsonParser.parseString(body?.string()).asJsonObject }.getOrNull()
 private fun JsonObject.text(name: String): String? = get(name)?.takeIf { it.isJsonPrimitive }?.asString?.ifBlank { null }
 
-private fun englishPage(worked: Boolean) =
-    if (worked) SignInPage("Connected to MusicBrainz", "You can close this page and go back to Aurora.", "Open Aurora")
-    else SignInPage("Not connected", "Aurora couldn’t connect to your MusicBrainz account. Go back to Aurora and try again.", "Open Aurora")
+private fun englishPage(worked: Boolean?) = when (worked) {
+    null -> SignInPage("Almost done", "Go back to Aurora to finish connecting to MusicBrainz.", "Open Aurora")
+    true -> SignInPage("Connected to MusicBrainz", "You can close this page and go back to Aurora.", "Open Aurora")
+    false -> SignInPage("Not connected", "Aurora couldn’t connect to your MusicBrainz account. Go back to Aurora and try again.", "Open Aurora")
+}
 
 private fun respond(status: Int, html: String, written: () -> Unit = {}): HttpResponse {
     val bytes = html.toByteArray()
     return HttpResponse(status, mapOf("Content-Type" to "text/html; charset=utf-8"), bytes, writeBody = { out -> out.write(bytes); out.flush(); written() })
 }
 
-private fun html(page: SignInPage, worked: Boolean, returnTo: String?): String {
+private fun html(page: SignInPage, worked: Boolean?, returnTo: String?): String {
     fun safe(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
     val button = if (returnTo == null || page.open.isBlank()) "" else """<a href="${safe(returnTo)}">${safe(page.open)}</a>"""
-    val mark = if (worked) "M15 25l6.5 6.5L33.5 18" else "M17.5 17.5l13 13M30.5 17.5l-13 13"
+    val mark = when (worked) { null -> "M15 23.3a.7.7 0 1 0 .01 0M24 23.3a.7.7 0 1 0 .01 0M33 23.3a.7.7 0 1 0 .01 0"; true -> "M15 25l6.5 6.5L33.5 18"; false -> "M17.5 17.5l13 13M30.5 17.5l-13 13" }
     // the address holds the code, which has no place in the history
     val script = "history.replaceState(null,'','/');" + returnTo?.let { "location.href='$it'" }.orEmpty()
     return """<!doctype html>

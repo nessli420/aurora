@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -41,8 +42,10 @@ import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.UnknownHostException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class MetaBrainzAuthTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -109,8 +112,12 @@ class MetaBrainzAuthTest {
         }
     }
 
-    private fun auth(mark: File? = null, returnTo: String? = null, port: Int = 0, waitMs: Long = 20_000, client: OkHttpClient? = null) =
-        MetaBrainzAuth(settings, scope, mark, returnTo, port = port, server = web.url("/").toString().removeSuffix("/"), waitMs = waitMs, client = client, now = { time })
+    private fun auth(mark: File? = null, returnTo: String? = null, port: Int = 0, waitMs: Long = 20_000, retryMs: Long = 20_000, client: OkHttpClient? = null) =
+        MetaBrainzAuth(settings, scope, mark, returnTo, port = port, server = "http://localhost:${web.port}", waitMs = waitMs, retryMs = retryMs, client = client, now = { time })
+
+    private fun cutOff(isCutOff: () -> Boolean) = OkHttpClient.Builder().dns(object : Dns {
+        override fun lookup(hostname: String) = if (isCutOff()) throw UnknownHostException(hostname) else Dns.SYSTEM.lookup(hostname)
+    }).build()
 
     private val pages = CopyOnWriteArrayList<String>()
 
@@ -155,10 +162,18 @@ class MetaBrainzAuthTest {
         Unit
     }
 
-    @Test fun theLastPageOpensTheAppOnAndroid() = runBlocking {
-        signedIn(auth(returnTo = MetaBrainzAuth.APP_LINK))
-        until { pages.size == 1 }
+    // android 15 cuts an app off soon after the browser is in front of it
+    @Test fun thePageOpensTheAppOnAndroidBeforeTheCodeIsUsed() = runBlocking {
+        signedIn(auth(returnTo = MetaBrainzAuth.APP_LINK, client = cutOff { pages.isEmpty() }))
         assertTrue(pages.single(), "location.href='aurora://musicbrainz'" in pages.single() && "href=\"aurora://musicbrainz\"" in pages.single())
+        assertTrue(pages.single(), "Almost done" in pages.single())
+    }
+
+    @Test fun aCodeThatWasNeverSentIsTriedAgainForAWhile() = runBlocking {
+        val tries = AtomicInteger()
+        signedIn(auth(client = cutOff { tries.incrementAndGet() < 3 }))
+        assertEquals(1, site.forms.size)
+        assertEquals(MusicBrainzSignIn.OFFLINE, auth(client = cutOff { true }, retryMs = 100).signIn("id", "mebs_secret", ::agree))
     }
 
     @Test fun anAnswerWithAnotherStateIsNotTakenAndTheRightOneStillIs() = runBlocking {
@@ -180,7 +195,7 @@ class MetaBrainzAuthTest {
     }
 
     @Test fun sayingNoIsARefusal() = runBlocking {
-        val auth = auth()
+        val auth = auth(returnTo = MetaBrainzAuth.APP_LINK)
         val result = auth.signIn("id", "mebs_secret") { address ->
             val asked = address.toHttpUrl()
             scope.launch { visit(callback(asked, "error" to "access_denied", "state" to asked.queryParameter("state"))) }
