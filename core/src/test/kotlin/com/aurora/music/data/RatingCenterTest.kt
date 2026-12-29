@@ -345,6 +345,27 @@ class RatingCenterTest {
         assertEquals(soundtrack, ratings.known(page.copy(artist = "Various Artists")))
     }
 
+    @Test fun theVersionsToPickFromAreTheSameAfterOneWasPicked() = test {
+        lookUp = { RatingMatch.Unclear(listOf(song, other)) }
+        val first = open()
+        first.find(subject)
+        first.choose(subject, other)
+        assertEquals(listOf(song, other), first.versions(subject))
+        assertEquals(other, first.known(subject))
+        assertEquals("they are still there", 1, lookups.size)
+        first.kill()
+
+        val second = open()
+        repeat(2) { assertEquals(listOf(song, other), second.versions(subject)) }
+        assertEquals("asked for once after a new start", 2, lookups.size)
+        assertEquals("what was picked stays", other, second.known(subject))
+        lookUp = { RatingMatch.Unreachable }
+        assertNull(second.versions(subject.copy(title = "Other")))
+        lookUp = { RatingMatch.Found(song) }
+        assertEquals("sure at once", emptyList<RatingTarget>(), second.versions(subject.copy(title = "Other")))
+        second.kill()
+    }
+
     @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {
         val (first, second) = listOf("A", "b").map { subject.copy(title = "[untitled]", mbid = it) }
         lookUp = { RatingMatch.Found(song.copy(mbid = it.mbid.lowercase())) }

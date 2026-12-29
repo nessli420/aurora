@@ -522,7 +522,6 @@ class RateSheetTest {
             onNodeWithText("Found on MusicBrainz as").performClick()
             settle()
             onNodeWithText("Low Winter Sun · 2014").assertIsSelected()
-            onAllNodesWithText("None Of These").assertCountEquals(0)
             press(Key.Four)
             assertEquals(emptyList<String>(), ratings.sent())
             onNodeWithContentDescription("Back").performClick()
@@ -533,6 +532,51 @@ class RateSheetTest {
             settle()
             assertTrue("choose Tidewater s4" in ratings.asked)
             onNodeWithText("Early Tapes · 2012 · 3:20").assertIsDisplayed()
+        }
+    }
+
+    @Test fun aWrongPickIsCorrectedAmongTheSameVersions() {
+        val rows = listOf("Low Winter Sun · 2014", "Live in Galway · 2016", "Harbour Lights · 2015", "Early Tapes · 2012")
+        // a search by name leaves out what is live
+        val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)), results = sample.versions - sample.versions[1])
+        sheet(ratings) {
+            onNodeWithText(rows[1]).performClick()
+            settle()
+            for (next in rows) {
+                onNodeWithText("Found on MusicBrainz as").performClick()
+                settle()
+                rows.forEach { onNodeWithText(it).assertExists() }
+                onNodeWithText(next).performClick()
+                settle()
+            }
+            assertEquals(listOf("s2", "s1", "s2", "s3", "s4").map { "choose Tidewater $it" }, ratings.asked.filter { it.startsWith("choose") })
+            assertEquals("asked for once while it is open", 1, ratings.asked.count { it.startsWith("versions") || it.startsWith("search") })
+        }
+    }
+
+    @Test fun theOneItHasNowIsAlwaysInTheList() {
+        val live = sample.versions[1]
+        val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Found(live)), results = sample.versions - live)
+        sheet(ratings) {
+            onNodeWithText("Found on MusicBrainz as").performClick()
+            settle()
+            onNodeWithText("Live in Galway · 2016").assertIsSelected()
+            onNodeWithText("Low Winter Sun · 2014").assertIsNotSelected()
+        }
+    }
+
+    @Test fun aWrongMatchCanAlsoBeNoneOfThese() {
+        val ratings = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(2)), sample.versions)
+        sheet(ratings) {
+            press(Key.Four)
+            onNodeWithText("Love").performClick()
+            onNodeWithText("Found on MusicBrainz as").performClick()
+            settle()
+            onNodeWithText("None Of These").performClick()
+            settle()
+            onNodeWithText("Not On MusicBrainz").assertIsDisplayed()
+            // it was meant for a song that isn't there
+            assertEquals(listOf("rate s1 4", "feel s1 1", "rate s1 2", "feel s1 0"), ratings.sent())
         }
     }
 

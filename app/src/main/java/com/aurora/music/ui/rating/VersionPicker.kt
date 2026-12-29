@@ -63,22 +63,27 @@ import kotlin.math.abs
 // as many seconds apart still count as the same length
 private const val SAME = 2
 
-// the versions musicbrainz lists; without [options] it looks for the name, which can be changed while [typing], and keeps the answers in [lists]
+// what [VersionPicker] was given without a name to look for
+private const val VERSIONS = ""
+
+// the versions musicbrainz lists; without [options] it asks for them again or looks for the name, which can be changed while [typing], and keeps the answers in [lists]
 @Composable
 internal fun VersionPicker(
     ratings: SongRatings, subject: RatingSubject, artworkUrl: String, options: List<RatingTarget>?, chosen: RatingTarget?, typing: Boolean, lists: MutableMap<Pair<RatingKind, String>, List<RatingTarget>>,
     onBack: (() -> Unit)?, onSearch: () -> Unit, onNone: () -> Unit, kinds: @Composable () -> Unit, onPick: (RatingTarget) -> Unit,
 ) {
     var name by remember { mutableStateOf(subject.named().run { listOf(title, artist) }.filter { it.isNotBlank() }.joinToString(" ")) }
-    var found by remember { mutableStateOf(options ?: lists[subject.kind to name.trim()]) }
+    fun named() = lists[subject.kind to name.trim()]
+    var found by remember { mutableStateOf(options ?: if (typing) named() else lists[subject.kind to VERSIONS]?.ifEmpty { named() }) }
     var failed by remember { mutableStateOf(false) }
     var searches by remember { mutableIntStateOf(if (found == null && !(typing && name.isBlank())) 1 else 0) }
     LaunchedEffect(searches) {
         if (searches == 0) return@LaunchedEffect
-        val wanted = subject.kind to name.trim()
-        found = lists[wanted]
+        val wanted = name.trim()
+        found = null
         failed = false
-        if (found == null) found = ratings.search(wanted.first, wanted.second)?.also { lists[wanted] = it }
+        val versions = if (typing) emptyList() else lists[subject.kind to VERSIONS] ?: ratings.versions(subject)?.also { lists[subject.kind to VERSIONS] = it }
+        found = versions?.ifEmpty { named() ?: ratings.search(subject.kind, wanted)?.also { lists[subject.kind to wanted] = it } }
         failed = found == null
     }
     val search = { if (name.isNotBlank()) searches++ }
@@ -91,7 +96,8 @@ internal fun VersionPicker(
     if (typing) OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth().padding(top = 16.dp), singleLine = true, label = { Text(appString(R.string.rating_search_label)) },
         shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { search() }),
         trailingIcon = { IconButton(search) { Icon(Icons.Filled.Search, appString(R.string.text_search_bce064)) } })
-    val shown = found
+    // the one it has now is always among them
+    val shown = found?.let { all -> if (typing || chosen == null || all.any { it.mbid == chosen.mbid }) all else listOf(chosen) + all }
     // nothing to look for yet
     if (shown == null && searches == 0) return
     if (failed) return Unreachable { searches++ }
@@ -108,8 +114,7 @@ internal fun VersionPicker(
         }; Rule() }
         else shown.forEach { VersionRow(it, subject, it.mbid == chosen?.mbid, typing) { onPick(it) }; Rule() }
     }
-    if (options != null) SheetActions(appString(R.string.rating_search) to onSearch, appString(R.string.rating_none_of_these) to onNone)
-    else if (!typing) SheetActions(appString(R.string.rating_search) to onSearch)
+    if (!typing) SheetActions(appString(R.string.rating_search) to onSearch, appString(R.string.rating_none_of_these) to onNone)
 }
 
 // spotlight has no lines between its rows

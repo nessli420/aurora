@@ -51,6 +51,7 @@ internal class StillRatings(
     override fun isMissing(subject: RatingSubject) = subject in none
     override suspend fun find(subject: RatingSubject): RatingMatch { asked += "find ${subject.title}"; return found[subject] ?: CompletableDeferred<RatingMatch>().await() }
     override suspend fun search(kind: RatingKind, text: String): List<RatingTarget>? { asked += "search $text"; return results }
+    override suspend fun versions(subject: RatingSubject): List<RatingTarget>? { asked += "versions ${subject.title}"; return (found[subject] as? RatingMatch.Unclear)?.options.orEmpty().takeIf { results != null || it.isNotEmpty() } }
     override fun choose(subject: RatingSubject, target: RatingTarget) { asked += "choose ${subject.title} ${target.mbid}"; none -= subject }
     override fun chooseNone(subject: RatingSubject) { asked += "none ${subject.title}"; none += subject }
     fun of(mbid: String) = live.getOrPut(mbid) { MutableStateFlow(states[mbid] ?: RatingState()) }

@@ -205,17 +205,20 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     Column(Modifier.weight(1f, fill = false).bleed().then(calm).then(keys).onFocusChanged { inside = it.hasFocus }.focusRequester(focus).focusTarget()
         .verticalScroll(key(pane) { rememberScrollState() }).animateContentSize(Motion.enter()).screenEnter(pane).padding(start = Bleed, end = Bleed, bottom = 24.dp)) {
         if (choosing) key(pane) {
-            VersionPicker(ratings, subject, request.artworkUrl, options.takeIf { picking == null }, target, typing = picking == true, lists, onBack = { picking = null }.takeIf { picking != null },
-                onSearch = { picking = true }, onNone = { ratings.chooseNone(subject); matches[subject.kind] = RatingMatch.Missing }, kinds = { if (both && picking == null) KindSwitch(album) { turned = it } }) {
-                ratings.choose(subject, it)
-                // what was given here was meant for the right version, which goes last as both can be one song by now
-                if (target != null && it.mbid != target.mbid) before.remove(target.mbid)?.let { had ->
-                    before[it.mbid] = RatingState()
-                    if (state.stars > 0 && state.stars != had.stars) { ratings.rate(target, had.stars); ratings.rate(it, state.stars) }
-                    if (state.feeling != 0 && state.feeling != had.feeling) { ratings.feel(target, had.feeling); ratings.feel(it, state.feeling) }
+            // what was given here was meant for the right version, which goes last as both can be one song by now
+            fun leave(next: RatingTarget?) {
+                if (target != null && next?.mbid != target.mbid) before.remove(target.mbid)?.let { had ->
+                    if (next != null) before[next.mbid] = RatingState()
+                    if (state.stars > 0 && state.stars != had.stars) { ratings.rate(target, had.stars); if (next != null) ratings.rate(next, state.stars) }
+                    if (state.feeling != 0 && state.feeling != had.feeling) { ratings.feel(target, had.feeling); if (next != null) ratings.feel(next, state.feeling) }
                 }
-                matches[subject.kind] = RatingMatch.Found(it)
+                matches[subject.kind] = if (next != null) RatingMatch.Found(next) else RatingMatch.Missing
                 picking = null
+            }
+            VersionPicker(ratings, subject, request.artworkUrl, options.takeIf { picking == null }, target, typing = picking == true, lists, onBack = { picking = null }.takeIf { picking != null },
+                onSearch = { picking = true }, onNone = { ratings.chooseNone(subject); leave(null) }, kinds = { if (both && picking == null) KindSwitch(album) { turned = it } }) {
+                ratings.choose(subject, it)
+                leave(it)
             }
         } else {
             SheetHead(subject.title, subject.artist) { Artwork(request.artworkUrl, MaterialTheme.colorScheme.primary, Modifier.size(64.dp), corner = 10.dp) }

@@ -143,6 +143,12 @@ class RatingCenter(
 
     override suspend fun search(kind: RatingKind, text: String): List<RatingTarget>? = searchFor(kind, text)
 
+    override suspend fun versions(subject: RatingSubject): List<RatingTarget>? = when (val match = unsure[subject] ?: lookUp(subject)) {
+        is RatingMatch.Unclear -> match.options.also { unsure[subject] = match }
+        RatingMatch.Unreachable -> null
+        else -> emptyList()
+    }
+
     override fun choose(subject: RatingSubject, target: RatingTarget) = synchronized(lookups) {
         val before = known(subject)
         val names = subject.names

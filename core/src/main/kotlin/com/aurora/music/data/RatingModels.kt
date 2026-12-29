@@ -91,6 +91,8 @@ interface SongRatings {
 
     // null when musicbrainz can't be asked
     suspend fun search(kind: RatingKind, text: String): List<RatingTarget>?
+    // the versions it couldn't tell apart by itself, also after one was chosen; empty when there were none, null when musicbrainz can't be asked
+    suspend fun versions(subject: RatingSubject): List<RatingTarget>? = emptyList()
     fun choose(subject: RatingSubject, target: RatingTarget)
     // none of the ones it was asked about; [find] then says missing until one is chosen
     fun chooseNone(subject: RatingSubject)
