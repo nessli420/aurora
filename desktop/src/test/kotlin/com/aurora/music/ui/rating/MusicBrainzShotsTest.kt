@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
@@ -72,7 +73,10 @@ class MusicBrainzShotsTest {
                         LocalClipboardManager provides FakeClipboard(), LocalUriHandler provides object : UriHandler { override fun openUri(uri: String) = Unit },
                     ) {
                         PartLook(AppPart.SETTINGS) {
-                            key(state) { MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, state.login, if (state.typed) "b7Qx2mLw9Tn4" to "0123456789abcdef" else "" to "") }
+                            key(state) {
+                                val connect = remember { MusicBrainzConnect(state.login, environment.container.scope) }
+                                MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, if (state.typed) "b7Qx2mLw9Tn4" to "0123456789abcdef" else "" to "")
+                            }
                         }
                     }
                 }

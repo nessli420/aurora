@@ -359,6 +359,7 @@ class DesktopContainer(
         override suspend fun token(): String? = null
         override suspend fun tokenRefused(token: String) = Unit
     }
+    val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope)
 
     val visualizer = VisualizerController(scope)
     val volumeKeys = VolumeKeys()

@@ -5,7 +5,9 @@ import androidx.compose.ui.text.AnnotatedString
 import com.aurora.music.data.MusicBrainzLogin
 import com.aurora.music.data.MusicBrainzSignIn
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 
 // the real one belongs to whoever sits at the computer
 internal class FakeClipboard : ClipboardManager {
@@ -21,6 +23,8 @@ internal class FakeMusicBrainzLogin(name: String? = null, refused: Boolean = fal
     val tries = mutableListOf<Pair<String, String>>()
     var answer = CompletableDeferred<MusicBrainzSignIn>()
     var leave = CompletableDeferred(Unit)
+    // a cancelled try keeps the port until then
+    var free = CompletableDeferred(Unit)
     var listening = 0
     var signedOut = 0
 
@@ -32,6 +36,7 @@ internal class FakeMusicBrainzLogin(name: String? = null, refused: Boolean = fal
             open("https://example.com/authorize?try=${tries.size}")
             return answer.await().also { if (it == MusicBrainzSignIn.DONE) { refused.value = false; name.value = "alex" } }
         } finally {
+            withContext(NonCancellable) { free.await() }
             listening--
         }
     }

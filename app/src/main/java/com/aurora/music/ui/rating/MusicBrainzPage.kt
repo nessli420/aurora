@@ -62,11 +62,8 @@ import com.aurora.music.ui.screens.settings.SettingsRowDivider
 import com.aurora.music.ui.screens.settings.SettingsSectionTitle
 import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.isClassicLook
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,16 +82,15 @@ private const val REDIRECT_FIELD = "Redirect URIs"
 
 // what the page of both apps shows; [keys] is the id and secret of the last sign-in, [onOpen] shows an address in the browser
 @Composable
-internal fun MusicBrainzPage(login: MusicBrainzLogin, keys: Pair<String, String>, onOpen: (String) -> Unit) {
+internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, String>, onOpen: (String) -> Unit) {
+    val login = connect.login
     val name by remember(login) { login.name.map { it.orEmpty() } }.collectAsState(null)
     val refused by login.refused.collectAsState()
-    // lives longer than the parts below, so a sign-in isn't cut off when the name shows up
-    val scope = rememberCoroutineScope()
     val user = name ?: return
     Column(Modifier.fillMaxWidth()) {
         if (user.isEmpty()) Steps(onOpen) else Account(user, refused, onOpen)
-        if (user.isEmpty() || refused) SignIn(login, keys, scope, again = user.isNotEmpty(), onOpen)
-        if (user.isNotEmpty()) Disconnect(login, scope)
+        if (user.isEmpty() || refused) SignIn(connect, keys, again = user.isNotEmpty(), onOpen)
+        if (user.isNotEmpty()) Disconnect(login)
         Note(appString(R.string.musicbrainz_public))
     }
 }
@@ -135,44 +131,36 @@ private fun Account(name: String, refused: Boolean, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun SignIn(login: MusicBrainzLogin, keys: Pair<String, String>, scope: CoroutineScope, again: Boolean, onOpen: (String) -> Unit) {
+private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, again: Boolean, onOpen: (String) -> Unit) {
+    val last = connect.last
+    val saved = last?.let { it.id to it.secret } ?: keys
     var id by rememberSaveable { mutableStateOf<String?>(null) }
     var secret by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
-    var waiting by remember { mutableStateOf(false) }
-    var page by remember { mutableStateOf<String?>(null) }
-    var job by remember { mutableStateOf<Job?>(null) }
-    val clientId = id ?: keys.first
-    val clientSecret = secret ?: keys.second
+    val clientId = id ?: saved.first
+    // android brings back a typed id but not its secret, and the saved one belongs to another id
+    val clientSecret = secret ?: if (clientId.trim() == saved.first) saved.second else ""
 
-    fun connect() {
-        if (clientId.isBlank() || clientSecret.isBlank()) { problem = appString(R.string.musicbrainz_keys_missing); return }
-        problem = null
-        page = null
-        waiting = true
-        val last = job
-        job = scope.launch {
-            // the port is free again only once a cancelled try has ended
-            last?.join()
-            val outcome = login.signIn(clientId.trim(), clientSecret.trim()) { page = it; onOpen(it) }
-            ensureActive()
-            problem = outcome.problem()
-            waiting = false
+    fun start() {
+        problem = when {
+            clientId.isBlank() || clientSecret.isBlank() -> appString(R.string.musicbrainz_keys_missing)
+            else -> null
         }
+        if (problem == null) connect.start(clientId.trim(), clientSecret.trim(), onOpen)
     }
 
     SettingsSectionTitle(appString(R.string.text_connect_b65463))
     SettingsGroup {
-        if (waiting) {
+        if (last?.waiting == true) {
             RowScaffold(Icons.Filled.Language, appString(R.string.musicbrainz_waiting), appString(R.string.text_allow_access_in_the_browser_then_return_here_4c48b2), null) {
                 CircularProgressIndicator(Modifier.padding(start = 12.dp).size(20.dp), strokeWidth = 2.dp)
             }
-            page?.let { address ->
+            last.page?.let { address ->
                 SettingsRowDivider()
                 RowScaffold(Icons.AutoMirrored.Filled.OpenInNew, appString(R.string.musicbrainz_open_again), appString(R.string.musicbrainz_open_again_summary), { onOpen(address) }) {}
             }
             SettingsRowDivider()
-            RowScaffold(Icons.Filled.Close, appString(R.string.text_cancel_77dfd2), null, { job?.cancel(); waiting = false }) {}
+            RowScaffold(Icons.Filled.Close, appString(R.string.text_cancel_77dfd2), null, connect::cancel) {}
         } else {
             RowScaffold(if (again) Icons.Filled.Language else Icons.Filled.Looks4, appString(R.string.musicbrainz_copy_keys), appString(R.string.musicbrainz_copy_keys_summary),
                 { onOpen(MUSICBRAINZ_APPLICATIONS) }) { Trailing(Icons.AutoMirrored.Filled.OpenInNew) }
@@ -180,17 +168,19 @@ private fun SignIn(login: MusicBrainzLogin, keys: Pair<String, String>, scope: C
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next), modifier = fieldModifier())
             OutlinedTextField(clientSecret, { secret = it; problem = null }, label = { Text(appString(R.string.musicbrainz_client_secret)) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { connect() }), modifier = fieldModifier())
-            problem?.let { Problem(it) }
+                keyboardActions = KeyboardActions(onDone = { start() }), modifier = fieldModifier())
+            // what came of the last try stands until its keys are changed
+            (problem ?: last?.takeIf { it.id == clientId.trim() && it.secret == clientSecret.trim() }?.outcome?.problem())?.let { Problem(it) }
             SettingsNavRow(Icons.Filled.Star, if (!again) appString(R.string.musicbrainz_connect) else appString(R.string.musicbrainz_sign_in_again),
-                appString(R.string.musicbrainz_connect_summary), if (again || bigText()) null else appString(R.string.text_connect_b65463), onClick = ::connect)
+                appString(R.string.musicbrainz_connect_summary), if (again || bigText()) null else appString(R.string.text_connect_b65463), onClick = ::start)
         }
     }
-    if (waiting) Note(appString(R.string.musicbrainz_waiting_note, REDIRECT_FIELD, shown(MUSICBRAINZ_CALLBACK)))
+    if (last?.waiting == true) Note(appString(R.string.musicbrainz_waiting_note, REDIRECT_FIELD, shown(MUSICBRAINZ_CALLBACK)))
 }
 
 @Composable
-private fun Disconnect(login: MusicBrainzLogin, scope: CoroutineScope) {
+private fun Disconnect(login: MusicBrainzLogin) {
+    val scope = rememberCoroutineScope()
     var leaving by remember { mutableStateOf(false) }
     SettingsSectionTitle(appString(R.string.musicbrainz_connection))
     SettingsGroup {

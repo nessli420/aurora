@@ -463,6 +463,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         override suspend fun token(): String? = null
         override suspend fun tokenRefused(token: String) = Unit
     }
+    val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope)
 
     val discord = DiscordRpc(appContext, settingsStore, scope)
 

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.*
 import com.aurora.music.data.remote.LastfmException
+import com.aurora.music.ui.rating.MusicBrainzConnect
 import com.aurora.music.ui.rating.MusicBrainzPage
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import kotlinx.coroutines.CoroutineScope
@@ -388,10 +389,10 @@ fun ListenBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> U
 }
 
 @Composable
-fun MusicBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit, login: MusicBrainzLogin = LocalDesktopContainer.current.musicBrainzLogin, keys: Pair<String, String> = "" to "") {
+fun MusicBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit, connect: MusicBrainzConnect = LocalDesktopContainer.current.musicBrainzConnect, keys: Pair<String, String> = "" to "") {
     val uriHandler = LocalUriHandler.current
     SettingsPage("MusicBrainz", contentPadding, onBack) {
-        item { MusicBrainzPage(login, keys) { runCatching { uriHandler.openUri(it) } } }
+        item { MusicBrainzPage(connect, keys) { runCatching { uriHandler.openUri(it) } } }
     }
 }
 

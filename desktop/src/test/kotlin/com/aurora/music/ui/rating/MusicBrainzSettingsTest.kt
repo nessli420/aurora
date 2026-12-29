@@ -39,17 +39,18 @@ import java.util.Locale
 
 @OptIn(ExperimentalTestApi::class)
 class MusicBrainzSettingsTest {
-    private val opened = mutableListOf<String>()
+    private val opened = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val browser = object : UriHandler { override fun openUri(uri: String) { opened += uri } }
     private val clipboard = FakeClipboard()
     private var shown by mutableStateOf(true)
 
     private fun page(login: FakeMusicBrainzLogin, keys: Pair<String, String> = "" to "", block: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
+        val connect = MusicBrainzConnect(login, environment.container.scope)
         runSkikoComposeUiTest(size = Size(420f, 1400f)) {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalUriHandler provides browser, LocalClipboardManager provides clipboard) {
-                        if (shown) MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, login, keys)
+                        if (shown) MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, keys)
                     }
                 }
             }
@@ -88,6 +89,21 @@ class MusicBrainzSettingsTest {
             sees(R.string.musicbrainz_keys_missing)
         }
         assertTrue(login.tries.isEmpty())
+    }
+
+    // android gives a typed id back after it closed the app, and the secret never
+    @Test fun theSavedSecretStaysWithItsId() {
+        val login = FakeMusicBrainzLogin()
+        page(login, "old-id" to "old-secret") {
+            sees(R.string.text_client_id_a766cd)
+            field(R.string.text_client_id_a766cd).performTextReplacement("new-id")
+            tap(R.string.musicbrainz_connect)
+            sees(R.string.musicbrainz_keys_missing)
+            field(R.string.text_client_id_a766cd).performTextReplacement("old-id")
+            tap(R.string.musicbrainz_connect)
+            sees(R.string.musicbrainz_waiting)
+        }
+        assertEquals(listOf("old-id" to "old-secret"), login.tries)
     }
 
     @Test fun signingInShowsWhoIsConnected() {
@@ -144,12 +160,49 @@ class MusicBrainzSettingsTest {
             tap(R.string.text_cancel_77dfd2)
             sees(R.string.musicbrainz_connect)
             waitUntil(timeoutMillis = 5_000) { login.listening == 0 }
-            tap(R.string.musicbrainz_connect)
-            waitUntil(timeoutMillis = 5_000) { login.listening == 1 }
-            shown = false
-            waitUntil("leaving the page stops listening", 5_000) { login.listening == 0 }
         }
         assertEquals(null, login.name.value)
+    }
+
+    // a narrower window takes the page away
+    @Test fun signingInGoesOnWithoutThePage() {
+        val login = FakeMusicBrainzLogin()
+        fun ComposeUiTest.comeBack(during: () -> Unit = {}) { shown = false; waitForIdle(); during(); shown = true }
+        page(login) {
+            fill()
+            tap(R.string.musicbrainz_connect)
+            sees(R.string.musicbrainz_open_again)
+            comeBack()
+            tap(R.string.musicbrainz_open_again)
+            assertEquals(List(2) { "https://example.com/authorize?try=1" }, opened)
+            comeBack { login.answer.complete(MusicBrainzSignIn.WRONG_KEY) }
+            sees(R.string.musicbrainz_wrong_key)
+            login.answer = CompletableDeferred()
+            tap(R.string.musicbrainz_connect)
+            waitUntil(timeoutMillis = 5_000) { login.tries.size == 2 }
+            comeBack { login.answer.complete(MusicBrainzSignIn.DONE) }
+            sees(R.string.musicbrainz_disconnect)
+            assertEquals(1, count("alex"))
+        }
+        assertEquals(List(2) { "an-id" to "a-secret" }, login.tries)
+    }
+
+    @Test fun aNewTryWaitsForThePortOfEveryCancelledOne() {
+        val login = FakeMusicBrainzLogin().apply { free = CompletableDeferred() }
+        page(login) {
+            fill()
+            tap(R.string.musicbrainz_connect)
+            waitUntil(timeoutMillis = 5_000) { login.listening == 1 }
+            repeat(2) {
+                tap(R.string.text_cancel_77dfd2)
+                tap(R.string.musicbrainz_connect)
+                sees(R.string.musicbrainz_waiting)
+            }
+            Thread.sleep(200)
+            assertEquals(1, login.tries.size)
+            login.free.complete(Unit)
+            waitUntil(timeoutMillis = 5_000) { login.tries.size == 2 && login.listening == 1 }
+        }
     }
 
     @Test fun disconnectingFinishesWithoutThePage() {
