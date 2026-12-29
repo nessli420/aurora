@@ -134,7 +134,8 @@ class MetaBrainzAuthTest {
     }
 
     private suspend fun signedIn(auth: MetaBrainzAuth = auth()) = auth.also { assertEquals(MusicBrainzSignIn.DONE, it.signIn("id", "mebs_secret", ::agree)) }
-    private suspend fun until(check: suspend () -> Boolean) = withTimeout(10_000) { while (!check()) delay(5) }
+    // windows can lock the settings file while it is being replaced
+    private suspend fun until(check: suspend () -> Boolean) = withTimeout(10_000) { while (!(try { check() } catch (_: IOException) { false })) delay(5) }
     private fun offline(work: suspend () -> Unit) { assertThrows(IOException::class.java) { runBlocking { work() } } }
     private fun anHourLater() { time += 3_600_000 }
 
