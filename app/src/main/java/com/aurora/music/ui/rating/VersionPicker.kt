@@ -106,7 +106,7 @@ internal fun VersionPicker(
             Line(null, MaterialTheme.typography.bodyLarge, MaterialTheme.colorScheme.onSurface, 176.dp)
             Line(null, MaterialTheme.typography.bodyMedium, MaterialTheme.colorScheme.onSurface, 96.dp)
         }; Rule() }
-        else shown.forEach { VersionRow(it, subject, it.mbid == chosen?.mbid) { onPick(it) }; Rule() }
+        else shown.forEach { VersionRow(it, subject, it.mbid == chosen?.mbid, typing) { onPick(it) }; Rule() }
     }
     if (options != null) SheetActions(appString(R.string.rating_search) to onSearch, appString(R.string.rating_none_of_these) to onNone)
     else if (!typing) SheetActions(appString(R.string.rating_search) to onSearch)
@@ -117,12 +117,12 @@ internal fun VersionPicker(
 private fun Rule() { if (look() != PageLayout.SPOTLIGHT) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))) }
 
 @Composable
-private fun VersionRow(target: RatingTarget, subject: RatingSubject, chosen: Boolean, onPick: () -> Unit) {
+private fun VersionRow(target: RatingTarget, subject: RatingSubject, chosen: Boolean, typing: Boolean, onPick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val same = target.lengthSec > 0 && subject.durationSec > 0 && abs(target.lengthSec - subject.durationSec) <= SAME
-    // the names only where they aren't the ones asked for
-    val named = target.title.equals(subject.title, true) && target.artist.equals(subject.artist, true)
+    // the names only where they aren't the ones asked for; a search by name finds all kinds, so there every row has them
+    val named = !typing && target.title.equals(subject.title, true) && target.artist.equals(subject.artist, true)
     val made = joined(if (target.kind == RatingKind.SONG) target.album else target.title, target.year.takeIf { it > 0 }?.toString())
     val first = if (target.kind == RatingKind.ALBUM || named && made.isNotEmpty()) made else target.title
     val lines = if (bigText()) 3 else 1

@@ -493,11 +493,26 @@ class RateSheetTest {
             waitForIdle()
             assertEquals(listOf("search Tidewater (Night Drive Edit) Kestrel & Vane", "search tidewater 4"), ratings.asked.filter { it.startsWith("search") })
             onNodeWithText("Mara Quinn & The Harbour Orchestra · Live in Galway · 2016 · Live").assertIsDisplayed()
+            onNodeWithText("Mara Quinn · Low Winter Sun · 2014").assertIsDisplayed()
             onNodeWithText("Tidewater, Pt. 2").performClick()
             waitForIdle()
             assertTrue("choose Tidewater (Night Drive Edit) s5" in ratings.asked)
             press(Key.Four)
             assertEquals(listOf("rate s5 4"), ratings.sent())
+        }
+    }
+
+    // an album can have the name of a song, so a row with only the album would look like that song
+    @Test fun everyRowOfASearchByNameStartsWithTheTitle() {
+        val other = RatingTarget(RatingKind.SONG, "s7", "Low Winter Sun", "Mara Quinn", "Low Winter Sun", 2014, 201)
+        val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)), results = listOf(sample.songTarget, other))
+        sheet(ratings) {
+            onNodeWithText("Search By Name").performClick()
+            settle()
+            onAllNodesWithText("Low Winter Sun · 2014").assertCountEquals(0)
+            onNodeWithText("Mara Quinn · Low Winter Sun · 2014 · same length as yours").assertIsDisplayed()
+            onNodeWithText("Tidewater").assertIsDisplayed()
+            onNodeWithText("Low Winter Sun").assertIsDisplayed()
         }
     }
 
@@ -769,7 +784,7 @@ class RateSheetTest {
             ratings.results = null
             onNodeWithText("Search By Name").performClick()
             settle()
-            onNodeWithText("Early Tapes · 2012").assertExists()
+            onNodeWithText("Early Tapes", substring = true).assertExists()
             assertEquals(listOf("search Tidewater Mara Quinn"), ratings.asked.filter { it.startsWith("search") })
         }
     }
