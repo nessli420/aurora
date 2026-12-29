@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,6 +29,7 @@ import com.aurora.music.R
 import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.platform.VolumeKeys
 import com.aurora.music.navigation.Routes
+import com.aurora.music.ui.rating.RatingPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -48,6 +50,14 @@ data class WhatsNewRelease(val version: String, val features: List<WhatsNewFeatu
  */
 object WhatsNewCatalog {
     val releases: List<WhatsNewRelease> = listOf(
+        WhatsNewRelease(
+            "4.3.0",
+            features = listOf(
+                // rate shows in the menus only once an account is connected, so this opens the place to do that
+                WhatsNewFeature(Icons.Filled.Star, R.string.whats_new_rating_title, R.string.whats_new_rating_body,
+                    Routes.SETTINGS_INTEGRATIONS) { RatingPreview() },
+            ),
+        ),
         WhatsNewRelease(
             "4.2.0",
             features = listOf(
