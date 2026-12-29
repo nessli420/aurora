@@ -147,6 +147,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Sync
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
 import com.aurora.music.ui.theme.Motion
@@ -323,6 +324,8 @@ fun DetailScreen(
             }
         }
     }
+    val sync = com.aurora.music.ui.copying.LocalPlaylistSync.current
+    val syncable = com.aurora.music.ui.copying.rememberSyncable(itemKind, collectionKey?.substringAfter(':').orEmpty())
     val listTools: @Composable (Modifier) -> Unit = { motion ->
         if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, motion.padding(end = 4.dp))
         if (sortKey != null) Box(motion) {
@@ -330,6 +333,12 @@ fun DetailScreen(
                 choices = if (podcastShow) com.aurora.music.ui.components.PODCAST_TRACK_SORTS else com.aurora.music.data.TrackSort.entries,
                 label = { com.aurora.music.ui.components.trackSortLabel(it, podcastShow) }) { choice ->
                 sortScope.launch { sortStore.setTrackSort(sortKey, sortOrder.pick(choice)) }
+            }
+        }
+        syncable?.let { own ->
+            val label = appString(R.string.copy_sync)
+            TooltipArea(tooltip = { HoverTooltip(label) }, modifier = motion, delayMillis = 400) {
+                HeaderIcon(Icons.Filled.Sync, label, MaterialTheme.colorScheme.onSurface) { sync?.open(own) }
             }
         }
         if (canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)) {

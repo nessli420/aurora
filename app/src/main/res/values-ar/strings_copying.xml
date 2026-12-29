@@ -68,4 +68,14 @@
     <string name="copy_error_large">"\u2067هذا أكثر مما يمكن نسخه دفعة واحدة. اختر أشياء أقل.\u2069"</string>
     <string name="copy_error_failed">"\u2067فشل النسخ. لم يتغير شيء.\u2069"</string>
     <string name="copy_error_failed_there">"\u2067فشل النسخ على %1$s. لم يتغير شيء هناك.\u2069"</string>
+    <string name="copy_trust">"\u2067النسخ دون سؤال\u2069"</string>
+    <string name="copy_trust_note">"\u2067وافق مرة واحدة على الجهازين. بعد ذلك لن يحتاج النسخ والمزامنة بينهما إلى أي سؤال، أيًا كان الجهاز الذي يبدأ.\u2069"</string>
+    <string name="copy_trust_other">"\u2067ينسخ إلى هذا الجهاز ومنه دون سؤال\u2069"</string>
+    <string name="copy_trust_ask">"\u2067يريد %1$s النسخ والمزامنة مع هذا الجهاز دون السؤال في كل مرة.\u2069"</string>
+    <string name="copy_trust_ask_note">"\u2067إذا سمحت بذلك، يمكن لكل من الجهازين في أي وقت قراءة قوائم التشغيل والإعجابات والسجل والإحصاءات على الآخر وتغييرها، والتحكم في التشغيل عليه. يمكنك إيقاف ذلك من أي منهما.\u2069"</string>
+    <string name="copy_trust_hint">"\u2067لتخطي هذا السؤال، فعّل %1$s ضمن %2$s في الإعدادات.\u2069"</string>
+    <string name="copy_sync">"\u2067المزامنة مع جهاز آخر\u2069"</string>
+    <string name="copy_synced">"\u2067أصبحت %1$s متطابقة على %2$s.\u2069"</string>
+    <string name="copy_updated">"\u2067حدّث %1$s هذا الجهاز.\u2069"</string>
+    <string name="copy_ask_sync">"\u2067يريد %1$s مزامنة قائمة التشغيل هذه. الأغاني المضافة أو المحذوفة على أي من الجهازين تتغير على كليهما.\u2069"</string>
 </resources>

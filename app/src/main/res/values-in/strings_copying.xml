@@ -68,4 +68,14 @@
     <string name="copy_error_large">"Ini terlalu banyak untuk disalin sekaligus. Pilih lebih sedikit."</string>
     <string name="copy_error_failed">"Gagal menyalin. Tidak ada yang berubah."</string>
     <string name="copy_error_failed_there">"Gagal menyalin di %1$s. Tidak ada yang berubah di sana."</string>
+    <string name="copy_trust">"Salin Tanpa Bertanya"</string>
+    <string name="copy_trust_note">"Setujui sekali di kedua perangkat. Setelah itu, menyalin dan menyinkronkan di antara keduanya tidak perlu ditanyakan lagi, dari mana pun dimulai."</string>
+    <string name="copy_trust_other">"Menyalin ke dan dari perangkat ini tanpa bertanya"</string>
+    <string name="copy_trust_ask">"%1$s ingin menyalin dan menyinkronkan dengan perangkat ini tanpa bertanya setiap kali."</string>
+    <string name="copy_trust_ask_note">"Jika Anda izinkan, kedua perangkat dapat membaca dan mengubah playlist, suka, riwayat, dan statistik satu sama lain kapan saja, serta mengontrol pemutaran satu sama lain. Anda dapat mematikannya di salah satu perangkat."</string>
+    <string name="copy_trust_hint">"Untuk melewati pertanyaan ini, aktifkan %1$s di bagian %2$s dalam setelan."</string>
+    <string name="copy_sync">"Sinkronkan dengan Perangkat Lain"</string>
+    <string name="copy_synced">"%1$s kini sama di %2$s."</string>
+    <string name="copy_updated">"%1$s memperbarui perangkat ini."</string>
+    <string name="copy_ask_sync">"%1$s ingin menyinkronkan playlist ini. Lagu yang ditambahkan atau dihapus di salah satu perangkat akan berubah di keduanya."</string>
 </resources>

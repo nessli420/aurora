@@ -68,4 +68,14 @@
     <string name="copy_error_large">"\u2067ایک ہی بار میں کاپی کرنے کے لیے یہ بہت زیادہ ہے۔ کم چیزیں چنیں۔\u2069"</string>
     <string name="copy_error_failed">"\u2067کاپی ناکام رہی۔ کچھ نہیں بدلا۔\u2069"</string>
     <string name="copy_error_failed_there">"\u2067%1$s پر کاپی ناکام رہی۔ وہاں کچھ نہیں بدلا۔\u2069"</string>
+    <string name="copy_trust">"\u2067پوچھے بغیر کاپی کریں\u2069"</string>
+    <string name="copy_trust_note">"\u2067دونوں آلات پر ایک بار اجازت دیں۔ اس کے بعد ان کے درمیان کاپی اور سنک کے لیے کچھ نہیں پوچھا جائے گا، چاہے شروع کوئی بھی کرے۔\u2069"</string>
+    <string name="copy_trust_other">"\u2067پوچھے بغیر اس آلے پر اور اس سے کاپی کرتا ہے\u2069"</string>
+    <string name="copy_trust_ask">"\u2067%1$s ہر بار پوچھے بغیر اس آلے کے ساتھ کاپی اور سنک کرنا چاہتا ہے۔\u2069"</string>
+    <string name="copy_trust_ask_note">"\u2067اجازت دینے پر دونوں آلات کسی بھی وقت ایک دوسرے کی پلے لسٹس، پسند، سرگزشت اور اعداد و شمار پڑھ اور بدل سکیں گے، اور ایک دوسرے کا پلے بیک کنٹرول کر سکیں گے۔ آپ اسے کسی بھی آلے پر بند کر سکتے ہیں۔\u2069"</string>
+    <string name="copy_trust_hint">"\u2067یہ سوال چھوڑنے کے لیے سیٹنگز میں %2$s کے تحت %1$s آن کریں۔\u2069"</string>
+    <string name="copy_sync">"\u2067دوسرے آلے کے ساتھ سنک کریں\u2069"</string>
+    <string name="copy_synced">"\u2067%1$s اب %2$s پر بھی ایک جیسی ہے۔\u2069"</string>
+    <string name="copy_updated">"\u2067%1$s نے اس آلے کو اپ ڈیٹ کیا۔\u2069"</string>
+    <string name="copy_ask_sync">"\u2067%1$s اس پلے لسٹ کو سنک کرنا چاہتا ہے۔ کسی بھی آلے پر شامل کیے یا ہٹائے گئے گانے دونوں پر بدل جائیں گے۔\u2069"</string>
 </resources>
