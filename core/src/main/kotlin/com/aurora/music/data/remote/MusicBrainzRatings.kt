@@ -49,11 +49,10 @@ class MusicBrainzRatings(
         return try {
             val answer = signedIn(request)
             when {
-                answer == null || answer.code == 401 -> SubmitResult.UNAUTHORIZED
+                answer == null -> SubmitResult.UNAUTHORIZED
                 // any other page is from something in between, such as a sign-in to the network
                 answer.code in 200..299 && "<message" in answer.body -> SubmitResult.SENT
-                answer.code < 400 || answer.code == 429 || answer.code >= 500 -> SubmitResult.RETRY
-                else -> SubmitResult.REJECTED
+                else -> notTaken(answer.code)
             }
         } catch (e: IOException) {
             SubmitResult.RETRY
