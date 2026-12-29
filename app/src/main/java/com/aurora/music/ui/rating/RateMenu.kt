@@ -32,19 +32,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -122,30 +130,35 @@ internal fun RateMenuItem(request: RateRequest?, close: () -> Unit, pointer: Boo
     val stars = ratings.starsOf(match)
     // what a click or enter would set, 0 while nothing is pointed at
     var aimed by remember(subject) { mutableIntStateOf(0) }
+    val shown = if (aimed > 0) aimed else stars
+    // a menu can open right under the pointer, so until that moves a click means the row and no star
+    var moved by remember(subject) { mutableStateOf(false) }
+    var row by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val set = { star: Int -> close(); if (match != null) ratings.rate(match, star) }
+    val sheet = { close(); if (request != null) open(request) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val spoken = appString(R.string.rate_menu_stars, stars)
+    val spoken = appString(R.string.rate_menu_stars, shown)
     val label = appString(R.string.rate_menu_rate)
     // a menu row ends at 280 dp by itself, which would break a longer word beside the stars
     val room = if (!pointer || !starred) 0.dp
         else with(LocalDensity.current) { rememberTextMeasurer().measure(label, MaterialTheme.typography.labelLarge).size.width.toDp() } + 204.dp
     DropdownMenuItem(
         text = { Text(label) },
-        onClick = { close(); if (request != null) open(request) },
+        onClick = sheet,
         enabled = request != null,
         leadingIcon = { Icon(Icons.Filled.Star, null) },
         trailingIcon = when {
             pointer && starred -> ({
                 val light by animateFloatAsState(if (match != null) 1f else if (looking) 0.4f else 0f, Motion.state(), label = "stars")
                 fun starAt(x: Float, width: Int) = (x / width * STARS).toInt().coerceIn(0, STARS - 1).let { if (rtl) STARS - it else it + 1 }
-                Stars(if (aimed > 0) aimed else stars, 26.dp, Modifier.height(48.dp).graphicsLayer { alpha = light }
+                Stars(shown, 26.dp, Modifier.height(48.dp).graphicsLayer { alpha = light }
                     .then(if (match == null) Modifier else Modifier.pointerHoverIcon(PointerIcon.Hand)
-                        .pointerInput(match, close, rtl) { detectTapGestures { set(starAt(it.x, size.width)) } }
+                        .pointerInput(match, close, rtl) { detectTapGestures { if (moved) set(starAt(it.x, size.width)) else sheet() } }
                         .pointerInput(match, rtl) {
                             awaitPointerEventScope {
                                 while (true) {
                                     val event = awaitPointerEvent()
-                                    aimed = if (event.type == PointerEventType.Exit) 0 else starAt(event.changes.first().position.x, size.width)
+                                    if (moved) aimed = if (event.type == PointerEventType.Exit) 0 else starAt(event.changes.first().position.x, size.width)
                                 }
                             }
                         }))
@@ -158,21 +171,31 @@ internal fun RateMenuItem(request: RateRequest?, close: () -> Unit, pointer: Boo
             })
             else -> null
         },
-        modifier = Modifier.widthIn(min = room).then(if (match == null) Modifier else Modifier.semantics {
-            if (stars > 0) stateDescription = spoken
+        modifier = Modifier.widthIn(min = room).onGloballyPositioned { row = it }.pointerInput(subject) {
+            awaitPointerEventScope {
+                var first: Offset? = null
+                while (!moved) {
+                    // its place in the window, as the row itself moves while the menu opens
+                    val at = awaitPointerEvent(PointerEventPass.Initial).changes.first().position.let { row?.localToWindow(it) ?: it }
+                    moved = (at - (first ?: at.also { first = it })).getDistance() > 8.dp.toPx()
+                }
+            }
+        }.then(if (match == null) Modifier else Modifier.semantics {
+            if (shown > 0) stateDescription = spoken
             if (pointer) {
-                progressBarRangeInfo = ProgressBarRangeInfo(stars.toFloat(), 0f..STARS.toFloat(), STARS - 1)
+                progressBarRangeInfo = ProgressBarRangeInfo(shown.toFloat(), 0f..STARS.toFloat(), STARS - 1)
                 setProgress { ratings.rate(match, it.roundToInt().coerceIn(0, STARS)); true }
             }
         }.onFocusChanged { if (!it.hasFocus) aimed = 0 }.onPreviewKeyEvent { event ->
             val digit = event.utf16CodePoint - '0'.code
             val step = when (event.key) { Key.DirectionRight -> 1; Key.DirectionLeft -> -1; else -> 0 } * if (rtl) -1 else 1
             when {
-                !pointer -> return@onPreviewKeyEvent false
+                // with one of these held it is a shortcut; shift alone types the digits of some keyboards
+                !pointer || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed || step != 0 && event.isShiftPressed -> return@onPreviewKeyEvent false
                 // once it is let go, as the row would take the release for a click
                 aimed > 0 && (event.key == Key.Enter || event.key == Key.NumPadEnter) -> if (event.type == KeyEventType.KeyUp) set(aimed)
                 event.type != KeyEventType.KeyDown -> return@onPreviewKeyEvent false
-                step != 0 -> aimed = ((if (aimed > 0) aimed else stars) + step).coerceIn(1, STARS)
+                step != 0 -> aimed = (shown + step).coerceIn(1, STARS)
                 digit in 0..STARS -> set(digit)
                 else -> return@onPreviewKeyEvent false
             }
