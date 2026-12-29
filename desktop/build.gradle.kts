@@ -200,7 +200,7 @@ compose.desktop {
             description = "Aurora"
             vendor = "Aurora"
             appResourcesRootDir.set(appResources)
-            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.dynalink", "jdk.httpserver", "jdk.localedata", "jdk.unsupported")
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.dynalink", "jdk.httpserver", "jdk.localedata", "jdk.management", "jdk.unsupported")
             if (hostWindows) modules("jdk.accessibility")
             if (hostLinux) modules("jdk.security.auth")
             // old cue sheets and lyrics in japanese, chinese or korean. on windows the base module has these
