@@ -452,14 +452,16 @@ class DigTest {
         wait { it.places != null && !it.measuring }
         dig.set(DigDial.POPULARITY, null)
         dig.dig()
-        return wait { it.card != null && it.ifLiked != null && it.ifDisliked != null }
+        // around songs of one kind there may be nothing for a no
+        return wait { it.card != null }
     }
 
     @Test fun aPlaylistLeadsToSongsItHasntGotAndGetsTheOnesYouLike() {
         val w = World()
         val had = listOf(warm[0], warm[1], cold[0])
         val list = w.playlist(*had.toTypedArray())
-        val first = w.digging(list)
+        w.digging(list)
+        val first = w.wait { it.ifLiked != null && it.ifDisliked != null }
         val place = first.chosen.single()
         assertEquals("they go into the playlist itself", list.id, place.id)
         assertTrue(place.key in first.places!!.map { it.key })
