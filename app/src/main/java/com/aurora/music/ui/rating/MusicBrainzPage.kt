@@ -1,6 +1,7 @@
 package com.aurora.music.ui.rating
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.LinkOff
@@ -22,7 +24,7 @@ import androidx.compose.material.icons.filled.Looks4
 import androidx.compose.material.icons.filled.Looks5
 import androidx.compose.material.icons.filled.LooksOne
 import androidx.compose.material.icons.filled.LooksTwo
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -52,7 +54,13 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzLogin
 import com.aurora.music.data.MusicBrainzSignIn
+import com.aurora.music.data.RatingCenter
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.Ratings
 import com.aurora.music.data.remote.MetaBrainzAuth
+import com.aurora.music.data.settings.IntegrationSettings
+import com.aurora.music.localization.AppStrings
+import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.ui.explore.bigText
@@ -60,13 +68,15 @@ import com.aurora.music.ui.screens.settings.RowScaffold
 import com.aurora.music.ui.screens.settings.SettingsCell
 import com.aurora.music.ui.screens.settings.SettingsGroup
 import com.aurora.music.ui.screens.settings.SettingsNavRow
+import com.aurora.music.ui.screens.settings.SettingsReveal
 import com.aurora.music.ui.screens.settings.SettingsRowDivider
 import com.aurora.music.ui.screens.settings.SettingsSectionTitle
+import com.aurora.music.ui.screens.settings.SettingsSwitchRow
 import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.isClassicLook
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
@@ -81,18 +91,25 @@ private fun shown(address: String) = "\u2066$address\u2069"
 private const val HOMEPAGE_FIELD = "Homepage"
 private const val REDIRECT_FIELD = "Redirect URIs"
 
+// [user] is null while signed out and "" when the name couldn't be read
+private class Connected(val user: String?, val send: Boolean, val average: Boolean, val saved: Ratings.Saved, val waiting: Int)
+
 // what the page of both apps shows; [keys] is the id and secret of the last sign-in, [onOpen] shows an address in the browser
 @Composable
-internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, String>, onOpen: (String) -> Unit) {
+internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, String>, ratings: RatingCenter, settings: IntegrationSettings, onOpen: (String) -> Unit) {
     val login = connect.login
-    // empty until the login has been read; the name in it is null while signed out and "" when it couldn't be read
-    val read by remember(login) { login.name.map { listOf(it) } }.collectAsState(emptyList())
+    // null until all of it has been read, or a switch would turn itself off in front of somebody
+    val read by remember(login, ratings, settings) {
+        combine(login.name, settings.musicBrainzSend, settings.musicBrainzAverage, ratings.saved.saved, ratings.waitingStars, ::Connected)
+    }.collectAsState(null)
     val refused by login.refused.collectAsState()
-    if (read.isEmpty()) return
-    val user = read.first()
+    val now = read ?: return
+    val user = now.user
     Column(Modifier.fillMaxWidth()) {
-        if (user == null) Steps(onOpen) else Account(user, refused, onOpen)
+        if (user == null) Steps(onOpen) else Account(user, now, refused, settings)
         if (user == null || refused) SignIn(connect, keys, again = user != null, onOpen)
+        // the address of the ratings needs the name, and nothing is rated without one
+        if (!user.isNullOrEmpty()) YourRatings(user, now, refused, onOpen)
         if (user != null) Disconnect(login)
         Note(appString(R.string.musicbrainz_public))
     }
@@ -127,20 +144,48 @@ private fun CopyRow(icon: ImageVector, field: String, address: String) {
 }
 
 @Composable
-private fun Account(name: String, refused: Boolean, onOpen: (String) -> Unit) {
+private fun Account(user: String, now: Connected, refused: Boolean, settings: IntegrationSettings) {
+    val scope = rememberCoroutineScope()
     SettingsSectionTitle(appString(R.string.text_account_85dfa3))
     SettingsGroup {
-        RowScaffold(Icons.Filled.Person, name.ifEmpty { "MusicBrainz" }, if (refused) null else appString(R.string.text_connected_c2f9b7), null) {}
+        val status = when {
+            !now.send -> appString(R.string.musicbrainz_send_off)
+            refused -> user.ifEmpty { null }
+            user.isEmpty() -> appString(R.string.text_connected_c2f9b7)
+            else -> appString(R.string.text_connected_as_fc3300, user)
+        }
+        SettingsSwitchRow(Icons.Filled.Star, appString(R.string.musicbrainz_send), status, now.send) { scope.launch { settings.setMusicBrainzSend(it) } }
         if (refused) Problem(appString(R.string.musicbrainz_refused))
-        // the address needs the name
-        if (name.isEmpty()) return@SettingsGroup
         SettingsRowDivider()
-        RowScaffold(Icons.Filled.LibraryMusic, appString(R.string.musicbrainz_your_ratings), appString(R.string.musicbrainz_your_ratings_summary),
-            { onOpen("https://musicbrainz.org/user/${URLEncoder.encode(name, "UTF-8").replace("+", "%20")}/ratings") }) {
+        SettingsSwitchRow(Icons.Filled.Group, appString(R.string.musicbrainz_average), appString(R.string.musicbrainz_average_summary), now.average) { scope.launch { settings.setMusicBrainzAverage(it) } }
+    }
+}
+
+@Composable
+private fun YourRatings(user: String, now: Connected, refused: Boolean, onOpen: (String) -> Unit) {
+    val (songs, albums) = remember(now.saved) { now.saved.rated() }
+    val counts = joined(if (songs > 0) appPlural(R.plurals.track_count, songs) else null, if (albums > 0) appPlural(R.plurals.album_count, albums) else null)
+    SettingsSectionTitle(appString(R.string.musicbrainz_ratings))
+    SettingsGroup {
+        RowScaffold(Icons.Filled.LibraryMusic, appString(R.string.musicbrainz_your_ratings), counts.ifEmpty { appString(R.string.musicbrainz_your_ratings_summary) },
+            { onOpen("https://musicbrainz.org/user/${URLEncoder.encode(user, "UTF-8").replace("+", "%20")}/ratings") }) {
             Trailing(Icons.AutoMirrored.Filled.OpenInNew)
+        }
+        // most ratings go out within seconds, and a row that says 0 tells nothing
+        SettingsReveal(now.waiting > 0) {
+            SettingsRowDivider()
+            Box(Modifier.semantics(mergeDescendants = true) {}) {
+                RowScaffold(Icons.Filled.Schedule, appString(R.string.musicbrainz_waiting_to_send), if (now.send && !refused) appString(R.string.musicbrainz_waiting_to_send_summary) else null, null) {
+                    Text(String.format(AppStrings.locale, "%d", now.waiting), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }
+
+// songs and albums; one that was found under several names counts once
+internal fun Ratings.Saved.rated(): Pair<Int, Int> =
+    matches.values.distinctBy { it.mbid }.filter { (stars[it.mbid] ?: 0) > 0 }.partition { it.kind == RatingKind.SONG }.let { (songs, albums) -> songs.size to albums.size }
 
 @Composable
 private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, again: Boolean, onOpen: (String) -> Unit) {

@@ -14,6 +14,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -22,8 +26,13 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzSignIn
+import com.aurora.music.data.RatingCenter
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.SettingsSearch
+import com.aurora.music.data.SettingsStore
 import com.aurora.music.localization.StringTable
+import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.navigation.Routes
 import com.aurora.music.ui.auth.AccountEnvironment
@@ -32,6 +41,9 @@ import com.aurora.music.ui.screens.settings.ListenBrainzIntegrationScreen
 import com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen
 import com.aurora.music.ui.screens.settings.SettingsSearchIndex
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,13 +56,18 @@ class MusicBrainzSettingsTest {
     private val clipboard = FakeClipboard()
     private var shown by mutableStateOf(true)
 
+    private lateinit var settings: SettingsStore
+    private lateinit var ratings: RatingCenter
+
     private fun page(login: FakeMusicBrainzLogin, keys: Pair<String, String> = "" to "", block: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         val connect = MusicBrainzConnect(login, environment.container.scope)
+        settings = environment.container.settingsStore
+        ratings = environment.ratings(login)
         runSkikoComposeUiTest(size = Size(420f, 1600f)) {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalUriHandler provides browser, LocalClipboardManager provides clipboard) {
-                        if (shown) MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, keys)
+                        if (shown) MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, keys, ratings)
                     }
                 }
             }
@@ -129,6 +146,7 @@ class MusicBrainzSettingsTest {
             sees(R.string.musicbrainz_waiting)
             login.answer.complete(MusicBrainzSignIn.DONE)
             sees(R.string.musicbrainz_disconnect)
+            sees(R.string.text_connected_as_fc3300, "alex")
             assertEquals(1, count("alex"))
             misses(R.string.musicbrainz_waiting)
             misses(R.string.musicbrainz_connect)
@@ -222,7 +240,8 @@ class MusicBrainzSettingsTest {
     @Test fun aLoginWhoseNameCouldNotBeReadCountsAsConnected() = page(FakeMusicBrainzLogin("")) {
         sees(R.string.musicbrainz_disconnect)
         assertEquals(1, count(appString(R.string.text_connected_c2f9b7)))
-        listOf(R.string.musicbrainz_get_key, R.string.musicbrainz_connect, R.string.musicbrainz_your_ratings).forEach { assertEquals(0, count(appString(it))) }
+        sees(R.string.musicbrainz_send)
+        listOf(R.string.musicbrainz_get_key, R.string.musicbrainz_connect, R.string.musicbrainz_your_ratings, R.string.musicbrainz_waiting_to_send).forEach { assertEquals(0, count(appString(it))) }
     }
 
     @Test fun disconnectingFinishesWithoutThePage() {
@@ -258,6 +277,72 @@ class MusicBrainzSettingsTest {
         assertEquals(listOf("saved-id" to "saved-secret"), login.tries)
     }
 
+    private fun ComposeUiTest.switch(id: Int) = onNode(isToggleable() and hasAnySibling(hasText(appString(id))), useUnmergedTree = true)
+    private fun ComposeUiTest.becomes(value: Boolean, setting: Flow<Boolean>) = waitUntil(timeoutMillis = 5_000) { runBlocking { setting.first() } == value }
+
+    @Test fun theSwitchesAreOnAndKeepWhatIsPicked() = page(FakeMusicBrainzLogin("alex")) {
+        sees(R.string.text_connected_as_fc3300, "alex")
+        sees(R.string.musicbrainz_average_summary)
+        for (id in listOf(R.string.musicbrainz_send, R.string.musicbrainz_average)) switch(id).assertIsOn()
+        tap(R.string.musicbrainz_send)
+        becomes(false, settings.musicBrainzSend)
+        sees(R.string.musicbrainz_send_off)
+        assertEquals(0, count("alex"))
+        switch(R.string.musicbrainz_send).assertIsOff()
+        tap(R.string.musicbrainz_average)
+        becomes(false, settings.musicBrainzAverage)
+        // one says nothing about the other, and both can go back
+        tap(R.string.musicbrainz_send)
+        becomes(true, settings.musicBrainzSend)
+        sees(R.string.text_connected_as_fc3300, "alex")
+        switch(R.string.musicbrainz_average).assertIsOff()
+        // opened again it is off from the first frame
+        shown = false
+        waitForIdle()
+        shown = true
+        sees(R.string.musicbrainz_average)
+        switch(R.string.musicbrainz_average).assertIsOff()
+    }
+
+    @Test fun yourRatingsCountsEverySongAndAlbumOnce() = page(FakeMusicBrainzLogin("alex")) {
+        sees(R.string.musicbrainz_your_ratings_summary)
+        ratings.have(songs = 1, albums = 0)
+        waitUntil(timeoutMillis = 5_000) { count(appPlural(R.plurals.track_count, 1)) == 1 }
+        misses(R.string.musicbrainz_your_ratings_summary)
+        ratings.have(songs = 31, albums = 7)
+        val both = "${appPlural(R.plurals.track_count, 31)} · ${appPlural(R.plurals.album_count, 7)}"
+        waitUntil(timeoutMillis = 5_000) { count(both) == 1 }
+        // taken back
+        ratings.saved.setStars("SONG-0", 0)
+        waitUntil(timeoutMillis = 5_000) { count(appPlural(R.plurals.track_count, 30)) == 1 }
+        tap(R.string.musicbrainz_your_ratings)
+        assertEquals(listOf("https://musicbrainz.org/user/alex/ratings"), opened)
+    }
+
+    @Test fun whatWaitsShowsItsNumberOnlyWhileItWaits() {
+        val login = FakeMusicBrainzLogin("alex")
+        page(login) {
+            sees(R.string.musicbrainz_your_ratings)
+            misses(R.string.musicbrainz_waiting_to_send)
+            waitUntil(timeoutMillis = 5_000) { ratings.accounts.value.musicBrainz != null }
+            repeat(12) { ratings.rate(RatingTarget(RatingKind.SONG, "s$it", "$it", "Mara Quinn"), 4) }
+            sees(R.string.musicbrainz_waiting_to_send_summary)
+            // one stop for a screen reader
+            onNode(hasText(appString(R.string.musicbrainz_waiting_to_send)) and hasText("12")).assertExists()
+            // they don't go out by themselves then
+            tap(R.string.musicbrainz_send)
+            misses(R.string.musicbrainz_waiting_to_send_summary)
+            tap(R.string.musicbrainz_send)
+            sees(R.string.musicbrainz_waiting_to_send_summary)
+            login.refused.value = true
+            misses(R.string.musicbrainz_waiting_to_send_summary)
+            sees(R.string.musicbrainz_waiting_to_send)
+            login.refused.value = false
+            login.name.value = null
+            misses(R.string.musicbrainz_waiting_to_send)
+        }
+    }
+
     @Test fun theListSaysWhoIsConnected() {
         val login = FakeMusicBrainzLogin("alex")
         AccountEnvironment().use { environment ->
@@ -288,7 +373,7 @@ class MusicBrainzSettingsTest {
     @Test fun theSearchFindsThePage() {
         val english = StringTable(Locale.ENGLISH)
         val rows = SettingsSearchIndex.rows.map { SettingsSearch.Candidate(it, english.string(it.title), it.subtitle?.let(english::string).orEmpty()) }
-        for (query in listOf("musicbrainz", "connect musicbrainz", "rate songs", "stars"))
+        for (query in listOf("musicbrainz", "connect musicbrainz", "rate songs", "stars", "send ratings", "average ratings"))
             assertEquals(query, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ, SettingsSearch.rank(query, rows).firstOrNull()?.route)
     }
 }

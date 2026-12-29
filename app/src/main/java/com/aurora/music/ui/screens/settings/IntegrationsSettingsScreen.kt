@@ -317,10 +317,11 @@ fun ListenBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> U
 }
 
 @Composable
-fun MusicBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit, connect: MusicBrainzConnect = appContainer().musicBrainzConnect, keys: Pair<String, String> = "" to "") {
+fun MusicBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit, connect: MusicBrainzConnect = appContainer().musicBrainzConnect, keys: Pair<String, String> = "" to "", ratings: RatingCenter = appContainer().ratings) {
+    val store = appContainer().settingsStore
     val ctx = LocalContext.current
     SettingsPage("MusicBrainz", contentPadding, onBack) {
-        item { MusicBrainzPage(connect, keys) { openUrl(ctx, it) } }
+        item { MusicBrainzPage(connect, keys, ratings, store) { openUrl(ctx, it) } }
     }
 }
 

@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzSignIn
 import com.aurora.music.data.PageLayout
+import com.aurora.music.data.RatingCenter
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
@@ -35,6 +38,8 @@ import com.aurora.music.ui.testing.saveTo
 import com.aurora.music.ui.theme.AppPart
 import com.aurora.music.ui.theme.PartLook
 import com.aurora.music.ui.uxaudit.AuditScene
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -46,7 +51,7 @@ class MusicBrainzShotsTest {
 
     @Before fun gate() = assumeTrue(dir != null)
 
-    private class State(val login: FakeMusicBrainzLogin, val typed: Boolean = true, val secret: String = "0123456789abcdef", val outcome: MusicBrainzSignIn? = null, val tap: String? = null)
+    private class State(val login: FakeMusicBrainzLogin, val typed: Boolean = true, val secret: String = "0123456789abcdef", val outcome: MusicBrainzSignIn? = null, val tap: String? = null, val send: Boolean = true, val average: Boolean = true, val rated: RatingCenter.() -> Unit = {})
 
     private val states = linkedMapOf(
         "new" to { State(FakeMusicBrainzLogin(), typed = false) },
@@ -56,15 +61,19 @@ class MusicBrainzShotsTest {
         "waiting" to { State(FakeMusicBrainzLogin(), tap = appString(R.string.musicbrainz_connect)) },
     ) + (MusicBrainzSignIn.entries - MusicBrainzSignIn.DONE).associate { "no-${it.name.lowercase().replace('_', '-')}" to { State(FakeMusicBrainzLogin(), outcome = it, tap = appString(R.string.musicbrainz_connect)) } } + mapOf(
         "asterisks" to { State(FakeMusicBrainzLogin(), secret = "****************", tap = appString(R.string.musicbrainz_connect)) },
-        "connected" to { State(FakeMusicBrainzLogin("alex")) },
+        "connected" to { State(FakeMusicBrainzLogin("alex")) { have(31, 7); wait(2) } },
+        "off" to { State(FakeMusicBrainzLogin("alex"), send = false, average = false) { have(12, 0); wait(12) } },
+        "unrated" to { State(FakeMusicBrainzLogin("alex")) },
         "nameless" to { State(FakeMusicBrainzLogin("")) },
-        "refused" to { State(FakeMusicBrainzLogin("alex", refused = true)) },
+        "refused" to { State(FakeMusicBrainzLogin("alex", refused = true)) { have(31, 7); wait(2) } },
     )
+
+    private fun RatingCenter.wait(count: Int) = runBlocking { accounts.first { it.musicBrainz != null } }.let { repeat(count) { rate(RatingTarget(RatingKind.SONG, "SONG-$it", "$it", "Mara Quinn"), 4) } }
 
     private fun EdtScene.settle(millis: Long) { val until = System.currentTimeMillis() + millis; while (System.currentTimeMillis() < until) { Thread.sleep(8); frame(48) } }
 
     private fun shoot(name: String, prefs: UiPrefs, text: Float = 1f, rtl: Boolean = false, sizes: List<Pair<Int, Int>> = listOf(390 to (1000 * text).toInt(), 900 to (860 * text).toInt()),
-                      only: Set<String> = states.keys) = AccountEnvironment().use { environment ->
+                      only: Set<String> = states.keys) = AccountEnvironment({ if (rtl) desktopSettings.setLanguageTag("ar") }).use { environment ->
         for ((width, height) in sizes) {
             var state by mutableStateOf(states.values.first()())
             EdtScene(width, height) {
@@ -77,7 +86,8 @@ class MusicBrainzShotsTest {
                         PartLook(AppPart.SETTINGS) {
                             key(state) {
                                 val connect = remember { MusicBrainzConnect(state.login, environment.container.scope) }
-                                MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, if (state.typed) "b7Qx2mLw9Tn4" to state.secret else "" to "")
+                                val ratings = remember { environment.ratings(state.login).also(state.rated) }
+                                MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, if (state.typed) "b7Qx2mLw9Tn4" to state.secret else "" to "", ratings)
                             }
                         }
                     }
@@ -86,6 +96,7 @@ class MusicBrainzShotsTest {
                 for (label in only) {
                     val next = states.getValue(label)()
                     next.outcome?.let(next.login.answer::complete)
+                    runBlocking { environment.container.settingsStore.run { setMusicBrainzSend(next.send); setMusicBrainzAverage(next.average) } }
                     edt { state = next }
                     scene.settle(350)
                     if (next.tap != null) {

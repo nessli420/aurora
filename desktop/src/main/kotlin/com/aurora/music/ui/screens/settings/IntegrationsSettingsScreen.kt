@@ -389,10 +389,11 @@ fun ListenBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> U
 }
 
 @Composable
-fun MusicBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit, connect: MusicBrainzConnect = LocalDesktopContainer.current.musicBrainzConnect, keys: Pair<String, String> = "" to "") {
+fun MusicBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit, connect: MusicBrainzConnect = LocalDesktopContainer.current.musicBrainzConnect, keys: Pair<String, String> = "" to "", ratings: RatingCenter = LocalDesktopContainer.current.ratings) {
+    val store = LocalDesktopContainer.current.settingsStore
     val uriHandler = LocalUriHandler.current
     SettingsPage("MusicBrainz", contentPadding, onBack) {
-        item { MusicBrainzPage(connect, keys) { runCatching { uriHandler.openUri(it) } } }
+        item { MusicBrainzPage(connect, keys, ratings, store) { runCatching { uriHandler.openUri(it) } } }
     }
 }
 

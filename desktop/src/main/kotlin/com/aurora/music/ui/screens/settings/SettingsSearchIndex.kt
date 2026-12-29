@@ -98,6 +98,8 @@ internal object SettingsSearchIndex {
         e(R.string.lastfm_create_api_account, R.string.lastfm_create_api_account_summary, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.musicbrainz_connect, R.string.musicbrainz_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
         e(R.string.musicbrainz_create, R.string.musicbrainz_create_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
+        e(R.string.musicbrainz_send, null, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
+        e(R.string.musicbrainz_average, R.string.musicbrainz_average_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
         e(R.string.musicbrainz_your_ratings, R.string.musicbrainz_your_ratings_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
         e(R.string.musicbrainz_disconnect, R.string.musicbrainz_disconnect_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
         e(R.string.text_no_replacement_rules_b1f9fb, R.string.text_example_ye_kanye_west_ded92b, Routes.SETTINGS_INTEGRATIONS),

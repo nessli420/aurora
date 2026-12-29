@@ -216,6 +216,40 @@ class RatingInAppTest {
         }
     }
 
+    @Test fun starsWaitWhileTheSwitchIsOffAndTheAverageCanGo() {
+        val song = ShellFixtures.queue[0].ratingSubject()
+        val target = RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, song.title, song.artist)
+        app(ShellPlayer(ShellFixtures.playing), seed = { signedIn(); ratings.choose(song, target) }) { scene ->
+            fun sheet() { edt { scene.player.setExpanded(true) }; scene.tap(appString(R.string.text_more_4bab2d)); scene.tap(rate) }
+            fun page() { edt { scene.player.setExpanded(false); scene.nav.navigate(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) }; scene.awaitRoute(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) }
+            val average = "3.9"
+            scene.awaitRoute(Routes.HOME)
+            sheet()
+            scene.await("the average") { scene.labels().any { average in it.first } }
+            scene.click(4f, 4f)
+
+            page()
+            scene.tap(appString(R.string.musicbrainz_send))
+            scene.tap(appString(R.string.musicbrainz_average))
+            scene.await("the switch") { scene.shows(appString(R.string.musicbrainz_send_off)) }
+            assertFalse(scene.shows(appString(R.string.musicbrainz_waiting_to_send)))
+            sheet()
+            scene.tap(appString(R.string.rating_yours))
+            scene.await("the wait") { scene.shows(appString(R.string.rating_waiting)) }
+            assertFalse(scene.labels().any { average in it.first })
+            scene.click(4f, 4f)
+
+            page()
+            scene.await("its number") { scene.shows(appString(R.string.musicbrainz_waiting_to_send)) }
+            scene.settle(1_000)
+            assertEquals("nothing is sent", emptyMap<String, Int>(), brainz.stars.toMap())
+            scene.shot("waiting-to-send")
+            scene.tap(appString(R.string.musicbrainz_send))
+            scene.await("the rating") { brainz.stars[FakeBrainz.TIDEWATER] == 3 }
+            scene.await("the row to go") { !scene.shows(appString(R.string.musicbrainz_waiting_to_send)) }
+        }
+    }
+
     // by itself the queue tries again after 15 seconds at the earliest
     @Test fun aWaitingRatingGoesOutWhenTheWindowIsBack() {
         brainz.online = false
