@@ -99,6 +99,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="aurora" android:host="spotify" />
+                <!-- only brings the app back after the musicbrainz sign-in, nothing reads it -->
+                <data android:scheme="aurora" android:host="musicbrainz" />
             </intent-filter>
             <!-- deliberately no USB_DEVICE_ATTACHED filter or android pops a chooser on every DAC plug -->
         </activity>
