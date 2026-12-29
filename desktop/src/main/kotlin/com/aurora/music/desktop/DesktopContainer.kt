@@ -364,8 +364,9 @@ class DesktopContainer(
     private val ratingMatcher by lazy { RatingMatcher(RatingLookup(web ?: AuroraHttp.base)) }
     val ratings by lazy {
         RatingCenter(paths.local, scope, musicBrainzLogin, settingsStore.listenBrainz,
-            { ratingMatcher.find(repository.withServerIds(it)) }, ratingMatcher::search,
-            { if (web == null) MusicBrainzRatings(login = it) else MusicBrainzRatings(web, it) }, ListenBrainzClient(web), settingsStore.musicBrainzSend)
+            { ratingMatcher.find(it) }, ratingMatcher::search,
+            { if (web == null) MusicBrainzRatings(login = it) else MusicBrainzRatings(web, it) }, ListenBrainzClient(web), settingsStore.musicBrainzSend,
+            serverIds = { repository.withServerIds(it) }, serverOf = { everySource.serverOf(it) })
     }
     val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope, settingsStore) { ratings.signedIn() }
     // reads its files before a menu needs them, and sends what still waits

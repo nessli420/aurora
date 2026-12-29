@@ -37,6 +37,10 @@ class RatingCenter(
     sendStars: Flow<Boolean> = flowOf(true),
     // love and hate leave room for listens, which go to the same service
     feelingPauseMs: Long = 1_000,
+    // asks the server of a song for the ids that its lists leave out
+    private val serverIds: suspend (RatingSubject) -> RatingSubject = { it },
+    // the server that the id of a song or album is from, null when it can't be told
+    private val serverOf: (String) -> String? = { "" },
 ) : SongRatings {
     // public for the backup; never ahead of the queues on disk, or a killed app shows a rating that is never sent
     val saved: Ratings = Ratings(dir) { file, bytes ->
@@ -99,7 +103,7 @@ class RatingCenter(
     private fun answer(subject: RatingSubject): RatingMatch? =
         saved.known(seen(subject))?.target?.let { if (it.mbid == NO_MATCH) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]?.let(::current)
 
-    private fun seen(subject: RatingSubject) = Seen(subject, "")
+    private fun seen(subject: RatingSubject) = Seen(subject, subject.itemId.takeIf { it.isNotEmpty() }?.let(serverOf))
 
     // goes on for a moment when the menu that asked is closed, so the sheet it opened gets the same answer
     override suspend fun find(subject: RatingSubject): RatingMatch {
@@ -123,8 +127,9 @@ class RatingCenter(
     }
 
     private suspend fun look(subject: RatingSubject): RatingMatch {
-        val seen = seen(subject)
-        val match = if (saved.known(seen, asked = seen.ids.isEmpty()) == null) current(lookUp(subject)) else null
+        val told = serverIds(subject)
+        val seen = seen(told)
+        val match = if (saved.known(seen, asked = seen.ids.isEmpty()) == null) current(lookUp(told)) else null
         return synchronized(lookups) {
             // what was picked meanwhile wins
             answer(subject)?.let { return it }
@@ -138,7 +143,7 @@ class RatingCenter(
 
     override suspend fun search(kind: RatingKind, text: String): List<RatingTarget>? = searchFor(kind, text)
 
-    override suspend fun versions(subject: RatingSubject): List<RatingTarget>? = when (val match = current(unsure[subject] ?: lookUp(subject))) {
+    override suspend fun versions(subject: RatingSubject): List<RatingTarget>? = when (val match = current(unsure[subject] ?: lookUp(serverIds(subject)))) {
         is RatingMatch.Unclear -> match.options.also { unsure[subject] = match }
         RatingMatch.Unreachable -> null
         else -> emptyList()

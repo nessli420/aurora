@@ -148,6 +148,9 @@ class RatingCenterTest {
     private fun listener(name: String, token: String = "$name-1") = ListenBrainzAccount(token, name)
     private val lookups = CopyOnWriteArrayList<RatingSubject>()
     private var lookUp: suspend (RatingSubject) -> RatingMatch = { RatingMatch.Found(song) }
+    private var serverIds: suspend (RatingSubject) -> RatingSubject = { it }
+    // all on one server, or on the one before the slash
+    private var serverOf: (String) -> String? = { it.substringBefore('/', "") }
     private val sendStars = MutableStateFlow(true)
     @Volatile private var tries = 0
 
@@ -159,7 +162,7 @@ class RatingCenterTest {
     private fun TestScope.open(dir: File = tmp.root): Run {
         val job = SupervisorJob(backgroundScope.coroutineContext.job)
         return Run(RatingCenter(dir, CoroutineScope(backgroundScope.coroutineContext + job), login, listener, { lookups += it; lookUp(it) },
-            { kind, text -> if (online) listOf(song.copy(kind = kind, title = text)) else null }, { MusicBrainzRatings(http, it) { tries++ } }, ListenBrainzClient(http), sendStars), job)
+            { kind, text -> if (online) listOf(song.copy(kind = kind, title = text)) else null }, { MusicBrainzRatings(http, it) { tries++ } }, ListenBrainzClient(http), sendStars, serverIds = { serverIds(it) }, serverOf = { serverOf(it) }), job)
     }
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 5.minutes, testBody = body)
@@ -607,6 +610,52 @@ class RatingCenterTest {
         assertEquals(listOf("second", "second"), listOf(listed, tagged).map { here.says(it) })
     }
 
+    // the same song or album on another server
+
+    @Test fun aPersonIsAskedOnceAndNotForEachServer() = test {
+        lookUp = { RatingMatch.Unclear(listOf(song, other)) }
+        val servers = listOf("one/1", "two/a", "three/x").map { subject.copy(itemId = it) }
+        val ratings = open()
+        ratings.find(servers[0]); ratings.choose(servers[0], other)
+        for (there in servers + servers[2].copy(mbid = "unknown to musicbrainz")) assertEquals(RatingMatch.Found(other), ratings.find(there))
+        assertEquals("only the id was worth a try", 2, lookups.size)
+        // it was wrong, and so it was everywhere else
+        ratings.choose(servers[1], song)
+        assertEquals("what was picked for one stays", listOf("other", "song"), servers.take(2).map { ratings.says(it) })
+        // two are known by now, so its name alone says nothing
+        assertTrue(ratings.find(subject.copy(itemId = "four/1")) is RatingMatch.Unclear)
+    }
+
+    @Test fun aPickCountsMoreThanAGuessOnAnotherServerButLessThanAnId() = test {
+        lookUp = { RatingMatch.Found(if (it.partId.isEmpty()) album else group("blue")) }
+        val ratings = open()
+        val guessed = page.copy(itemId = "one/1")
+        ratings.find(guessed)
+        assertEquals("found once", "album", ratings.says(page.copy(itemId = "two/1")))
+        ratings.choose(page.copy(itemId = "two/1"), second)
+        assertEquals(listOf("second", "second"), listOf(guessed, page.copy(itemId = "three/1")).map { ratings.says(it) })
+        val exact = guessed.copy(partId = "blue release")
+        ratings.find(exact)
+        assertEquals(listOf("group of blue", "group of blue", "second"), listOf(exact, guessed, page.copy(itemId = "two/1")).map { ratings.says(it) })
+        assertNull("it can be either", ratings.says(page.copy(itemId = "three/1")))
+    }
+
+    @Test fun aServerThatKnowsMoreThanItsListIsAskedBeforeAName() = test {
+        val ids = mapOf("two/1" to "a", "two/2" to "b", "three/1" to "a")
+        serverIds = { it.copy(mbid = ids[it.itemId].orEmpty()) }
+        lookUp = { RatingMatch.Found(song.copy(mbid = "recording ${it.mbid}")) }
+        val ratings = open()
+        val songs = listOf("one/1", "two/1", "two/2", "three/1").map { subject.copy(itemId = it) }
+        ratings.choose(songs[0], other)
+        for (one in songs) ratings.find(one)
+        assertEquals(listOf("other", "recording a", "recording b", "recording a"), songs.map { ratings.says(it) })
+        assertEquals("the same id is the same song", 2, lookups.size)
+        // and goes with it wherever it is, whatever it is called there
+        ratings.choose(songs[1], song)
+        val elsewhere = subject.copy(title = "Song (feat. Ann Lee)", album = "Hits", mbid = "A", itemId = "four/1")
+        assertEquals(listOf("other", "song", "recording b", "song", "song"), (songs + elsewhere).map { ratings.says(it) })
+    }
+
     // a song that a server has twice, once in a list without ids
     @Test fun aPickGoesWithTheIdAndLeavesWhatWasPickedForTheOtherOne() = test {
         val (first, second) = listOf("1", "2").map { subject.copy(mbid = "a", itemId = it) }
@@ -616,6 +665,11 @@ class RatingCenterTest {
         assertEquals(List(3) { "other" }, listOf(first, first.copy(mbid = ""), second).map { ratings.says(it) })
         ratings.choose(first.copy(mbid = ""), song)
         assertEquals(listOf("song", "song", "other"), listOf(first, first.copy(mbid = ""), second).map { ratings.says(it) })
+        // said once more on another server, and then for one of them only
+        ratings.chooseNone(first.copy(itemId = "elsewhere/1"))
+        assertEquals(listOf("none", "none"), listOf(first, second).map { ratings.says(it) })
+        ratings.choose(second, other)
+        assertEquals(listOf("none", "other"), listOf(first, second).map { ratings.says(it) })
     }
 
     @Test fun whileMusicBrainzIsAwayANameSaysNothingAboutAnId() = test {

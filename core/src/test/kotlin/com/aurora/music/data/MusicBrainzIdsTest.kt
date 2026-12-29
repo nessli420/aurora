@@ -166,7 +166,7 @@ class MusicBrainzIdsTest {
         val matcher = RatingMatcher(RatingLookup(server = brainz.url("/"), waitsMs = emptyList(), beforeRequest = {}))
         val scope = CoroutineScope(Dispatchers.Default)
         try {
-            block(RatingCenter(folder.newFolder(), scope, Nobody, emptyFlow(), { matcher.find(repository(source).withServerIds(it)) }, matcher::search))
+            block(RatingCenter(folder.newFolder(), scope, Nobody, emptyFlow(), matcher::find, matcher::search, serverIds = { repository(source).withServerIds(it) }))
         } finally {
             scope.cancel()
         }
@@ -191,6 +191,28 @@ class MusicBrainzIdsTest {
                 assertEquals("group 1", (ratings.find(pages[1]) as RatingMatch.Found).target.mbid)
                 assertEquals(listOf("group 0", "group 1"), songs.map { ratings.known(it)?.mbid })
             }
+        }
+    }
+
+    @Test fun anItemIsTheSameForEveryAccountOnItsServer() {
+        val accounts = listOf("https://one" to "anna", "https://one" to "ben", "https://two" to "anna").map { (server, name) -> Session(server, name, "salt", "token") }
+        val sources = accounts.map { SubsonicBackend(SubsonicClient(it), { 0 }, { it }) }
+        fun of(library: MediaBackend) = EverySource({ library }, { accounts }, { null }, { null })
+        val merged = of(MergedBackend(sources, accounts[0]))
+        val (anna, ben, elsewhere) = accounts.map { account -> { id: String -> "${mergeNamespace(account)}$MERGE_NAMESPACE_SEP$id" } }
+        assertEquals(merged.serverOf(anna("1")), merged.serverOf(ben("2")))
+        assertEquals("a library of one source leaves its name out", merged.serverOf(anna("1")), of(sources[0]).serverOf("1"))
+        assertTrue(merged.serverOf(anna("1")) != merged.serverOf(elsewhere("1")))
+        assertEquals("no server has these", List(2) { null }, listOf(merged.serverOf("1"), of(sources[0]).serverOf("cached:1")))
+
+        val scope = CoroutineScope(Dispatchers.Default)
+        try {
+            val ratings = RatingCenter(folder.newFolder(), scope, Nobody, emptyFlow(), { RatingMatch.Missing }, { _, _ -> null }, serverOf = merged::serverOf)
+            val album = RatingSubject(RatingKind.ALBUM, "Weezer", "Weezer")
+            ratings.choose(album.copy(itemId = anna("1")), RatingTarget(RatingKind.ALBUM, "blue", "Weezer", "Weezer"))
+            assertEquals(listOf("blue", null, "blue"), listOf(ben("1"), ben("2"), elsewhere("2")).map { ratings.known(album.copy(itemId = it))?.mbid })
+        } finally {
+            scope.cancel()
         }
     }
 
