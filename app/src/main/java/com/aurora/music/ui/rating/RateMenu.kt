@@ -132,7 +132,7 @@ internal fun RateMenuItem(request: RateRequest?, close: () -> Unit, pointer: Boo
     }
     val starred = ratings.takesStars()
     val match = target.takeIf { starred }
-    val stars = ratings.starsOf(match)
+    val stars = ratings.starsOf(match, LOOK_AFTER_MS)
     // what a click or enter would set, 0 while nothing is pointed at
     var aimed by remember(subject) { mutableIntStateOf(0) }
     val shown = if (aimed > 0) aimed else stars
@@ -217,29 +217,22 @@ internal fun albumStars(album: RatingSubject?, artworkUrl: String): (@Composable
     val target by remember(ratings, album) { derivedStateOf { album?.let(ratings::known) } }
     val rated = target.takeIf { ratings.takesStars() }
     val stars = ratings.starsOf(rated)
-    // a new login knows only what is on the website
-    LaunchedEffect(ratings, rated, stars == 0) {
-        val login = ratings.accounts.value
-        if (rated == null || stars > 0 || login.musicBrainzRefused || Unrated.has(login, rated)) return@LaunchedEffect
-        ratings.refresh(rated)
-        Unrated.add(login, rated)
-    }
     if (stars == 0) return null
     return { centered -> AlbumStars(stars, centered) { open(RateRequest(null, album, artworkUrl)) } }
 }
 
-// albums without stars that a login has asked the website about, for ten minutes as it may not have answered
+// what has no stars and a login has asked the website about, for ten minutes as it may not have answered
 private object Unrated {
     private var login: RatingAccounts? = null
     private val asked = HashMap<String, Long>()
 
     // every sign-in makes a new one, also when it is the same person
-    fun has(login: RatingAccounts, album: RatingTarget) = this.login === login && asked[album.mbid]?.let { System.nanoTime() - it < 600_000_000_000 } == true
+    fun has(login: RatingAccounts, target: RatingTarget) = this.login === login && asked[target.mbid]?.let { System.nanoTime() - it < 600_000_000_000 } == true
 
-    fun add(login: RatingAccounts, album: RatingTarget) {
+    fun add(login: RatingAccounts, target: RatingTarget) {
         if (this.login !== login) asked.clear()
         this.login = login
-        asked[album.mbid] = System.nanoTime()
+        asked[target.mbid] = System.nanoTime()
     }
 }
 
@@ -279,8 +272,17 @@ private fun Stars(lit: Int, cell: Dp, modifier: Modifier = Modifier, ink: Color 
 internal fun SongRatings.takesStars() = accounts.collectAsState().value.musicBrainz != null
 
 @Composable
-private fun SongRatings.starsOf(target: RatingTarget?): Int {
-    return remember(this, target) { if (target == null) flowOf(0) else state(target).map { it.stars }.distinctUntilChanged() }.atOnce()
+private fun SongRatings.starsOf(target: RatingTarget?, askAfterMs: Long = 0): Int {
+    val stars = remember(this, target) { if (target == null) flowOf(0) else state(target).map { it.stars }.distinctUntilChanged() }.atOnce()
+    // a new login knows only what is on the website
+    LaunchedEffect(this, target, stars == 0) {
+        val login = accounts.value
+        if (target == null || stars > 0 || login.musicBrainzRefused || Unrated.has(login, target)) return@LaunchedEffect
+        delay(askAfterMs)
+        refresh(target)
+        Unrated.add(login, target)
+    }
+    return stars
 }
 
 // read at once from memory, so nothing is laid out without its stars first

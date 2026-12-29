@@ -604,9 +604,32 @@ class RateMenuTest {
             waitForIdle()
             assertEquals("known by now", listOf(album.title), ratings.read)
         }
-        val menu = MenuRatings(song.ratingSubject() to 0)
-        songs(menu) { menu(); row().assertExists() }
-        assertEquals("a menu reads nothing", emptyList<String>(), menu.read)
+    }
+
+    @Test fun afterANewLoginTheMenuOfASongReadsItsStarsAgain() {
+        val ratings = MenuRatings(song.ratingSubject() to 0).apply { accounts.value = RatingAccounts(musicBrainz = "alex", musicBrainzRefused = true) }
+        songs(ratings) {
+            fun ComposeUiTest.open(forMs: Long) { menu(); mainClock.advanceTimeBy(forMs); waitForIdle() }
+            fun ComposeUiTest.close() { press(Key.Escape); onAllNodesWithText(rate).assertCountEquals(0) }
+            open(1_000)
+            close()
+            assertEquals("a login that ended reads nothing", emptyList<String>(), ratings.read)
+            ratings.accounts.value = RatingAccounts(musicBrainz = "alex")
+            open(100)
+            close()
+            assertEquals("a menu opened for something else reads nothing", emptyList<String>(), ratings.read)
+            repeat(3) { open(1_000); close() }
+            assertEquals("not rated on the website, which is asked once", listOf(song.title), ratings.read)
+            // the same person again, who rated it there meanwhile
+            ratings.website[song.title] = 4
+            ratings.accounts.value = RatingAccounts()
+            ratings.accounts.value = RatingAccounts(musicBrainz = "alex")
+            open(1_000)
+            row().assert(hasStateDescription(appString(R.string.rate_menu_stars, 4)))
+            close()
+            open(1_000)
+            assertEquals("known by now", List(2) { song.title }, ratings.read)
+        }
     }
 
     @Test fun theWebsiteIsAskedOnceForEachLoginAboutAnAlbumWithoutStars() {
