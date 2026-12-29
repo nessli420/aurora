@@ -134,4 +134,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"Songs you copy into a music folder show up when you come back to the window."</string>
     <string name="whats_new_drive_freeze" formatted="false">"The window no longer freezes when a music folder's drive doesn't answer."</string>
     <string name="keyring_missing" formatted="false">"Aurora can't reach a system keyring, so it will forget this sign-in when you close it. To stay signed in, install or unlock GNOME Keyring or KWallet."</string>
+    <string name="link_not_opened" formatted="false">"Aurora can't open a browser here. The address is copied, ready to paste into one."</string>
 </resources>

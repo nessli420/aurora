@@ -397,7 +397,7 @@ private fun Shell(
         val mixSaves = container.madeForYou.saved.map { appString(if (it) R.string.foryou_saved else R.string.foryou_removed) }
         merge(container.sourceErrors.onEach { sourceError = it }, player.messages, mixSaves, connect?.messages ?: kotlinx.coroutines.flow.emptyFlow()).collect { message ->
             if (snackbarHostState.currentSnackbarData == null) snackbarHostState.showSnackbar(message,
-                duration = if (message == appString(R.string.keyring_missing)) androidx.compose.material3.SnackbarDuration.Long else androidx.compose.material3.SnackbarDuration.Short)
+                duration = if (message == appString(R.string.keyring_missing) || message == appString(R.string.link_not_opened)) androidx.compose.material3.SnackbarDuration.Long else androidx.compose.material3.SnackbarDuration.Short)
         }
     }
     val scope = rememberCoroutineScope()

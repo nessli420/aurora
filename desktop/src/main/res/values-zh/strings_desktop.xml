@@ -129,4 +129,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"复制到音乐文件夹的歌曲会在你返回窗口时显示。"</string>
     <string name="whats_new_drive_freeze" formatted="false">"音乐文件夹所在的驱动器没有响应时，窗口不再卡住。"</string>
     <string name="keyring_missing" formatted="false">"Aurora 无法访问系统密钥环，关闭后会忘记这次登录。要保持登录，请安装或解锁 GNOME Keyring 或 KWallet。"</string>
+    <string name="link_not_opened" formatted="false">"Aurora 无法在此打开浏览器。地址已复制，你可以自行粘贴到浏览器中。"</string>
 </resources>

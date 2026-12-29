@@ -129,4 +129,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"Las canciones que copias a una carpeta de música aparecen cuando vuelves a la ventana."</string>
     <string name="whats_new_drive_freeze" formatted="false">"La ventana ya no se bloquea cuando la unidad de una carpeta de música no responde."</string>
     <string name="keyring_missing" formatted="false">"Aurora no puede acceder a un llavero del sistema, así que olvidará este inicio de sesión al cerrarse. Para mantener la sesión, instala o desbloquea GNOME Keyring o KWallet."</string>
+    <string name="link_not_opened" formatted="false">"Aurora no puede abrir un navegador aquí. La dirección está copiada, así que puedes pegarla tú en uno."</string>
 </resources>

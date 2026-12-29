@@ -129,4 +129,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"Les titres copiés dans un dossier de musique apparaissent quand vous revenez à la fenêtre."</string>
     <string name="whats_new_drive_freeze" formatted="false">"La fenêtre ne se fige plus quand le disque d'un dossier de musique ne répond pas."</string>
     <string name="keyring_missing" formatted="false">"Aurora n'a accès à aucun trousseau de clés du système et oubliera cette connexion à la fermeture. Pour rester connecté, installe ou déverrouille GNOME Keyring ou KWallet."</string>
+    <string name="link_not_opened" formatted="false">"Aurora ne peut pas ouvrir de navigateur ici. L'adresse est copiée, tu peux donc la coller toi-même dans un navigateur."</string>
 </resources>

@@ -15,7 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.aurora.music.R
 import com.aurora.music.data.TabletSetting
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
@@ -23,6 +28,7 @@ import com.aurora.music.data.UiPrefs
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.platform.SystemTheme
 import com.aurora.music.desktop.player.PlayerController
+import com.aurora.music.localization.appString
 import com.aurora.music.model.accent
 import com.aurora.music.ui.components.LocalCoverHover
 import com.aurora.music.ui.layout.LocalPageGutter
@@ -64,7 +70,19 @@ fun AuroraRoot(
     val follow = uiPrefs.themeMode == ThemeMode.SYSTEM && LocalWindowShown.current
     val atStart = isSystemInDarkTheme()
     val systemDark by produceState(atStart, follow) { if (follow) SystemTheme.changes().collect { value = it } }
-    CompositionLocalProvider(LocalDesktopContainer provides container, LocalPlayer provides player,
+    val browser = LocalUriHandler.current
+    val clipboard = LocalClipboardManager.current
+    // linux can be without a browser or xdg-open, and then only the address helps
+    val links = remember(container, browser, clipboard) {
+        object : UriHandler {
+            override fun openUri(uri: String) {
+                if (runCatching { browser.openUri(uri) }.isSuccess) return
+                clipboard.setText(AnnotatedString(uri))
+                container.report(appString(R.string.link_not_opened))
+            }
+        }
+    }
+    CompositionLocalProvider(LocalDesktopContainer provides container, LocalPlayer provides player, LocalUriHandler provides links,
         com.aurora.music.ui.components.LocalAnimatedCovers provides container.animatedCovers, LocalCoverHover provides hover) {
         AuroraTheme(uiPrefs, systemAccent, playingAccent, translucent, glassLook, systemDark) {
             BoxWithConstraints(Modifier.fillMaxSize()) {

@@ -2,6 +2,7 @@ package com.aurora.music.ui.rating
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.platform.UriHandler
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzAccount
 import com.aurora.music.data.PlayerStyle
@@ -28,6 +29,7 @@ import org.junit.rules.TemporaryFolder
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import javax.imageio.ImageIO
 
 // the whole app with its own rating center, matcher and clients; only the internet is a fake
@@ -52,8 +54,8 @@ class RatingInAppTest {
         settingsStore.saveMusicBrainz(MusicBrainzAccount("alice", if (refreshToken.isEmpty()) "" else "access", refreshToken, Long.MAX_VALUE), "saved-id" to "saved-secret")
     }
 
-    private fun app(player: ShellPlayer = ShellPlayer(), seed: suspend DesktopContainer.() -> Unit, test: (ShellScene) -> Unit) =
-        ShellScene("rating", player, web = brainz.web, seed = { applySession(authenticator.local()); seed() }).use(test)
+    private fun app(player: ShellPlayer = ShellPlayer(), browser: UriHandler? = null, seed: suspend DesktopContainer.() -> Unit, test: (ShellScene) -> Unit) =
+        ShellScene("rating", player, web = brainz.web, browser = browser, seed = { applySession(authenticator.local()); seed() }).use(test)
 
     private fun ShellScene.await(what: String, check: () -> Boolean) {
         val until = System.currentTimeMillis() + 20_000
@@ -170,6 +172,18 @@ class RatingInAppTest {
                 scene.await("what was typed") { scene.shows("1979") }
             }
             assertEquals(emptyMap<String, Int>(), brainz.stars.toMap())
+        }
+    }
+
+    @Test fun aBrowserThatCannotOpenIsToldAndTheAddressCopied() {
+        val none = object : UriHandler { override fun openUri(uri: String) = throw IOException("Cannot run program \"xdg-open\"") }
+        app(browser = none, seed = {}) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.navigate(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ)
+            scene.tap(appString(R.string.musicbrainz_create))
+            scene.await("the notice") { scene.shows(appString(R.string.link_not_opened)) }
+            assertTrue(scene.clipboard.copied?.text.orEmpty().startsWith("https://metabrainz.org/profile/applications"))
+            scene.shot("no-browser")
         }
     }
 }
