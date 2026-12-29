@@ -82,12 +82,7 @@ class ListenBrainzClient(http: OkHttpClient? = null) {
 
     private suspend fun submitted(call: suspend () -> Response<LbAnswer>): SubmitResult = try {
         val r = call()
-        when {
-            r.body()?.status == "ok" -> SubmitResult.SENT
-            r.code() < 400 || r.code() == 429 || r.code() >= 500 -> SubmitResult.RETRY
-            r.code() == 401 -> SubmitResult.UNAUTHORIZED
-            else -> SubmitResult.REJECTED
-        }
+        if (r.body()?.status == "ok") SubmitResult.SENT else notTaken(r.code())
     } catch (e: java.io.IOException) {
         SubmitResult.RETRY
     } catch (e: JsonParseException) {

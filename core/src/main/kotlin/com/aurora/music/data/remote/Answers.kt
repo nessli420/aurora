@@ -1,5 +1,6 @@
 package com.aurora.music.data.remote
 
+import com.aurora.music.data.SubmitResult
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -30,6 +31,13 @@ internal suspend fun <T> OkHttpClient.answer(request: Request, read: (Response) 
             }
         })
     }
+}
+
+// a code that musicbrainz and listenbrainz never give is from something in between, so the submit is tried again
+internal fun notTaken(code: Int): SubmitResult = when (code) {
+    401 -> SubmitResult.UNAUTHORIZED
+    400, 413, 415 -> SubmitResult.REJECTED
+    else -> SubmitResult.RETRY
 }
 
 // how long the service asks to be left alone, which it gives in seconds or as a date

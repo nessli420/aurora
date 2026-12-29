@@ -137,12 +137,18 @@ class RatingClientsTest {
         assertEquals(0, server.requestCount)
     }
 
-    @Test fun aBusyServerIsAskedAgainAndARefusedRatingIsNot() = runBlocking {
-        val expected = mapOf(503 to SubmitResult.RETRY, 429 to SubmitResult.RETRY, 500 to SubmitResult.RETRY, 502 to SubmitResult.RETRY,
-            400 to SubmitResult.REJECTED, 403 to SubmitResult.REJECTED, 404 to SubmitResult.REJECTED, 415 to SubmitResult.REJECTED)
-        for ((code, result) in expected) {
-            answer(code)
-            assertEquals("code $code", result, musicBrainz().send(fourStars))
+    @Test fun onlyTheServiceItselfCanRefuseARating() = runBlocking {
+        val refused = listOf(400, 413, 415)
+        // the last ones are from a filter in between, not from musicbrainz or listenbrainz
+        val again = listOf(503, 429, 500, 502, 403, 404, 405, 407, 408, 451)
+        for (code in refused + again) {
+            val result = if (code in refused) SubmitResult.REJECTED else SubmitResult.RETRY
+            // okhttp repeats a 408 by itself
+            fun page() = repeat(if (code == 408) 2 else 1) { answer(code, "<html>Blocked by your organisation</html>") }
+            page()
+            assertEquals("stars $code", result, musicBrainz().send(fourStars))
+            page()
+            assertEquals("feeling $code", result, listenBrainz.feedback("token", SONG, 1))
         }
     }
 
