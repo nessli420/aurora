@@ -9,6 +9,7 @@ import com.aurora.music.data.ServerType
 import com.aurora.music.data.artistsMatch
 import com.aurora.music.data.isImportedSongId
 import com.aurora.music.data.persistBackupFileAtomically
+import com.aurora.music.data.readStoreFile
 import com.aurora.music.data.recordingTitlesMatch
 import com.aurora.music.data.remote.MusicIndex
 import com.aurora.music.data.remote.ServerLinks
@@ -119,7 +120,7 @@ class Dig(
     }
 
     private fun load() {
-        val kept = runCatching { file?.takeIf { it.exists() }?.readText()?.let { gson.fromJson(it, Kept::class.java) } }.getOrNull() ?: return
+        val kept = file?.let { from -> readStoreFile(from) { gson.fromJson(it.readText(), Kept::class.java) } } ?: return
         past = kept.answers.orEmpty().filter { it.song != null && it.artist != null }
         val places = kept.places.orEmpty().mapNotNull { p ->
             DigPlace(DigPlace.Kind.entries.firstOrNull { it.name == p.kind } ?: return@mapNotNull null, p.source.orEmpty(), p.id.orEmpty(), p.title.orEmpty(), p.label.orEmpty(), p.art.orEmpty())

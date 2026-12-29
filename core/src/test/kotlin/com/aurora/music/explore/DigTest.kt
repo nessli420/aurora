@@ -450,6 +450,18 @@ class DigTest {
         for (filled in listOf("_state", "past", "usualPlaces")) assertTrue(filled, order.indexOf(filled) in 0 until order.indexOf("loading"))
     }
 
+    @Test fun aFileThatCantBeReadIsKeptAside() {
+        val w = World()
+        // this one has looked for the file by now
+        w.dig.start(w.start)
+        w.wait { it.places != null }
+        File(w.dir, "dig.json").writeText("{")
+        val next = w.service()
+        next.start(w.start)
+        runBlocking { withTimeout(10_000) { next.state.first { it.places != null } } }
+        assertEquals("{", File(w.dir, "dig.json.unreadable").readText())
+    }
+
     // a playlist of aurora's own, with songs of a catalogue in it
     private fun World.playlist(vararg songs: Song): DigList = runBlocking { DigList("playlist", repository.savePlaylistCopy("Mixed", songs.map(::there))!!, "Mixed", around = "Around Mixed") }
 
