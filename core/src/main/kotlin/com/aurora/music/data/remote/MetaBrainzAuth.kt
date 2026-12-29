@@ -63,7 +63,8 @@ class MetaBrainzAuth(
     client: OkHttpClient? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) : MusicBrainzLogin {
-    private val http by lazy { (client ?: AuroraHttp.base).newBuilder().followRedirects(false).callTimeout(30, TimeUnit.SECONDS).build() }
+    // giving up on a slow answer loses the login that comes with it
+    private val http by lazy { (client ?: AuroraHttp.base).newBuilder().followRedirects(false).readTimeout(60, TimeUnit.SECONDS).callTimeout(60, TimeUnit.SECONDS).build() }
 
     // held by whatever changes the login
     private val lock = Mutex()
