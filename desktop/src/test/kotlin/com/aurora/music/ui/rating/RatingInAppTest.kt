@@ -231,6 +231,7 @@ class RatingInAppTest {
             scene.awaitRoute(Routes.HOME)
             sheet()
             scene.await("the average") { scene.labels().any { average in it.first } }
+            scene.settle(600)
             scene.click(4f, 4f)
 
             page()

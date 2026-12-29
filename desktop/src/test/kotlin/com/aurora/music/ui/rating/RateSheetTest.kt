@@ -769,6 +769,14 @@ class RateSheetTest {
             stars().performClick()
             waitForIdle()
             assertEquals(listOf("rate s1 3"), ratings.sent())
+            press(Key.Escape)
+            // beside the sheet it would close it at once
+            val beside = Offset(40f, 40f)
+            clickTwice(beside) { onNodeWithTag("menu").performMouseInput { click(beside) } }
+            onNode(isDialog()).assertExists()
+            click(beside)
+            waitForIdle()
+            onAllNodes(isDialog()).assertCountEquals(0)
         }
     }
 
