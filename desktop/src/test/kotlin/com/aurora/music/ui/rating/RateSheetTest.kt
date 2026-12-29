@@ -490,6 +490,14 @@ class RateSheetTest {
         }
     }
 
+    @Test fun oneThatMayBeItIsNotCalledSeveral() =
+        sheet(StillRatings(found = mapOf(sample.album to RatingMatch.Unclear(listOf(sample.albumTarget.copy(artist = "Various Artists"))))), RateRequest(null, sample.album)) {
+            onAllNodesWithText("MusicBrainz lists more than one", substring = true).assertCountEquals(0)
+            onNodeWithText("Which Version Is It?").assertIsDisplayed()
+            onNodeWithText("Low Winter Sun · Mara Quinn").assertIsDisplayed()
+            onNodeWithText("Various Artists", substring = true).assertIsDisplayed()
+        }
+
     @Test fun noneOfTheseMeansItIsNotThere() {
         val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)))
         sheet(ratings) {

@@ -89,7 +89,7 @@ internal fun VersionPicker(
     }
     val search = { if (name.isNotBlank()) searches++ }
 
-    SheetHead(appString(if (typing) R.string.rating_search else R.string.rating_which), if (options != null) appString(R.string.rating_which_hint, subject.title) else joined(subject.title, subject.artist), if (onBack == null) 16.dp else 0.dp, spoken = options != null) {
+    SheetHead(appString(if (typing) R.string.rating_search else R.string.rating_which), if (options != null && options.size > 1) appString(R.string.rating_which_hint, subject.title) else joined(subject.title, subject.artist), if (onBack == null) 16.dp else 0.dp, spoken = options != null) {
         if (onBack == null) Artwork(artworkUrl, MaterialTheme.colorScheme.primary, Modifier.size(64.dp), corner = 10.dp)
         else IconButton(onBack, Modifier.offset(x = (-12).dp).size(48.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36)) }
     }
