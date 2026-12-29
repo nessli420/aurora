@@ -2,6 +2,7 @@ package com.aurora.music.data.copying
 
 import com.aurora.music.data.DetailedPlay
 import com.aurora.music.data.LocalPlaylist
+import com.aurora.music.data.MusicBrainzAccount
 import com.aurora.music.data.PlayContext
 import com.aurora.music.data.PlayedTrack
 import com.aurora.music.data.SavedTrack
@@ -94,6 +95,7 @@ class CopyFormatTest {
             s.saveSession(Session("https://music.example", "hunter-user", "SECRETsalt", "SECRETtoken"))
             s.addSavedSession(Session("https://music.example", "hunter-user", "SECRETsalt", "SECRETtoken"))
             s.saveLastfm("SECRETlastfm", "u", "img")
+            s.saveMusicBrainz(MusicBrainzAccount("SECRETname", "SECRETaccess", "SECRETrefresh", 5), "SECRETid" to "SECRETsecret")
             s.addRecentSearch("SECRETsearch")
             val cover = "https://music.example/rest/getCoverArt?id=3&u=hunter-user&t=SECRETtoken&s=SECRETsalt&v=1"
             val book = "https://books.example/api/items/1/cover?token=SECRETbook&width=300"

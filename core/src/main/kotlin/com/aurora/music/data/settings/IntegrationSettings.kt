@@ -16,6 +16,8 @@ interface IntegrationSettings {
     val lastfmPendingToken: Flow<String>
     val lastfmArtistRules: Flow<List<ScrobbleArtistRule>>
     val listenBrainz: Flow<ListenBrainzAccount>
+    val musicBrainz: Flow<MusicBrainzAccount>
+    val musicBrainzKeys: Flow<Pair<String, String>>
     val acoustIdKey: Flow<String>
     val squigBaseUrl: Flow<String>
     suspend fun setSquigBaseUrl(v: String): Preferences
@@ -31,6 +33,10 @@ interface IntegrationSettings {
     suspend fun saveListenBrainz(token: String, username: String): Preferences
     suspend fun clearListenBrainz(): Preferences
     suspend fun setListenBrainzEnabled(v: Boolean): Preferences
+    suspend fun setMusicBrainzKeys(clientId: String, secret: String): Preferences
+    // false when it didn't reach the disk
+    suspend fun saveMusicBrainz(account: MusicBrainzAccount, keys: Pair<String, String>? = null): Boolean
+    suspend fun clearMusicBrainz(): Preferences
     suspend fun saveDiscord(token: String, username: String): Preferences
     suspend fun clearDiscord(): Preferences
     suspend fun setDiscordEnabled(v: Boolean): Preferences
@@ -82,6 +88,19 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
         )
     }.distinctUntilChanged()
 
+    override val musicBrainz: Flow<MusicBrainzAccount> = dataStore.data.map(::musicBrainzIn).distinctUntilChanged()
+
+    private fun musicBrainzIn(p: Preferences) = MusicBrainzAccount(
+        username = p[Keys.MUSICBRAINZ_USER],
+        token = p[Keys.MUSICBRAINZ_TOKEN].orEmpty(),
+        refreshToken = p[Keys.MUSICBRAINZ_REFRESH_TOKEN].orEmpty(),
+        expiresAt = p[Keys.MUSICBRAINZ_EXPIRES]?.toLongOrNull() ?: 0,
+    )
+
+    override val musicBrainzKeys: Flow<Pair<String, String>> = dataStore.data.map { p ->
+        (p[Keys.MUSICBRAINZ_CLIENT_ID].orEmpty()) to (p[Keys.MUSICBRAINZ_SECRET].orEmpty())
+    }.distinctUntilChanged()
+
     override val acoustIdKey: Flow<String> = dataStore.data.map { it[Keys.ACOUSTID_KEY] ?: "" }.distinctUntilChanged()
 
     override val squigBaseUrl: Flow<String> = dataStore.data.map { it[Keys.SQUIG_BASE]?.takeIf { u -> u.isNotBlank() } ?: DEFAULT_SQUIG_BASE }.distinctUntilChanged()
@@ -128,6 +147,23 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
         p.remove(Keys.LISTENBRAINZ_TOKEN); p.remove(Keys.LISTENBRAINZ_USER)
     }
     override suspend fun setListenBrainzEnabled(v: Boolean) = dataStore.edit { it[Keys.LISTENBRAINZ_ENABLED] = v }
+
+    override suspend fun setMusicBrainzKeys(clientId: String, secret: String) = dataStore.edit { p ->
+        p[Keys.MUSICBRAINZ_CLIENT_ID] = clientId.trim()
+        p[Keys.MUSICBRAINZ_SECRET] = secret.trim()
+    }
+
+    override suspend fun saveMusicBrainz(account: MusicBrainzAccount, keys: Pair<String, String>?) = account == musicBrainzIn(dataStore.edit { p ->
+        keys?.let { (id, secret) -> p[Keys.MUSICBRAINZ_CLIENT_ID] = id; p[Keys.MUSICBRAINZ_SECRET] = secret }
+        p[Keys.MUSICBRAINZ_USER] = account.username.orEmpty()
+        p[Keys.MUSICBRAINZ_TOKEN] = account.token
+        p[Keys.MUSICBRAINZ_REFRESH_TOKEN] = account.refreshToken
+        p[Keys.MUSICBRAINZ_EXPIRES] = account.expiresAt.toString()
+    })
+
+    override suspend fun clearMusicBrainz() = dataStore.edit { p ->
+        p.remove(Keys.MUSICBRAINZ_USER); p.remove(Keys.MUSICBRAINZ_TOKEN); p.remove(Keys.MUSICBRAINZ_REFRESH_TOKEN); p.remove(Keys.MUSICBRAINZ_EXPIRES)
+    }
 
     override suspend fun saveDiscord(token: String, username: String) = dataStore.edit { p ->
         p[Keys.DISCORD_TOKEN] = token

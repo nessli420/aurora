@@ -367,6 +367,14 @@ data class ListenBrainzAccount(
     val enabled: Boolean = true,
 )
 
+// no name while signed out; a name without tokens is a login musicbrainz no longer takes
+data class MusicBrainzAccount(
+    val username: String? = null,
+    val token: String = "",
+    val refreshToken: String = "",
+    val expiresAt: Long = 0,
+)
+
 data class DiscordAccount(
     val token: String = "",
     val username: String = "",

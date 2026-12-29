@@ -68,7 +68,7 @@ class SettingsStore private constructor(
 
     // typed so json round-trips losslessly
     suspend fun exportPrefs(includeCredentials: Boolean = true): PrefsBackup {
-        val p = dataStore.data.first().let { if (includeCredentials) it else it.withoutCredentials() }
+        val p = dataStore.data.first().let { if (includeCredentials) it.withoutMusicBrainzLogin() else it.withoutCredentials() }
         val strings = HashMap<String, String>(); val ints = HashMap<String, Int>(); val longs = HashMap<String, Long>()
         val booleans = HashMap<String, Boolean>(); val floats = HashMap<String, Float>(); val sets = HashMap<String, List<String>>()
         for ((k, v) in p.asMap()) when (v) {
