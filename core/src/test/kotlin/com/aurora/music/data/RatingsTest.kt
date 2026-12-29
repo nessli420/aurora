@@ -198,6 +198,25 @@ class RatingsTest {
         assertEquals(mapOf("2" to 3), reopened().stars)
     }
 
+    @Test fun signingOutLeavesNoUnreadableCopyBehind() {
+        for (forget in listOf(Ratings::forgetStars, Ratings::forgetFeelings)) {
+            file.writeText("""{"stars":{"1":""")
+            val ratings = Ratings(tmp.root)
+            assertEquals(1, unreadableCopies(file).size)
+            forget(ratings)
+            assertEquals(emptyList<File>(), unreadableCopies(file))
+        }
+    }
+
+    @Test fun namesThatDifferByADotlessLetterAreTwoPeople() {
+        val theirs = ratings("theirs").apply { starsBelongTo("yildiz"); setStars("1", 4) }
+        val mine = ratings("mine").apply { starsBelongTo("y\u0131ld\u0131z") }
+        mine.restoreBackup(theirs.exportBackup(null)!!)
+        assertEquals(emptyMap<String, Int>(), mine.saved.value.stars)
+        theirs.starsBelongTo("y\u0131ld\u0131z")
+        assertEquals(emptyMap<String, Int>(), theirs.saved.value.stars)
+    }
+
     @Test fun entriesThatMakeNoSenseAreLeftOut() {
         file.writeText(
             """{"matches":{"a":{"kind":"SONG","mbid":"1"},"b":{"kind":"PLANET","mbid":"2"},"c":{"kind":"SONG"},"d":null},
