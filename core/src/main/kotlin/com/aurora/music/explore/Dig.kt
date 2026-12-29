@@ -293,13 +293,15 @@ class Dig(
 
     // what is chosen has to be there, and nothing chosen yet becomes the usual
     @Synchronized private fun settle() {
+        // the update can run twice, and sets this itself
+        val lookedAt = placesLookedAt
         _state.update { s ->
             val places = s.places ?: return
             val there = places.associateBy { it.key }
             fun List<DigPlace>.still() = mapNotNull { if (it.kind == DigPlace.Kind.NEW) it else there[it.key] }
             val chosen = when {
                 s.list?.isPlaylist == true -> if (placesPicked) s.chosen else defaultsFor(s.list, places, there)
-                placesLookedAt -> s.chosen
+                lookedAt -> s.chosen
                 else -> s.chosen.still().ifEmpty { listOfNotNull(usual(s.seed?.id ?: s.list?.id.orEmpty(), places)) }.also { usualPlaces = it; placesLookedAt = true }
             }
             s.copy(chosen = chosen)

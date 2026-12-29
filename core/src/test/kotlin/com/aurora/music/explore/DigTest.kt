@@ -108,7 +108,9 @@ class DigTest {
         val own = Source(server, owned).also { it.lists["pl-1"] = ArrayList() }
         val open = Catalogue()
         val active = library(own)
-        val sources = EverySource({ active }, { listOf(server) }, { null }) { if (it.type == ServerType.YOUTUBE_MUSIC) open else uploads?.takeIf { up -> up.session.type == it.type } }
+        // called whenever the dig looks at the sources
+        var looked: () -> Unit = {}
+        val sources = EverySource({ active }, { looked(); listOf(server) }, { null }) { if (it.type == ServerType.YOUTUBE_MUSIC) open else uploads?.takeIf { up -> up.session.type == it.type } }
         val history = PlayHistoryStore(dir)
         val store = LocalStore(dir)
         val repository = MusicRepository({ active }, DownloadManager(dir, { "file://$it" }, { null }), mixes = { id -> own.detail(MIX_KIND, id) }, ownPlaylists = store, outside = { sources.outside(it) })
@@ -220,6 +222,16 @@ class DigTest {
         if (done.kept.any { it.title == "Tune w1" }) { assertEquals(setOf("mine-w1"), w.own.hearts); assertEquals(listOf("mine-w1"), w.own.lists["pl-1"]) }
         val page = runBlocking { w.repository.detail("playlist", made.id)!! }
         assertEquals("songs of any source are in it", done.kept.map { it.title }, page.tracks.map { it.title })
+    }
+
+    @Test fun theFirstDigEverPutsSongsWhereTheFirstOneIsFrom() {
+        val w = World()
+        // something else about the dig changes each time the usual place is worked out
+        var changes = 0
+        w.looked = { if (w.dig.state.value.places != null && changes < 20) w.dig.set(DigDial.SIMILARITY, 50 + changes++) }
+        w.dig.start(w.start)
+        w.wait { it.places != null && !it.measuring }
+        assertEquals(listOf(w.place(DigPlace.Kind.LIKED, ServerType.YOUTUBE_MUSIC)), w.settled().chosen)
     }
 
     @Test fun takingALikeBackTakesTheSongOutAgain() {
