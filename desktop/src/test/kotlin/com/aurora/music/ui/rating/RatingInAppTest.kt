@@ -138,6 +138,7 @@ class RatingInAppTest {
         val field = appString(R.string.text_user_token_a21883)
         brainz.listenerToken = null
         brainz.feelings.clear()
+        brainz.listens.clear()
         app(ShellPlayer(ShellFixtures.playing.copy(expanded = true)), seed = {
             settingsStore.saveListenBrainz("token", "alice")
             ratings.choose(song.ratingSubject(), RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, song.title, song.artist))
@@ -166,6 +167,7 @@ class RatingInAppTest {
             scene.type(token)
             scene.tap(appString(R.string.text_connect_listenbrainz_fd826c))
             scene.await("the love") { brainz.feelings[FakeBrainz.TIDEWATER] == 1 }
+            scene.await("the listen") { brainz.listens == listOf(song.title) }
             scene.await("the page to say so") { scene.shows(connected) }
             assertFalse(scene.shows(field))
             assertFalse(listens.loginRefused.value || scene.container.ratings.accounts.value.listenBrainzRefused)
