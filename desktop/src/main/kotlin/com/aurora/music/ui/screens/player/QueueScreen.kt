@@ -84,6 +84,7 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.formatTime
+import com.aurora.music.ui.rating.SongRateItem
 import java.awt.Cursor
 import com.aurora.music.util.edgeScrollStep
 import com.aurora.music.util.queueDropTarget
@@ -400,6 +401,7 @@ private fun QueueTrackRow(
                         onClick = { contextAt = null; onPlayNext() },
                         leadingIcon = { Icon(Icons.Filled.QueuePlayNext, null) },
                     )
+                    SongRateItem(song) { contextAt = null }
                     CopyLinkMenuItem(song) { linking = true }
                     if (onRemove != null) DropdownMenuItem(
                         text = { Text(appString(R.string.text_remove_e96390)) },
