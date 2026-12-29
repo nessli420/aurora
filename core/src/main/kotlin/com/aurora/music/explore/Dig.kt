@@ -13,6 +13,7 @@ import com.aurora.music.data.readStoreFile
 import com.aurora.music.data.recordingTitlesMatch
 import com.aurora.music.data.remote.MusicIndex
 import com.aurora.music.data.remote.ServerLinks
+import com.aurora.music.data.unreadableCopies
 import com.aurora.music.foryou.MixClock
 import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
@@ -120,33 +121,41 @@ class Dig(
     }
 
     private fun load() {
-        val kept = file?.let { from -> readStoreFile(from) { gson.fromJson(it.readText(), Kept::class.java) } } ?: return
-        past = kept.answers.orEmpty().filter { it.song != null && it.artist != null }
+        val from = file ?: return
+        fun read(it: File) = gson.fromJson(it.readText(), Kept::class.java)
+        // something held these at an earlier start, and what was saved since began without them
+        val earlier = unreadableCopies(from).mapNotNull { copy -> runCatching { read(copy) }.getOrNull()?.let { copy to it } }
+        val all = earlier.map { it.second } + listOfNotNull(readStoreFile(from, ::read))
+        val kept = all.firstOrNull() ?: return
+        past = all.flatMap { it.answers.orEmpty() }.filter { it.song != null && it.artist != null }.distinctBy { it.song to it.at }.takeLast(REMEMBERED)
         val places = kept.places.orEmpty().mapNotNull { p ->
             DigPlace(DigPlace.Kind.entries.firstOrNull { it.name == p.kind } ?: return@mapNotNull null, p.source.orEmpty(), p.id.orEmpty(), p.title.orEmpty(), p.label.orEmpty(), p.art.orEmpty())
         }
         usualPlaces = places
         _state.update { it.copy(dials = DigDials(kept.similarity ?: DigDials().similarity, kept.popularity, kept.energy, kept.vocals, kept.tempo), chosen = if (it.list?.isPlaylist == true) it.chosen else it.chosen.ifEmpty { places }) }
+        if (earlier.isNotEmpty() && write(from)) earlier.forEach { it.first.delete() }
     }
 
     private fun save() {
         val target = file ?: return
-        background.launch {
-            saving.withLock {
-                val s = _state.value
-                val d = s.dials
-                val kept = Kept(d.similarity, d.popularity, d.energy, d.vocals, d.tempo, usualPlaces.map { SavedPlace(it.kind.name, it.source, it.id, it.title, it.label, it.art) }, past)
-                runCatching {
-                    target.parentFile?.mkdirs()
-                    persistBackupFileAtomically(target, gson.toJson(kept).toByteArray())
-                }
-            }
-        }
+        // nothing goes over what is still being read
+        background.launch { loading.await(); saving.withLock { write(target) } }
+    }
+
+    private fun write(target: File): Boolean {
+        val s = _state.value
+        val d = s.dials
+        val kept = Kept(d.similarity, d.popularity, d.energy, d.vocals, d.tempo, usualPlaces.map { SavedPlace(it.kind.name, it.source, it.id, it.title, it.label, it.art) }, past)
+        return runCatching {
+            target.parentFile?.mkdirs()
+            persistBackupFileAtomically(target, gson.toJson(kept).toByteArray())
+        }.isSuccess
     }
 
     // the plays are gone, and with them what was learned here
     fun clear() {
         past = emptyList()
+        file?.let(::unreadableCopies).orEmpty().forEach { it.delete() }
         recheck()
         _state.update { DigState(dials = it.dials, chosen = usualPlaces) }
         save()

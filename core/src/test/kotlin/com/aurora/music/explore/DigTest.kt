@@ -15,6 +15,7 @@ import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.SearchResults
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.heldFor
 import com.aurora.music.data.remote.MusicIndex
 import com.aurora.music.foryou.MIX_KIND
 import com.aurora.music.foryou.MixClock
@@ -32,6 +33,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -511,6 +513,42 @@ class DigTest {
         next.start(w.start)
         runBlocking { withTimeout(10_000) { next.state.first { it.places != null } } }
         assertEquals("{", File(w.dir, "dig.json.unreadable").readText())
+    }
+
+    private fun Dig.ready(w: World) = apply { start(w.start); runBlocking { withTimeout(10_000) { state.first { it.places != null } } } }
+    private fun World.aside() = dir.listFiles()!!.filter { it.name.startsWith("dig.json.unreadable") }.map { it.readText() }
+    private fun saved(answer: String, title: String, similarity: Int) =
+        """{"similarity":$similarity,"places":[{"kind":"NEW","title":"$title"}],"answers":[{"song":"$answer","artist":"somebody","liked":false,"at":1}]}"""
+
+    @Test fun whatWasSavedIsReadBeforeAnythingIsSavedOverIt() {
+        assumeTrue(System.getProperty("os.name").startsWith("Windows"))
+        val w = World().apply { dig.ready(this) }
+        val before = saved("before", "Mine", 40)
+        val file = File(w.dir, "dig.json").apply { writeText(before) }
+        file.heldFor(500) {
+            val next = w.service()
+            next.set(DigDial.ENERGY, 70)
+            next.ready(w)
+            assertEquals(listOf("Mine"), next.state.value.chosen.map { it.title })
+        }
+        runBlocking { withTimeout(10_000) { while (runCatching { file.readText() }.getOrDefault(before) == before) kotlinx.coroutines.delay(20) } }
+        assertTrue(file.readText(), "before" in file.readText() && "Mine" in file.readText())
+        assertEquals(emptyList<String>(), w.aside())
+    }
+
+    @Test fun whatAnEarlierStartCouldNotReadComesBack() {
+        val w = World().apply { dig.ready(this) }
+        val file = File(w.dir, "dig.json").apply { writeText(saved("since", "Guessed", 60)) }
+        File(file.path + ".unreadable").writeText(saved("before", "Mine", 40))
+        File(file.path + ".unreadable-2").writeText("{")
+        val next = w.service().ready(w)
+        assertEquals(40, next.state.value.dials.similarity)
+        assertEquals(listOf("Mine"), next.state.value.chosen.map { it.title })
+        assertTrue(file.readText(), "before" in file.readText() && "since" in file.readText())
+        assertEquals(listOf("{"), w.aside())
+        next.clear()
+        runBlocking { withTimeout(10_000) { while ("before" in runCatching { file.readText() }.getOrDefault("before")) kotlinx.coroutines.delay(20) } }
+        assertEquals(emptyList<String>(), w.aside())
     }
 
     // a playlist of aurora's own, with songs of a catalogue in it
