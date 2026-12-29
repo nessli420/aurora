@@ -276,6 +276,13 @@ internal object SettingsKeys {
     val LISTENBRAINZ_TOKEN = stringPreferencesKey("listenbrainz_token")
     val LISTENBRAINZ_USER = stringPreferencesKey("listenbrainz_user")
     val LISTENBRAINZ_ENABLED = booleanPreferencesKey("listenbrainz_enabled")
+    val MUSICBRAINZ_CLIENT_ID = stringPreferencesKey("musicbrainz_client_id")
+    val MUSICBRAINZ_SECRET = stringPreferencesKey("musicbrainz_secret")
+    val MUSICBRAINZ_USER = stringPreferencesKey("musicbrainz_user")
+    val MUSICBRAINZ_TOKEN = stringPreferencesKey("musicbrainz_token")
+    val MUSICBRAINZ_REFRESH_TOKEN = stringPreferencesKey("musicbrainz_refresh_token")
+    // text like the rest of the login, which also keeps it out of a diagnostic
+    val MUSICBRAINZ_EXPIRES = stringPreferencesKey("musicbrainz_expires")
     val DISCORD_TOKEN = stringPreferencesKey("discord_token")
     val DISCORD_USER = stringPreferencesKey("discord_user")
     val DISCORD_ENABLED = booleanPreferencesKey("discord_enabled")

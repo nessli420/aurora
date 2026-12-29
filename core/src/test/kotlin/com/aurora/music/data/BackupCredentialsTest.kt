@@ -33,7 +33,9 @@ class BackupCredentialsTest {
         "acoustid_key" to "SECRET-acoustid", "lastfm_sk" to "SECRET-lastfm-sk", "lastfm_api_key" to "SECRET-lastfm-key",
         "lastfm_secret" to "SECRET-lastfm-secret", "lastfm_pending_token" to "SECRET-lastfm-pending",
         "listenbrainz_token" to "SECRET-listenbrainz", "discord_token" to "SECRET-discord",
+        "musicbrainz_client_id" to "SECRET-mb-id", "musicbrainz_secret" to "SECRET-mb-secret",
     )
+    private val login = MusicBrainzAccount("SECRET-mb-name", "SECRET-mb-access", "SECRET-mb-refresh", 1_800_000_000_000)
 
     @After fun clean() { scope.cancel(); directory.deleteRecursively() }
 
@@ -48,6 +50,7 @@ class BackupCredentialsTest {
 
     @Test fun exportedArchiveHasNoCredentials() = runBlocking {
         store.importPrefs(PrefsBackup(strings = secrets, ints = mapOf("ui_theme_mode" to 2)))
+        store.saveMusicBrainz(login)
         val json = json(archive(includeSignIns = false))
         assertFalse(json, json.contains("SECRET"))
         val prefs = BackupArchive.decodeJson(json).prefs
@@ -80,6 +83,36 @@ class BackupCredentialsTest {
         val prefs = store.exportPrefs()
         assertEquals("SECRET-token", prefs.strings["token"])
         assertEquals("SECRET-discord", prefs.strings["discord_token"])
+    }
+
+    // a refresh token on two devices signs both out
+    @Test fun aBackupWithSignInsHasTheMusicBrainzKeyButNeverTheLogin() = runBlocking {
+        store.importPrefs(PrefsBackup(strings = secrets))
+        store.saveMusicBrainz(login)
+        val backup = archive(includeSignIns = true)
+        val json = json(backup)
+        assertTrue("SECRET-mb-id" in json && "SECRET-mb-secret" in json)
+        for (part in listOf("mb-name", "mb-access", "mb-refresh", "1800000000000")) assertFalse(part, part in json || part in manager.export(1L, includeSignIns = true))
+
+        store.clearMusicBrainz()
+        store.setMusicBrainzKeys("", "")
+        manager.importArchive(backup.inputStream()).getOrThrow()
+        assertEquals("SECRET-mb-id" to "SECRET-mb-secret", store.musicBrainzKeys.first())
+        assertEquals("not signed in", MusicBrainzAccount(), store.musicBrainz.first())
+    }
+
+    @Test fun restoringNeverSignsThisDeviceOutOfMusicBrainz() = runBlocking {
+        store.importPrefs(PrefsBackup(strings = secrets))
+        val own = MusicBrainzAccount("device", "DEVICE-access", "DEVICE-refresh", 5)
+        for (signIns in listOf(true, false)) {
+            val backup = archive(signIns)
+            store.saveMusicBrainz(own, "DEVICE-id" to "DEVICE-secret")
+            manager.importArchive(backup.inputStream()).getOrThrow()
+            assertEquals(own, store.musicBrainz.first())
+            // its tokens only work with the key they were made with
+            assertEquals("DEVICE-id" to "DEVICE-secret", store.musicBrainzKeys.first())
+        }
+        assertEquals("SECRET-discord", store.discord.first().token)
     }
 
     // covers and songs of a server had the login in their address, and older versions saved them that way
