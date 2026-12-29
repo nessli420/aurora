@@ -112,6 +112,28 @@ class RatingQueueTest {
         assertFalse(q.loginRefused.value)
     }
 
+    @Test fun aNewRatingANewLoginOrAChangedConnectionEndsThePause() {
+        val changes = listOf<(RatingQueue) -> Unit>({ it.flush() }, { it.put(song("b", 4)) }, { it.clear(); it.loginChanged(); it.put(song("a", 3)) })
+        for (change in changes) runTest {
+            var online = false
+            val times = ArrayList<Long>()
+            val q = RatingQueue(backgroundScope, null, batch = 10) { times += currentTime; if (online) SubmitResult.SENT else throw IOException("offline") }
+            q.put(song("a", 5))
+            advanceTimeBy(526_000)
+            times.clear()
+            // too early, so it waits from the start again
+            q.flush()
+            advanceTimeBy(15_001)
+            assertEquals(listOf(526_000L, 541_000L), times)
+            online = true
+            change(q)
+            runCurrent()
+            assertEquals(541_001L, times.last())
+            assertEquals(3, times.size)
+            assertEquals(0, q.size)
+        }
+    }
+
     @Test fun weeksOfflineLoseNothingAndOnlyTheNewestIsSent() = runTest {
         var online = false
         val sent = ArrayList<PendingRating>()
@@ -174,17 +196,19 @@ class RatingQueueTest {
         assertFalse(q.loginRefused.value)
     }
 
-    @Test fun aLoginThatComesWhileTheOldOneIsRefusedIsTriedAtOnce() = runTest {
-        val held = Held()
-        val q = queue(send = held::send)
-        q.put(song("a", 5))
-        runCurrent()
-        q.loginChanged()
-        held.answer.complete(SubmitResult.UNAUTHORIZED)
-        runCurrent()
-        assertEquals(2, held.requests.size)
-        assertEquals(0, q.size)
-        assertFalse(q.loginRefused.value)
+    @Test fun aLoginThatComesWhileTheOldOneFailsIsTriedAtOnce() {
+        for (answer in listOf(SubmitResult.UNAUTHORIZED, SubmitResult.RETRY)) runTest {
+            val held = Held()
+            val q = queue(send = held::send)
+            q.put(song("a", 5))
+            runCurrent()
+            q.loginChanged()
+            held.answer.complete(answer)
+            runCurrent()
+            assertEquals("$answer", 2, held.requests.size)
+            assertEquals(0, q.size)
+            assertFalse(q.loginRefused.value)
+        }
     }
 
     @Test fun badOnesInABatchDoNotTakeTheGoodOnesWithThem() {

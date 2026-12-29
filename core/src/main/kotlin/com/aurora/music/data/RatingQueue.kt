@@ -3,11 +3,12 @@ package com.aurora.music.data
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -32,6 +33,7 @@ class RatingQueue(
     private val gson = Gson()
     private val lock = Any()
     private val running = AtomicBoolean(false)
+    private val wake = Channel<Unit>(Channel.CONFLATED)
     private val login = AtomicInteger()
     private val _pending = MutableStateFlow(file?.let(::load).orEmpty())
     private val writer = file?.let { StoreWriter(it, ::persistBackupFileAtomically) { gson.toJson(_pending.value.values.toList()).toByteArray(Charsets.UTF_8) } }
@@ -59,9 +61,9 @@ class RatingQueue(
         flush()
     }
 
-    // starts a drain when none runs, safe to call whenever the account or the connection might have changed
+    // starts a drain or ends the pause of the running one, safe to call whenever the account or the connection might have changed
     fun flush() {
-        if (!running.compareAndSet(false, true)) return
+        if (!running.compareAndSet(false, true)) { wake.trySend(Unit); return }
         scope.launch {
             val refused = try { drain() } finally { running.set(false) }
             // a rating added while the last check ran would otherwise wait for the next one
@@ -77,13 +79,16 @@ class RatingQueue(
         var failures = 0
         var most = batch
         while (ready()) {
+            // whatever this was about is part of the next request
+            wake.tryReceive()
             val (current, next) = synchronized(lock) { login.get() to _pending.value.values.take(most) }
             if (next.isEmpty()) return null
             // on disk before it is sent, or closing the app now could lose it
             flushNow()
             val result = try { send(next) } catch (_: IOException) { SubmitResult.RETRY }
             if (result == SubmitResult.RETRY) {
-                delay(retryDelaysMs[minOf(failures++, retryDelaysMs.lastIndex)])
+                val woken = withTimeoutOrNull(retryDelaysMs[minOf(failures++, retryDelaysMs.lastIndex)]) { wake.receive() }
+                if (woken != null) failures = 0
                 continue
             }
             failures = 0
