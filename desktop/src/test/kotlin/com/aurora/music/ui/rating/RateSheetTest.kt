@@ -83,8 +83,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aurora.music.data.ListenBrainzAccount
+import com.aurora.music.data.MusicBrainzLogin
 import com.aurora.music.data.PageLayout
 import com.aurora.music.data.RatingAccounts
+import com.aurora.music.data.RatingCenter
 import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingState
@@ -94,6 +97,8 @@ import com.aurora.music.data.SongRatings
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.data.remote.ListenBrainzClient
+import com.aurora.music.data.remote.MusicBrainzRatings
 import com.aurora.music.desktop.ui.BackDispatcher
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
@@ -102,16 +107,27 @@ import com.aurora.music.ui.theme.AppPart
 import com.aurora.music.ui.theme.AuroraTheme
 import com.aurora.music.ui.theme.PartLook
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.util.concurrent.CountDownLatch
 import kotlin.math.abs
 
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class RateSheetTest {
+    @get:Rule val temp = TemporaryFolder()
     private val sample = RatingSample
     private val matched = mapOf(sample.song to RatingMatch.Found(sample.songTarget), sample.album to RatingMatch.Found(sample.albumTarget))
     private val connected = mutableListOf<RatingService>()
@@ -560,12 +576,13 @@ class RateSheetTest {
             answer.complete(Unit)
             settle()
             onNode(hasStateDescription("4 of 5")).assertExists()
+            press(Key.Five)
             onNodeWithText("Found on MusicBrainz as").performClick()
             settle()
             onNodeWithText("Low Winter Sun · 2014").assertIsSelected()
             onNodeWithText("Early Tapes · 2012").performClick()
             settle()
-            assertEquals("what was given here still moves on", listOf("rate s1 4", "rate s9 2", "rate s4 4"), still.sent())
+            assertEquals(listOf("rate s1 4", "rate s9 5", "rate s9 4", "rate s4 5"), still.sent())
         }
     }
 
@@ -918,7 +935,7 @@ class RateSheetTest {
                 change("Early Tapes · 2012")
                 onNode(hasStateDescription("4 of 5")).assertExists()
                 change("Live in Galway · 2016")
-                assertEquals(listOf("rate s1 4", "rate s1 0", "rate s4 4", "rate s4 $had", "rate s2 4"), ratings.sent())
+                assertEquals(listOfNotNull("rate s1 4", "rate s1 0", "rate s4 4", "rate s4 5".takeIf { had == 5 }, "rate s2 4"), ratings.sent())
             }
         }
         val ratings = StillRatings(sample.everything, matched, mapOf("s4" to RatingState(5, -1)), sample.versions)
@@ -946,19 +963,70 @@ class RateSheetTest {
         }
     }
 
-    // as when musicbrainz put both together and couldn't be asked about it yet
-    @Test fun aVersionThatIsTheSameSongByNowKeepsWhatWasGiven() {
-        val still = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(2)), sample.versions)
-        var profile = RatingState(2)
-        val ratings = object : SongRatings by still {
-            override fun rate(target: RatingTarget, stars: Int) { still.rate(target, stars); profile = profile.copy(stars = stars) }
-            override fun feel(target: RatingTarget, feeling: Int) { still.feel(target, feeling); profile = profile.copy(feeling = feeling) }
-        }
+    @Test fun aRatingTakenBackToWhatItWasDoesNotMove() {
+        val ratings = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(3, 1), "s2" to RatingState(5, -1)), sample.versions)
         sheet(ratings) {
+            press(Key.Five); press(Key.Three)
+            repeat(2) { onNodeWithText("Love").performClick(); waitForIdle() }
+            change("Live in Galway · 2016")
+        }
+        assertEquals(listOf(RatingState(3, 1), RatingState(5, -1)), listOf("s1", "s2").map { ratings.of(it).value })
+    }
+
+    // the real center in front of a website that alone knows the older ratings
+    private fun website(stars: Map<String, Int>, feelings: Map<String, Int> = emptyMap(), reading: () -> Unit = {}, block: SkikoComposeUiTest.(FakeBrainz) -> Unit) = FakeBrainz().use { brainz ->
+        brainz.stars += stars; brainz.feelings += feelings; brainz.reading = reading
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        val login = object : MusicBrainzLogin by FakeMusicBrainzLogin("alex") { override suspend fun token() = "a" }
+        val center = RatingCenter(temp.newFolder(), scope, login, flowOf(ListenBrainzAccount("token", "alex")), { matched.getValue(it) }, { _, _ -> sample.versions }, { MusicBrainzRatings(brainz.web, it) {} }, ListenBrainzClient(brainz.web), feelingPauseMs = 0)
+        try {
+            runBlocking { center.accounts.first { it.musicBrainz != null && it.listenBrainz != null } }
+            sheet(LiveRatings(center)) { shown("Found on MusicBrainz as"); block(brainz) }
+        } finally { scope.cancel() }
+    }
+
+    private fun SkikoComposeUiTest.until(what: String, check: () -> Boolean) {
+        val end = System.currentTimeMillis() + 15_000
+        while (!check()) { if (System.currentTimeMillis() > end) error("$what never came"); Thread.sleep(20); settle() }
+    }
+
+    private fun SkikoComposeUiTest.shown(text: String) = until(text) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun SkikoComposeUiTest.correct(to: String) { onNodeWithText("Found on MusicBrainz as").performClick(); shown(to); settle(); onNodeWithText(to).performClick(); settle() }
+
+    @Test fun aVersionInBetweenKeepsWhatOnlyTheWebsiteKnew() = website(mapOf("s4" to 5), mapOf("s4" to -1)) { brainz ->
+        press(Key.Four)
+        onNodeWithText("Love").performClick()
+        until("the first") { brainz.stars["s1"] == 4 && brainz.feelings["s1"] == 1 }
+        correct("Early Tapes · 2012")
+        until("the second") { brainz.stars["s4"] == 4 && brainz.feelings["s4"] == 1 }
+        correct("Live in Galway · 2016")
+        until("the third") { brainz.stars["s2"] == 4 && brainz.feelings["s2"] == 1 }
+        until("what the second had") { brainz.stars["s4"] == 5 && brainz.feelings["s4"] == -1 }
+        assertEquals(mapOf("s1" to 0, "s4" to 5, "s2" to 4), brainz.stars.toMap())
+    }
+
+    @Test fun aTapBeforeTheWebsiteAnsweredDeletesNothing() {
+        val answer = CountDownLatch(1)
+        website(mapOf("s1" to 5), reading = { answer.await() }) { brainz ->
             press(Key.Four)
-            onNodeWithText("Love").performClick()
-            change("Early Tapes · 2012")
-            assertEquals(RatingState(4, 1), profile)
+            settle()
+            answer.countDown()
+            until("the first") { brainz.stars["s1"] == 4 }
+            correct("Live in Galway · 2016")
+            until("the second") { brainz.stars["s2"] == 4 }
+            until("the older one") { brainz.stars["s1"] == 5 }
+        }
+    }
+
+    @Test fun aSheetThatClosesBeforeTheAnswerSendsWhatWasGiven() {
+        val answer = CountDownLatch(1)
+        website(emptyMap(), reading = { answer.await() }) { brainz ->
+            press(Key.Four)
+            settle()
+            assertEquals(emptyMap<String, Int>(), brainz.stars.toMap())
+            press(Key.Escape)
+            until("the rating") { brainz.stars["s1"] == 4 }
+            answer.countDown()
         }
     }
 

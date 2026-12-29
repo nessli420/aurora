@@ -127,8 +127,6 @@ import com.aurora.music.ui.theme.likePop
 import com.aurora.music.ui.theme.look
 import com.aurora.music.ui.theme.screenEnter
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
 enum class RatingService { MUSICBRAINZ, LISTENBRAINZ }
 
@@ -145,6 +143,7 @@ fun RateHost(ratings: SongRatings, onConnect: (RatingService) -> Unit, average: 
     // android builds the screen anew when a phone is folded or the language changes
     var open by rememberSaveable(stateSaver = RateRequest.Saved) { mutableStateOf(null) }
     val rate = remember { { request: RateRequest -> open = request } }
+    LaunchedEffect(open) { ratings.sheet(open != null) }
     // or it would come back by itself with the next login
     LaunchedEffect(accounts.any) { if (!accounts.any) open = null }
     CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides rate.takeIf { accounts.any }) {
@@ -180,21 +179,16 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     val target = (match as? RatingMatch.Found)?.target
     val state = target?.let { remember(it) { ratings.state(it) }.atOnce() } ?: RatingState()
     var read by remember(target) { mutableStateOf(false) }
-    // the stars and the feeling each version had before it got others here, null where it didn't
-    val before = rememberSaveable(request) { HashMap<String, Pair<Int?, Int?>>() }
     // a new login can tell more
     LaunchedEffect(target, accounts.musicBrainz, accounts.listenBrainz) {
         if (target == null) return@LaunchedEffect
         ratings.refresh(target)
         read = true
         // musicbrainz put it together with another one meanwhile
-        ratings.known(subject)?.takeIf { it.mbid != target.mbid }?.let { now ->
-            before.remove(target.mbid)?.let { before[now.mbid] = it }
-            matches[subject.kind] = RatingMatch.Found(now)
-        }
+        ratings.known(subject)?.takeIf { it.mbid != target.mbid }?.let { matches[subject.kind] = RatingMatch.Found(it) }
     }
-    val rate = { stars: Int -> if (target != null && stars != state.stars) { before[target.mbid] = before[target.mbid].let { (it?.first ?: state.stars) to it?.second }; ratings.rate(target, stars) } }
-    val feel = { feeling: Int -> if (target != null) { before[target.mbid] = before[target.mbid].let { it?.first to (it?.second ?: state.feeling) }; ratings.feel(target, feeling) } }
+    val rate = { stars: Int -> if (target != null && stars != state.stars) ratings.rate(target, stars) }
+    val feel = { feeling: Int -> if (target != null) ratings.feel(target, feeling) }
     val lists = remember(request) { HashMap<Pair<RatingKind, String>, List<RatingTarget>>() }
 
     PickerBack(picking != null) { picking = null }
@@ -215,18 +209,8 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     Column(Modifier.weight(1f, fill = false).bleed().then(calm).then(keys).onFocusChanged { inside = it.hasFocus }.focusRequester(focus).focusTarget()
         .verticalScroll(key(pane) { rememberScrollState() }).animateContentSize(Motion.enter()).screenEnter(pane).padding(start = Bleed, end = Bleed, bottom = 24.dp)) {
         if (choosing) key(pane) {
-            // what was given here was meant for the right version, which goes last as both can be one song by now
             fun leave(next: RatingTarget?) {
-                if (target != null && next?.mbid != target.mbid) before.remove(target.mbid)?.let { (stars, feeling) ->
-                    // null when there is nothing to move, or else what [next] had
-                    fun move(had: Int?, given: Int, of: (RatingState) -> Int, give: (RatingTarget, Int) -> Unit): Int? {
-                        if (had == null || given == 0) return null
-                        give(target, had)
-                        return next?.let { version -> of(runBlocking { ratings.state(version).first() }).also { give(version, given) } }
-                    }
-                    val had = move(stars, state.stars, RatingState::stars, ratings::rate) to move(feeling, state.feeling, RatingState::feeling, ratings::feel)
-                    if (next != null) before[next.mbid] = had
-                }
+                if (target != null) ratings.correct(target, next)
                 matches[subject.kind] = if (next != null) RatingMatch.Found(next) else RatingMatch.Missing
                 picking = null
             }

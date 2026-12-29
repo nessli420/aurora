@@ -19,6 +19,8 @@ internal class FakeBrainz : AutoCloseable {
     @Volatile var takesRatings = true
     // runs before sent stars are answered
     @Volatile var rating: () -> Unit = {}
+    // runs before stars that were read are answered
+    @Volatile var reading: () -> Unit = {}
     // runs before a renewed login is answered
     @Volatile var renewing: () -> Unit = {}
     // what arrived, such as "GET musicbrainz.org/ws/2/recording/<id>"
@@ -67,7 +69,7 @@ internal class FakeBrainz : AutoCloseable {
                 when {
                     path == "/1/validate-token" -> json("""{"valid":$known,"user_name":"alice"}""")
                     // anybody can read these
-                    request.method == "GET" -> json("""{"feedback":[]}""")
+                    request.method == "GET" -> url.queryParameter("recording_mbids").let { json("""{"feedback":[{"recording_mbid":"$it","score":${feelings[it] ?: 0}}]}""") }
                     !known -> json("""{"code":401,"error":"Invalid authorization token."}""", 401)
                     else -> {
                         FELT.find(body)?.let { feelings[it.groupValues[1]] = it.groupValues[2].toInt() }
@@ -85,7 +87,7 @@ internal class FakeBrainz : AutoCloseable {
                 }
                 "ratings" in url.queryParameter("inc").orEmpty() -> {
                     val id = url.pathSegments.last()
-                    json("""{"id":"$id","rating":{"value":3.9,"votes-count":16},"user-rating":{"value":${stars[id]}}}""")
+                    json("""{"id":"$id","rating":{"value":3.9,"votes-count":16},"user-rating":{"value":${stars[id]}}}""").also { reading() }
                 }
                 path == "/ws/2/recording/$TIDEWATER" -> json(TIDEWATER_FOUND)
                 path in INTERLUDES.map { "/ws/2/recording/$it" } -> json("""{"id":"${url.pathSegments.last()}","title":"Interlude","length":10000,$BY}""")

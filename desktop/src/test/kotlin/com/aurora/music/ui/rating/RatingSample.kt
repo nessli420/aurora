@@ -1,5 +1,6 @@
 package com.aurora.music.ui.rating
 
+import com.aurora.music.data.Before
 import com.aurora.music.data.CommunityRating
 import com.aurora.music.data.RatingAccounts
 import com.aurora.music.data.RatingKind
@@ -57,6 +58,26 @@ internal class StillRatings(
     fun of(mbid: String) = live.getOrPut(mbid) { MutableStateFlow(states[mbid] ?: RatingState()) }
     override fun state(target: RatingTarget): Flow<RatingState> = of(target.mbid)
     override suspend fun refresh(target: RatingTarget) { asked += "refresh ${target.mbid}" }
-    override fun rate(target: RatingTarget, stars: Int) { asked += "rate ${target.mbid} $stars"; of(target.mbid).update { it.copy(stars = stars, starsWaiting = !sends) } }
-    override fun feel(target: RatingTarget, feeling: Int) { asked += "feel ${target.mbid} $feeling"; of(target.mbid).update { it.copy(feeling = feeling, feelingWaiting = !sends) } }
+    override fun rate(target: RatingTarget, stars: Int) = give("rate", target, stars)
+    override fun feel(target: RatingTarget, feeling: Int) = give("feel", target, feeling)
+
+    // what each version had, by what was done to it, as everything is read here
+    private val before = HashMap<Pair<String, String>, Before>()
+    private fun has(what: String, target: RatingTarget) = of(target.mbid).value.let { if (what == "rate") it.stars else it.feeling }
+    private fun give(what: String, target: RatingTarget, value: Int) {
+        before.getOrPut(what to target.mbid) { has(what, target).let { Before(it, it) } }
+        asked += "$what ${target.mbid} $value"
+        of(target.mbid).update { if (what == "rate") it.copy(stars = value, starsWaiting = !sends) else it.copy(feeling = value, feelingWaiting = !sends) }
+    }
+    override fun correct(from: RatingTarget, to: RatingTarget?) {
+        if (from.mbid != to?.mbid) for (what in listOf("rate", "feel")) {
+            val had = before[what to from.mbid] ?: continue
+            val given = has(what, from)
+            had.back(given)?.let { give(what, from, it) }
+            before -= what to from.mbid
+            if (to == null || given == 0 || had.undone(given)) continue
+            before[what to to.mbid] = has(what, to).let { Before(it, it, moved = true) }
+            give(what, to, given)
+        }
+    }
 }
