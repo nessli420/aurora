@@ -9,7 +9,7 @@ import java.io.IOException
 // finds what musicbrainz has for a song or album, most certain way first
 class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
     suspend fun find(subject: RatingSubject): RatingMatch =
-        if (subject.title.isBlank()) RatingMatch.Missing else asked { byId(subject) ?: byVideo(subject) } ?: RatingMatch.Unreachable
+        subject.named().let { if (it.title.isBlank()) RatingMatch.Missing else asked { byId(it) ?: byVideo(it) } ?: RatingMatch.Unreachable }
 
     // null when musicbrainz can't be asked
     suspend fun search(kind: RatingKind, text: String): List<RatingTarget>? {
@@ -21,6 +21,11 @@ class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
         // a request that was cancelled fails the same way
         currentCoroutineContext().ensureActive()
         null
+    }
+
+    private fun RatingSubject.named(): RatingSubject {
+        fun known(name: String) = name.takeUnless { it in StandIn.UNKNOWN || it == "Unknown Album" }.orEmpty()
+        return copy(artist = known(artist), album = known(album), title = if (kind == RatingKind.ALBUM) known(title) else title)
     }
 
     private suspend fun byId(subject: RatingSubject): RatingMatch? =
@@ -37,18 +42,18 @@ class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
     }
 
     private suspend fun bySearch(subject: RatingSubject): RatingMatch {
-        // uploads often carry "artist - title" in the title
+        // uploads often carry "artist - title" in the title, and so do files without tags
         val parts = subject.title.split(" - ", " \u2013 ", limit = 2)
-        val credited = parts.size == 2 && subject.kind == RatingKind.SONG
-        val song = if (credited && artistsMatch(parts[0], subject.artist)) subject.copy(title = parts[1]) else subject
+        val upload = if (parts.size == 2 && subject.kind == RatingKind.SONG) subject.copy(artist = parts[0], title = parts[1]) else null
+        val song = if (upload != null && (subject.artist.isBlank() || artistsMatch(upload.artist, subject.artist))) upload.copy(artist = subject.artist.ifBlank { upload.artist }) else subject
         // servers also send the id of a track or of one release, which only the search knows
         val part = if (song.hasId) "${if (song.kind == RatingKind.SONG) "tid" else "reid"}:${song.mbid.lowercase()}" else null
         val found = lookup.search(song.kind, narrowQuery(song).let { if (part != null) "$part OR ($it)" else it })
         found.firstOrNull { part != null && song.mbid.lowercase() in it.partIds }?.let { return RatingMatch.Found(it.target(song.album)) }
         rankRatings(song, found).let { if (it != RatingMatch.Missing) return it }
-        rankRatings(song, lookup.search(song.kind, wideQuery(song))).let { if (it != RatingMatch.Missing || !credited || song != subject) return it }
-        val upload = subject.copy(artist = parts[0], title = parts[1])
-        return rankRatings(upload, lookup.search(upload.kind, narrowQuery(upload)))
+        rankRatings(song, lookup.search(song.kind, wideQuery(song))).let { if (it != RatingMatch.Missing) return it }
+        val other = (if (song == subject) upload else subject.takeIf { it.artist != song.artist }) ?: return RatingMatch.Missing
+        return rankRatings(other, lookup.search(other.kind, narrowQuery(other)))
     }
 
     private companion object {

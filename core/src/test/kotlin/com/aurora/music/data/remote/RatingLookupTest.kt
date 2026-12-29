@@ -165,6 +165,23 @@ class RatingLookupTest {
         assertTrue(query, query.startsWith("""recording:"Say \"Hi\" \\ OR *" AND artist:"A\"B" AND dur:[92000 TO 108000]"""))
     }
 
+    @Test fun placeholdersForMissingTagsAreNotNames() {
+        answer = { json("""{"recordings":[${recording("rec")}]}""") }
+        for (artist in listOf("Unknown Artist", "<unknown>")) {
+            asked.clear()
+            assertEquals(listOf("rec"), (find(song.copy(artist = artist, album = "Unknown Album")) as RatingMatch.Unclear).options.map { it.mbid })
+            assertEquals("""recording:"Harbor Lights" AND dur:[192000 TO 208000] AND NOT comment:live AND NOT video:true""", asked.single().queryParameter("query"))
+        }
+        assertEquals(RatingMatch.Missing, find(RatingSubject(RatingKind.ALBUM, "Unknown Album", "The Tides")))
+    }
+
+    // without tags the name of the file is the title
+    @Test fun aFileNamedAfterArtistAndTitleIsFound() {
+        answer = { json("""{"recordings":[${recording("other", title = "The Tides")},${recording("rec")}]}""") }
+        assertEquals("rec", found(find(RatingSubject(RatingKind.SONG, "The Tides - Harbor Lights", "Unknown Artist", "Unknown Album", 200))))
+        assertTrue(asked.single().queryParameter("query")!!.startsWith("""recording:"Harbor Lights" AND artist:"Tides""""))
+    }
+
     @Test fun aCancelledSearchDoesNotGoOnAsIfItFailed() = runBlocking {
         val slow = MockWebServer().apply {
             protocols = listOf(Protocol.H2_PRIOR_KNOWLEDGE)
