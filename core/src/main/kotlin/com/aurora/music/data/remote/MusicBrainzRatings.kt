@@ -70,11 +70,14 @@ class MusicBrainzRatings(
         null
     } catch (e: JsonParseException) {
         null
+    } catch (e: IllegalArgumentException) {
+        // what gson and rounding throw for a value that is no number
+        null
     }
 
     private fun reading(entity: Entity) = RatingReading(
         mine = entity.userRating?.let { (it.value ?: 0f).roundToInt() },
-        community = entity.rating?.let { all -> all.value?.let { CommunityRating(it, all.votes ?: 0) } }?.takeIf { it.votes > 0 },
+        community = entity.rating?.let { all -> all.value?.takeIf { it in 0f..5f }?.let { CommunityRating(it, all.votes ?: 0) } }?.takeIf { it.votes > 0 },
     )
 
     // null when there is no login to ask with
