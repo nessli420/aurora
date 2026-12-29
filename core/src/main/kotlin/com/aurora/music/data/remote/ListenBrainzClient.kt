@@ -9,6 +9,8 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
 data class LbTrackMeta(
@@ -19,6 +21,8 @@ data class LbTrackMeta(
 data class LbListen(val listened_at: Long? = null, val track_metadata: LbTrackMeta)
 data class LbSubmit(val listen_type: String, val payload: List<LbListen>)
 data class LbValidate(val valid: Boolean = false, val user_name: String? = null)
+data class LbFeedback(val recording_mbid: String? = null, val score: Int? = null)
+data class LbFeedbackList(val feedback: List<LbFeedback>? = null)
 
 interface ListenBrainzApi {
     @GET("1/validate-token")
@@ -26,6 +30,12 @@ interface ListenBrainzApi {
 
     @POST("1/submit-listens")
     suspend fun submit(@Header("Authorization") auth: String, @Body body: LbSubmit): Response<Unit>
+
+    @POST("1/feedback/recording-feedback")
+    suspend fun feedback(@Header("Authorization") auth: String, @Body body: LbFeedback): Response<Unit>
+
+    @GET("1/feedback/user/{user}/get-feedback-for-recordings")
+    suspend fun feedbackOf(@Path("user") user: String, @Query("recording_mbids") mbids: String): LbFeedbackList
 }
 
 class ListenBrainzClient(http: OkHttpClient? = null) {
@@ -50,8 +60,24 @@ class ListenBrainzClient(http: OkHttpClient? = null) {
         runCatching { api.submit(auth(token), LbSubmit("playing_now", listOf(LbListen(track_metadata = LbTrackMeta(artist, track, release))))) }
     }
 
-    suspend fun listen(token: String, artist: String, track: String, release: String?, listenedAtSec: Long): SubmitResult = try {
-        val r = api.submit(auth(token), LbSubmit("single", listOf(LbListen(listenedAtSec, LbTrackMeta(artist, track, release)))))
+    suspend fun listen(token: String, artist: String, track: String, release: String?, listenedAtSec: Long): SubmitResult =
+        submitted { api.submit(auth(token), LbSubmit("single", listOf(LbListen(listenedAtSec, LbTrackMeta(artist, track, release))))) }
+
+    // [score] is 1 love, -1 hate and 0 neither
+    suspend fun feedback(token: String, recordingMbid: String, score: Int): SubmitResult =
+        submitted { api.feedback(auth(token), LbFeedback(recordingMbid, score)) }
+
+    // null when it couldn't be asked
+    suspend fun feedbackOf(user: String, recordingMbid: String): Int? = try {
+        api.feedbackOf(user, recordingMbid).feedback?.let { list -> list.firstOrNull { it.recording_mbid.equals(recordingMbid, ignoreCase = true) }?.score ?: 0 }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    private suspend fun submitted(call: suspend () -> Response<Unit>): SubmitResult = try {
+        val r = call()
         when {
             r.isSuccessful -> SubmitResult.SENT
             r.code() == 429 || r.code() >= 500 -> SubmitResult.RETRY
