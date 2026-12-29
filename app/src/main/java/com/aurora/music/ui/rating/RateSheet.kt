@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Group
@@ -155,8 +156,9 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     val choosing = picking != null || options != null
     val target = (match as? RatingMatch.Found)?.target
     val state = target?.let { key(it) { remember { ratings.state(it) }.collectAsState(RatingState()).value } } ?: RatingState()
+    var read by remember(target) { mutableStateOf(false) }
     // a new login can tell more
-    LaunchedEffect(target, accounts.musicBrainz, accounts.listenBrainz) { target?.let { ratings.refresh(it) } }
+    LaunchedEffect(target, accounts.musicBrainz, accounts.listenBrainz) { if (target != null) { ratings.refresh(target); read = true } }
     // what each version had before it was rated here
     val before = remember(request) { HashMap<String, RatingState>() }
     val rate = { stars: Int -> if (target != null && stars != state.stars) { before.getOrPut(target.mbid) { state }; ratings.rate(target, stars) } }
@@ -197,30 +199,36 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
                     SheetActions(appString(R.string.rating_search) to { picking = true })
                 }
                 RatingMatch.Unreachable -> Unreachable { matches.remove(subject.kind) }
-                else -> Rating(accounts, subject, target, state, rate, onFeel = feel, onChange = { picking = false })
+                else -> Rating(accounts, subject, target, state, looking = !read, rate, feel, onChange = { picking = false }, onConnect)
             }
-            if (accounts.musicBrainzRefused) RateCard(appString(R.string.rating_refused), appString(R.string.rating_refused_hint), alarming = true) { onConnect(RatingService.MUSICBRAINZ) }
-            else if (accounts.musicBrainz == null && (match == null || target != null)) RateCard(appString(R.string.rating_connect), appString(R.string.rating_connect_hint)) { onConnect(RatingService.MUSICBRAINZ) }
-            if (accounts.listenBrainzRefused && !album) RateCard(appString(R.string.rating_feeling_refused), appString(R.string.rating_feeling_refused_hint), alarming = true) { onConnect(RatingService.LISTENBRAINZ) }
-            state.community?.takeIf { it.votes > 0 && accounts.musicBrainz != null }?.let { Community(it) }
         }
     }
 }
 
 // [target] is null while it is looked up, with everything in the place it will have
 @Composable
-private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject, target: RatingTarget?, state: RatingState, onRate: (Int) -> Unit, onFeel: (Int) -> Unit, onChange: () -> Unit) {
+private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject, target: RatingTarget?, state: RatingState, looking: Boolean, onRate: (Int) -> Unit, onFeel: (Int) -> Unit, onChange: () -> Unit, onConnect: (RatingService) -> Unit) {
     val stars = accounts.musicBrainz != null
     val dim by animateFloatAsState(if (target == null) 0.4f else 1f, Motion.state(), label = "looking")
     if (stars) {
         RatingStars(state.stars, onRate, Modifier.padding(top = 20.dp).align(Alignment.CenterHorizontally).alpha(dim), enabled = target != null)
+        val refused = accounts.musicBrainzRefused
         val (icon, said) = when {
             target == null -> null to R.string.rating_looking
+            refused -> Icons.Filled.ErrorOutline to R.string.rating_refused
             state.starsWaiting -> Icons.Filled.Schedule to R.string.rating_waiting
             state.stars > 0 -> Icons.Filled.CheckCircle to R.string.rating_saved
             else -> null to R.string.rating_hint
         }
-        Status(icon, appString(said), removable = target != null && state.stars > 0) { onRate(0) }
+        val again = appString(R.string.rating_connect_again)
+        val remove = appString(R.string.rating_remove)
+        val actions = listOfNotNull((again to { onConnect(RatingService.MUSICBRAINZ) }).takeIf { refused }, (remove to { onRate(0) }).takeIf { state.stars > 0 })
+        // room for the longest it gets, so a tap that is on its way still meets the star
+        val longest = if (refused) appString(R.string.rating_refused) else listOf(appString(R.string.rating_waiting), appString(R.string.rating_saved)).maxBy { it.length }
+        Box(Modifier.fillMaxWidth()) {
+            StatusLine(Icons.Filled.CheckCircle, longest, listOfNotNull(again.takeIf { refused }, remove).map { it to null }, Modifier.alpha(0f).clearAndSetSemantics {})
+            StatusLine(icon, appString(said), if (target == null) emptyList() else actions, Modifier.screenEnter(said), alarming = refused && target != null)
+        }
     }
     if (accounts.listenBrainz != null && subject.kind == RatingKind.SONG) {
         val loved = state.feeling > 0
@@ -231,18 +239,21 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
             Feeling(appString(R.string.rating_hate), Icons.Filled.HeartBroken, hated, target != null, each) { onFeel(if (hated) 0 else -1) }
         }
         if (bigText()) Column(place, Arrangement.spacedBy(8.dp)) { buttons(Modifier.fillMaxWidth()) } else Row(place, Arrangement.spacedBy(12.dp)) { buttons(Modifier.weight(1f)) }
-        if (!stars) {
+        val refused = accounts.listenBrainzRefused
+        if (!stars || refused) {
             val (icon, said) = when {
+                refused -> Icons.Filled.ErrorOutline to R.string.rating_feeling_refused
                 target == null -> null to R.string.rating_looking
                 state.feelingWaiting -> Icons.Filled.Schedule to R.string.rating_feeling_waiting
                 loved -> Icons.Filled.CheckCircle to R.string.rating_loved
                 hated -> Icons.Filled.CheckCircle to R.string.rating_hated
                 else -> null to R.string.rating_feeling_hint
             }
-            Status(icon, appString(said))
+            StatusLine(icon, appString(said), if (refused) listOf(appString(R.string.rating_connect_again) to { onConnect(RatingService.LISTENBRAINZ) }) else emptyList(), Modifier.screenEnter(said), alarming = refused)
         }
     }
     RateCard(target?.title, target?.line(subject.artist), eyebrow = appString(R.string.rating_found_as), label = appString(R.string.rating_change), onClick = onChange.takeIf { target != null })
+    if (stars) Community(state.community, looking) else RateCard(appString(R.string.rating_connect), appString(R.string.rating_connect_hint)) { onConnect(RatingService.MUSICBRAINZ) }
 }
 
 @Composable
@@ -280,12 +291,13 @@ private fun KindSwitch(album: Boolean, onPick: (Boolean) -> Unit) {
 // what became of the rating, read out when it changes
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Status(icon: ImageVector?, text: String, removable: Boolean = false, onRemove: () -> Unit = {}) = FlowRow(Modifier.fillMaxWidth().screenEnter(text), Arrangement.Center) {
+private fun StatusLine(icon: ImageVector?, text: String, actions: List<Pair<String, (() -> Unit)?>>, modifier: Modifier, alarming: Boolean = false) = FlowRow(modifier.fillMaxWidth(), Arrangement.Center) {
+    val color = if (alarming) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null && !bigText()) Icon(icon, null, Modifier.padding(end = 8.dp).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (icon != null && !bigText()) Icon(icon, null, Modifier.padding(end = 8.dp).size(20.dp), tint = color)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = color, textAlign = TextAlign.Center)
     }
-    if (removable) SheetAction(appString(R.string.rating_remove), onRemove)
+    actions.forEach { (name, onClick) -> SheetAction(name, onClick) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -294,8 +306,8 @@ internal fun SheetActions(vararg actions: Pair<String, () -> Unit>) =
     FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.Center) { actions.forEach { (name, onClick) -> SheetAction(name, onClick) } }
 
 @Composable
-private fun SheetAction(name: String, onClick: () -> Unit) =
-    TextButton(onClick, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 12.dp)) { Text(name, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+private fun SheetAction(name: String, onClick: (() -> Unit)?) =
+    TextButton(onClick ?: {}, Modifier.heightIn(min = 48.dp), enabled = onClick != null, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(name, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 
 @Composable
 private fun Feeling(name: String, icon: ImageVector, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -310,14 +322,14 @@ private fun Feeling(name: String, icon: ImageVector, on: Boolean, enabled: Boole
 
 // without a [title] it is only the place the card will take
 @Composable
-internal fun RateCard(title: String?, detail: String?, eyebrow: String? = null, top: Dp = 12.dp, label: String? = null, alarming: Boolean = false, spoken: Boolean = false, onClick: (() -> Unit)? = null) {
+internal fun RateCard(title: String?, detail: String?, eyebrow: String? = null, top: Dp = 12.dp, label: String? = null, spoken: Boolean = false, onClick: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val press = if (onClick == null) Modifier else Modifier.clickable(onClickLabel = label, role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
     Row(Modifier.padding(top = top).fillMaxWidth().block(MaterialTheme.shapes.medium, edge = 0.dp, vertical = 14.dp, press = press), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).then(if (spoken) Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite } else Modifier), Arrangement.spacedBy(2.dp)) {
             if (eyebrow != null) Line(eyebrow.takeIf { title != null }, type.bodyMedium, colors.onSurfaceVariant, 148.dp)
-            Line(title, type.titleMedium.copy(fontWeight = FontWeight.SemiBold), if (alarming) colors.error else colors.onSurface, 104.dp)
+            Line(title, type.titleMedium.copy(fontWeight = FontWeight.SemiBold), colors.onSurface, 104.dp)
             if (detail != "") Line(detail, type.bodyMedium, colors.onSurfaceVariant, 200.dp)
         }
         if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.padding(start = 12.dp), tint = colors.onSurface)
@@ -350,8 +362,16 @@ internal fun Unreachable(onRetry: () -> Unit) {
 
 private val Decimal = Regex("""\p{Nd}+\p{P}\p{Nd}+""")
 
+// hidden without votes, but it keeps its place so the stars don't move under a finger
 @Composable
-private fun Community(rating: CommunityRating) = Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.Center, Alignment.CenterVertically) {
+private fun ColumnScope.Community(rating: CommunityRating?, looking: Boolean) {
+    val shown = rating?.takeIf { it.votes > 0 }
+    val place = Modifier.padding(top = 16.dp).align(Alignment.CenterHorizontally)
+    Average(shown ?: CommunityRating(3.9f, 10), when { shown != null -> place; looking -> place.bar().alpha(0f); else -> place.clearAndSetSemantics {}.alpha(0f) })
+}
+
+@Composable
+private fun Average(rating: CommunityRating, modifier: Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
     val colors = MaterialTheme.colorScheme
     val text = appString(R.string.rating_average, rating.average, appPlural(R.plurals.rating_count, rating.votes))
     if (!bigText()) Icon(Icons.Filled.Group, null, Modifier.padding(end = 8.dp).size(20.dp), tint = colors.onSurfaceVariant)

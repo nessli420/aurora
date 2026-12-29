@@ -23,10 +23,9 @@
     </plurals>
     <string name="rating_connect">"Connect MusicBrainz"</string>
     <string name="rating_connect_hint">"Rate songs and albums with stars"</string>
-    <string name="rating_refused">"MusicBrainz Signed You Out"</string>
-    <string name="rating_refused_hint">"Connect again to send your ratings. They wait until then."</string>
-    <string name="rating_feeling_refused">"ListenBrainz Signed You Out"</string>
-    <string name="rating_feeling_refused_hint">"Connect again to send what you love and hate. It waits until then."</string>
+    <string name="rating_refused">"Signed out of MusicBrainz"</string>
+    <string name="rating_feeling_refused">"Signed out of ListenBrainz"</string>
+    <string name="rating_connect_again">"Connect Again"</string>
     <string name="rating_missing">"Not On MusicBrainz"</string>
     <string name="rating_missing_song">"Only songs listed there can be rated. Edits and uploads are often missing."</string>
     <string name="rating_missing_feeling">"Only songs listed there can be loved or hated. Edits and uploads are often missing."</string>

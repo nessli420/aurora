@@ -50,7 +50,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -291,16 +290,19 @@ class RateSheetTest {
             // the rating still counts, it waits
             press(Key.Four)
             assertEquals(listOf("rate s1 4"), ratings.sent())
-            onNodeWithText("ListenBrainz Signed You Out").assertExists()
-            onNodeWithText("MusicBrainz Signed You Out").performScrollTo().performClick()
+            onNodeWithText("Signed out of MusicBrainz").assertIsDisplayed()
+            onNodeWithText("Remove Rating").assertIsDisplayed()
+            onNodeWithText("Signed out of ListenBrainz").assertIsDisplayed()
+            onAllNodesWithText("Saved to MusicBrainz").assertCountEquals(0)
+            onAllNodesWithText("Connect MusicBrainz").assertCountEquals(0)
+            onAllNodesWithText("Connect Again")[1].performClick()
             waitForIdle()
-            assertEquals(listOf(RatingService.MUSICBRAINZ), connected)
+            onNodeWithText("Rate").performClick()
+            waitForIdle()
+            onAllNodesWithText("Connect Again")[0].performClick()
+            waitForIdle()
+            assertEquals(listOf(RatingService.LISTENBRAINZ, RatingService.MUSICBRAINZ), connected)
         }
-    }
-
-    @Test fun aRefusedLoginIsNotOfferedTwice() = sheet(StillRatings(sample.feelings.copy(musicBrainzRefused = true), matched)) {
-        onNodeWithText("MusicBrainz Signed You Out").assertExists()
-        onAllNodesWithText("Connect MusicBrainz").assertCountEquals(0)
     }
 
     @Test fun anUnclearSongIsPickedFirstAndRemembered() {
@@ -557,6 +559,25 @@ class RateSheetTest {
             ratings.accounts.value = sample.feelings
             waitForIdle()
             onNodeWithText("Love").assertExists()
+        }
+    }
+
+    // a tap can be on its way while something else appears
+    @Test fun theStarsStayInTheirPlace() {
+        for (width in listOf(412, 360, 320)) for (font in listOf(1f, 1.3f, 2f)) for (refused in listOf(false, true)) {
+            val ratings = StillRatings(sample.stars.copy(musicBrainzRefused = refused), matched, sends = false)
+            phone(ratings, width, font) {
+                val place = stars().fetchSemanticsNode().boundsInRoot
+                fun same(after: String) { settle(); assertEquals("$width wide, text $font, refused $refused, after $after", place, stars().fetchSemanticsNode().boundsInRoot) }
+                stars().performClick()
+                same("a rating")
+                ratings.of("s1").update { it.copy(starsWaiting = false) }
+                same("sending it")
+                ratings.of("s1").update { it.copy(community = sample.community) }
+                same("the average")
+                ratings.of("s1").update { RatingState() }
+                same("taking all of it back")
+            }
         }
     }
 
