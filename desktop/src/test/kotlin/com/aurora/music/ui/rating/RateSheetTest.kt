@@ -1,0 +1,358 @@
+package com.aurora.music.ui.rating
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.aurora.music.data.RatingAccounts
+import com.aurora.music.data.RatingMatch
+import com.aurora.music.data.RatingState
+import com.aurora.music.data.UiPrefs
+import com.aurora.music.ui.layout.LocalWindowLayout
+import com.aurora.music.ui.layout.WindowLayout
+import com.aurora.music.ui.theme.AuroraTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalTestApi::class)
+class RateSheetTest {
+    private val sample = RatingSample
+    private val matched = mapOf(sample.song to RatingMatch.Found(sample.songTarget), sample.album to RatingMatch.Found(sample.albumTarget))
+    private val connected = mutableListOf<RatingService>()
+
+    private fun sheet(ratings: StillRatings, request: RateRequest = sample.both, direction: LayoutDirection = LayoutDirection.Ltr, height: Int = 1000, block: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(900f, height.toFloat())) {
+        setContent {
+            CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, height), LocalLayoutDirection provides direction) {
+                AuroraTheme(UiPrefs()) {
+                    RateHost(ratings, { connected += it }) {
+                        val rate = LocalRate.current
+                        Column { if (rate != null) TextButton({ rate(request) }) { Text("Rate") } }
+                    }
+                }
+            }
+        }
+        onNodeWithText("Rate").performClick()
+        waitForIdle()
+        block()
+    }
+
+    private fun SkikoComposeUiTest.stars() = onNodeWithContentDescription("Your rating")
+    private fun SkikoComposeUiTest.press(key: Key) { onNode(isDialog()).performKeyInput { pressKey(key) }; waitForIdle() }
+    private fun StillRatings.sent() = asked.filter { it.startsWith("rate") || it.startsWith("feel") }
+
+    @Test fun nothingToRateWithoutALogin() = runSkikoComposeUiTest {
+        val ratings = StillRatings(RatingAccounts())
+        setContent { RateHost(ratings, {}) { Text(if (LocalRate.current == null) "hidden" else "there") } }
+        onNodeWithText("hidden").assertExists()
+        ratings.accounts.value = sample.feelings
+        waitForIdle()
+        onNodeWithText("there").assertExists()
+    }
+
+    @Test fun aTapSavesAtOnceAndCanBeTakenBack() {
+        val ratings = StillRatings(found = matched, states = mapOf("s1" to RatingState(community = sample.community)))
+        sheet(ratings) {
+            onNodeWithText("Tap or slide to rate").assertIsDisplayed()
+            onNodeWithText("3.9 average from 16 ratings").assertIsDisplayed()
+            onNodeWithText("Low Winter Sun · 2014 · 3:13").assertIsDisplayed()
+            stars().performTouchInput { click(Offset(width * 0.7f, centerY)) }
+            waitForIdle()
+            onNodeWithText("Saved to MusicBrainz").assertIsDisplayed()
+            onNode(hasStateDescription("4 of 5")).assertExists()
+            onNodeWithText("Remove Rating").performClick()
+            waitForIdle()
+            onNodeWithText("Tap or slide to rate").assertIsDisplayed()
+            onAllNodesWithText("Remove Rating").assertCountEquals(0)
+            assertEquals(listOf("rate s1 4", "rate s1 0"), ratings.sent())
+        }
+    }
+
+    @Test fun slidingRatesWhereItEnds() {
+        val ratings = StillRatings(found = matched)
+        sheet(ratings) {
+            stars().performTouchInput { swipe(Offset(width * 0.1f, centerY), Offset(width * 0.95f, centerY), 300) }
+            waitForIdle()
+            // past the end is still a star
+            stars().performTouchInput { swipe(center, Offset(-60f, centerY), 300) }
+            waitForIdle()
+            // leaving the stars is no rating
+            stars().performTouchInput { swipe(Offset(width * 0.5f, 4f), Offset(width * 0.5f, height + 200f), 300) }
+            waitForIdle()
+            assertEquals(listOf("rate s1 5", "rate s1 1"), ratings.sent())
+        }
+    }
+
+    @Test fun scrollingOverTheStarsIsNoRating() {
+        val ratings = StillRatings(found = matched)
+        sheet(ratings, height = 500) {
+            stars().performTouchInput { swipe(Offset(centerX, height - 2f), Offset(centerX, 2f), 300) }
+            waitForIdle()
+            assertEquals(emptyList<String>(), ratings.sent())
+        }
+    }
+
+    @Test fun rightToLeftCountsFromTheRight() {
+        val ratings = StillRatings(found = matched)
+        sheet(ratings, direction = LayoutDirection.Rtl) {
+            stars().performTouchInput { click(Offset(width * 0.7f, centerY)) }
+            waitForIdle()
+            assertEquals(listOf("rate s1 2"), ratings.sent())
+        }
+    }
+
+    @Test fun theKeysRateFromAnywhereInTheDialog() {
+        val ratings = StillRatings(found = matched)
+        sheet(ratings) {
+            press(Key.Three)
+            press(Key.Three)
+            press(Key.NumPad5)
+            press(Key.Six)
+            press(Key.Zero)
+            assertEquals(listOf("rate s1 3", "rate s1 5", "rate s1 0"), ratings.sent())
+            // also after a button that had the focus is gone
+            press(Key.Two)
+            onNodeWithText("Remove Rating").performClick()
+            waitForIdle()
+            press(Key.Four)
+            assertEquals(listOf("rate s1 2", "rate s1 0", "rate s1 4"), ratings.sent().drop(3))
+        }
+    }
+
+    @Test fun aScreenReaderGetsOneSlider() {
+        val ratings = StillRatings(found = matched, states = mapOf("s1" to RatingState(4)))
+        sheet(ratings) {
+            onAllNodesWithContentDescription("Your rating").assertCountEquals(1)
+            stars().assertRangeInfoEquals(ProgressBarRangeInfo(4f, 0f..5f, 4))
+            stars().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(240.dp)
+            stars().performSemanticsAction(SemanticsActions.SetProgress) { it(3f) }
+            waitForIdle()
+            onNode(hasStateDescription("3 of 5")).assertExists()
+            stars().performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+            waitForIdle()
+            onNode(hasStateDescription("Not rated")).assertExists()
+        }
+    }
+
+    @Test fun theAlbumIsOnlyLookedUpWhenItIsPicked() {
+        val ratings = StillRatings(found = matched)
+        sheet(ratings) {
+            assertEquals(listOf("find Tidewater", "refresh s1"), ratings.asked)
+            onNodeWithText("Song").assertIsSelected()
+            onNodeWithText("Album").assertIsNotSelected().performClick()
+            waitForIdle()
+            assertEquals(listOf("find Low Winter Sun", "refresh a1"), ratings.asked.drop(2))
+            press(Key.Five)
+            onNodeWithText("Song").performClick()
+            waitForIdle()
+            onNode(hasStateDescription("Not rated")).assertExists()
+            assertEquals(1, ratings.asked.count { it == "find Tidewater" })
+            assertEquals(listOf("rate a1 5"), ratings.sent())
+        }
+    }
+
+    @Test fun nothingCanBeRatedWhileItIsLookedUp() {
+        val ratings = StillRatings(sample.everything)
+        sheet(ratings) {
+            onNodeWithText("Finding it on MusicBrainz").assertIsDisplayed()
+            stars().performTouchInput { click() }
+            press(Key.Four)
+            onNodeWithText("Love").assertIsNotEnabled()
+            assertEquals(emptyList<String>(), ratings.sent())
+        }
+    }
+
+    @Test fun aRatingThatWaitsSaysSo() {
+        val ratings = StillRatings(found = matched, sends = false)
+        sheet(ratings) {
+            press(Key.Four)
+            onNodeWithText("Waiting for MusicBrainz").assertIsDisplayed()
+            onNodeWithText("Remove Rating").performClick()
+            waitForIdle()
+            onNodeWithText("Waiting for MusicBrainz").assertIsDisplayed()
+            onAllNodesWithText("Remove Rating").assertCountEquals(0)
+        }
+    }
+
+    @Test fun loveAndHateAreForSongsAndTakenBackBySayingItAgain() {
+        val ratings = StillRatings(sample.everything, matched)
+        sheet(ratings) {
+            onNodeWithText("Love").performClick()
+            waitForIdle()
+            onNodeWithText("Love").assertIsSelected()
+            onNodeWithText("Hate").performClick()
+            waitForIdle()
+            onNodeWithText("Love").assertIsNotSelected()
+            onNodeWithText("Hate").performClick()
+            waitForIdle()
+            assertEquals(listOf("feel s1 1", "feel s1 -1", "feel s1 0"), ratings.sent())
+            onNodeWithText("Album").performClick()
+            waitForIdle()
+            onAllNodesWithText("Love").assertCountEquals(0)
+        }
+    }
+
+    @Test fun listenBrainzAloneHasNoStarsAndOffersThem() {
+        val ratings = StillRatings(sample.feelings, matched)
+        sheet(ratings) {
+            onAllNodesWithContentDescription("Your rating").assertCountEquals(0)
+            onAllNodesWithText("Album").assertCountEquals(0)
+            press(Key.Four)
+            onNodeWithText("Love").performClick()
+            waitForIdle()
+            onNodeWithText("Loved on ListenBrainz").assertIsDisplayed()
+            assertEquals(listOf("feel s1 1"), ratings.sent())
+            onNodeWithText("Connect MusicBrainz").performClick()
+            waitForIdle()
+            assertEquals(listOf(RatingService.MUSICBRAINZ), connected)
+            onAllNodes(isDialog()).assertCountEquals(0)
+        }
+    }
+
+    @Test fun aRefusedLoginLeadsBackToIt() {
+        val ratings = StillRatings(sample.everything.copy(musicBrainzRefused = true, listenBrainzRefused = true), matched)
+        sheet(ratings) {
+            // the rating still counts, it waits
+            press(Key.Four)
+            assertEquals(listOf("rate s1 4"), ratings.sent())
+            onNodeWithText("ListenBrainz Signed You Out").assertExists()
+            onNodeWithText("MusicBrainz Signed You Out").performScrollTo().performClick()
+            waitForIdle()
+            assertEquals(listOf(RatingService.MUSICBRAINZ), connected)
+        }
+    }
+
+    @Test fun aRefusedLoginIsNotOfferedTwice() = sheet(StillRatings(sample.feelings.copy(musicBrainzRefused = true), matched)) {
+        onNodeWithText("MusicBrainz Signed You Out").assertExists()
+        onAllNodesWithText("Connect MusicBrainz").assertCountEquals(0)
+    }
+
+    @Test fun anUnclearSongIsPickedFirstAndRemembered() {
+        val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)))
+        sheet(ratings) {
+            onNodeWithText("Which Version Is It?").assertIsDisplayed()
+            onNodeWithText("MusicBrainz lists more than one Tidewater.").assertIsDisplayed()
+            onNodeWithText("Album version · same length as yours").assertIsDisplayed()
+            onAllNodesWithContentDescription("Your rating").assertCountEquals(0)
+            onNodeWithText("Live in Galway · 2016").performClick()
+            waitForIdle()
+            assertTrue("choose Tidewater s2" in ratings.asked)
+            onNodeWithText("Live in Galway · 2016 · 4:02").assertIsDisplayed()
+            press(Key.Four)
+            assertEquals(listOf("rate s2 4"), ratings.sent())
+        }
+    }
+
+    @Test fun noneOfTheseMeansItIsNotThere() {
+        val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)))
+        sheet(ratings) {
+            onNodeWithText("None Of These").performClick()
+            waitForIdle()
+            onNodeWithText("Not On MusicBrainz").assertIsDisplayed()
+            onAllNodesWithContentDescription("Your rating").assertCountEquals(0)
+            // the album still can
+            onNodeWithText("Album").assertIsDisplayed()
+        }
+    }
+
+    @Test fun whatIsMissingCanBeSearchedByName() {
+        val ratings = StillRatings(found = mapOf(sample.edit to RatingMatch.Missing), results = emptyList())
+        sheet(ratings, RateRequest(sample.edit, null)) {
+            onNodeWithText("Not On MusicBrainz").assertIsDisplayed()
+            onNodeWithText("Search By Name").performClick()
+            waitForIdle()
+            onNodeWithText("Nothing found", substring = true).assertIsDisplayed()
+            ratings.results = sample.searched
+            onNode(hasSetTextAction()).performTextReplacement("tidewater 4")
+            onNode(hasSetTextAction()).performImeAction()
+            waitForIdle()
+            assertEquals(listOf("search Tidewater (Night Drive Edit) Kestrel & Vane", "search tidewater 4"), ratings.asked.filter { it.startsWith("search") })
+            onNodeWithText("Mara Quinn & The Harbour Orchestra · Live in Galway · 2016 · Live").assertIsDisplayed()
+            onNodeWithText("Tidewater, Pt. 2").performClick()
+            waitForIdle()
+            assertTrue("choose Tidewater (Night Drive Edit) s5" in ratings.asked)
+            press(Key.Four)
+            assertEquals(listOf("rate s5 4"), ratings.sent())
+        }
+    }
+
+    @Test fun aWrongMatchCanBeChanged() {
+        val ratings = StillRatings(found = matched, results = sample.versions)
+        sheet(ratings) {
+            onNodeWithText("Found on MusicBrainz as").performClick()
+            waitForIdle()
+            onNodeWithText("Low Winter Sun · 2014").assertIsSelected()
+            onAllNodesWithText("None Of These").assertCountEquals(0)
+            press(Key.Four)
+            assertEquals(emptyList<String>(), ratings.sent())
+            onNodeWithContentDescription("Back").performClick()
+            waitForIdle()
+            onNodeWithText("Found on MusicBrainz as").performClick()
+            waitForIdle()
+            onNodeWithText("Early Tapes · 2012").performClick()
+            waitForIdle()
+            assertTrue("choose Tidewater s4" in ratings.asked)
+            onNodeWithText("Early Tapes · 2012 · 3:20").assertIsDisplayed()
+        }
+    }
+
+    @Test fun anUnreachableLookupIsTriedAgain() {
+        val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unreachable), results = null)
+        sheet(ratings) {
+            onNodeWithText("Couldn't reach MusicBrainz").assertIsDisplayed()
+            onNodeWithText("Try Again").performClick()
+            waitForIdle()
+            assertEquals(listOf("find Tidewater", "find Tidewater"), ratings.asked)
+            onNodeWithText("Try Again").assertIsDisplayed()
+        }
+    }
+
+    @Test fun theSwitchIsOnlyThereForBoth() = sheet(StillRatings(found = matched), RateRequest(null, sample.album)) {
+        onAllNodesWithText("Song").assertCountEquals(0)
+        onNodeWithText("Mara Quinn · 2014").assertIsDisplayed()
+    }
+
+    @Test fun whatWasMatchedBeforeIsThereAtOnce() {
+        val ratings = StillRatings(found = matched, known = true)
+        sheet(ratings) {
+            assertEquals(listOf("refresh s1"), ratings.asked)
+            onNodeWithText("Tap or slide to rate").assertIsDisplayed()
+        }
+    }
+}
