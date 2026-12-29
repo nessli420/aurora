@@ -28,6 +28,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -133,9 +134,10 @@ class TagFilesTest {
         assertFalse(song.onlyOnDevice())
     }
 
+    private val recording = "5d9e8ed0-9b1a-4b0f-9b6b-0c7a0a1c2f11"
+
     // the fields as picard and beets name them, with the track of the release next to the recording
     @Test fun theRecordingIsReadFromTheFileAndNotTheTrack() = runBlocking {
-        val recording = "5d9e8ed0-9b1a-4b0f-9b6b-0c7a0a1c2f11"
         val track = "1f3c2f0e-6d0b-3c55-8a56-2a6b1f0f7a22"
         fun txxx(value: String) = ID3v24Frame("TXXX").apply { body = FrameBodyTXXX(0, "MusicBrainz Release Track Id", value) }
         val mp3 = mp3(ID3v24Tag().apply {
@@ -155,6 +157,17 @@ class TagFilesTest {
         val served = song(File("Portishead/Dummy/01.flac"))
         assertEquals("a path on the server", served, served.withFileId())
         assertEquals("server", song(flac).copy(mbid = "server").withFileId().mbid)
+    }
+
+    private fun recorded() = flac { (this as FlacTag).vorbisCommentTag.setField("MUSICBRAINZ_TRACKID", recording) }
+
+    @Test fun aShareAServerNamesIsNotOpenedForTheRecording() = runBlocking {
+        assumeTrue(File.separatorChar == '\\')
+        val file = recorded()
+        fun served(path: String) = Song("7", "Title", "Artist", "Album", "", 180, streamUrl = "https://server/stream?id=7", path = path)
+        assertEquals(recording, served(file.path).withFileId().mbid)
+        val shares = listOf("\\\\.\\${file.path}", "\\\\localhost\\${file.path.replaceFirst(':', '$')}")
+        assertEquals(listOf("", ""), shares.map { served(it).withFileId().mbid })
     }
 
     @Test fun aSaveAndItsRefreshOutliveThePage() = runTest {
