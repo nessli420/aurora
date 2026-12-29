@@ -33,10 +33,10 @@ private val DEVICE_NAMESPACE = mergeNamespace(Session.local()) + MERGE_NAMESPACE
 // a song of a merged library that no server has, so none can change its tags
 fun Song.onlyOnDevice(): Boolean = id.startsWith(DEVICE_NAMESPACE)
 
-// a scan would have to open every file for this, so it is read once somebody asks; the parts of a cue sheet share one file
+// a scan would have to open every file for this, so it is read once somebody asks
 suspend fun Song.withFileId(): Song = withContext(Dispatchers.IO) {
-    val file = File(path)
-    if (mbid.isNotEmpty() || !file.isFile || CueClip.of(streamUrl) != null) this@withFileId
+    val file = if (mbid.isEmpty()) FileLyrics.fileOf(this@withFileId) else null
+    if (file == null) this@withFileId
     else copy(mbid = runCatching { TagFiles.recordingId(file) }.getOrDefault(""))
 }
 
