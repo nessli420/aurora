@@ -18,6 +18,7 @@ import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.TrackSortOrder
+import com.aurora.music.data.albumArtist
 import com.aurora.music.data.albumArtistId
 import com.aurora.music.data.albumSubject
 import com.aurora.music.data.ratingSubject
@@ -48,7 +49,7 @@ data class CollectionItem(
     val artUrl: String = "",
     // listed in the library, so it can be taken out of it without knowing who made it
     val inLibrary: Boolean = false,
-    // what an album is rated as; without it the subtitle begins with the artist
+    // what an album is rated as; null when only its page knows who made it
     val rated: RatingSubject? = null,
 )
 
@@ -185,14 +186,10 @@ class CollectionMenus(
 /** null while the album has no artist page to go to, as when several artists share it */
 internal fun DetailData.artistId(): String? = albumArtistId(info.subtitle.substringBefore(" • "), tracks)
 
-private fun albumOf(title: String, line: String) = RatingSubject(RatingKind.ALBUM, title, line.substringBefore(" • "))
-
-internal fun CollectionItem.ratingSubject(): RatingSubject = rated ?: albumOf(title, subtitle)
-
 /** null for a book or a show, which only their songs tell from an album */
 internal fun DetailData.ratingSubject(): RatingSubject? = tracks.firstOrNull()?.takeIf { it.canBeRated() }?.let { first ->
-    val page = albumOf(info.title, info.subtitle.ifBlank { first.artist })
-    first.albumSubject()?.copy(title = page.title, artist = page.artist) ?: page
+    val artist = albumArtist()
+    first.albumSubject()?.copy(title = info.title, artist = artist) ?: RatingSubject(RatingKind.ALBUM, info.title, artist)
 }
 
 val LocalCollectionMenus = staticCompositionLocalOf<CollectionMenus?> { null }

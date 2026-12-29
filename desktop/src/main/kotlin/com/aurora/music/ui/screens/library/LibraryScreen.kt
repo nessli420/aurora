@@ -191,6 +191,8 @@ import com.aurora.music.data.accent
 import com.aurora.music.data.ALL_LIBRARY_VIEW
 import com.aurora.music.data.LIKE_BUCKET
 import com.aurora.music.data.LibraryViewChoice
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.likeWindow
 import com.aurora.music.model.accent
 import com.aurora.music.model.label
@@ -280,7 +282,9 @@ internal class LibActions(
 )
 
 // listed here, so it can be deleted from here too
-private fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true)
+private fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true,
+    // an album's line can begin with its kind here
+    rated = if (kind == "album" && creator.isNotBlank()) RatingSubject(RatingKind.ALBUM, title, creator) else null)
 
 @Composable
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)

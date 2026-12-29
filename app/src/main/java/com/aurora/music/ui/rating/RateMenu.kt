@@ -105,14 +105,16 @@ fun RateMenuItem(song: Song, close: () -> Unit) {
 }
 
 @Composable
-internal fun RateMenuItem(request: RateRequest, close: () -> Unit, pointer: Boolean = STARS_BY_POINTER) {
+internal fun RateMenuItem(request: RateRequest?, close: () -> Unit, pointer: Boolean = STARS_BY_POINTER) {
     val open = LocalRate.current ?: return
     val ratings = LocalSongRatings.current ?: return
-    val subject = request.song ?: request.album ?: return
-    var target by remember(ratings, subject) { mutableStateOf(ratings.known(subject)) }
+    // the row waits greyed out while it isn't known who made an album
+    val subject = request?.run { song ?: album }
+    var target by remember(ratings, subject) { mutableStateOf(subject?.let(ratings::known)) }
     var looking by remember(ratings, subject) { mutableStateOf(target == null) }
     LaunchedEffect(ratings, subject) {
-        if (looking) target = (withContext(Dispatchers.Default) { ratings.find(subject) } as? RatingMatch.Found)?.target
+        if (!looking || subject == null) return@LaunchedEffect
+        target = (withContext(Dispatchers.Default) { ratings.find(subject) } as? RatingMatch.Found)?.target
         looking = false
     }
     val starred = ratings.takesStars()
@@ -129,7 +131,8 @@ internal fun RateMenuItem(request: RateRequest, close: () -> Unit, pointer: Bool
         else with(LocalDensity.current) { rememberTextMeasurer().measure(label, MaterialTheme.typography.labelLarge).size.width.toDp() } + 204.dp
     DropdownMenuItem(
         text = { Text(label) },
-        onClick = { close(); open(request) },
+        onClick = { close(); if (request != null) open(request) },
+        enabled = request != null,
         leadingIcon = { Icon(Icons.Filled.Star, null) },
         trailingIcon = when {
             pointer && starred -> ({

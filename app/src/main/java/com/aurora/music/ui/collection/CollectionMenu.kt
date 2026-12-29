@@ -119,8 +119,11 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
     val connection = menus.connection()
     val playlist = kind == "playlist"
     val album = kind == "album" || kind == DOWNLOADED_ALBUM
-    // only the playlist itself tells whether it can be edited and where it is filed, and only a book whether it is finished
-    val asks = playlist || menus.repository.hasSpokenSource && (kind == "album" && LocalSpokenFinished.current != null || album && LocalRate.current != null)
+    // some lists leave the artist out or have the year in its place
+    val named = item.rated?.takeIf { it.artist.isNotBlank() && it.artist.toIntOrNull() == null }
+    val rates = album && LocalRate.current != null && remember(item.id) { !menus.repository.isSpokenAlbum(item.id) }
+    // only its page tells whether a playlist can be edited and where it is filed, whether a book is finished, and who made a pinned album
+    val asks = playlist || kind == "album" && LocalSpokenFinished.current != null && menus.repository.hasSpokenSource || rates && named == null
     val data by produceState(page?.data, item.id, page?.data) { if (page == null && asks) value = tryLoad { menus.repository.detail(kind, item.id) }.getOrNull() }
     val tree by produceState<PlaylistFolder?>(null, item.id) {
         if (playlist && menus.repository.supportsPlaylistFolders()) value = tryLoad { menus.repository.playlistFolders() }.getOrNull()
@@ -172,10 +175,11 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
             menus.toggleLike(item.id, kind)
         }
     }
-    if (album) {
+    if (rates) {
         val from = page?.data ?: data
-        val rated = remember(item, from, asks) { if (from != null) from.ratingSubject() else if (asks) null else item.ratingSubject() }
-        if (rated != null) RateMenuItem(remember(rated) { RateRequest(null, rated, item.artUrl) }, onDismiss)
+        val rated = remember(item, from) { named ?: from?.ratingSubject() }
+        // keeps its place until the page is there, so no row moves under the pointer
+        if (rated != null || from == null) RateMenuItem(remember(rated) { rated?.let { RateRequest(null, it, item.artUrl) } }, onDismiss)
     }
     if (LocalSongSources.current != null && menus.repository.linksCollection(kind, item.id)) DropdownMenuItem(
         text = { Text(appString(R.string.song_menu_copy_link)) }, leadingIcon = { Icon(Icons.Filled.Link, null) }, onClick = onLink)

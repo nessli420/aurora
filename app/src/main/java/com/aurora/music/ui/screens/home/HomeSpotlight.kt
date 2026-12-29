@@ -82,6 +82,8 @@ import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeFeedItem
 import com.aurora.music.data.HomeSection
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.starredQueue
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_COVER_PREFIX
@@ -132,7 +134,8 @@ private val ShelfWidths = listOf(168.dp, 144.dp)
 internal class Hero(val kind: String, val id: String, val label: String, val title: String, val subtitle: String, val meta: String, val art: String, val accent: Color)
 
 // an artist or a song can lead a page too, and they have menus of their own
-internal fun Hero.asCollection(): CollectionItem? = if (kind == "album" || kind == "playlist") CollectionItem(kind, id, title, subtitle, art) else null
+internal fun Hero.asCollection(): CollectionItem? = if (kind == "album" || kind == "playlist") CollectionItem(kind, id, title, subtitle, art,
+    rated = if (kind == "album") RatingSubject(RatingKind.ALBUM, title, subtitle) else null) else null
 
 @Composable
 internal fun HomeSpotlight(
