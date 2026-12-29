@@ -66,6 +66,12 @@ class PresetContextPublisherDeviceTest {
         assertNull(old.playbackCollection)
     }
 
+    @Test fun aQueuedSongKeepsItsRecording() {
+        val recording = "11111111-1111-4111-8111-111111111111"
+        assertEquals(recording, songOf(item(song.copy(mbid = recording))).mbid)
+        assertEquals("", songOf(item()).mbid)
+    }
+
     @Test fun idleClearsAllTrackAndCollectionFacts() {
         val idle = PresetContextPublisher.build(item(), false, Format.Builder().setSampleRate(96000).build(), true, false)
         assertFalse(idle.active)
