@@ -67,7 +67,7 @@ class RatingClientsTest {
     @Before fun start() = server.start()
     @After fun stop() { Diagnostics.recording = null; server.shutdown() }
 
-    private fun musicBrainz(login: MusicBrainzLogin = Login("first", "second")) = MusicBrainzRatings(http, login) { turns++ }
+    private fun musicBrainz(login: MusicBrainzLogin = Login("first", "second")) = MusicBrainzRatings(http, login, listOf(1, 1)) { turns++ }
     private val listenBrainz = ListenBrainzClient(http)
     private fun answer(code: Int, body: String = "") = server.enqueue(MockResponse().setResponseCode(code).setBody(body))
     private fun musicBrainzTakesIt() = answer(200, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<metadata xmlns=\"http://musicbrainz.org/ns/mmd-2.0#\"><message><text>OK</text></message></metadata>\n")
@@ -229,8 +229,25 @@ class RatingClientsTest {
         assertEquals(3, turns)
     }
 
+    @Test fun aBusyServerIsReadAgain() = runBlocking {
+        val busy = """{"error":"The MusicBrainz web server is currently busy. Please try again later."}"""
+        fun busy(code: Int) = server.enqueue(MockResponse().setResponseCode(code).setHeader("Retry-After", "1").setBody(busy))
+        busy(503); busy(429); answer(200, """{"rating":{"value":4.4,"votes-count":42},"user-rating":{"value":4}}""")
+        assertEquals(RatingReading(4, CommunityRating(4.4f, 42)), musicBrainz().read(song))
+        assertEquals("every try waits for its turn", 3, turns)
+        repeat(3) { assertEquals("Bearer first", next().getHeader("Authorization")) }
+
+        repeat(3) { busy(503) }
+        assertNull("not for ever", musicBrainz().read(song))
+        assertEquals(6, server.requestCount)
+
+        busy(503)
+        assertEquals("the queue waits for what is sent", SubmitResult.RETRY, musicBrainz().send(fourStars))
+        assertEquals(7, server.requestCount)
+    }
+
     @Test fun anAnswerThatIsNoneReadsAsUnknown() = runBlocking {
-        for ((code, text) in listOf(503 to """{"error":"busy"}""", 404 to """{"error":"Not Found"}""", 200 to "<html>Sign in to the hotel network</html>", 200 to "")) {
+        for ((code, text) in listOf(404 to """{"error":"Not Found"}""", 200 to "<html>Sign in to the hotel network</html>", 200 to "")) {
             answer(code, text)
             assertNull("$code $text", musicBrainz().read(song))
         }
@@ -243,7 +260,10 @@ class RatingClientsTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         val feeling = async(Dispatchers.IO) { listenBrainz.feedbackOf("somebody", SONG) }
         next()
-        for (job in listOf(sending, reading, feeling)) {
+        answer(503)
+        val patient = async(Dispatchers.IO) { MusicBrainzRatings(http, Login("first"), listOf(60_000)) {}.read(song) }
+        next()
+        for (job in listOf(sending, reading, feeling, patient)) {
             job.cancelAndJoin()
             assertTrue(job.isCancelled)
         }
