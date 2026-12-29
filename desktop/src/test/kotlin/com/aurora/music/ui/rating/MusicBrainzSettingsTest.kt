@@ -1,11 +1,14 @@
 package com.aurora.music.ui.rating
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -69,19 +72,25 @@ class MusicBrainzSettingsTest {
     private val browser = object : UriHandler { override fun openUri(uri: String) { opened += uri } }
     private val clipboard = FakeClipboard()
     private var shown by mutableStateOf(true)
+    // android measures nothing while another app covers it
+    private var covered by mutableStateOf(false)
+    private val onScreen = Modifier.layout { page, limits ->
+        if (covered) layout(limits.maxWidth, limits.maxHeight) {} else page.measure(limits).let { layout(it.width, it.height) { it.place(0, 0) } }
+    }
 
     private lateinit var settings: SettingsStore
     private lateinit var ratings: RatingCenter
+    private lateinit var signIn: MusicBrainzConnect
 
     private fun page(login: FakeMusicBrainzLogin, keys: Pair<String, String> = "" to "", height: Float = 1600f, bar: Dp = 0.dp, seed: suspend DesktopContainer.() -> Unit = {}, block: ComposeUiTest.() -> Unit) = AccountEnvironment(seed).use { environment ->
-        val connect = MusicBrainzConnect(login, environment.container.scope, environment.container.settingsStore)
+        signIn = MusicBrainzConnect(login, environment.container.scope, environment.container.settingsStore)
         settings = environment.container.settingsStore
         ratings = environment.ratings(login)
         runSkikoComposeUiTest(size = Size(420f, height)) {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalUriHandler provides browser, LocalClipboardManager provides clipboard) {
-                        if (shown) MusicBrainzIntegrationScreen(PaddingValues(bottom = bar), onBack = {}, connect, keys, ratings)
+                        Box(onScreen) { if (shown) MusicBrainzIntegrationScreen(PaddingValues(bottom = bar), onBack = {}, signIn, keys, ratings) }
                     }
                 }
             }
@@ -215,6 +224,20 @@ class MusicBrainzSettingsTest {
             sees(R.string.musicbrainz_waiting)
             login.answer.complete(MusicBrainzSignIn.WRONG_KEY)
             above(R.string.musicbrainz_wrong_key)
+
+            // the answer comes while the browser still covers the page
+            login.answer = CompletableDeferred()
+            connect()
+            sees(R.string.musicbrainz_waiting)
+            onNode(hasText(appString(R.string.musicbrainz_create))).performScrollTo()
+            covered = true
+            waitForIdle()
+            login.answer.complete(MusicBrainzSignIn.REFUSED)
+            waitUntil(timeoutMillis = 5_000) { signIn.last?.waiting == false }
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+            covered = false
+            above(R.string.musicbrainz_not_allowed)
         }
     }
 

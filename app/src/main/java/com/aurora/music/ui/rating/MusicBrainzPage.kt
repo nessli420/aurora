@@ -47,7 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -266,9 +266,9 @@ private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, agai
             val view = remember { BringIntoViewRequester() }
             var tall by remember { mutableIntStateOf(0) }
             val covered = with(LocalDensity.current) { under.toPx() }
-            // it would push the row below it behind the bar; a frame later both have their place
-            LaunchedEffect(said) { if (said != null) { withFrameNanos {}; view.bringIntoView(Rect(0f, 0f, 1f, tall + covered)) } }
-            Column(Modifier.bringIntoViewRequester(view).onSizeChanged { tall = it.height }) {
+            // it would push the row below it behind the bar; a frame later both have their place, but behind the browser android gives them none
+            LaunchedEffect(said, tall > 0) { if (said != null && tall > 0) { withFrameNanos {}; view.bringIntoView(Rect(0f, 0f, 1f, tall + covered)) } }
+            Column(Modifier.bringIntoViewRequester(view).onPlaced { tall = it.size.height }) {
                 if (said != null) Problem(said)
                 SettingsNavRow(Icons.Filled.Star, if (!again) appString(R.string.musicbrainz_connect) else appString(R.string.musicbrainz_sign_in_again),
                     appString(R.string.musicbrainz_connect_summary), if (again || bigText()) null else appString(R.string.text_connect_b65463), onClick = ::start)
