@@ -312,7 +312,9 @@ class DigTest {
         w.others = { id -> asked += id; if (id.last().digitToInt() % 2 == 0) listOf(song("lost-$id", "Stars", "Tune $id") to 0L, song("clip-$id", "Fans", "Stars - Tune $id (lyrics)") to 90_000_000L) else listOf(song("home-$id", "Fans", "Tune $id (cover)") to 300L) }
         val shown = w.cards(4)
         assertTrue(shown.joinToString { it.song.id }, shown.all { it.song.id.last().digitToInt() % 2 == 1 && it.traits.plays == 2_000L })
-        assertEquals("nothing is looked up twice", asked.distinct(), asked.toList())
+        // the dig goes on asking meanwhile
+        val sofar = asked.toList()
+        assertEquals("nothing is looked up twice", sofar.distinct(), sofar)
     }
 
     @Test fun theOriginalIsCountedOnAnAlbumThatSaysSo() {
