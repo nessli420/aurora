@@ -2,7 +2,6 @@ package com.aurora.music.data
 
 import android.provider.DocumentsContract.Document
 import com.aurora.music.model.Song
-import com.google.gson.Gson
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -89,17 +88,21 @@ class MusicFolderListingTest {
     }
 
     @Test fun anIndexFromAnOlderVersionStillLoads() {
+        // as 4.2.0 wrote it
+        val saved420 = """{"id":"a1.flac","title":"Title a1.flac","artist":"Artist","album":"Album","artworkUrl":"","durationSec":100,"liked":false,"explicit":false,
+            "accentArgb":4280866162,"streamUrl":"","albumId":"","artistId":"","suffix":"","bitrateKbps":0,"sampleRateHz":0,"bitDepth":0,"replayGainTrack":0.0,"replayGainAlbum":0.0,
+            "path":"","genre":"","playCount":0,"dateAddedSec":0,"trackNumber":0,"discNumber":0,"year":0}"""
         val old = """{"excluded":["/card/Music/x"],"documents":{"a1.flac":{"path":"/card/Music/a/a1.flac","size":100,"modified":1000,
-            "song":${Gson().toJson(song("a1.flac"))},"retryTags":false},"a2.flac":{"path":"/card/Music/a/a2.flac","size":100,"modified":1000,"retryTags":true}}}"""
-        val snapshot = Gson().fromJson(old, MusicFolderSnapshot::class.java)
+            "song":$saved420,"retryTags":false},"a2.flac":{"path":"/card/Music/a/a2.flac","size":100,"modified":1000,"retryTags":true}}}"""
+        val snapshot = MusicFolderIndex.gson.fromJson(old, MusicFolderSnapshot::class.java)
         assertFalse(snapshot.partial)
         assertEquals(setOf("/card/Music/x"), snapshot.excluded)
-        assertEquals("Title a1.flac", snapshot.documents.getValue("a1.flac").song?.title)
+        assertEquals(song("a1.flac"), snapshot.documents.getValue("a1.flac").song?.copy())
         assertNull(snapshot.documents.getValue("a1.flac").albumArtist)
         assertTrue(snapshot.documents.getValue("a2.flac").retryTags)
 
         snapshot.documents.getValue("a1.flac").albumArtist = "Host"
-        val saved = Gson().fromJson(Gson().toJson(snapshot.copy(partial = true)), MusicFolderSnapshot::class.java)
+        val saved = MusicFolderIndex.gson.fromJson(MusicFolderIndex.gson.toJson(snapshot.copy(partial = true)), MusicFolderSnapshot::class.java)
         assertTrue(saved.partial)
         assertEquals(snapshot.documents, saved.documents)
     }

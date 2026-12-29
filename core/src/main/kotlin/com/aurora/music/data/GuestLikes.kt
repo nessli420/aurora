@@ -4,9 +4,6 @@ import com.aurora.music.data.copying.Merged
 import com.aurora.music.data.copying.PlaylistMerge
 import com.aurora.music.data.copying.union
 import com.aurora.music.model.Song
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
-import com.google.gson.JsonDeserializer
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -33,13 +30,7 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
 
     private val file = filesDir?.let { File(it, "guest_likes.json") }
     private val shelfFile = filesDir?.let { File(it, "guest_library.json") }
-    // a field another version of aurora didn't write gets its default, where gson would leave a null
-    private val gson = Gson().let { plain ->
-        val blank = plain.toJsonTree(Song("", "", "", "", "", 0)).asJsonObject
-        GsonBuilder().registerTypeAdapter(Song::class.java, JsonDeserializer { json, _, _ ->
-            plain.fromJson(blank.deepCopy().apply { json.asJsonObject.entrySet().forEach { add(it.key, it.value) } }, Song::class.java)
-        }).create()
-    }
+    private val gson = songGson
     private val lock = Any()
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
