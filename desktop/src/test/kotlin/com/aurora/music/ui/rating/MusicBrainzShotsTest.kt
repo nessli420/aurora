@@ -85,7 +85,7 @@ class MusicBrainzShotsTest {
                     ) {
                         PartLook(AppPart.SETTINGS) {
                             key(state) {
-                                val connect = remember { MusicBrainzConnect(state.login, environment.container.scope) }
+                                val connect = remember { MusicBrainzConnect(state.login, environment.container.scope, environment.container.settingsStore) }
                                 val ratings = remember { environment.ratings(state.login).also(state.rated) }
                                 MusicBrainzIntegrationScreen(PaddingValues(), onBack = {}, connect, if (state.typed) "b7Qx2mLw9Tn4" to state.secret else "" to "", ratings)
                             }
@@ -135,8 +135,8 @@ class MusicBrainzShotsTest {
     @Test fun around() {
         AccountEnvironment().use { environment ->
             for ((name, page) in listOf<Pair<String, @androidx.compose.runtime.Composable () -> Unit>>(
-                "list" to { IntegrationsSettingsScreen(PaddingValues(), {}, {}, {}, {}, {}, musicBrainz = MusicBrainzConnect(FakeMusicBrainzLogin("alex"), environment.container.scope)) },
-                "list-connecting" to { IntegrationsSettingsScreen(PaddingValues(), {}, {}, {}, {}, {}, musicBrainz = remember { MusicBrainzConnect(FakeMusicBrainzLogin(), environment.container.scope).apply { start("id", "secret") {} } }) },
+                "list" to { IntegrationsSettingsScreen(PaddingValues(), {}, {}, {}, {}, {}, musicBrainz = MusicBrainzConnect(FakeMusicBrainzLogin("alex"), environment.container.scope, environment.container.settingsStore)) },
+                "list-connecting" to { IntegrationsSettingsScreen(PaddingValues(), {}, {}, {}, {}, {}, musicBrainz = remember { MusicBrainzConnect(FakeMusicBrainzLogin(), environment.container.scope, environment.container.settingsStore).apply { start("id", "secret") {} } }) },
                 "listenbrainz" to { ListenBrainzIntegrationScreen(PaddingValues()) {} },
             )) EdtScene(390, 700) { environment.Content { CompositionLocalProvider(LocalPageGutter provides 12.dp) { page() } } }.use { it.settle(500); it.frame(16).saveTo(dir, "around-$name") }
         }

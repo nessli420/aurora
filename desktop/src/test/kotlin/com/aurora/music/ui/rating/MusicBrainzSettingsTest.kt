@@ -34,6 +34,7 @@ import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.SettingsSearch
 import com.aurora.music.data.SettingsStore
+import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.localization.StringTable
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
@@ -47,6 +48,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,8 +64,8 @@ class MusicBrainzSettingsTest {
     private lateinit var settings: SettingsStore
     private lateinit var ratings: RatingCenter
 
-    private fun page(login: FakeMusicBrainzLogin, keys: Pair<String, String> = "" to "", height: Float = 1600f, bar: Dp = 0.dp, block: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
-        val connect = MusicBrainzConnect(login, environment.container.scope)
+    private fun page(login: FakeMusicBrainzLogin, keys: Pair<String, String> = "" to "", height: Float = 1600f, bar: Dp = 0.dp, seed: suspend DesktopContainer.() -> Unit = {}, block: ComposeUiTest.() -> Unit) = AccountEnvironment(seed).use { environment ->
+        val connect = MusicBrainzConnect(login, environment.container.scope, environment.container.settingsStore)
         settings = environment.container.settingsStore
         ratings = environment.ratings(login)
         runSkikoComposeUiTest(size = Size(420f, height)) {
@@ -244,6 +246,31 @@ class MusicBrainzSettingsTest {
         assertEquals(List(2) { "an-id" to "a-secret" }, login.tries)
     }
 
+    // android can end aurora while the browser is in front
+    @Test fun aSignInThatAuroraDidNotOutliveIsExplainedAndKeepsItsKey() {
+        val gone = FakeMusicBrainzLogin()
+        val login = FakeMusicBrainzLogin()
+        page(login, seed = {
+            MusicBrainzConnect(gone, scope, settingsStore).start("an-id", "a-secret") {}
+            withTimeout(5_000) { settingsStore.musicBrainzTry.first { it != null } }
+        }) {
+            sees(R.string.musicbrainz_timed_out)
+            tap(R.string.musicbrainz_connect)
+            sees(R.string.musicbrainz_waiting)
+            login.answer.complete(MusicBrainzSignIn.REFUSED)
+            sees(R.string.musicbrainz_not_allowed)
+            waitUntil(timeoutMillis = 5_000) { runBlocking { settings.musicBrainzTry.first() } == null }
+            // a cancelled one is over too
+            login.answer = CompletableDeferred()
+            tap(R.string.musicbrainz_connect)
+            waitUntil(timeoutMillis = 5_000) { login.tries.size == 2 }
+            assertEquals("an-id" to "a-secret", runBlocking { settings.musicBrainzTry.first() })
+            tap(R.string.text_cancel_77dfd2)
+            waitUntil(timeoutMillis = 5_000) { runBlocking { settings.musicBrainzTry.first() } == null }
+        }
+        assertEquals(List(2) { "an-id" to "a-secret" }, login.tries)
+    }
+
     @Test fun aNewTryDoesNotWaitForTheEndOfACancelledOne() {
         val login = FakeMusicBrainzLogin().apply { ended = CompletableDeferred() }
         page(login) {
@@ -374,7 +401,7 @@ class MusicBrainzSettingsTest {
     @Test fun theListSaysWhoIsConnected() {
         val login = FakeMusicBrainzLogin("alex")
         AccountEnvironment().use { environment ->
-            val connect = MusicBrainzConnect(login, environment.container.scope)
+            val connect = MusicBrainzConnect(login, environment.container.scope, environment.container.settingsStore)
             runSkikoComposeUiTest(size = Size(840f, 1800f)) {
                 var listenBrainz by mutableStateOf(false)
                 setContent {

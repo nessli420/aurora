@@ -5,12 +5,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aurora.music.data.MusicBrainzLogin
 import com.aurora.music.data.MusicBrainzSignIn
+import com.aurora.music.data.settings.IntegrationSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // signs in without its page, which a narrower window or a turned tablet takes away
-class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: CoroutineScope, private val onSignedIn: () -> Unit = {}) {
+class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: CoroutineScope, private val settings: IntegrationSettings, private val onSignedIn: () -> Unit = {}) {
     class Attempt(val id: String, val secret: String) {
         internal var job: Job? = null
         var waiting by mutableStateOf(true)
@@ -25,14 +29,24 @@ class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: Corouti
     var last by mutableStateOf<Attempt?>(null)
         private set
 
+    init {
+        // aurora was closed before the last one ended
+        scope.launch { settings.musicBrainzTry.first()?.let { (id, secret) -> if (last == null) last = Attempt(id, secret).apply { waiting = false; outcome = MusicBrainzSignIn.TIMED_OUT } } }
+    }
+
     fun start(id: String, secret: String, open: (String) -> Unit) {
         cancel()
         val attempt = Attempt(id, secret)
         last = attempt
         attempt.job = scope.launch {
-            attempt.outcome = login.signIn(id, secret) { attempt.page = it; open(it) }
-            if (attempt.outcome == MusicBrainzSignIn.DONE) onSignedIn()
-            attempt.waiting = false
+            try {
+                settings.setMusicBrainzTry(id to secret)
+                attempt.outcome = login.signIn(id, secret) { attempt.page = it; open(it) }
+                if (attempt.outcome == MusicBrainzSignIn.DONE) onSignedIn()
+                attempt.waiting = false
+            } finally {
+                if (last === attempt) withContext(NonCancellable) { settings.setMusicBrainzTry(null) }
+            }
         }
     }
 

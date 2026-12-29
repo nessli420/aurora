@@ -18,6 +18,9 @@ interface IntegrationSettings {
     val listenBrainz: Flow<ListenBrainzAccount>
     val musicBrainz: Flow<MusicBrainzAccount>
     val musicBrainzKeys: Flow<Pair<String, String>>
+    // id and secret of a sign-in that has begun, null once it has ended
+    val musicBrainzTry: Flow<Pair<String, String>?>
+    suspend fun setMusicBrainzTry(keys: Pair<String, String>?): Preferences
     val musicBrainzSend: Flow<Boolean>
     val musicBrainzAverage: Flow<Boolean>
     val acoustIdKey: Flow<String>
@@ -103,6 +106,11 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
     override val musicBrainzKeys: Flow<Pair<String, String>> = dataStore.data.map { p ->
         (p[Keys.MUSICBRAINZ_CLIENT_ID].orEmpty()) to (p[Keys.MUSICBRAINZ_SECRET].orEmpty())
     }.distinctUntilChanged()
+
+    override val musicBrainzTry: Flow<Pair<String, String>?> = dataStore.data.map { p -> p[Keys.MUSICBRAINZ_TRY]?.split('\n', limit = 2)?.let { it.first() to it.last() } }.distinctUntilChanged()
+    override suspend fun setMusicBrainzTry(keys: Pair<String, String>?) = dataStore.edit { p ->
+        if (keys == null) p.remove(Keys.MUSICBRAINZ_TRY) else p[Keys.MUSICBRAINZ_TRY] = keys.first + "\n" + keys.second
+    }
 
     override val musicBrainzSend: Flow<Boolean> = dataStore.data.map { it[Keys.MUSICBRAINZ_SEND] ?: true }.distinctUntilChanged()
 

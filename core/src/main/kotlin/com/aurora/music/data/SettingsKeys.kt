@@ -280,6 +280,8 @@ internal object SettingsKeys {
     val LISTENBRAINZ_ENABLED = booleanPreferencesKey("listenbrainz_enabled")
     val MUSICBRAINZ_CLIENT_ID = stringPreferencesKey("musicbrainz_client_id")
     val MUSICBRAINZ_SECRET = stringPreferencesKey("musicbrainz_secret")
+    // id and secret of a sign-in that hasn't ended
+    val MUSICBRAINZ_TRY = stringPreferencesKey("musicbrainz_try")
     val MUSICBRAINZ_USER = stringPreferencesKey("musicbrainz_user")
     val MUSICBRAINZ_TOKEN = stringPreferencesKey("musicbrainz_token")
     val MUSICBRAINZ_REFRESH_TOKEN = stringPreferencesKey("musicbrainz_refresh_token")
