@@ -57,7 +57,10 @@ class RatingCenterTest {
     @Volatile private var busy = false
     @Volatile private var held: Held? = null
 
-    // keeps the answers of both services to reads on their way until it is let go
+    // songs that neither service knows
+    private val unknown = ConcurrentHashMap.newKeySet<String>()
+
+    // keeps the answers of both services on their way until it is let go
     private class Held(val part: String) {
         val answered = CompletableDeferred<Unit>()
         val go = CompletableDeferred<Unit>()
@@ -72,7 +75,7 @@ class RatingCenterTest {
         if (!online) throw IOException("offline")
         val request = chain.request()
         val answer = chain.proceed(request.newBuilder().url(server.url("/").newBuilder().encodedPath(request.url.encodedPath).encodedQuery(request.url.encodedQuery).build()).build())
-        held?.takeIf { request.method == "GET" && it.part in request.url.encodedPath }?.let { it.answered.complete(Unit); runBlocking { it.go.await() } }
+        held?.takeIf { it.part in request.url.encodedPath }?.let { it.answered.complete(Unit); runBlocking { it.go.await() } }
         answer
     }.build()
 
@@ -89,12 +92,14 @@ class RatingCenterTest {
             token != null && token in refusedTokens -> MockResponse().setResponseCode(401)
             path.last() == "rating" -> {
                 val given = RATED.findAll(request.body.readUtf8()).associate { it.groupValues[1] to it.groupValues[2].toInt() / 20 }
+                if (given.keys.any { it in unknown }) return MockResponse().setResponseCode(400)
                 given.forEach { (mbid, value) -> stars["$person $mbid"] = value }
                 sent += "$person " + given.entries.joinToString(" ") { "${it.key}=${it.value}" }
                 MockResponse().setBody("<metadata><message><text>OK</text></message></metadata>")
             }
             path.last() == "recording-feedback" -> {
                 val body = JsonParser.parseString(request.body.readUtf8()).asJsonObject
+                if (body["recording_mbid"].asString in unknown) return MockResponse().setResponseCode(400)
                 feelings["$person ${body["recording_mbid"].asString}"] = body["score"].asInt
                 sent += "$person ${body["recording_mbid"].asString}:${body["score"].asInt}"
                 json("""{"status":"ok"}""")
@@ -103,6 +108,7 @@ class RatingCenterTest {
                 val mbid = request.requestUrl!!.queryParameter("recording_mbids")
                 json("""{"feedback":[{"recording_mbid":"$mbid","score":${feelings["${path[3]} $mbid"] ?: 0}}]}""")
             }
+            path.last() in unknown -> MockResponse().setResponseCode(404)
             else -> {
                 val all = average[path.last()]
                 val mine = if (person == null) "" else ""","user-rating":{"value":${stars["$person ${path.last()}"]}}"""
@@ -323,6 +329,59 @@ class RatingCenterTest {
         fake.name.value = ""
         runCurrent()
         assertEquals(0, ratings.center.waitingStars.first())
+    }
+
+    // on real threads, with a disk that takes a moment
+    @Test fun aStarThatGoesBackWhileAnotherRatingIsSentStillArrives() = runBlocking<Unit> {
+        sendStars.value = false
+        val job = SupervisorJob()
+        val ratings = RatingCenter(tmp.root, CoroutineScope(Dispatchers.Default + job), login, listener, lookUp, { _, _ -> null }, { MusicBrainzRatings(http, it) {} }, ListenBrainzClient(http), sendStars)
+        ratings.accounts.first { it.musicBrainz == "alice" }
+        ratings.rate(other, 3); ratings.rate(song, 4)
+        val request = Held("ws/2/rating").also { held = it }
+        synchronized(ratings.part("stars").part("queue").part("writer")) {
+            sendStars.value = true
+            // the queue has taken both by then
+            Thread.sleep(300)
+            ratings.rate(song, 5)
+        }
+        request.answered.await()
+        ratings.rate(song, 4)
+        request.go.complete(Unit)
+        ratings.untilSent(); ratings.untilSent(other)
+        job.cancelAndJoin()
+        assertEquals(mapOf("alice song" to 4, "alice other" to 3), stars.toMap())
+    }
+
+    private fun Any.part(name: String): Any = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)!!
+
+    @Test fun whatAServiceTurnsDownForGoodIsNotShownAsSaved() = test {
+        listens.value = listener("alice")
+        unknown += "song"
+        val ratings = open()
+        runCurrent()
+        ratings.rate(song, 5); ratings.rate(other, 2); ratings.feel(song, 1)
+        ratings.untilSent(); ratings.untilSent(other)
+        assertEquals(RatingState(), ratings.now())
+        assertEquals(RatingState(2), ratings.now(other))
+        ratings.refresh(song)
+        ratings.kill()
+        assertEquals(RatingState(), open().now())
+        assertEquals(listOf("alice other=2"), sent)
+    }
+
+    @Test fun aNewerRatingOutlivesTheOneThatIsTurnedDown() = test {
+        unknown += "song"
+        val ratings = open()
+        runCurrent()
+        val request = Held("ws/2/rating").also { held = it }
+        ratings.rate(song, 5)
+        request.answered.await()
+        unknown.clear()
+        ratings.rate(song, 3)
+        request.go.complete(Unit)
+        assertEquals(RatingState(3), ratings.untilSent())
+        assertEquals(3, stars["alice song"])
     }
 
     @Test fun noneTakesARatingBack() = test {
@@ -592,6 +651,24 @@ class RatingCenterTest {
         assertEquals(setOf(1, 5), stars.values.toSet())
         assertEquals(emptyMap<String, Int>(), (stars + feelings.mapKeys { "${it.key} feeling" }).filter { (whose, value) -> (value > 1 || value < 0) != whose.startsWith("bob") })
         assertEquals(emptyList<String>(), sent.filter { it.startsWith("alice") && ("=5" in it || ":-1" in it) || it.startsWith("bob") && ("=1" in it || ":1" in it) })
+    }
+
+    // a rating given now would be one of alice's under bob's name
+    @Test fun nobodyRatesWhileTheAccountChanges() = runBlocking<Unit> {
+        online = false
+        val job = SupervisorJob()
+        val ratings = RatingCenter(tmp.root, CoroutineScope(Dispatchers.Default + job), login, listener, lookUp, { _, _ -> null }, { MusicBrainzRatings(http, it) {} }, ListenBrainzClient(http))
+        ratings.accounts.first { it.musicBrainz == "alice" }
+        ratings.rate(other, 3)
+        // the disk takes a moment
+        synchronized(ratings.saved.part("writer")) {
+            fake.signIn("bob")
+            Thread.sleep(300)
+            ratings.rate(song, 5)
+        }
+        ratings.accounts.first { it.musicBrainz == "bob" }
+        assertEquals(listOf(RatingState(), RatingState()), listOf(ratings.now(), ratings.now(other)))
+        job.cancelAndJoin()
     }
 
     @Test fun theSamePersonSigningInAgainSendsWhatWaited() = test {

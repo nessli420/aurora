@@ -176,11 +176,17 @@ class RatingCenter(
         private val asked = HashMap<String, Any>()
 
         private suspend fun deliver(items: List<PendingRating>): SubmitResult {
+            // one was replaced or somebody else signed in; leaving it out would count it as sent once it goes back to this value
+            val owner = synchronized(this) { if (items.all { it == queue.waiting(it.mbid) }) owner() else return SubmitResult.RETRY }
             saved.flushNow()
-            val owner = owner()
-            // some can be gone by now, because they were replaced or somebody else signed in
-            val current = items.filter { it.value in range && it == queue.waiting(it.mbid) }
-            return if (current.isEmpty()) SubmitResult.SENT else send(owner, current)
+            val fit = items.filter { it.value in range }
+            val result = if (fit.isEmpty()) SubmitResult.SENT else send(owner, fit)
+            if (result == SubmitResult.REJECTED && items.size == 1) {
+                // it isn't on the profile and never will be
+                synchronized(this) { items.single().let { if (it == queue.waiting(it.mbid)) save(it.mbid, 0) } }
+                saved.flushNow()
+            }
+            return result
         }
 
         // the app can have been killed before the newest ones were saved with the others
