@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -61,8 +62,10 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -108,9 +111,13 @@ import com.aurora.music.ui.theme.isPaperTheme
 import com.aurora.music.ui.theme.likePop
 import com.aurora.music.ui.theme.look
 import com.aurora.music.ui.theme.screenEnter
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
 enum class RatingService { MUSICBRAINZ, LISTENBRAINZ }
+
+// as long as windows waits for a second click
+private const val DOUBLE_CLICK_MS = 500L
 
 // goes around the whole app; [onConnect] opens the page where that service is signed in
 @Composable
@@ -147,10 +154,15 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
 
     // a button that goes away takes the focus with it, and the keys need it
     val focus = remember { FocusRequester() }
-    LaunchedEffect(choosing, album, state.stars == 0) { if (!choosing) focus.requestFocus() }
+    var inside by remember { mutableStateOf(false) }
+    LaunchedEffect(inside) { if (!inside) focus.requestFocus() }
     val keys = if (choosing || accounts.musicBrainz == null) Modifier else Modifier.ratingKeys(rate)
-    val pane = choosing to picking
-    Column(Modifier.weight(1f, fill = false).bleed().then(keys).focusRequester(focus).focusTarget()
+    val pane = if (choosing) subject to picking else null
+    // the second click of a double click must not land on what took the place of the first
+    var ready by remember { mutableStateOf<Any?>(pane) }
+    LaunchedEffect(pane) { if (ready != pane) { delay(DOUBLE_CLICK_MS); ready = pane } }
+    val calm = Modifier.pointerInput(pane) { awaitPointerEventScope { while (true) { val event = awaitPointerEvent(PointerEventPass.Initial); if (ready != pane) event.changes.forEach { it.consume() } } } }
+    Column(Modifier.weight(1f, fill = false).bleed().then(calm).then(keys).onFocusChanged { inside = it.hasFocus }.focusRequester(focus).focusTarget()
         .verticalScroll(key(pane) { rememberScrollState() }).animateContentSize(Motion.enter()).screenEnter(pane).padding(start = Bleed, end = Bleed, bottom = 24.dp)) {
         if (choosing) key(pane) {
             VersionPicker(ratings, subject, request.artworkUrl, options.takeIf { picking == null }, target, typing = picking == true, onBack = { picking = null }.takeIf { picking != null },

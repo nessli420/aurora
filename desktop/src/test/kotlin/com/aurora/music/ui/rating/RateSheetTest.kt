@@ -432,6 +432,53 @@ class RateSheetTest {
         }
     }
 
+    @Test fun aDoubleClickOnAVersionRatesNothing() {
+        for (request in listOf(sample.both, RateRequest(sample.song, null))) for (row in listOf("Low Winter Sun · 2014", "Live in Galway · 2016", "Harbour Lights · 2015", "Early Tapes · 2012")) for (aside in listOf(-60f, 0f, 60f)) {
+            val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)))
+            sheet(ratings, request) {
+                val dialog = onNode(isDialog()).fetchSemanticsNode().boundsInRoot.topLeft
+                val spot = onNodeWithText(row).fetchSemanticsNode().boundsInRoot.center + Offset(aside, 0f) - dialog
+                mainClock.autoAdvance = false
+                onNode(isDialog()).performMouseInput { click(spot) }
+                mainClock.advanceTimeBy(200)
+                onNode(isDialog()).performMouseInput { click(spot) }
+                mainClock.autoAdvance = true
+                settle()
+                assertEquals("$row, $aside", listOf("find Tidewater", "choose Tidewater", "refresh"), ratings.asked.map { it.substringBeforeLast(" s") })
+                stars().performClick()
+                waitForIdle()
+                assertEquals(1, ratings.sent().size)
+            }
+        }
+    }
+
+    @Test fun theKeysWorkAfterTryAgain() {
+        for (byKey in listOf(false, true)) {
+            val found = mutableMapOf<RatingSubject, RatingMatch>(sample.song to RatingMatch.Unreachable)
+            val ratings = StillRatings(found = found)
+            sheet(ratings) {
+                found[sample.song] = RatingMatch.Found(sample.songTarget)
+                if (byKey) { onNodeWithText("Try Again").requestFocus(); press(Key.Enter) } else onNodeWithText("Try Again").performClick()
+                waitForIdle()
+                press(Key.Four)
+                assertEquals(listOf("rate s1 4"), ratings.sent())
+            }
+        }
+    }
+
+    @Test fun theFocusStaysOnWhatIsStillThere() {
+        val ratings = StillRatings(sample.everything, matched)
+        sheet(ratings) {
+            onNodeWithText("Hate").requestFocus()
+            ratings.of("s1").update { it.copy(stars = 2) }
+            waitForIdle()
+            onNodeWithText("Hate").assertIsFocused()
+            onNodeWithText("Album").requestFocus()
+            press(Key.Enter)
+            onNodeWithText("Album").assertIsSelected().assertIsFocused()
+        }
+    }
+
     @Test fun tabLeadsToTheStars() {
         val ratings = StillRatings(found = matched)
         sheet(ratings) {
