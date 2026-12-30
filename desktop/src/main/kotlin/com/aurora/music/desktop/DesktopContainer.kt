@@ -176,7 +176,7 @@ class DesktopContainer(
     val soundcloudWriter = com.aurora.music.desktop.web.SoundCloudWebWriter()
     private val soundcloudPendingLikes = com.aurora.music.data.SoundCloudPendingLikes(paths.local)
     val guestLikes = com.aurora.music.data.GuestLikes(paths.local)
-    private val playlistCovers = com.aurora.music.data.PlaylistCovers(paths.local, ::desktopFileUri)
+    internal val playlistCovers = com.aurora.music.data.PlaylistCovers(paths.local, ::desktopFileUri)
     val spotifyWeb = com.aurora.music.desktop.web.SpotifyWebBridge(java.io.File(paths.local, "web"))
     val trackChoices = com.aurora.music.data.TrackChoices(paths.local)
     private val youTubeLookup = settingsStore.playbackPrefs.map { it.youTubeLookup }
@@ -520,7 +520,7 @@ class DesktopContainer(
     /** Copying playlists, likes, history and more to and from another aurora. */
     val deviceCopies by lazy {
         val stores = com.aurora.music.data.copying.CopyStores(folderLibrary, localStore, playHistory, { listeningDetails }, guestLikes, trackChoices, settingsStore,
-            { settingsStore.insightsPrefs.first().enabled }) { ids -> sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate(); dig.recheck(); repository.copiedPlaylists.emit(ids) }
+            { settingsStore.insightsPrefs.first().enabled }, covers = playlistCovers, dressed = repository::coverArrived) { ids -> sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate(); dig.recheck(); repository.copiedPlaylists.emit(ids) }
         com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(paths.cache, "aurora-copy"), scope, connectTrust) { com.aurora.music.desktop.connect.deviceName() }
     }
 

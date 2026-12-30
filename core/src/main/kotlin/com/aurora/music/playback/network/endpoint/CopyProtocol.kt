@@ -184,6 +184,7 @@ internal object CopyJson {
         addProperty("renewedSmart", result.renewedSmart)
         addProperty("renamed", result.renamed)
         addProperty("described", result.described)
+        addProperty("covered", result.covered)
         addProperty("playsLeftOut", result.playsLeftOut)
         addProperty("playsWithoutFile", result.playsWithoutFile)
         addProperty("detailsHidden", result.detailsHidden)
@@ -199,6 +200,6 @@ internal object CopyJson {
             song.asJsonObject.let { UnmatchedSong(it.get("title")?.asString.orEmpty().take(200), it.get("artist")?.asString.orEmpty().take(200)) }
         }
         return CopyResult(parts("added"), parts("same"), number("grownPlaylists"), number("grownSongs"), number("cutSongs"), number("renewedSmart"), number("playsLeftOut"), number("playsWithoutFile"),
-            value.get("detailsHidden")?.asBoolean == true, number("presetsLeftOut"), unmatched, number("unmatchedCount"), number("renamed"), number("described"))
+            value.get("detailsHidden")?.asBoolean == true, number("presetsLeftOut"), unmatched, number("unmatchedCount"), number("renamed"), number("described"), number("covered"))
     }
 }

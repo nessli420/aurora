@@ -716,7 +716,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     /** Copying playlists, likes, history and more to and from another aurora. */
     val deviceCopies by lazy {
         val stores = com.aurora.music.data.copying.CopyStores(localLibrary, localStore, playHistory, { listeningDetails }, guestLikes, trackChoices, settingsStore,
-            { settingsStore.insightsPrefs.first().enabled }) { ids -> sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate(); dig.recheck(); repository.copiedPlaylists.emit(ids) }
+            { settingsStore.insightsPrefs.first().enabled }, covers = playlistCovers, dressed = repository::coverArrived) { ids -> sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate(); dig.recheck(); repository.copiedPlaylists.emit(ids) }
         com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(appContext.cacheDir, "aurora-copy"), scope, com.aurora.music.playback.network.endpoint.RendererTrustStore(appContext)) { android.os.Build.MODEL }
             .also { copies -> scope.launch { copies.trust.changes.drop(1).collect { networkOutput.reloadPaired() } } }
     }
