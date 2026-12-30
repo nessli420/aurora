@@ -69,5 +69,4 @@ bool finishUsbStream(UsbAudioContext *ctx);
 void flushUsbStream(UsbAudioContext *ctx);
 void padInt16ToInt32(const uint8_t *src, uint8_t *dst, int numSamples);
 void padInt24ToInt32(const uint8_t *src, uint8_t *dst, int numSamples);
-void shiftInt32From24(const uint8_t *src, uint8_t *dst, int numSamples);
 void convertFloatPcm(const float *src, uint8_t *dst, int count, int validBits, int containerBits);

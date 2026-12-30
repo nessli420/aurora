@@ -1,9 +1,11 @@
 # Third-party notices — `decent/`
 
-The three modules in this directory are vendored from **decent-player**
+The modules in this directory are vendored from **decent-player**
 (https://github.com/Ma145/decent-player) and are used under the MIT License.
 Build settings were realigned to Aurora's toolchain and a control-interface fix
-was applied to the USB driver, but the implementation is otherwise unchanged.
+was applied to the USB driver, and code Aurora does not use was removed. Of
+`decent-media3-decoder-flac` only the FLAC parser is left, which the USB driver
+compiles.
 
 ## decent-player — MIT License
 
@@ -32,7 +34,7 @@ SOFTWARE.
 `decent-media3-decoder-flac/src/main/jni/libflac/` is the upstream
 [xiph/flac](https://github.com/xiph/flac) source, distributed under its
 original BSD-style license — see the headers of those files for the full
-notice. The Java/JNI glue in that module derives from
+notice. The parser next to it derives from
 [androidx/media](https://github.com/androidx/media) (Apache-2.0).
 
 decent-player's AGPL-3.0 proof-of-concept harness (the Felicity fork) is **not**

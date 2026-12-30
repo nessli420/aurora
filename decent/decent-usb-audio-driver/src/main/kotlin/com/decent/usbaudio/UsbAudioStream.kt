@@ -81,10 +81,6 @@ class UsbAudioStream(
         nativeHandle != 0L && nativeUsbAudioSetAltSetting(nativeHandle, altSetting)
     }
 
-    fun setSampleRate(sampleRateHz: Int, clockSourceId: Int = 0): Boolean = lifecycle.read {
-        nativeHandle != 0L && nativeUsbAudioSetSampleRate(nativeHandle, sampleRateHz, clockSourceId)
-    }
-
     fun start(): Boolean = lifecycle.read { nativeHandle != 0L && nativeUsbAudioStart(nativeHandle) }
 
     fun write(pcmBuffer: FloatArray) = lifecycle.read {
@@ -130,7 +126,6 @@ class UsbAudioStream(
         sampleRate: Int, channelCount: Int, bitDepth: Int, maxPacketSize: Int, validBits: Int, alternateSetting: Int, wireFormat: Int): Long
     private external fun nativeUseEndpointRateControl(handle: Long)
     private external fun nativeUsbAudioSetAltSetting(handle: Long, altSetting: Int): Boolean
-    private external fun nativeUsbAudioSetSampleRate(handle: Long, sampleRateHz: Int, clockSourceId: Int): Boolean
     private external fun nativeUsbAudioStart(handle: Long): Boolean
     private external fun nativeUsbAudioWrite(handle: Long, pcmBuffer: FloatArray)
     private external fun nativeUsbAudioWriteRaw(handle: Long, pcmBuffer: ByteArray, inputBitDepth: Int)
@@ -149,7 +144,6 @@ class UsbAudioStream(
         const val WIRE_DOP = 1
         const val WIRE_NATIVE_DSD = 2
         init { System.loadLibrary("decent_usb_audio") }
-        @JvmStatic external fun nativeUsbReset(fd: Int): Int
         @JvmStatic external fun nativeGetUsbSpeed(fd: Int): Int
         @JvmStatic external fun nativeConnectionClosed(fd: Int)
     }
