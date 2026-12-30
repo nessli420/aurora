@@ -18,7 +18,7 @@
     <string name="copy_presets">"サウンドプリセット"</string>
     <string name="copy_presets_note">"インパルスファイルを使うものは除きます"</string>
     <string name="copy_pins">"固定した項目"</string>
-    <string name="copy_keeps">"以前コピーしたプレイリストには、追加した曲が加わり、削除した曲がなくなり、新しい名前も反映されます。変更したスマートプレイリストも更新されます。それ以外は追加されるだけで、重複しません。"</string>
+    <string name="copy_keeps">"以前コピーしたプレイリストには、追加した曲が加わり、削除した曲がなくなり、新しい名前と説明も反映されます。変更したスマートプレイリストも更新されます。それ以外は追加されるだけで、重複しません。"</string>
     <string name="copy_left_out">"音楽ファイル、アカウント、設定、場所、ポッドキャスト、プレイリストフォルダはコピーされません。"</string>
     <string name="copy_start_send">"送る"</string>
     <string name="copy_start_fetch">"受け取る"</string>
@@ -36,6 +36,7 @@
     <string name="copy_grown">"既存のプレイリストに追加された曲: %1$s"</string>
     <string name="copy_cut">"既存のプレイリストから削除された曲: %1$s"</string>
     <string name="copy_renamed">"名前が変わったプレイリスト: %1$s"</string>
+    <string name="copy_described">"更新された説明: %1$s"</string>
     <string name="copy_smart_renewed">"更新されたスマートプレイリスト: %1$s"</string>
     <string name="copy_unmatched">"ファイルのない曲: %1$s"</string>
     <string name="copy_unmatched_note">"コピー先のデバイスにこれらのファイルがありません。プレイリストでは、ファイルが入るまで別のソースの一致する曲を再生します。いいねにはファイルが入ると表示されます。"</string>
