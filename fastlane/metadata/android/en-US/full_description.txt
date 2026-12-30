@@ -1,0 +1,45 @@
+Merge the music on your device with your own servers, and a song you have in several places shows up once. Aurora then plays the best copy it can reach: a file on your device first, then a download, then a server.
+
+There is no Aurora account, and there are no ads and no tracking. Your listening statistics stay on your device.
+
+<b>What it plays</b>
+
+- Music files on your device
+- Songs from Navidrome, Subsonic, OpenSubsonic, Jellyfin and Plex servers
+- Audiobooks and podcasts from your Audiobookshelf server
+- Internet radio, including the stations on your server
+- YouTube Music, SoundCloud and Apple Music, without signing in
+- Green Music App, Aurora's name for its Spotify source, with a free or paid account
+
+The streaming connections are unofficial, so one can stop working when a service changes something. Songs from Apple Music and Green Music App play from your own copy or from a matching recording, usually on YouTube.
+
+<b>What you can do</b>
+
+- Follow the lyrics word by word where the timing is available
+- Ask the AI DJ for music by voice or text, or describe a playlist
+- Explore artists close to the ones you play
+- Download songs and listen offline
+- Play albums without gaps, or crossfade between songs
+- Send music to DLNA speakers and to other devices with Aurora
+- Look back at your listening, from a single day to all time
+- Pick one of five interface styles in light, dark or black
+
+The language model and the speech recognition are optional downloads. They run on your device. Only the artists and search words in your request are looked up in your sources.
+
+<b>How it sounds</b>
+
+- Graphic and parametric equalizers with up to 64 bands
+- An effects rack with 16 stages
+- Corrections for 5,057 headphones and 1,083 speakers, based on measurements
+- Bit-perfect output to USB DACs at up to 384 kHz, and native DSD
+- A Signal Path page that shows what happens to the sound on the way out
+
+You can also leave all of that alone and just press play.
+
+<b>About this version</b>
+
+F-Droid only accepts free software, so three things from the GitHub version are missing here: casting to a Chromecast, lyrics translation and the natural DJ voice.
+
+Aurora gets its updates from F-Droid. It can also look for new versions on GitHub, but only after you turn that on.
+
+Aurora needs Android 8.0 or newer on a 64-bit device, and comes in 17 languages. It is an independent project and isn't affiliated with the services named here.
