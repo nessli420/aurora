@@ -106,11 +106,11 @@ class CopySettingsScreenTest {
                 there.dismiss()
                 assertEquals(listOf("s2", "s3"), other.songs())
                 other.takeOut("s2")
-                other.guestLikes.changePlaylist(type, road) { it.copy(name = "Night road") }
+                other.guestLikes.changePlaylist(type, road) { it.copy(name = "Night road", description = "After dark") }
                 copy(sent = false)
                 scene.shot("-renamed")
                 assertEquals(listOf("s3"), scene.container.songs())
-                assertEquals("Night road", scene.container.guestLikes.playlists(type).single().name)
+                assertEquals("Night road" to "After dark", scene.container.guestLikes.playlists(type).single().let { it.name to it.description })
                 scene.container.guestLikes.changePlaylist(type, road) { it.copy(name = "Day road") }
                 copy(sent = true)
                 there.dismiss()
