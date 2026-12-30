@@ -201,7 +201,8 @@ internal object SettingsSearchIndex {
         e(R.string.text_sensitivity_031cfc, null, Routes.SETTINGS_VISUALIZER),
         e(R.string.text_audio_output_2b89cc, R.string.text_choose_a_device_or_output_mode_72ff69, Routes.SIGNAL_PATH),
         e(R.string.text_copy_diagnostic_report_7c8feb, R.string.text_playback_formats_and_processing_no_account_credentials_9d08c4, Routes.SIGNAL_PATH),
-    ) + if (com.aurora.music.BuildConfig.BUILD_TYPE == "sdCardTest") {
+        e(R.string.github_updates_title, R.string.github_updates_desc, Routes.SETTINGS_ABOUT),
+    ).filterNot { it.title == if (com.aurora.music.BuildConfig.FDROID) R.string.lyrics_translate else R.string.github_updates_title } + if (com.aurora.music.BuildConfig.BUILD_TYPE == "sdCardTest") {
         listOf(e(R.string.local_folders_copy_report, null, Routes.SETTINGS_SOURCES))
     } else emptyList()
 

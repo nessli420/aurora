@@ -18,12 +18,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -67,13 +70,21 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
     val supportsReleaseUpdates = BuildConfig.SUPPORTS_RELEASE_UPDATES
     private val context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // a file of its own, so no backup can bring the switch along
+    private val answers = context.getSharedPreferences("fdroid", Context.MODE_PRIVATE)
+    private val switch = MutableStateFlow(!BuildConfig.FDROID || answers.getBoolean("github_updates", false))
+    val enabled = switch.asStateFlow()
     private val downloads = context.getSystemService(DownloadManager::class.java)
     private val prefs = context.getSharedPreferences("app_updates", Context.MODE_PRIVATE)
     private val client = base.newBuilder().connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build()
     private val mutableState = MutableStateFlow(AppUpdateState())
     val state = mutableState.asStateFlow()
+    // an apk from github can't be installed over this copy
+    val throughFdroid by lazy { BuildConfig.FDROID && !signedByAurora(this.context) }
+    private var on = switch.value
     private var checkJob: Job? = null
+    @Volatile private var checkCall: Call? = null
     private var downloadJob: Job? = null
     private var lastCheck = 0L
     private var releaseJson: String? = null
@@ -82,10 +93,44 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
     private val checkedApk: File get() = File(context.cacheDir, "updates/Aurora.apk")
 
     init {
+        if (on) restoreDownload()
+        if (BuildConfig.FDROID) scope.launch {
+            switch.collect { wanted ->
+                if (!wanted) turnOff()
+                else if (!on) {
+                    on = true
+                    checkForUpdate()
+                }
+            }
+        }
+    }
+
+    fun setEnabled(value: Boolean) {
+        answers.edit().putBoolean("github_updates", value).apply()
+        switch.value = value
+    }
+
+    private suspend fun turnOff() {
+        on = false
+        checkJob?.cancel()
+        checkCall?.cancel()
+        mutableState.value = AppUpdateState()
+        // a copy that is being checked has to end before its file can go
+        downloadJob?.cancelAndJoin()
+        withContext(Dispatchers.IO) { clearDownload() }
+        lastCheck = 0L
+        releaseJson = null
+        mutableState.value = AppUpdateState()
+    }
+
+    private fun readRelease(json: String) = GitHubRelease.parse(json, BuildConfig.FDROID)
+        .let { if (throughFdroid) it.copy(apk = null) else it }
+
+    private fun restoreDownload() {
         val saved = prefs.getString("release", null)
         val id = prefs.getLong("download_id", -1)
         if (supportsReleaseUpdates && saved != null && id != -1L) {
-            val release = runCatching { GitHubRelease.parse(saved) }.getOrNull()
+            val release = runCatching { readRelease(saved) }.getOrNull()
             val restored = AppUpdateState(release = release, checked = true)
             if (release?.apk != null && restored.updateAvailable) {
                 releaseJson = saved
@@ -104,6 +149,7 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
 
     fun checkForUpdate(force: Boolean = false) {
         if (!supportsReleaseUpdates) return
+        if (!on) return
         if (checkJob?.isActive == true || state.value.download != UpdateDownload.IDLE) return
         if (!force && lastCheck != 0L && SystemClock.elapsedRealtime() - lastCheck < TimeUnit.HOURS.toMillis(1)) return
         lastCheck = SystemClock.elapsedRealtime()
@@ -115,19 +161,22 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
                         .header("Accept", "application/vnd.github+json")
                         .header("X-GitHub-Api-Version", "2022-11-28")
                         .header("User-Agent", "Aurora/${BuildConfig.VERSION_NAME}").build()
-                    client.newCall(request).execute().use { response ->
+                    val call = client.newCall(request).also { checkCall = it }
+                    ensureActive()
+                    call.execute().use { response ->
                         if (response.code == 403 || response.code == 429) throw IOException(appString(R.string.text_github_is_busy_try_again_later_83f29b))
                         if (response.code == 404) throw IOException(appString(R.string.text_no_public_release_is_available_yet_54a115))
                         if (!response.isSuccessful) throw IOException(appString(R.string.text_couldn_t_check_for_updates_try_again_later_e70d9d))
                         response.body?.string() ?: throw IOException(appString(R.string.text_github_returned_an_empty_response_06f1d4))
                     }
                 }
-                val release = GitHubRelease.parse(json)
+                val release = readRelease(json)
                 releaseJson = json
                 mutableState.update { it.copy(release = release, checking = false, checked = true, error = null) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 mutableState.update { it.copy(checking = false, error = when (e) {
                     is java.net.UnknownHostException, is java.net.SocketTimeoutException -> appString(R.string.text_couldn_t_reach_github_check_your_connection_and_try_again_47aff9)
                     is IOException -> e.message ?: appString(R.string.text_couldn_t_check_for_updates_try_again_a15f1d)
@@ -138,6 +187,7 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
     }
 
     fun downloadUpdate() {
+        if (!on) return
         val current = state.value
         val release = current.release ?: return
         val apk = release.apk ?: return
@@ -174,7 +224,8 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
         // Keep actions disabled until the previous download and its file have been removed.
         mutableState.update { it.copy(download = UpdateDownload.VERIFYING) }
         downloadJob = scope.launch {
-            previous?.join()
+            // it may still be handing the download to android
+            withContext(NonCancellable) { previous?.join() }
             withContext(Dispatchers.IO) { clearDownload() }
             mutableState.update { it.copy(download = UpdateDownload.IDLE, progress = null, waitingForNetwork = false, error = null) }
         }
