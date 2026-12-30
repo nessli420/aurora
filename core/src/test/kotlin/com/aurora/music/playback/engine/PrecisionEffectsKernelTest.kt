@@ -109,12 +109,40 @@ class PrecisionEffectsKernelTest {
         assertArrayEquals(doubleArrayOf(mid + side, mid - side), process(doubleArrayOf(0.2, -0.4), p), 1e-16)
     }
 
-    @Test fun saturationPreservesTheExistingAsymmetryAndDcComponent() {
+    @Test fun saturationIsLopsidedButLeavesNoOffset() {
+        val p = neutral.copy(saturation = 0.4f)
+        assertTrue("silence stays silent", process(DoubleArray(2_000), p).all { it == 0.0 })
+        val frames = 48_000 * 2
+        val output = process(DoubleArray(frames * 2) { 0.7 * sin(2 * PI * 1_000 * (it / 2) / 48_000) }, p, 256)
+        val last = DoubleArray(48_000) { output[(frames - 48_000 + it) * 2] }
+        assertEquals(0.0, last.average(), 1e-6)
         val drive = 0.4f.toDouble(); val k = 1.0 + 5.0 * drive
-        val input = doubleArrayOf(0.0, 0.0, 0.5, -0.5)
-        val expected = input.map { x -> val s = tanh(k * x) / k; s + drive * 0.2 * (s * s - 0.33) }.toDoubleArray()
-        assertArrayEquals(expected, process(input, neutral.copy(saturation = 0.4f)), 1e-16)
-        assertTrue(expected[0] < 0.0)
+        val curve = DoubleArray(48) { val s = tanh(k * 0.7 * sin(2 * PI * it / 48)) / k; s + drive * 0.2 * s * s }
+        for (i in 0 until 48) assertEquals(curve[i] - curve.average(), last[i], 3e-3)
+        assertTrue("the tops differ from the bottoms", last.max() + last.min() > .005)
+    }
+
+    @Test fun fadingFiltersEndInRealZeros() {
+        val p = neutral.copy(graphicFreqs = floatArrayOf(1_000f, 8_000f), graphic = floatArrayOf(6f, -4f), crossfeed = .5f, balance = 1f)
+        val kernel = PrecisionEffectsKernel(format)
+        val block = AudioBlock(format, 256)
+        val coefficients = PrecisionDspCoeffBuilder.build(p, 48_000)
+        block.begin(256); block.samples.fill(.5); kernel.process(block, coefficients)
+        var last = Int.MAX_VALUE
+        for (round in 0 until 2_000) {
+            block.samples.fill(0.0); kernel.process(block, coefficients)
+            if (block.samples.all { it == 0.0 }) { last = round; break }
+        }
+        assertTrue("still going after 10 seconds", last < 2_000)
+    }
+
+    @Test fun theCompressorTellsWhatItTakesOff() {
+        val kernel = PrecisionEffectsKernel(format)
+        val block = AudioBlock(format, 256)
+        val coefficients = PrecisionDspCoeffBuilder.build(neutral.copy(compEnabled = true, compThreshDb = -20f, compRatio = 4f), 48_000)
+        repeat(200) { block.begin(256); block.samples.fill(1.0); kernel.process(block, coefficients) }
+        assertEquals(-15.0, kernel.reductionDb, .01)
+        kernel.reset(); assertEquals(0.0, kernel.reductionDb, 0.0)
     }
 
     @Test fun crossfeedIsDelayedFilteredAndCrossesToOnlyTheOppositeChannel() {

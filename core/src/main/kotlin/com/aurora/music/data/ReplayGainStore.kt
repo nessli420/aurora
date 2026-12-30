@@ -1,11 +1,14 @@
 package com.aurora.music.data
 
+import com.aurora.music.playback.loudness.GainTags
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.io.File
 import kotlin.concurrent.thread
 
-data class RgEntry(val track: Float = 0f, val album: Float = 0f)
+/** Levels found on this device. [looked] once its tags were read, [stamp] tells the version of the file it is about. */
+data class RgEntry(val track: Float = 0f, val album: Float = 0f, val trackPeak: Float = 0f, val albumPeak: Float = 0f,
+    val tagged: Boolean = false, val measured: Boolean = false, val failed: Boolean = false, val looked: Boolean = false, val stamp: Long = 0)
 
 // keyed by absolute path so gains survive a mediastore rescan that renumbers ids
 class ReplayGainStore(filesDir: File) {
@@ -28,8 +31,8 @@ class ReplayGainStore(filesDir: File) {
 
     fun get(path: String): RgEntry? = map[path]
 
-    fun gainsFor(path: String): Pair<Float, Float>? =
-        map[path]?.takeIf { it.track != 0f || it.album != 0f }?.let { it.track to it.album }
+    fun gainsFor(path: String): GainTags? =
+        map[path]?.let { GainTags.of(it.track, it.album, it.trackPeak, it.albumPeak) }?.takeIf { it.known }
 
     fun putAll(entries: Map<String, RgEntry>) {
         if (entries.isEmpty()) return
@@ -39,7 +42,8 @@ class ReplayGainStore(filesDir: File) {
         }
     }
 
-    val size: Int get() = map.size
+    /** songs with a level. */
+    val size: Int get() = map.values.count { it.track != 0f || it.album != 0f }
 
     fun clear() = synchronized(lock) { loaded = emptyMap(); persist() }
 }

@@ -244,7 +244,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
                 outL += OUT_LEFT[i] * z; outR += OUT_RIGHT[i] * z
             }
             sum *= 2.0 / LINES
-            for (i in 0 until LINES) lines[i][linePos] = absorbed[i] - sum + channels[i]
+            for (i in 0 until LINES) lines[i][linePos] = settled(absorbed[i] - sum + channels[i])
             linePos = (linePos + 1) and lineMask
             if (linePos and 4095 == 0) for (i in 0 until LINES) {
                 val norm = (3.0 - oscCos[i] * oscCos[i] - oscSin[i] * oscSin[i]) * 0.5
@@ -294,6 +294,8 @@ class ReverbKernel(concertCapable: Boolean = false) {
                 samples[frame * 2 + 1] = soften(inR * dry + (studioR + (venueOutR - studioR) * fade) * wet)
             }
         }
+        settle(filterState); settle(absorbed); settle(lowState); settle(highState); sideLow = settled(sideLow)
+        if (live) { pa.settle(); vocals.settle(); squeeze.settle(); renderer?.settle() }
         if (!current.enabled) {
             silentFrames += frames
             if (silentFrames > tailFrames) reset()

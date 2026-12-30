@@ -29,7 +29,7 @@ interface DspSettings {
     suspend fun setOutputRatePolicy(value: com.aurora.music.playback.engine.OutputRatePolicy): Result<Unit>
     suspend fun updateOutputRatePolicy(change: (com.aurora.music.playback.engine.OutputRatePolicy) -> com.aurora.music.playback.engine.OutputRatePolicy): Result<Unit>
     val processingRackAssets: Flow<List<ImpulseLibraryEntry>>
-    suspend fun applyEqBindingIfEnabled(binding: EqBinding, expectedRoute: RouteObservation? = null): Boolean
+    suspend fun applyEqBindingIfEnabled(binding: EqBinding, expectedRoute: RouteObservation? = null): DeviceEqResult
     val reverbPrefs: Flow<ReverbPrefs>
     val engineImpulseAssets: Flow<List<ImpulseLibraryEntry>>
     val eqBindings: Flow<List<EqBinding>>
@@ -103,7 +103,7 @@ internal class DspSettingsStore(
                 p[Keys.ACTIVE_RACK_IMPULSES] = ImpulseLibraryCodec.encodeLibrary(editor.resolveRackAssets(p, validated))
                 p[Keys.PROCESSING_RACK] = encoded
                 if (validated.enabled) p[Keys.DSP_MODE] = DspMode.CUSTOM
-                editor.holdManualRoute(p)
+                editor.holdManualRoute(p, rackEdit = true)
             }
             Unit
         }
@@ -115,7 +115,7 @@ internal class DspSettingsStore(
             strict.edit { p ->
                 p[Keys.PROCESSING_RACK] = ProcessingRackCodec.encode(
                     ProcessingRack.legacy(readAudioPrefs(p), readPlaybackPrefs(p).monoAudio))
-                editor.holdManualRoute(p)
+                editor.holdManualRoute(p, rackEdit = true)
             }
             Unit
         }
@@ -149,8 +149,8 @@ internal class DspSettingsStore(
         .distinctUntilChanged()
         .flowOn(Dispatchers.Default)
 
-    override suspend fun applyEqBindingIfEnabled(binding: EqBinding, expectedRoute: RouteObservation?): Boolean {
-        var applied = false
+    override suspend fun applyEqBindingIfEnabled(binding: EqBinding, expectedRoute: RouteObservation?): DeviceEqResult {
+        var result = DeviceEqResult.NOT_APPLIED
         strict.edit { p ->
             if (editor.orderedRulesBlockFallback(p)) return@edit
             if (p[Keys.AUTOEQ_SWITCH] != true || binding !in editor.parseBindings(p[Keys.EQ_BINDINGS])) return@edit
@@ -159,13 +159,14 @@ internal class DspSettingsStore(
             val key = observed.route.key
             if (expectedRoute != null && (expectedRoute != observed || key == null || !observed.route.switchesDeviceEq)) return@edit
             if (key != null && (key in rules.manual || rules.enabled && rules.bindings.any { it.routeKey == key })) return@edit
+            if (p[Keys.PROCESSING_RACK]?.let(editor::decodeRack)?.enabled == true) { result = DeviceEqResult.RACK_IS_ON; return@edit }
             p[Keys.DSP_PARAMETRIC] = ParamBandCodec.encodePreference(binding.bands)
             p[Keys.DSP_PREAMP] = binding.preampDb
             p[Keys.DSP_MODE] = DspMode.CUSTOM
             p[Keys.AUTOEQ_PROFILE] = binding.profileName
-            applied = true
+            result = DeviceEqResult.APPLIED
         }
-        return applied
+        return result
     }
 
     override val reverbPrefs: Flow<ReverbPrefs> = dataStore.data.map { p ->

@@ -27,7 +27,7 @@ internal class DynamicsEffectKernel(private val settings: RackDynamicsEffect, ra
             if (settings.mode == RackDynamicsMode.DEESSER) gainDb = compressor.tick(dl, dr)
             else {
                 val squared = (dl * dl + dr * dr) * .5
-                power = squared + rms * (power - squared)
+                power = settled(squared + rms * (power - squared))
                 val level = if (d.detector == RackDetector.PEAK) max(abs(dl), abs(dr)) else sqrt(max(0.0, power))
                 val db = 20 * log10(max(level, 1e-15))
                 val desired = if (settings.mode == RackDynamicsMode.GATE) {
@@ -46,7 +46,7 @@ internal class DynamicsEffectKernel(private val settings: RackDynamicsEffect, ra
                     -(over * (d.ratio - 1)).coerceAtMost(d.rangeDb)
                 }
                 val coefficient = if (desired > gainDb) attack else release
-                gainDb = desired + coefficient * (gainDb - desired)
+                gainDb = settled(desired + coefficient * (gainDb - desired))
             }
             val gain = 10.0.pow(gainDb / 20)
             block.samples[i] = if (d.mute) 0.0 else if (d.solo) dl else
@@ -113,7 +113,7 @@ internal class ToneKernel(private val settings: RackTone, rate: Int) : AdvancedR
                 }
                 if (settings.mode == RackToneMode.TUBE) {
                     val dc = (1 + dcR) * .5 * (processed - dcInput[ch]) + dcR * dcOutput[ch]
-                    dcInput[ch] = processed; dcOutput[ch] = dc; processed = dc
+                    dcInput[ch] = processed; dcOutput[ch] = settled(dc); processed = dc
                 }
                 block.samples[index + ch] = if (settings.mode == RackToneMode.EXCITER) delayed + settings.amount * (drive - 1) / (drive + 1) * processed
                     else delayed * (1 - settings.amount) + processed * settings.amount
@@ -154,9 +154,9 @@ internal class SpaceKernel(private val settings: RackSpace, private val rate: In
         hall?.let { it.process(block); return }
         for (i in 0 until block.sampleCount step 2) {
             val left = delay[0][position]; val right = delay[1][position]
-            damped[0] = left + damp * (damped[0] - left); damped[1] = right + damp * (damped[1] - right)
-            delay[0][position] = block.samples[i] + settings.feedback * damped[if (settings.mode == RackSpaceMode.PING_PONG) 1 else 0]
-            delay[1][position] = block.samples[i + 1] + settings.feedback * damped[if (settings.mode == RackSpaceMode.PING_PONG) 0 else 1]
+            damped[0] = settled(left + damp * (damped[0] - left)); damped[1] = settled(right + damp * (damped[1] - right))
+            delay[0][position] = settled(block.samples[i] + settings.feedback * damped[if (settings.mode == RackSpaceMode.PING_PONG) 1 else 0])
+            delay[1][position] = settled(block.samples[i + 1] + settings.feedback * damped[if (settings.mode == RackSpaceMode.PING_PONG) 0 else 1])
             block.samples[i] = left; block.samples[i + 1] = right
             position = (position + 1) % delayFrames
         }
@@ -219,9 +219,9 @@ internal class ModulationKernel(private val settings: RackModulation, private va
                         var value = input + previous[ch] * settings.feedback
                         for (stage in 0..5) {
                             val next = -coefficient * value + allpass[ch][stage]
-                            allpass[ch][stage] = value + coefficient * next; value = next
+                            allpass[ch][stage] = settled(value + coefficient * next); value = next
                         }
-                        previous[ch] = value
+                        previous[ch] = settled(value)
                         input * (1 - settings.depth * .5) + value * settings.depth * .5
                     }
                     else -> {
@@ -231,7 +231,7 @@ internal class ModulationKernel(private val settings: RackModulation, private va
                             else -> 20 + lfo * 8 * settings.depth
                         }
                         val value = read(ch, (milliseconds * rate / 1000).coerceAtLeast(1.0))
-                        delay[ch][position] = input + if (settings.mode == RackModulationMode.VIBRATO) 0.0 else value * settings.feedback
+                        delay[ch][position] = settled(input + if (settings.mode == RackModulationMode.VIBRATO) 0.0 else value * settings.feedback)
                         if (settings.mode == RackModulationMode.VIBRATO) value else input * (1 - settings.depth * .5) + value * settings.depth * .5
                     }
                 }

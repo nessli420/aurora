@@ -65,6 +65,8 @@ class PlexBackend(
             bitDepth = stream?.bitDepth ?: 0,
             replayGainTrack = stream?.gain ?: 0f,
             replayGainAlbum = stream?.albumGain ?: 0f,
+            replayGainTrackPeak = stream?.peak ?: 0f,
+            replayGainAlbumPeak = stream?.albumPeak ?: 0f,
             path = part?.file.orEmpty(),
             genre = genres.orEmpty().firstOrNull()?.tag.orEmpty(),
             playCount = viewCount ?: 0,

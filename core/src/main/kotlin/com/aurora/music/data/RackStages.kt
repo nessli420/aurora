@@ -2,6 +2,10 @@ package com.aurora.music.data
 
 // a stage only sounds when the output leads back to it, so adding one also has to move the routes that end where it goes
 object RackStages {
+    /** a new saturation stage gets 4x, as long as the rack has room for it. */
+    fun oversamplingFor(kind: RackNodeKind, rack: ProcessingRack): Int? = if (kind == RackNodeKind.SATURATION &&
+        rack.nodes.filter { it.kind == RackNodeKind.SATURATION }.sumOf { it.oversampling ?: 1 } <= 12) 4 else null
+
     fun append(rack: ProcessingRack, added: List<ProcessingRackNode>, beforeLimiter: Boolean = false): ProcessingRack {
         if (added.isEmpty()) return rack
         val last = rack.nodes.lastOrNull()

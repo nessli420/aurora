@@ -14,6 +14,7 @@ data class CueTrack(
     val performer: String = "",
     val startMs: Long = 0,
     val gainDb: Float? = null,
+    val peak: Float? = null,
 )
 
 data class CueSheet(
@@ -23,6 +24,7 @@ data class CueSheet(
     val year: Int = 0,
     val disc: Int = 0,
     val albumGainDb: Float? = null,
+    val albumPeak: Float? = null,
     val tracks: List<CueTrack> = emptyList(),
 ) {
     val files: List<String> get() = tracks.map { it.file }.distinct()
@@ -92,6 +94,8 @@ object CueSheets {
                         "DATE" -> if (open == null) sheet = sheet.copy(year = YEAR.find(rest)?.value?.toInt() ?: 0)
                         "DISCNUMBER" -> if (open == null) sheet = sheet.copy(disc = rest.takeWhile(Char::isDigit).toIntOrNull() ?: 0)
                         "REPLAYGAIN_ALBUM_GAIN" -> sheet = sheet.copy(albumGainDb = decibels(rest))
+                        "REPLAYGAIN_ALBUM_PEAK" -> sheet = sheet.copy(albumPeak = rest.trim().toFloatOrNull())
+                        "REPLAYGAIN_TRACK_PEAK" -> if (open != null) track = open.copy(peak = rest.trim().toFloatOrNull())
                         "REPLAYGAIN_TRACK_GAIN" -> if (open != null) track = open.copy(gainDb = decibels(rest))
                     }
                 }
@@ -164,6 +168,9 @@ object CueSheets {
                 genre = sheet.genre.ifBlank { whole.genre },
                 replayGainTrack = track.gainDb ?: whole.replayGainTrack,
                 replayGainAlbum = sheet.albumGainDb ?: whole.replayGainAlbum,
+                // the top of the whole file is never below the one of its part
+                replayGainTrackPeak = track.peak ?: whole.replayGainTrackPeak,
+                replayGainAlbumPeak = sheet.albumPeak ?: whole.replayGainAlbumPeak,
                 year = sheet.year.takeIf { it > 0 } ?: whole.year,
             )
             CuePart(whole, song, sheet.disc * 10_000 + track.number, sheet.year)

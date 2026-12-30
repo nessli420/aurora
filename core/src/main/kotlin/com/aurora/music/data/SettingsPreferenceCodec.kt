@@ -3,6 +3,7 @@ package com.aurora.music.data
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import com.aurora.music.data.SettingsKeys as Keys
+import com.aurora.music.playback.loudness.GainPolicy
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
@@ -135,7 +136,11 @@ internal fun readPlaybackPrefs(p: Preferences): PlaybackPrefs =
         usbHardwareVolume = p[Keys.USB_HARDWARE_VOLUME] ?: true,
         independentOutput = p[Keys.INDEPENDENT_OUTPUT] ?: false,
         outputRatePolicy = decodeOutputPolicy(p[Keys.OUTPUT_RATE_POLICY]).getOrThrow(),
+        replayGainPreampDb = readTrim(p[Keys.REPLAY_GAIN_PREAMP]),
+        replayGainUntaggedDb = readTrim(p[Keys.REPLAY_GAIN_UNTAGGED]),
     )
+
+private fun readTrim(value: Float?) = value?.takeIf(Float::isFinite)?.coerceIn(-GainPolicy.MAX_TRIM_DB, GainPolicy.MAX_TRIM_DB) ?: 0f
 
 // accent used to show the cover just like album, and any change to the visualizer stored it. an old 0 therefore stays
 // the cover, and accent, now the theme's own colour, is stored under a new number

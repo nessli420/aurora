@@ -12,6 +12,7 @@ class CueSheetTest {
         REM GENRE Classical
         REM DATE 1991
         REM REPLAYGAIN_ALBUM_GAIN -4.20 dB
+        REM REPLAYGAIN_ALBUM_PEAK 0.98
         PERFORMER "Piers Lane"
         TITLE "Romantic Piano Concerto - 1"
         FILE "Romantic Piano Concerto.wav" WAVE
@@ -19,6 +20,7 @@ class CueSheetTest {
             TITLE "Concerto in E: I. Moderato"
             PERFORMER "Moszkowski"
             REM REPLAYGAIN_TRACK_GAIN -3.10 dB
+            REM REPLAYGAIN_TRACK_PEAK 0.75
             INDEX 01 00:00:00
           TRACK 02 AUDIO
             TITLE "Concerto in E: II. Andante"
@@ -42,9 +44,11 @@ class CueSheetTest {
         assertEquals(1991, cue.year)
         assertEquals("Classical", cue.genre)
         assertEquals(-4.2f, cue.albumGainDb)
+        assertEquals(0.98f, cue.albumPeak)
         assertEquals(listOf(0L, 900_000L, 1_410_493L), cue.tracks.map { it.startMs })
         assertEquals("Moszkowski", cue.tracks[0].performer)
         assertEquals(-3.1f, cue.tracks[0].gainDb)
+        assertEquals(0.75f, cue.tracks[0].peak)
     }
 
     @Test fun anAlbumFileBecomesItsTracksPlayedAsRanges() {

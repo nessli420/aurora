@@ -60,6 +60,7 @@ data class BaseItemDto(
     val ProviderIds: Map<String, String>? = null,   // needs Fields=ProviderIds
     val PlaylistItemId: String? = null,
     val Overview: String? = null,
+    val NormalizationGain: Float? = null, // to -18 lufs, like replaygain
 )
 
 data class CreatePlaylistRequest(

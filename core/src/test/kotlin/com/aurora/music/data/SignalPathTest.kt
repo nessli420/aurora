@@ -56,7 +56,33 @@ class SignalPathTest {
         assertEquals(absent, granted)
         assertEquals(pcm24, absent.outputStage.format)
         assertFalse(absent.outputStage.detail.contains("AudioTrack"))
-        assertEquals(Preservation.UNKNOWN, absent.preservation)
+        assertEquals(Preservation.PRESERVED, absent.preservation)
+    }
+
+    @Test fun directUsbPreservesOnlySamplesThatArriveUntouched() {
+        val direct = local.copy(kind = PlaybackPathKind.NATIVE_USB, androidTrackFormat = null,
+            nativeTransportFormat = pcm24, nativeClockAccepted = true)
+        for (exact in listOf(direct, direct.copy(kind = PlaybackPathKind.DECODED_USB, codec = "ALAC"),
+            direct.copy(nativeTransportFormat = pcm24.copy(bitDepth = 32)))) {
+            val path = buildSignalPath(exact)
+            assertEquals(Preservation.PRESERVED, path.preservation)
+            assertTrue(path.bitPerfect)
+            assertTrue(path.note.contains("what the DAC does with them is not verified"))
+        }
+        for (unsure in listOf(direct.copy(nativeClockAccepted = false), direct.copy(nativeTailSubmitted = true),
+            direct.copy(nativePacketErrors = 1), direct.copy(unknowns = listOf("Something")), direct.copy(sourceFormat = null),
+            direct.copy(sourceFormat = pcm24.copy(bitDepth = null)), direct.copy(nativeTransportFormat = null),
+            direct.copy(codec = "MPEG", kind = PlaybackPathKind.DECODED_USB), direct.copy(kind = PlaybackPathKind.PROCESSED_USB),
+            direct.copy(decodedFormat = pcm24.copy(bitDepth = 16)))) {
+            val path = buildSignalPath(unsure)
+            assertEquals(unsure.toString(), Preservation.UNKNOWN, path.preservation)
+            assertFalse(path.bitPerfect)
+        }
+        assertTrue(buildSignalPath(direct.copy(nativePacketErrors = 3)).reasons.any { it.startsWith("3 USB packets failed") })
+        for (changed in listOf(direct.copy(modifications = listOf("Native varispeed")),
+            direct.copy(nativeTransportFormat = pcm24.copy(channels = 1)), direct.copy(nativeTransportFormat = pcm24.copy(bitDepth = 16)))) {
+            assertEquals(Preservation.MODIFIED, buildSignalPath(changed).preservation)
+        }
     }
 
     @Test fun processedUsbReportsValidBitsSeparatelyFromContainerAndClock() {

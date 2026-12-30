@@ -102,8 +102,11 @@ class AudioNumbersTest {
         return 20 * log10(hypot(1 - x * x, x * a / q) / hypot(1 - x * x, x / (a * q)))
     }
 
-    private fun saturation(rate: Int) =
+    private fun saturation(rate: Int) {
+        val quiet = play(plain.copy(dspSaturation = .5f), rate, DoubleArray(rate / 2)).maxOf(::abs)
+        put("${name(rate)} saturation at half, what silence turns into", db(quiet))
         put("${name(rate)} saturation at half, strongest alias of a 7 kHz tone at -6 dB", db(tone(plain.copy(dspSaturation = .5f), rate, 7_000.0, -6.0).alias))
+    }
 
     private fun limiter(rate: Int) {
         val audio = plain.copy(dspLimiterEnabled = true, dspLimiterCeilingDb = -.3f)

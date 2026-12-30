@@ -17,15 +17,15 @@ internal class RackFilter(private val coefficients: BiquadCoefficients) {
     private val x1 = DoubleArray(2); private val x2 = DoubleArray(2)
     private val y1 = DoubleArray(2); private val y2 = DoubleArray(2)
     fun tick(input: Double, channel: Int, c: BiquadCoefficients = coefficients): Double {
-        val output = c.b0 * input + c.b1 * x1[channel] + c.b2 * x2[channel] - c.a1 * y1[channel] - c.a2 * y2[channel]
+        val output = settled(c.b0 * input + c.b1 * x1[channel] + c.b2 * x2[channel] - c.a1 * y1[channel] - c.a2 * y2[channel])
         x2[channel] = x1[channel]; x1[channel] = input; y2[channel] = y1[channel]; y1[channel] = output
         return output
     }
     fun tickInterpolated(input: Double, channel: Int, a: BiquadCoefficients, b: BiquadCoefficients, mix: Double): Double {
         val inverse = 1.0 - mix
-        val output = (a.b0 * inverse + b.b0 * mix) * input + (a.b1 * inverse + b.b1 * mix) * x1[channel] +
+        val output = settled((a.b0 * inverse + b.b0 * mix) * input + (a.b1 * inverse + b.b1 * mix) * x1[channel] +
             (a.b2 * inverse + b.b2 * mix) * x2[channel] - (a.a1 * inverse + b.a1 * mix) * y1[channel] -
-            (a.a2 * inverse + b.a2 * mix) * y2[channel]
+            (a.a2 * inverse + b.a2 * mix) * y2[channel])
         x2[channel] = x1[channel]; x1[channel] = input; y2[channel] = y1[channel]; y1[channel] = output
         return output
     }
@@ -43,7 +43,7 @@ internal class RackEnvelope(private val settings: RackDynamics, rate: Int) {
     var changeDb = 0.0; private set
     fun tick(left: Double, right: Double, upward: Boolean = false): Double {
         val squared = (left * left + right * right) * .5
-        power = squared + rmsCoefficient * (power - squared)
+        power = settled(squared + rmsCoefficient * (power - squared))
         val level = if (settings.detector == RackDetector.PEAK) max(abs(left), abs(right)) else sqrt(max(0.0, power))
         val over = if (upward) settings.thresholdDb - 20 * log10(max(level, 1e-15)) else 20 * log10(max(level, 1e-15)) - settings.thresholdDb
         val knee = settings.kneeDb
@@ -55,7 +55,7 @@ internal class RackEnvelope(private val settings: RackDynamics, rate: Int) {
         } * (1 - 1 / settings.ratio)
         val desired = compressed.coerceAtMost(settings.rangeDb) * if (upward) 1 else -1
         val coefficient = if (abs(desired) > abs(changeDb)) attack else release
-        changeDb = desired + coefficient * (changeDb - desired)
+        changeDb = settled(desired + coefficient * (changeDb - desired))
         return changeDb
     }
     fun reset() { power = 0.0; changeDb = 0.0 }
@@ -93,7 +93,7 @@ internal class DynamicEqKernel(private val settings: RackDynamicEq, rate: Int) :
     }
 }
 
-internal class MultibandKernel(private val settings: RackMultiband, private val rate: Int) : AdvancedRackKernel {
+internal class MultibandKernel(private val settings: RackMultiband, private val rate: Int, private val wet: Double = 1.0) : AdvancedRackKernel {
     private fun filter(type: FilterType, hz: Double) = RackFilter(PrecisionDspCoeffBuilder.band(type.code, hz, 0.0, sqrt(.5), rate))
     private val low = Array(2) { filter(FilterType.LOW_PASS, settings.lowHz) }
     private val upper = Array(2) { filter(FilterType.HIGH_PASS, settings.lowHz) }
@@ -121,7 +121,9 @@ internal class MultibandKernel(private val settings: RackMultiband, private val 
                 val p = band * 2
                 val db = envelope[band].tick(values[p], values[p + 1])
                 val s = settings.bands[band]
-                val gain = if (s.mute || anySolo && !s.solo) 0.0 else 10.0.pow(db / 20) * makeup[band]
+                val processed = if (s.mute || anySolo && !s.solo) 0.0 else 10.0.pow(db / 20) * makeup[band]
+                // the crossovers turn the phase, so the dry part is made of the same bands and not of the input
+                val gain = 1.0 - wet + wet * processed
                 left += values[p] * gain; right += values[p + 1] * gain
             }
             block.samples[i] = left; block.samples[i + 1] = right; i += 2
@@ -152,7 +154,7 @@ internal class UtilityKernel(private val settings: RackUtility, rate: Int) : Adv
             if (settings.dcBlock) {
                 val l = (1 + dcR) * .5 * (left - dcInput[0]) + dcR * dcOutput[0]
                 val r = (1 + dcR) * .5 * (right - dcInput[1]) + dcR * dcOutput[1]
-                dcInput[0] = left; dcInput[1] = right; dcOutput[0] = l; dcOutput[1] = r; left = l; right = r
+                dcInput[0] = left; dcInput[1] = right; dcOutput[0] = settled(l); dcOutput[1] = settled(r); left = l; right = r
             }
             if (settings.monoBassHz > 0) {
                 val mid = (left + right) * .5; val side = sideHigh.tick((left - right) * .5, 0)
@@ -181,7 +183,7 @@ internal class RelativeLoudnessKernel(private val settings: RackLoudness, rate: 
         val target = (20 * log10(settings.referenceVolume / volume.coerceIn(.0001, 1.0)) / 40).coerceIn(0.0, 1.0) * settings.strength
         var i = 0
         while (i < block.sampleCount) {
-            amount = target + smoothing * (amount - target)
+            amount = settled(target + smoothing * (amount - target))
             val index = (amount * 100).coerceIn(0.0, 100.0); val first = index.toInt(); val second = min(100, first + 1); val mix = index - first
             for (channel in 0..1) {
                 val value = bassState.tickInterpolated(block.samples[i + channel], channel, bass[first], bass[second], mix)

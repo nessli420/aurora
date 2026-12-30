@@ -52,12 +52,12 @@ class RendererProtocolTest {
     }
 
     @Test fun replayGainMetadataIsOptionalBoundedAndPreserved() {
-        val track = EndpointTrack("one", "Track", sourceUrl = "http://localhost/media/$token", rgTrack = -6f, rgAlbum = -3f)
+        val track = EndpointTrack("one", "Track", sourceUrl = "http://localhost/media/$token", rgTrack = -6f, rgAlbum = -3f, rgTrackPeak = .9f, rgAlbumPeak = 1.1f)
         val encoded = RendererJson.encode(RendererCommand.Queue(listOf(track)))
         assertEquals(track, (RendererJson.command(encoded) as RendererCommand.Queue).tracks.single())
         val value = encoded.getAsJsonArray("tracks").first().asJsonObject
-        value.remove("rgTrack"); value.remove("rgAlbum")
-        assertEquals(0f, (RendererJson.command(encoded) as RendererCommand.Queue).tracks.single().rgTrack, 0f)
+        value.remove("rgTrack"); value.remove("rgAlbum"); value.remove("rgTrackPeak"); value.addProperty("rgAlbumPeak", 99)
+        assertEquals(0f, (RendererJson.command(encoded) as RendererCommand.Queue).tracks.single().let { it.rgTrack + it.rgTrackPeak + it.rgAlbumPeak }, 0f)
         listOf(Float.NaN, -61f, 31f).forEach { gain ->
             value.addProperty("rgTrack", gain)
             assertThrows(RendererException::class.java) { RendererJson.command(encoded) }

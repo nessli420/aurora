@@ -157,6 +157,8 @@ data class PlaybackPrefs(
     val usbDsdMode: UsbDsdMode? = null,
     val usbDsdExperimental: Boolean? = null,
     val usbHardwareVolume: Boolean? = null,
+    val replayGainPreampDb: Float = 0f,
+    val replayGainUntaggedDb: Float = 0f,
 )
 
 object VisualizerStyle {

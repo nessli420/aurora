@@ -172,6 +172,26 @@ class PrecisionBlockProcessorTest {
         }
     }
 
+    @Test fun theLevelOfASongComesFirstAndStartsExactlyWithIt() {
+        val processor = PrecisionBlockProcessor().also { it.configure(format.sampleRate); it.startInputGain(.5) }
+        val input = DoubleArray(512) { .25 }
+        fun play(): DoubleArray { assertTrue(processor.queueInput(block(input, 0))); return processor.getOutput()!!.let { it.samples.copyOf(it.sampleCount) } }
+        assertTrue(play().all { it == .125 })
+        assertTrue(processor.processingChangesSamples)
+        processor.startInputGain(1.0)
+        assertTrue(play().all { it == .25 })
+        assertFalse(processor.processingChangesSamples)
+        processor.inputGain = .5
+        val ramp = List(20) { play().toList() }.flatten()
+        assertTrue(ramp.zipWithNext().all { (a, b) -> b <= a && a - b < 1e-3 })
+        assertEquals(.125, ramp.last(), 0.0)
+        assertTrue("the input is left as it was", input.all { it == .25 })
+        // a loud song that is turned down doesn't reach the limiter
+        val limited = PrecisionBlockProcessor().also { it.configure(format.sampleRate); it.startInputGain(.25); it.update(DspParams(limiterEnabled = true)); it.enabled = true }
+        val loud = DoubleArray(4096) { 2.0 }
+        assertEquals(.5, stream(limited, loud, 256).last(), 1e-9)
+    }
+
     @Test fun oddInputSizesCrossConvolverBoundariesWithoutLossOrMetadataDrift() {
         val processor = prepared(floatArrayOf(1f), floatArrayOf(1f))
         val input = DoubleArray(7_013 * 2) { ((it % 101) - 50) / 128.0 }

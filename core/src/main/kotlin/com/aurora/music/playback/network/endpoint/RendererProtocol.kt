@@ -14,6 +14,8 @@ data class EndpointTrack(
     val sourceUrl: String,
     val rgTrack: Float = 0f,
     val rgAlbum: Float = 0f,
+    val rgTrackPeak: Float = 0f,
+    val rgAlbumPeak: Float = 0f,
 ) {
     override fun toString(): String = "EndpointTrack(id=$id, title=$title, mimeType=$mimeType)"
 }

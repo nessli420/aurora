@@ -17,6 +17,7 @@ class LiveCompressor {
     }
 
     fun reset() { fast = 0.0; slow = 0.0 }
+    fun settle() { fast = settled(fast); slow = settled(slow) }
 
     // the running programme level (rms of the louder channel)
     fun level() = kotlin.math.sqrt(slow)

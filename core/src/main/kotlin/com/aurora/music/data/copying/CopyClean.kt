@@ -33,8 +33,10 @@ internal object CopyClean {
 
     fun track(track: SavedTrack): SavedTrack = track.copy(artworkUrl = cover(track.artworkUrl), streamUrl = stream(track.streamUrl), path = "",
         durationSec = track.durationSec.coerceAtLeast(0), replayGainTrack = gain(track.replayGainTrack), replayGainAlbum = gain(track.replayGainAlbum),
+        trackPeak = peak(track.trackPeak), albumPeak = peak(track.albumPeak),
         playbackCollection = null, spokenPart = null)
 
+    private fun peak(value: Float?) = value?.takeIf { it.isFinite() && it > 0 && it <= 16 }
     private fun gain(value: Float) = if (value.isFinite()) value.coerceIn(-60f, 60f) else 0f
 
     // gson leaves out what a line doesn't have, so a field can be null whatever its type says

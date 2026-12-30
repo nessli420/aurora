@@ -12,6 +12,8 @@ internal abstract class Node(val id: String, val kind: RackNodeKind, val bypass:
     open val latencyFrames = 0
     open val tailFrames = 0
     open val supportsInputTailHandover = true
+    /** the graph mixes the dry sound in, unless a stage does that itself. */
+    open val blends: Boolean get() = wet < 1.0
     @Volatile var peak = 0.0
     open fun meter() = RackNodeMeter(id, peak, 0.0, emptyList())
     fun measure(block: AudioBlock) {
@@ -36,7 +38,8 @@ internal class EffectsNode(id: String, kind: RackNodeKind, bypass: Boolean, wet:
     override val supportsInputTailHandover = coefficients.satDrive == 0.0 && !coefficients.compEnabled && limiter == null
     override fun process(block: AudioBlock) {
         kernel.process(block, coefficients, kind == RackNodeKind.LEGACY_DSP)
-        limiter?.let { it.process(block.samples, block.frameCount); reduction = it.reductionDb }
+        reduction = kernel.reductionDb
+        limiter?.let { it.process(block.samples, block.frameCount); reduction = minOf(reduction, it.reductionDb) }
     }
     override fun meter() = RackNodeMeter(id, peak, reduction, emptyList())
     override fun reset() { kernel.reset(); limiter?.reset(); reduction = 0.0 }
@@ -86,6 +89,7 @@ internal class EqNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id, spec.
             }
             block.samples[sample++] = value
         }
+        settle(x1); settle(x2); settle(y1); settle(y2)
     }
     override fun reset() { x1.fill(0.0); x2.fill(0.0); y1.fill(0.0); y2.fill(0.0) }
     override fun copyState(previous: Node) {
@@ -106,7 +110,7 @@ internal class AdvancedNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id,
     override val supportsInputTailHandover = spec.kind in listOf(RackNodeKind.UTILITY, RackNodeKind.SPACE)
     private val kernel: AdvancedRackKernel = when (spec.kind) {
         RackNodeKind.DYNAMIC_EQ -> DynamicEqKernel(spec.dynamic ?: RackDynamicEq(), rate)
-        RackNodeKind.MULTIBAND -> MultibandKernel(spec.multiband ?: RackMultiband(), rate)
+        RackNodeKind.MULTIBAND -> MultibandKernel(spec.multiband ?: RackMultiband(), rate, wet)
         RackNodeKind.LOUDNESS -> RelativeLoudnessKernel(spec.loudness ?: RackLoudness(), rate)
         RackNodeKind.DYNAMICS -> DynamicsEffectKernel(spec.dynamics ?: RackDynamicsEffect(), rate)
         RackNodeKind.TONE -> ToneKernel(spec.tone ?: RackTone(), rate)
@@ -118,6 +122,7 @@ internal class AdvancedNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id,
     override val tailFrames = if (bypass || wet == 0.0) 0 else kernel.tailFrames
     @Volatile private var reduction = 0.0
     private val bandChanges = DoubleArray(3)
+    override val blends: Boolean get() = wet < 1.0 && kind != RackNodeKind.MULTIBAND
     override fun process(block: AudioBlock) {
         kernel.process(block, volume); reduction = kernel.reductionDb
         if (kind == RackNodeKind.MULTIBAND) for (i in 0..2) bandChanges[i] = kernel.bandReductionDb(i)
@@ -144,9 +149,9 @@ internal class SyncConvolutionNode(spec: ProcessingRackNode, private val impulse
     }
 }
 
-internal class OversampledNode(spec: ProcessingRackNode) : Node(spec.id, spec.kind, spec.bypass, spec.wet.toDouble()) {
+internal class OversampledNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id, spec.kind, spec.bypass, spec.wet.toDouble()) {
     override val supportsInputTailHandover = spec.audio.dspSaturation == 0f
-    private val kernel = OversampledSaturator(spec.oversampling ?: 1, spec.audio.dspSaturation.toDouble())
+    private val kernel = OversampledSaturator(spec.oversampling ?: 1, spec.audio.dspSaturation.toDouble(), rate)
     override val latencyFrames = if (bypass || wet == 0.0) 0 else kernel.latencyFrames
     override val tailFrames = if (bypass || wet == 0.0) 0 else kernel.tailFrames
     override fun process(block: AudioBlock) = kernel.process(block)
