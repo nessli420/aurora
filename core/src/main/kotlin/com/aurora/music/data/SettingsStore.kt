@@ -51,7 +51,7 @@ class SettingsStore private constructor(
     // a failed save throws here and is told through onNotSaved in saves
     private val dataStore: DataStore<Preferences>, saves: DataStore<Preferences>, processing: ProcessingEditor, filesDir: File, cacheDir: File,
 ) : AccountSettings by AccountSettingsStore(saves, dataStore),
-    IntegrationSettings by IntegrationSettingsStore(saves),
+    IntegrationSettings by IntegrationSettingsStore(saves, dataStore),
     AppearanceSettings by AppearanceSettingsStore(saves),
     PlaybackSettings by PlaybackSettingsStore(saves, processing::editManualProcessing),
     LibrarySettings by LibrarySettingsStore(saves),

@@ -233,7 +233,9 @@ class DjEngineTest {
     }
 
     @Test fun djModeStartsRefillsSwitchesAndSteers() = runBlocking {
-        val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        // more ambient songs than the first two sets can use up
+        val songs = library + (31..50).map { song("lib$it", "Artist ${it % 10}", "Ambient") }
+        val dj = DjMode(engineFor { Source(songs) }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
         val queue = FakeQueue()
         var started: Boolean? = null
         dj.start(queue, { queue.items += it }, { started = it })
@@ -247,7 +249,7 @@ class DjEngineTest {
         assertEquals(queue.items.size, queue.items.map { it.id }.toSet().size)
         dj.steer("switch to ambient", queue)
         withTimeout(10_000) { while (dj.state.value.intent?.genres?.firstOrNull() != "Ambient" || dj.state.value.busy) delay(20) }
-        assertEquals("Ambient", queue.upcoming.first().genre)
+        assertTrue((listOf(queue.current!!) + queue.upcoming).all { it.genre == "Ambient" })
         val before = queue.index
         dj.switchUp(queue)
         dj.settle()
@@ -383,15 +385,20 @@ class DjEngineTest {
     }
 
     @Test fun otherMusicEndsTheDjEvenWithASongItPlaced() = runBlocking {
+        var songs = CompletableDeferred(library)
+        val engine = engineFor { Source(all = { songs.await() }) }
         val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), FakeVoice())
         val queue = FakeQueue()
         started(dj, queue)
         dj.replacedBy(library.take(2) + queue.items[1])
         assertFalse(dj.state.value.active)
         // and while its first set is still being picked, that set stays away
+        songs = CompletableDeferred()
+        engine.forgetLibrary()
         var played: List<Song>? = null
         dj.start(queue, { played = it }, {})
         dj.replacedBy(library.take(1))
+        songs.complete(library)
         delay(500)
         assertFalse(dj.state.value.active)
         assertEquals(null, played)

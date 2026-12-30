@@ -50,6 +50,21 @@ class SourceLocalizerTest {
 
     private fun subsonic(session: Session) = SubsonicBackend(SubsonicClient(session), { 0 }, { it })
 
+    @Test fun aDownloadedYoutubeSongStillNamesItsVideo() = runBlocking {
+        val youtube = Session.guest(ServerType.YOUTUBE_MUSIC, "Guest")
+        val id = "dQw4w9WgXcQ"
+        fun from(account: Session, id: String) = Song(id, "River", "Singer", "Album", "", 200, streamUrl = "aurora-yt://video/$id", playbackSource = PlaybackSourceIdentity.fromSession(account, "7"))
+        val merged = from(youtube, "a_b-c123456").inNamespace(youtube)
+        // plays the copy of another service, whose own id says nothing about the video
+        val swapped = from(youtube, id).copy(id = "4uLU6hMCjMI75M1A2tKUQC").let { it.copy(playbackSource = it.playbackSource!!.copy(songId = id)) }
+        val same = from(navidrome, "exactly11ch").copy(streamUrl = "https://music.example/rest/stream.view?id=exactly11ch")
+        val downloads = downloaded(from(youtube, id), merged, swapped, same)
+        fun video(id: String) = downloads.get(id)!!.toSong(downloads.fileUri).also { assertTrue(it.streamUrl.startsWith("file:")) }.ratingSubject().videoId
+        assertEquals(listOf(id, "a_b-c123456", id, ""), listOf(id, merged.id, swapped.id, same.id).map(::video))
+        assertEquals("in a list too", id, localizer(downloads, listOf("downloaded")).localize(from(youtube, id)).ratingSubject().videoId)
+        assertEquals("an id of another shape is no video", "", from(youtube, id).copy(id = "cached:0123", streamUrl = "file:///cache/1").ratingSubject().videoId)
+    }
+
     @Test fun aBookPlaysFromItsDownloadAndNeverFromAnotherBooksFile() = runBlocking {
         val downloads = downloaded(chapter)
         val found = localizer(downloads).localize(chapter)

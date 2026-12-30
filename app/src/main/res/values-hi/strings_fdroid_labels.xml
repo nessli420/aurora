@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_lyrics_settings_summary">"सिंक और पसंदीदा स्रोत"</string>
+    <string name="fdroid_network_summary">"DLNA और पेयर किए गए Aurora डिवाइस"</string>
+</resources>

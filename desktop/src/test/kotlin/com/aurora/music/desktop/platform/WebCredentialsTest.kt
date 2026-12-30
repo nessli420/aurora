@@ -1,7 +1,10 @@
 package com.aurora.music.desktop.platform
 
+import com.aurora.music.data.MusicBrainzAccount
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,6 +67,12 @@ class WebCredentialsTest {
         val working = CredentialVault(Keyring())
         WebCredentials(root, "youtube-music", working).save(session)
         assertFalse(KeyringNotice { working.unavailable }.isDue(account))
+    }
+
+    @Test fun anAppClosedWithoutAMusicBrainzLoginSaysNothing() = runBlocking {
+        val out = MusicBrainzAccount()
+        assertFalse(KeyringNotice { true }.isDueAfter(flowOf(out)))
+        assertTrue(KeyringNotice { true }.isDueAfter(flowOf(out, MusicBrainzAccount("alice", "access", "refresh"))))
     }
 
     @Test fun aLockedKeyringLeavesTheSavedLoginOnDisk() {

@@ -18,7 +18,7 @@
     <string name="copy_presets">"Preset Suara"</string>
     <string name="copy_presets_note">"Tanpa yang memakai file impuls"</string>
     <string name="copy_pins">"Yang Disematkan"</string>
-    <string name="copy_keeps">"Playlist yang pernah disalin mendapat lagu yang Anda tambahkan, kehilangan lagu yang Anda hapus, dan memakai nama barunya, dan playlist pintar yang berubah diperbarui. Selebihnya hanya ditambahkan, dan tidak pernah dua kali."</string>
+    <string name="copy_keeps">"Playlist yang pernah disalin mendapat lagu yang Anda tambahkan, kehilangan lagu yang Anda hapus, dan memakai nama dan deskripsi barunya, dan playlist pintar yang berubah diperbarui. Selebihnya hanya ditambahkan, dan tidak pernah dua kali."</string>
     <string name="copy_left_out">"File musik, akun, pengaturan, tempat, podcast, dan folder playlist tidak disalin."</string>
     <string name="copy_start_send">"Kirim"</string>
     <string name="copy_start_fetch">"Ambil"</string>
@@ -36,6 +36,7 @@
     <string name="copy_grown">"Lagu yang ditambahkan ke playlist yang sudah ada: %1$s"</string>
     <string name="copy_cut">"Lagu yang dihapus dari playlist yang sudah ada: %1$s"</string>
     <string name="copy_renamed">"Playlist yang berganti nama: %1$s"</string>
+    <string name="copy_described">"Deskripsi yang diperbarui: %1$s"</string>
     <string name="copy_smart_renewed">"Playlist pintar yang diperbarui: %1$s"</string>
     <string name="copy_unmatched">"Lagu tanpa file: %1$s"</string>
     <string name="copy_unmatched_note">"Perangkat tujuan tidak punya file ini. Di playlist, lagu yang cocok dari sumber lain diputar sampai filenya ada di sana. Di suka, lagunya muncul begitu filenya ada."</string>

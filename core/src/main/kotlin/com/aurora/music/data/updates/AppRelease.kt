@@ -48,7 +48,7 @@ object GitHubRelease {
     const val DISCORD_URL = "https://discord.gg/zrxXejkywP"
     const val WEBSITE_URL = "https://auroraplayer.lol"
 
-    fun parse(json: String): AppRelease {
+    fun parse(json: String, fdroid: Boolean = false): AppRelease {
         val root = JsonParser.parseString(json).asJsonObject
         require(root.get("draft")?.asBoolean != true && root.get("prerelease")?.asBoolean != true) { "No stable release available." }
         val tag = root.string("tag_name") ?: error("The release has no version.")
@@ -57,9 +57,11 @@ object GitHubRelease {
         val page = "$REPOSITORY_URL/releases/tag/$tag"
         val assets = root.getAsJsonArray("assets")?.mapNotNull { it.takeIf { it.isJsonObject }?.asJsonObject }
             .orEmpty().filter { it.string("name")?.endsWith(".apk", ignoreCase = true) == true }
-        val asset = assets.firstOrNull { it.string("name").equals("Aurora.apk", ignoreCase = true) }
-            ?: assets.firstOrNull { it.string("name")?.endsWith("universal.apk", ignoreCase = true) == true }
-            ?: assets.singleOrNull()
+        val (forFdroid, full) = assets.partition { it.string("name")?.endsWith("fdroid.apk", ignoreCase = true) == true }
+        val asset = if (fdroid) forFdroid.singleOrNull()
+            else full.firstOrNull { it.string("name").equals("Aurora.apk", ignoreCase = true) }
+                ?: full.firstOrNull { it.string("name")?.endsWith("universal.apk", ignoreCase = true) == true }
+                ?: full.singleOrNull()
         val apk = asset?.let {
             val url = it.string("browser_download_url") ?: return@let null
             val uri = URI(url)

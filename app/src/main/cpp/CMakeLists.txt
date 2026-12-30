@@ -1,6 +1,15 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(aurora_fp)
 
+# the libraries come out the same in any folder, debug builds keep what the debugger needs
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    get_filename_component(AURORA_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../../.. ABSOLUTE)
+    add_compile_options("-ffile-prefix-map=${AURORA_ROOT}=.")
+    add_link_options("LINKER:--build-id=none")
+endif()
+# without git ggml keeps the version native/llm gives it
+set(GIT_EXE OFF)
+
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../../../native/llm ${CMAKE_CURRENT_BINARY_DIR}/llm)
 
 set(CMAKE_CXX_STANDARD 14)

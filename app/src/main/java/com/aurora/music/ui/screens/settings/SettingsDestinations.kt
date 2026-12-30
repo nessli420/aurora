@@ -21,7 +21,8 @@ object SettingsDestinations {
     val analysis = SettingsDestination(Routes.SETTINGS_SONIC, R.string.text_library_analysis_discovery_211d17, R.string.text_library_scans_sonic_radio_and_auto_dj_dbb04a)
     val playback = SettingsDestination(Routes.SETTINGS_PLAYBACK, R.string.text_playback_quality_144407, R.string.text_streaming_quality_crossfade_gapless_and_speed_602d35)
     val output = SettingsDestination(Routes.SETTINGS_OUTPUT, R.string.text_audio_output_2b89cc, R.string.text_output_device_hi_res_and_usb_modes_58ec99)
-    val network = SettingsDestination(Routes.SETTINGS_NETWORK, R.string.text_network_audio_3f82b9, R.string.text_cast_dlna_and_paired_aurora_devices_364cee)
+    val network = SettingsDestination(Routes.SETTINGS_NETWORK, R.string.text_network_audio_3f82b9,
+        if (com.aurora.music.BuildConfig.FDROID) R.string.fdroid_network_summary else R.string.text_cast_dlna_and_paired_aurora_devices_364cee)
     val connect = SettingsDestination(Routes.SETTINGS_CONNECT, R.string.connect_settings_title, R.string.connect_settings_summary)
     val copy = SettingsDestination(Routes.SETTINGS_COPY, R.string.copy_title, R.string.copy_summary)
     val equalizer = SettingsDestination(Routes.SETTINGS_EQ, R.string.text_equalizer_effects_e6ad57, R.string.text_eq_device_presets_convolution_and_channels_4e2569)
@@ -39,7 +40,8 @@ object SettingsDestinations {
     val signalPath = SettingsDestination(Routes.SIGNAL_PATH, R.string.text_signal_path_c3e29b, R.string.text_inspect_the_current_playback_path_5a0995)
     val alarm = SettingsDestination(Routes.SETTINGS_ALARM, R.string.text_alarm_25f8c5, R.string.text_wake_to_your_liked_music_e4d8ed)
     val appearance = SettingsDestination(Routes.SETTINGS_APPEARANCE, R.string.text_appearance_41def7, R.string.text_theme_accent_and_layout_cb0657)
-    val lyrics = SettingsDestination(Routes.SETTINGS_LYRICS, R.string.lyrics_settings_title, R.string.lyrics_settings_summary)
+    val lyrics = SettingsDestination(Routes.SETTINGS_LYRICS, R.string.lyrics_settings_title,
+        if (com.aurora.music.BuildConfig.FDROID) R.string.fdroid_lyrics_settings_summary else R.string.lyrics_settings_summary)
     val visualizer = SettingsDestination(Routes.SETTINGS_VISUALIZER, R.string.text_visualizer_7177c7, R.string.text_spectrum_waveform_radial_and_particles_145442)
     val gestures = SettingsDestination(Routes.SETTINGS_GESTURES, R.string.text_gestures_behaviour_9d13b8, R.string.text_swipe_haptics_and_private_session_19567f)
     val integrations = SettingsDestination(Routes.SETTINGS_INTEGRATIONS, R.string.text_integrations_a7881c, R.string.text_scrobbling_presence_lyrics_and_metadata_687ea0)

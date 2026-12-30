@@ -33,7 +33,6 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -61,7 +60,7 @@ class PlaybackService : MediaLibraryService() {
     private val libraryBrowser by lazy { PlaybackLibraryBrowser(this, container, scope) }
     private lateinit var player: ExoPlayer
     private val shuffleQueue = LocalShuffleQueue { player }
-    private var castPlayer: androidx.media3.cast.CastPlayer? = null
+    private val chromecast = ChromecastOutput(this)
     private var networkPlayer: NetworkQueuePlayer? = null
     private var networkBridge: NetworkPlaybackBridge? = null
     private var remotePlayer: com.aurora.music.playback.network.RemoteSessionPlayer? = null
@@ -642,7 +641,7 @@ class PlaybackService : MediaLibraryService() {
             active = item != null && active.playbackState != Player.STATE_IDLE && active.playbackState != Player.STATE_ENDED,
             observedSourceFormat = if (active === player) output.observedSource(item?.mediaId) else null,
             androidAuto = sessionCallback.androidAuto,
-            cast = active === networkPlayer || castPlayer != null && active === castPlayer)
+            cast = active === networkPlayer || chromecast.player != null && active === chromecast.player)
         container.settingsStore.presetRuleContext.publish(context)
     }
 
@@ -722,7 +721,7 @@ class PlaybackService : MediaLibraryService() {
                 latency = com.aurora.music.data.SignalStage("Latency", "Full-track preparation plus receiver buffering; gapless playback is not guaranteed"))
             return
         }
-        if (castPlayer != null && active === castPlayer) {
+        if (chromecast.player != null && active === chromecast.player) {
             container.settingsStore.processingRoutes.publish(com.aurora.music.data.routes.ProcessingRoute(
                 com.aurora.music.data.routes.ProcessingRouteKind.CAST, label = "Cast receiver",
                 detail = "Direct Cast bypasses local processing. Output rules are paused."))
@@ -907,40 +906,20 @@ class PlaybackService : MediaLibraryService() {
         player.repeatMode = PlaybackSessionCallback.nextRepeatMode(player.repeatMode)
     }
 
-    private fun setupCast() {
-        val task = runCatching {
-            com.google.android.gms.cast.framework.CastContext.getSharedInstance(applicationContext, Dispatchers.IO.asExecutor())
-        }.getOrNull() ?: return
-        task.addOnFailureListener { com.aurora.music.util.AppLog.w("AuroraCast", "Cast is unavailable", it) }
-        task.addOnSuccessListener { castContext ->
-            if (networkDisposed) return@addOnSuccessListener
-            val cp = androidx.media3.cast.CastPlayer(castContext)
-            val availability = object : androidx.media3.cast.SessionAvailabilityListener {
-                override fun onCastSessionAvailable() {
-                    if (container.networkOutput.state.value.receiverEnabled) {
-                        container.networkOutput.update { it.copy(error = "Turn off receiver mode before casting.") }
-                        return
-                    }
-                    selectNetworkOutput(NetworkTarget.Cast)
-                }
-                override fun onCastSessionUnavailable() {
-                    if (networkPlayer?.receiver?.kind == "Cast") {
-                        selectNetworkOutput(null)
-                        container.networkOutput.update { it.copy(error = "Cast disconnected. Playback is paused.") }
-                    }
-                }
+    private fun setupCast() = chromecast.start(
+        disposed = { networkDisposed },
+        available = {
+            if (container.networkOutput.state.value.receiverEnabled) container.networkOutput.update { it.copy(error = "Turn off receiver mode before casting.") }
+            else selectNetworkOutput(NetworkTarget.Cast)
+        },
+        unavailable = {
+            if (networkPlayer?.receiver?.kind == "Cast") {
+                selectNetworkOutput(null)
+                container.networkOutput.update { it.copy(error = "Cast disconnected. Playback is paused.") }
             }
-            cp.setSessionAvailabilityListener(availability)
-            castPlayer = cp
-            cp.addListener(object : Player.Listener {
-                override fun onEvents(player: Player, events: Player.Events) {
-                    if (mediaSession?.player === cp) { updateSignalPath(); publishNowPlaying() }
-                }
-            })
-            // a session resumed before this listener existed
-            if (cp.isCastSessionAvailable) availability.onCastSessionAvailable()
-        }
-    }
+        },
+        changed = { cast -> if (mediaSession?.player === cast) { updateSignalPath(); publishNowPlaying() } },
+    )
 
     private fun selectRemote(peer: PairedRenderer?) {
         val old = remotePlayer
@@ -1090,14 +1069,10 @@ class PlaybackService : MediaLibraryService() {
             is NetworkTarget.Dlna -> DlnaNetworkReceiver(target.renderer)
             is NetworkTarget.Aurora -> AuroraNetworkReceiver(target.renderer)
             NetworkTarget.Cast -> {
-                if (castPlayer == null) return
-                val castSession = runCatching { com.google.android.gms.cast.framework.CastContext.getSharedInstance(this)
-                    .sessionManager.currentCastSession }.getOrNull()
-                val host = castSession?.castDevice?.inetAddress?.hostAddress
-                if (host.isNullOrBlank()) {
+                if (chromecast.player == null) return
+                chromecast.receiver() ?: run {
                     container.networkOutput.update { it.copy(error = "The Cast receiver address is unavailable.") }; return
                 }
-                CastNetworkReceiver(host, castSession)
             }
         }
         player.stop()
@@ -1179,7 +1154,7 @@ class PlaybackService : MediaLibraryService() {
     private fun startMix() {
         val request = container.mixController.pendingProject ?: return
         container.mixController.pendingProject = null
-        if (output.bitPerfect || mediaSession?.player === castPlayer || networkPlayer != null) {
+        if (output.bitPerfect || mediaSession?.player === chromecast.player || networkPlayer != null) {
             container.mixController.state.value = com.aurora.music.mix.MixPlaybackState(error =
                 "Mixes use this device's audio output. Disconnect Cast or turn off exclusive USB output and restart playback first.")
             return
@@ -1296,8 +1271,7 @@ class PlaybackService : MediaLibraryService() {
         mixPlayer?.release()
         mixPlayer = null
         fades.release()
-        runCatching { castPlayer?.setSessionAvailabilityListener(null); castPlayer?.release() }
-        castPlayer = null
+        chromecast.release()
         mediaSession?.release()
         runCatching { player.release() } // sessions player may have been the cast player
         mediaSession = null

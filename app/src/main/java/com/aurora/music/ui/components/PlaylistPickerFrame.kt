@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,3 +39,7 @@ internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp
         Column(Modifier.fillMaxWidth().imePadding().heightIn(max = maxHeight).padding(horizontal = sides), content = content)
     }
 }
+
+// goes one step back instead of closing the frame
+@Composable
+internal fun PickerBack(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)

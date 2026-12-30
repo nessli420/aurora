@@ -8,20 +8,24 @@ import com.aurora.music.data.LocalFile
 import com.aurora.music.data.LocalPlaylist
 import com.aurora.music.data.MERGE_NAMESPACE_SEP
 import com.aurora.music.data.MatchChoice
+import com.aurora.music.data.ORIGIN_MIX
 import com.aurora.music.data.Pin
 import com.aurora.music.data.PlayContext
 import com.aurora.music.data.PlayedTrack
 import com.aurora.music.data.SavedTrack
 import com.aurora.music.data.ServerType
+import com.aurora.music.data.Session
 import com.aurora.music.data.SmartPlaylist
 import com.aurora.music.data.SmartRule
 import com.aurora.music.data.SongEdits
+import com.aurora.music.data.mergeNamespace
 import com.aurora.music.model.Song
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -313,6 +317,79 @@ class CopyMergeTest {
         assertEquals(listOf("sc1"), computer.guests.playlist(type, id)!!.songIds)
         assertTrue(phone.take(computer, lists).changesNothing)
         assertTrue(computer.take(phone, lists).changesNothing)
+    }
+
+    @Test fun theLastDescriptionEndsUpOnBoth() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.local.playlists().single().id
+        fun CopyDevice.about() = local.playlist(id)!!.subtitle
+        phone.local.updatePlaylist(id, "Road", "For the car")
+        val before = computer.everything()
+        val preview = computer.stores.preview(CopyReader.read(phone.file(lists)))
+        assertEquals(before, computer.everything())
+        val result = computer.take(phone, lists)
+        assertEquals(preview, result)
+        assertEquals(listOf(1, 0, 0), listOf(result.described, result.renamed, result.same[CopyPart.PLAYLISTS]!! - 2))
+        assertFalse(result.changesNothing)
+        assertEquals("For the car", computer.about())
+        assertTrue(phone.take(computer, lists).changesNothing)
+        // both change it, and the later one wins whichever way it is copied first
+        phone.local.updatePlaylist(id, null, "First")
+        Thread.sleep(5)
+        computer.local.updatePlaylist(id, null, "Second")
+        assertTrue(computer.take(phone, lists).changesNothing)
+        assertEquals(1, phone.take(computer, lists).described)
+        assertEquals("Second", phone.about())
+        // a new name leaves the description alone, and the other way around
+        phone.local.updatePlaylist(id, "Night road", "Second")
+        computer.local.updatePlaylist(id, "Road", "Third")
+        assertEquals(listOf(1, 0), computer.take(phone, lists).let { listOf(it.renamed, it.described) })
+        assertEquals(listOf(0, 1), phone.take(computer, lists).let { listOf(it.renamed, it.described) })
+        assertEquals(listOf("Night road", "Third"), phone.local.playlist(id)!!.let { listOf(it.title, it.subtitle) })
+        // one that was taken away goes there too
+        phone.local.updatePlaylist(id, null, "")
+        assertEquals(1, computer.take(phone, lists).described)
+        assertEquals("", computer.about())
+    }
+
+    @Test fun aDescriptionFromBeforeTheTimesOnlyFillsAnEmptyPlace() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.local.playlists().single().id
+        fun old(text: String) = CopyPackage("Old", lists, playlists = listOf(LocalPlaylist(id, "Road", text)))
+        assertTrue(computer.stores.merge(old("")).changesNothing)
+        assertEquals(1, computer.stores.merge(old("From before")).described)
+        assertTrue(computer.stores.merge(old("Another")).changesNothing)
+        assertEquals("From before", computer.local.playlist(id)!!.subtitle)
+        computer.local.updatePlaylist(id, null, "")
+        assertTrue(computer.stores.merge(old("From before")).changesNothing)
+        assertEquals("", computer.local.playlist(id)!!.subtitle)
+    }
+
+    @Test fun aGuestPlaylistTakesTheDescriptionAlongToo() = runBlocking {
+        val type = ServerType.SOUNDCLOUD
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.guests.playlists(type).single().id
+        phone.guests.changePlaylist(type, id) { it.copy(description = "Wet") }
+        assertEquals(listOf(1, 0), computer.take(phone, lists).let { listOf(it.described, it.renamed) })
+        assertEquals("Wet", computer.guests.playlist(type, id)!!.description)
+        assertTrue(phone.take(computer, lists).changesNothing)
+    }
+
+    @Test fun onlyPlaylistsMadeInAuroraCanBeSyncedAlone() = runBlocking {
+        val phone = phone()
+        val road = phone.local.playlists().single().id
+        val smart = phone.settingsStore.copyLists().smart.single()
+        val mix = phone.local.createPlaylist("Mix of the day").also { phone.local.setOrigin(it, ORIGIN_MIX) }
+        val spotify = mergeNamespace(Session("", "me", "", "", ServerType.SPOTIFY)) + MERGE_NAMESPACE_SEP
+        assertEquals(OnePlaylist(road, "Road"), phone.stores.playlist(road))
+        assertEquals(OnePlaylist(smart.id!!, smart.name!!), phone.stores.playlist(smart.id!!))
+        for (id in listOf(mix, phone.guests.playlists(ServerType.SOUNDCLOUD).single().id, "37i9dQZF1DX", "${spotify}37i9dQZF1DX", "")) assertNull(id, phone.stores.playlist(id))
     }
 
     @Test fun aNameWithoutATimeOrWithoutLettersChangesNothing() = runBlocking {

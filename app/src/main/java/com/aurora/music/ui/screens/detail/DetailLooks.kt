@@ -108,6 +108,7 @@ private fun HeadTexts(head: DetailHead, title: TextStyle, facts: Boolean, modifi
         if (info.subtitle.isNotBlank()) Text(info.subtitle, style = type.titleMedium, color = if (info.onSubtitle != null) colors.onSurface else colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = if (info.onSubtitle != null) Modifier.paperClip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = info.onSubtitle).heightIn(min = 40.dp).padding(vertical = 8.dp) else Modifier.padding(top = 4.dp))
         if (facts && head.facts.isNotEmpty()) Text(head.facts.joinToString(" · "), style = type.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+        info.stars?.invoke(false)
         if (info.description.isNotBlank()) Text(info.description, style = type.bodyMedium, color = colors.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 520.dp).padding(top = 8.dp))
     }

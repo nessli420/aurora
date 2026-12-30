@@ -66,6 +66,21 @@ class RatingQueueTest {
         assertEquals(0L, currentTime)
     }
 
+    @Test fun oneThatMustWaitLeavesTheOthersAlone() = runTest {
+        var held = setOf("a", "c")
+        val requests = ArrayList<List<PendingRating>>()
+        val q = RatingQueue(backgroundScope, file, batch = 1, held = { it in held }) { requests += it; SubmitResult.SENT }
+        listOf("a", "b", "c", "d").forEach { q.put(song(it, 3)) }
+        runCurrent()
+        assertEquals(listOf("b", "d"), requests.flatten().map { it.mbid })
+        q.drop("c")
+        held = emptySet()
+        q.flush()
+        runCurrent()
+        assertEquals(listOf("b", "d", "a"), requests.flatten().map { it.mbid })
+        assertEquals(0, q.size)
+    }
+
     @Test fun aNewerRatingReplacesTheWaitingOne() = runTest {
         var connected = false
         val requests = ArrayList<List<PendingRating>>()
@@ -78,6 +93,22 @@ class RatingQueueTest {
         runCurrent()
         assertEquals(listOf(listOf(song("a", 0), song("b", 3))), requests)
         assertNull(q.waiting("a"))
+    }
+
+    @Test fun whatWaitsCanGetANewId() = runTest {
+        val held = Held()
+        val q = queue(file, batch = 1, send = held::send)
+        q.put(song("a", 5)); q.put(song("b", 3)); q.put(song("c", 1))
+        runCurrent()
+        q.move("a", "new"); q.move("b", "c"); q.move("nothing", "b")
+        assertEquals(mapOf("c" to song("c", 1), "new" to song("new", 5)), q.pending.value)
+        assertTrue(q.flushNow())
+        assertEquals(listOf(song("c", 1), song("new", 5)), reopened())
+        // the answer is for the old id, so the new one is still sent
+        held.answer.complete(SubmitResult.SENT)
+        runCurrent()
+        assertEquals(listOf(song("a", 5), song("c", 1), song("new", 5)), held.requests.flatten())
+        assertEquals(0, q.size)
     }
 
     @Test fun aRatingReplacedOnItsWayIsSentAfterwardsWhateverTheOlderOneGot() {

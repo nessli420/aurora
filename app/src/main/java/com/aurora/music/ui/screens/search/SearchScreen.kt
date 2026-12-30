@@ -67,6 +67,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.SearchResults
+import com.aurora.music.data.ratingSubject
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.AlbumCard
 import com.aurora.music.ui.components.ArtistCircle
@@ -157,7 +158,7 @@ internal fun topHits(query: String, r: SearchResults): List<Hero> {
         }
         r.albums.firstOrNull()?.let {
             val detail = line(if (it.year > 0) it.year.toString() else "", if (it.songCount > 0) appPlural(R.plurals.track_count, it.songCount) else "")
-            add(score(it.title) to Hero("album", it.id, it.typeLabel.localizedMediaType(), it.title, it.artist, detail, it.artworkUrl, accentFor(it.id)))
+            add(score(it.title) to Hero("album", it.id, it.typeLabel.localizedMediaType(), it.title, it.artist, detail, it.artworkUrl, accentFor(it.id), it.ratingSubject()))
         }
         r.songs.firstOrNull()?.let { add(score(it.title) to Hero("song", it.id, appString(R.string.text_song_bd1189), it.title, it.artist, it.album, it.artworkUrl, it.accent)) }
         r.playlists.firstOrNull()?.let {

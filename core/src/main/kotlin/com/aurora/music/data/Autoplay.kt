@@ -6,6 +6,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -96,6 +102,20 @@ object Autoplay {
             pool.sequence(seeds, transitionsFrom, limit, AutoplayTaste(history, likedIds, localSkips = localSkips), sonic)
         }
     }
+
+    // a server can take half a minute to name similar songs, which is too long once next was pressed
+    const val NEXT_WAIT_MS = 3_000L
+
+    /** What follows the last song: the [similar] ones of the server, or [others] of the library when next was [pressed] and those are there first. */
+    suspend fun followers(pressed: Flow<Boolean>, similar: suspend () -> List<Song>, others: suspend () -> List<Song>): List<Song> = channelFlow {
+        launch { send(similar()) }
+        pressed.collectLatest {
+            if (!it) return@collectLatest
+            delay(NEXT_WAIT_MS)
+            val songs = others()
+            if (songs.isNotEmpty()) send(songs)
+        }
+    }.first()
 
     fun pick(lists: List<List<Song>>, avoid: Collection<Song>, limit: Int = BATCH): List<Song> {
         val pool = AutoplayPool(avoid, lists.size) { false }

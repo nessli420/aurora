@@ -30,6 +30,7 @@ data class Song(
     val spokenPart: SpokenPart? = null,
     val year: Int = 0,   // 0 where the source gives none for a song
     val mbid: String = "",   // the recording on musicbrainz, never a track or a release
+    val trackMbid: String = "",   // its track on one release there, all that some servers know
 )
 
 /** Times are absolute in the complete book or episode, including when it spans multiple files. */
@@ -59,6 +60,7 @@ data class Album(
     val releaseType: String = "",   // server-provided (opensubsonic/spotify) or "" = infer from size
     val playCount: Int = 0,
     val mbid: String = "",   // the release group on musicbrainz, never a release
+    val releaseMbid: String = "",   // one release of it
 ) {
     val typeLabel: String get() = releaseTypeLabel(releaseType.ifBlank { inferReleaseType(songCount, durationSec) })
 }
@@ -117,6 +119,9 @@ data class DetailInfo(
     val statsLine: Boolean = false,
     // false hides edit and delete on playlists the account follows but doesn't own
     val editable: Boolean = true,
+    // of an album, as in [Album]
+    val mbid: String = "",
+    val releaseMbid: String = "",
 )
 
 enum class LibraryFilter { ALL, PLAYLISTS, ALBUMS, ARTISTS, SONGS, DOWNLOADED }

@@ -73,8 +73,9 @@ class JellyfinBackend(
             dateAddedSec = com.aurora.music.util.parseIsoEpochSec(DateCreated),
             trackNumber = IndexNumber ?: 0,
             discNumber = ParentIndexNumber ?: 0,
-            // servers before 10.11 only have the track id, which is one release's and not the recording
+            // servers before 10.11 only know the track
             mbid = ProviderIds?.get("MusicBrainzRecording").orEmpty(),
+            trackMbid = ProviderIds?.get("MusicBrainzTrack").orEmpty(),
         )
         return localize(base)
     }
@@ -89,6 +90,7 @@ class JellyfinBackend(
         durationSec = ((RunTimeTicks ?: 0L) / TICKS_PER_SEC).toInt(),
         playCount = UserData?.PlayCount ?: 0,
         mbid = ProviderIds?.get("MusicBrainzReleaseGroup").orEmpty(),
+        releaseMbid = ProviderIds?.get("MusicBrainzAlbum").orEmpty(),
     )
 
     private fun BaseItemDto.toArtist(): Artist = Artist(
@@ -141,7 +143,7 @@ class JellyfinBackend(
     override suspend fun allSongs(): List<Song> =
         items(mapOf("IncludeItemTypes" to "Audio", "Recursive" to "true", "SortBy" to "Random", "Limit" to "200", "Fields" to "MediaSources,Genres,DateCreated")).map { it.toSong() }
 
-    // lists that grow with the library don't ask for the ids, a missing one only costs a search later
+    // lists that grow with the library leave the ids out, and [songWithIds] asks for those of one song
     override suspend fun librarySongs(limit: Int): List<Song> =
         items(mapOf("IncludeItemTypes" to "Audio", "Recursive" to "true", "SortBy" to "SortName", "Limit" to "$limit", "Fields" to "MediaSources,Path,Genres,DateCreated")).map { it.toSong() }
 
@@ -167,6 +169,8 @@ class JellyfinBackend(
 
     override suspend fun songFor(id: String): Song? =
         runCatching { client.api.item(uid, id).toSong() }.getOrNull()
+
+    override suspend fun songWithIds(id: String): Song? = songFor(id)
 
     override suspend fun search(query: String): SearchResults {
         val all = items(mapOf("SearchTerm" to query, "Recursive" to "true", "IncludeItemTypes" to "Audio,MusicAlbum,MusicArtist", "Limit" to "60", "Fields" to "MediaSources,Genres,DateCreated,ProviderIds"))
@@ -260,10 +264,12 @@ class JellyfinBackend(
         when (kind) {
             "album" -> {
                 val a = client.api.item(uid, id)
+                val album = a.toAlbum()
                 val tracks = items(mapOf("ParentId" to id, "IncludeItemTypes" to "Audio", "SortBy" to "ParentIndexNumber,IndexNumber,SortName", "Fields" to "MediaSources,Genres,DateCreated,ProviderIds")).map { it.toSong() }
                 val typeLabel = releaseTypeLabel(inferReleaseType(tracks.size, tracks.sumOf { it.durationSec }))
                 DetailData(
-                    DetailInfo(a.Name ?: "Album", albumLine(a.AlbumArtist ?: a.Artists?.firstOrNull(), a.ProductionYear ?: 0), client.coverArtUrl(a.imageId()), accentArgbFor(a.Id), false, tracks.size, typeLabel),
+                    DetailInfo(a.Name ?: "Album", albumLine(a.AlbumArtist ?: a.Artists?.firstOrNull(), a.ProductionYear ?: 0), client.coverArtUrl(a.imageId()), accentArgbFor(a.Id), false, tracks.size, typeLabel,
+                        mbid = album.mbid, releaseMbid = album.releaseMbid),
                     tracks,
                 )
             }

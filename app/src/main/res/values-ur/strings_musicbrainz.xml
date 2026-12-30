@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="musicbrainz_summary">"\u2067گانوں اور البمز کو ستاروں سے ریٹنگ دیں\u2069"</string>
+    <string name="musicbrainz_get_key">"\u2067کلید حاصل کریں\u2069"</string>
+    <string name="musicbrainz_why">"\u2067MusicBrainz اس کی اجازت نہیں دیتا کہ ایپس میں پہلے سے مشترکہ کلید موجود ہو، اس لیے آپ کو اپنی کلید خود بنانی ہوتی ہے: ایک ID اور ایک سیکرٹ۔ یہ مفت ہے اور صرف ایک بار کرنا ہوتا ہے۔ اس کے لیے MusicBrainz اکاؤنٹ درکار ہے۔\u2069"</string>
+    <string name="musicbrainz_create">"\u2067ایپلیکیشن بنائیں\u2069"</string>
+    <string name="musicbrainz_create_summary">"\u2067آپ کے براؤزر میں metabrainz.org کھولتا ہے\u2069"</string>
+    <string name="musicbrainz_fill_in">"\u2067فارم پُر کریں\u2069"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"\u2067%1$s اور %2$s میں کچھ بھی لکھ سکتے ہیں\u2069"</string>
+    <!-- 1 is the name of a field on an english page, the web address stands below -->
+    <string name="musicbrainz_redirect">"\u2067اسے %1$s میں کاپی کریں\u2069"</string>
+    <string name="musicbrainz_copy_keys">"\u2067ID اور سیکرٹ کاپی کریں\u2069"</string>
+    <string name="musicbrainz_copy_keys_summary">"\u2067ایپلیکیشن محفوظ ہونے کے بعد دونوں metabrainz.org پر ملتے ہیں۔ کاپی کرنے سے پہلے سیکرٹ دکھانے کے لیے وہاں آنکھ کا آئیکن دبائیں\u2069"</string>
+    <string name="musicbrainz_client_secret">"\u2067کلائنٹ سیکرٹ\u2069"</string>
+    <string name="musicbrainz_connect">"\u2067MusicBrainz جوڑیں\u2069"</string>
+    <string name="musicbrainz_connect_summary">"\u2067آپ کا براؤزر کھولتا ہے\u2069"</string>
+    <string name="musicbrainz_sign_in_again">"\u2067دوبارہ سائن ان کریں\u2069"</string>
+    <string name="musicbrainz_waiting">"\u2067آپ کے براؤزر کا انتظار ہے\u2069"</string>
+    <string name="musicbrainz_open_again">"\u2067صفحہ دوبارہ کھولیں\u2069"</string>
+    <string name="musicbrainz_open_again_summary">"\u2067اگر ٹیب بند ہو گیا ہو\u2069"</string>
+    <!-- 1 is the name of a field on an english page, 2 is a web address -->
+    <string name="musicbrainz_waiting_note">"\u2067اگر صفحے پر خرابی نظر آئے تو منسوخ کریں، ID چیک کریں اور دیکھیں کہ metabrainz.org پر %1$s میں بالکل یہی لکھا ہو:\n%2$s\u2069"</string>
+    <string name="musicbrainz_keys_missing">"\u2067پہلے کلائنٹ ID اور کلائنٹ سیکرٹ درج کریں۔\u2069"</string>
+    <string name="musicbrainz_secret_hidden">"\u2067اس سیکرٹ میں صرف * کے نشان ہیں۔ metabrainz.org پر سیکرٹ کے ساتھ آنکھ کا آئیکن دبا کر اسے دکھائیں، پھر دوبارہ کاپی کریں۔\u2069"</string>
+    <string name="musicbrainz_not_allowed">"\u2067MusicBrainz نے Aurora کو رسائی نہیں دی۔ دوبارہ جوڑیں اور براؤزر میں اجازت دیں۔\u2069"</string>
+    <string name="musicbrainz_wrong_key">"\u2067MusicBrainz اس ID اور سیکرٹ کو نہیں پہچانتا۔ metabrainz.org پر سیکرٹ دکھانے کے لیے آنکھ کا آئیکن دبائیں، پھر دونوں دوبارہ کاپی کریں۔\u2069"</string>
+    <!-- 1 is a port number -->
+    <string name="musicbrainz_port_taken">"\u2067سائن ان کے لیے درکار پورٹ %1$s کوئی اور پروگرام استعمال کر رہا ہے۔ وہ پروگرام بند کریں، پھر دوبارہ جوڑیں۔\u2069"</string>
+    <string name="musicbrainz_timed_out">"\u2067براؤزر نے وقت پر جواب نہیں دیا۔ نیا صفحہ حاصل کرنے کے لیے دوبارہ جوڑیں۔\u2069"</string>
+    <string name="musicbrainz_offline">"\u2067MusicBrainz تک رسائی نہیں ہو سکی۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="musicbrainz_refused">"\u2067MusicBrainz اب اس لاگ ان کو قبول نہیں کرتا۔ دوبارہ سائن ان کریں تو رکی ہوئی ریٹنگز بھیج دی جائیں گی۔\u2069"</string>
+    <string name="musicbrainz_your_ratings">"\u2067آپ کی ریٹنگز\u2069"</string>
+    <string name="musicbrainz_your_ratings_summary">"\u2067musicbrainz.org پر آپ کا پروفائل کھولتا ہے\u2069"</string>
+    <string name="musicbrainz_send">"\u2067ریٹنگز بھیجیں\u2069"</string>
+    <string name="musicbrainz_send_off">"\u2067جب تک آپ اسے آن نہیں کرتے، نئی ریٹنگز رکی رہیں گی\u2069"</string>
+    <string name="musicbrainz_average">"\u2067اوسط ریٹنگ دکھائیں\u2069"</string>
+    <string name="musicbrainz_average_summary">"\u2067MusicBrainz پر دوسروں کی دی ہوئی ریٹنگ\u2069"</string>
+    <string name="musicbrainz_ratings">"\u2067ریٹنگز\u2069"</string>
+    <string name="musicbrainz_waiting_to_send">"\u2067بھیجے جانے کی منتظر\u2069"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"\u2067یہ خود بخود بھیج دی جاتی ہیں\u2069"</string>
+    <string name="musicbrainz_connection">"\u2067کنکشن\u2069"</string>
+    <string name="musicbrainz_disconnect">"\u2067MusicBrainz منقطع کریں\u2069"</string>
+    <string name="musicbrainz_disconnect_summary">"\u2067آپ کی ریٹنگز آپ کے MusicBrainz پروفائل پر رہتی ہیں۔ جو ابھی تک بھیجی نہیں گئیں وہ ہٹا دی جائیں گی\u2069"</string>
+    <string name="musicbrainz_public">"\u2067ریٹنگز آپ کے MusicBrainz پروفائل پر سب کو نظر آتی ہیں، جب تک آپ وہاں اسے بند نہ کر دیں۔\u2069"</string>
+    <string name="musicbrainz_love_hate">"\u2067اسی لاگ ان سے وہ گانے بھی محفوظ ہوتے ہیں جن کے لیے آپ “محبت” یا “نفرت” چنتے ہیں۔\u2069"</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"\u2067تقریباً مکمل\u2069"</string>
+    <string name="musicbrainz_page_almost_text">"\u2067MusicBrainz سے جڑنے کا عمل مکمل کرنے کے لیے Aurora پر واپس جائیں۔\u2069"</string>
+    <string name="musicbrainz_page_connected">"\u2067MusicBrainz جڑ گیا\u2069"</string>
+    <string name="musicbrainz_page_connected_text">"\u2067آپ یہ صفحہ بند کر کے Aurora پر واپس جا سکتے ہیں۔\u2069"</string>
+    <string name="musicbrainz_page_failed">"\u2067جڑا ہوا نہیں\u2069"</string>
+    <string name="musicbrainz_page_failed_text">"\u2067Aurora آپ کے MusicBrainz اکاؤنٹ سے نہیں جڑ سکا۔ Aurora پر واپس جائیں اور دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="musicbrainz_page_open">"\u2067Aurora کھولیں\u2069"</string>
+</resources>

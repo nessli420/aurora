@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.em
 import com.aurora.music.data.PageLayout
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.localization.AppStrings
 import com.aurora.music.ui.screens.home.spotSurface
 
 // the parts of the app that each have a style of their own; song lists have theirs wherever they are
@@ -83,10 +84,13 @@ fun PartLook(part: AppPart, retype: Boolean = part == AppPart.DETAIL || part == 
     MaterialTheme(MaterialTheme.colorScheme, shapes, type) { CompositionLocalProvider(LocalLook provides look, LocalRestyled provides retype, content = content) }
 }
 
+// their texts can end in a sign without a width, which tight letters make narrower than nothing, so skia breaks the line too early
+internal fun joinedLetters(): Boolean = AppStrings.locale.language in setOf("ar", "ur", "hi")
+
 private fun Typography.forLook(look: Int, theme: Int): Typography {
     // aero and paper choose the weight of a heading themselves
     fun TextStyle.heavy(weight: FontWeight, tight: Float) = if (theme == ThemeStyle.AERO || theme == ThemeStyle.PAPER) this
-        else copy(fontWeight = weight, letterSpacing = if (theme == ThemeStyle.RETRO) letterSpacing else tight.em)
+        else copy(fontWeight = weight, letterSpacing = if (theme == ThemeStyle.RETRO || joinedLetters()) letterSpacing else tight.em)
     fun headings(weight: FontWeight, tight: Float) = copy(
         displayLarge = displayLarge.heavy(weight, tight), displayMedium = displayMedium.heavy(weight, tight), displaySmall = displaySmall.heavy(weight, tight),
         headlineLarge = headlineLarge.heavy(weight, tight), headlineMedium = headlineMedium.heavy(weight, tight), headlineSmall = headlineSmall.heavy(weight, tight),

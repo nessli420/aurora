@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -36,11 +35,14 @@ class PlaylistSync(internal val copies: DeviceCopies) {
 
 val LocalPlaylistSync = staticCompositionLocalOf<PlaylistSync?> { null }
 
-// null for a playlist of a server or an account, which has nothing here to sync
+// null for anything but a playlist or smart playlist of aurora itself
 @Composable
 internal fun rememberSyncable(kind: String, id: String): OnePlaylist? {
     val sync = LocalPlaylistSync.current?.takeIf { kind == "playlist" || kind == "smart" }
-    return produceState<OnePlaylist?>(null, sync, id) { value = sync?.let { runCatching { it.copies.runner.playlist(id) }.getOrNull() } }.value
+    // starts empty for every id, so a page that opens in place of another never has its button
+    val found = remember(sync, id) { mutableStateOf<OnePlaylist?>(null) }
+    LaunchedEffect(found) { found.value = sync?.let { runCatching { it.copies.runner.playlist(id) }.getOrNull() } }
+    return found.value
 }
 
 @Composable

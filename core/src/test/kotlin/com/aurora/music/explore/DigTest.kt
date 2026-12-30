@@ -15,6 +15,7 @@ import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.SearchResults
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.heldFor
 import com.aurora.music.data.remote.MusicIndex
 import com.aurora.music.foryou.MIX_KIND
 import com.aurora.music.foryou.MixClock
@@ -32,11 +33,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Collections
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class DigTest {
     @get:Rule val temp = TemporaryFolder()
@@ -108,7 +113,10 @@ class DigTest {
         val own = Source(server, owned).also { it.lists["pl-1"] = ArrayList() }
         val open = Catalogue()
         val active = library(own)
-        val sources = EverySource({ active }, { listOf(server) }, { null }) { if (it.type == ServerType.YOUTUBE_MUSIC) open else uploads?.takeIf { up -> up.session.type == it.type } }
+        // called whenever the dig looks at the sources, and whenever it asks for the time
+        var looked: () -> Unit = {}
+        var asked: () -> Unit = {}
+        val sources = EverySource({ active }, { looked(); listOf(server) }, { null }) { if (it.type == ServerType.YOUTUBE_MUSIC) open else uploads?.takeIf { up -> up.session.type == it.type } }
         val history = PlayHistoryStore(dir)
         val store = LocalStore(dir)
         val repository = MusicRepository({ active }, DownloadManager(dir, { "file://$it" }, { null }), mixes = { id -> own.detail(MIX_KIND, id) }, ownPlaylists = store, outside = { sources.outside(it) })
@@ -122,7 +130,7 @@ class DigTest {
             override suspend fun album(id: String) = (warm + cold + seed + elsewhere).filter { it.albumId == id }.map { it.copy(artist = "", albumId = "", artistId = "") to plays(it.id) }
             override suspend fun artist(id: String) = pages(id)
             override suspend fun versions(id: String) = others(id)
-        }, { state }, now = { time })
+        }, { state }, now = { asked(); time })
         var elsewhere = emptyList<Song>()
         var others: (String) -> List<Pair<Song, Long>> = { emptyList() }
         var pages: (String) -> MusicIndex.Page = { MusicIndex.Page(emptyList(), emptyList()) }
@@ -138,7 +146,8 @@ class DigTest {
             DigDial.entries.forEach { dig.set(it, dials[it]) }
             dig.choose(places)
             dig.dig()
-            return wait { it.card != null && (it.ifLiked != null && it.ifDisliked != null || dials.asksSound) }
+            // there may be nothing to follow a no
+            return wait { it.card != null }
         }
 
         fun wait(until: (DigState) -> Boolean): DigState = runBlocking { withTimeout(20_000) { dig.state.first(until) } }
@@ -166,6 +175,7 @@ class DigTest {
     @Test fun aNoGoesTheOtherWayAndAYesGoesOn() {
         val w = World()
         w.digging()
+        w.wait { it.ifLiked != null && it.ifDisliked != null }
         val first = w.settled()
         assertFalse("something else is ready for a no", first.ifLiked!!.key == first.ifDisliked!!.key)
         assertNotEquals(crowd(first.card), crowd(first.ifDisliked))
@@ -182,7 +192,8 @@ class DigTest {
 
     @Test fun anAnswerCanBeTakenBack() {
         val w = World()
-        val first = w.digging()
+        w.digging()
+        val first = w.wait { it.ifLiked != null && it.ifDisliked != null }
         w.dig.answer(liked = false)
         w.wait { it.ifLiked != null }
         w.dig.undo()
@@ -220,6 +231,28 @@ class DigTest {
         if (done.kept.any { it.title == "Tune w1" }) { assertEquals(setOf("mine-w1"), w.own.hearts); assertEquals(listOf("mine-w1"), w.own.lists["pl-1"]) }
         val page = runBlocking { w.repository.detail("playlist", made.id)!! }
         assertEquals("songs of any source are in it", done.kept.map { it.title }, page.tracks.map { it.title })
+    }
+
+    @Test fun aSongGoesToThePlacesItsAnswerNames() {
+        val w = World()
+        w.digging()
+        val hearts = w.place(DigPlace.Kind.LIKED, ServerType.YOUTUBE_MUSIC)
+        w.dig.choose(listOf(hearts))
+        // the places change while the answer is taken down, as they do when the new playlist gets made just then
+        val here = Thread.currentThread()
+        w.asked = { if (Thread.currentThread() === here) w.dig.choose(listOf(w.place(DigPlace.Kind.LIKED, ServerType.SUBSONIC))) }
+        w.dig.answer(liked = true)
+        assertEquals(mapOf(hearts.key to DigSaved.SAVED), w.wait { DigSaved.SAVING !in it.answers.single().saved.values }.answers.single().saved)
+    }
+
+    @Test fun theFirstDigEverPutsSongsWhereTheFirstOneIsFrom() {
+        val w = World()
+        // something else about the dig changes each time the usual place is worked out
+        var changes = 0
+        w.looked = { if (w.dig.state.value.places != null && changes < 20) w.dig.set(DigDial.SIMILARITY, 50 + changes++) }
+        w.dig.start(w.start)
+        w.wait { it.places != null && !it.measuring }
+        assertEquals(listOf(w.place(DigPlace.Kind.LIKED, ServerType.YOUTUBE_MUSIC)), w.settled().chosen)
     }
 
     @Test fun takingALikeBackTakesTheSongOutAgain() {
@@ -281,7 +314,9 @@ class DigTest {
         w.others = { id -> asked += id; if (id.last().digitToInt() % 2 == 0) listOf(song("lost-$id", "Stars", "Tune $id") to 0L, song("clip-$id", "Fans", "Stars - Tune $id (lyrics)") to 90_000_000L) else listOf(song("home-$id", "Fans", "Tune $id (cover)") to 300L) }
         val shown = w.cards(4)
         assertTrue(shown.joinToString { it.song.id }, shown.all { it.song.id.last().digitToInt() % 2 == 1 && it.traits.plays == 2_000L })
-        assertEquals("nothing is looked up twice", asked.distinct(), asked.toList())
+        // the dig goes on asking meanwhile
+        val sofar = asked.toList()
+        assertEquals("nothing is looked up twice", sofar.distinct(), sofar)
     }
 
     @Test fun theOriginalIsCountedOnAnAlbumThatSaysSo() {
@@ -302,6 +337,24 @@ class DigTest {
         val w = World()
         w.others = { id -> if (id.last().digitToInt() % 2 == 0) listOf(song("first-$id", (warm + cold).first { it.id == id }.artist, "Tune $id") to 200_000_000L) else emptyList() }
         assertTrue(w.cards(4).all { it.song.id.last().digitToInt() % 2 == 1 })
+    }
+
+    @Test fun aLateCountDoesNotMakeAHitUnknownAgain() {
+        val w = World()
+        val late = CompletableFuture<Song>()
+        val compared = CountDownLatch(1)
+        // while the first song is counted a page brings its plays too, so it is compared before its own count is there
+        w.plays = { id -> if (id != "seed" && late.complete((warm + cold).first { it.id == id })) { compared.await(5, TimeUnit.SECONDS); Thread.sleep(300) }; 2_000 }
+        w.pages = { id ->
+            if (id == "ar-seed") MusicIndex.Page(emptyList(), listOf(MusicIndex.Related("UCnear", "Near", 900)))
+            else MusicIndex.Page(listOf(late.get(5, TimeUnit.SECONDS).copy(id = "page") to 700L), emptyList())
+        }
+        w.others = { id -> if (id == late.join().id) compared.countDown(); listOf(song("first-$id", (warm + cold).first { it.id == id }.artist, "Tune $id") to 200_000_000L) }
+        w.dig.start(w.start)
+        w.wait { it.places != null && !it.measuring }
+        w.dig.set(DigDial.POPULARITY, 8)
+        w.dig.dig()
+        assertEquals("all of them are hits", null, w.wait { it.card != null || it.end != null }.card?.song?.title)
     }
 
     @Test fun aReuploadIsNoFind() {
@@ -442,6 +495,60 @@ class DigTest {
         }
         assertTrue(met.isNotEmpty())
         assertFalse(turnedDown in met)
+    }
+
+    @Test fun whatTheFileFillsIsSetUpBeforeItIsRead() {
+        // in the order they are declared in, so anything after [loading] could be emptied again
+        val order = Dig::class.java.declaredFields.map { it.name }
+        for (filled in listOf("_state", "past", "usualPlaces")) assertTrue(filled, order.indexOf(filled) in 0 until order.indexOf("loading"))
+    }
+
+    @Test fun aFileThatCantBeReadIsKeptAside() {
+        val w = World()
+        // this one has looked for the file by now
+        w.dig.start(w.start)
+        w.wait { it.places != null }
+        File(w.dir, "dig.json").writeText("{")
+        val next = w.service()
+        next.start(w.start)
+        runBlocking { withTimeout(10_000) { next.state.first { it.places != null } } }
+        assertEquals("{", File(w.dir, "dig.json.unreadable").readText())
+    }
+
+    private fun Dig.ready(w: World) = apply { start(w.start); runBlocking { withTimeout(10_000) { state.first { it.places != null } } } }
+    private fun World.aside() = dir.listFiles()!!.filter { it.name.startsWith("dig.json.unreadable") }.map { it.readText() }
+    private fun saved(answer: String, title: String, similarity: Int) =
+        """{"similarity":$similarity,"places":[{"kind":"NEW","title":"$title"}],"answers":[{"song":"$answer","artist":"somebody","liked":false,"at":1}]}"""
+
+    @Test fun whatWasSavedIsReadBeforeAnythingIsSavedOverIt() {
+        assumeTrue(System.getProperty("os.name").startsWith("Windows"))
+        val w = World().apply { dig.ready(this) }
+        val before = saved("before", "Mine", 40)
+        val file = File(w.dir, "dig.json").apply { writeText(before) }
+        file.heldFor(500) {
+            val next = w.service()
+            next.set(DigDial.ENERGY, 70)
+            next.ready(w)
+            assertEquals(listOf("Mine"), next.state.value.chosen.map { it.title })
+        }
+        runBlocking { withTimeout(10_000) { while (runCatching { file.readText() }.getOrDefault(before) == before) kotlinx.coroutines.delay(20) } }
+        assertTrue(file.readText(), "before" in file.readText() && "Mine" in file.readText())
+        assertEquals(emptyList<String>(), w.aside())
+    }
+
+    @Test fun whatAnEarlierStartCouldNotReadComesBack() {
+        val w = World().apply { dig.ready(this) }
+        val file = File(w.dir, "dig.json").apply { writeText(saved("since", "Guessed", 60)) }
+        File(file.path + ".unreadable").writeText(saved("before", "Mine", 40))
+        File(file.path + ".unreadable-2").writeText("{")
+        val next = w.service().ready(w)
+        assertEquals(40, next.state.value.dials.similarity)
+        assertEquals(listOf("Mine"), next.state.value.chosen.map { it.title })
+        assertTrue(file.readText(), "before" in file.readText() && "since" in file.readText())
+        assertEquals(listOf("{"), w.aside())
+        next.clear()
+        runBlocking { withTimeout(10_000) { while ("before" in runCatching { file.readText() }.getOrDefault("before")) kotlinx.coroutines.delay(20) } }
+        assertEquals(emptyList<String>(), w.aside())
     }
 
     // a playlist of aurora's own, with songs of a catalogue in it

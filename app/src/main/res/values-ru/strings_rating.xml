@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Ваша оценка"</string>
+    <string name="rating_stars">"%1$d из 5"</string>
+    <string name="rating_none">"Нет оценки"</string>
+    <string name="rating_hint">"Коснитесь или проведите, чтобы оценить"</string>
+    <string name="rating_saved">"Сохранено в MusicBrainz"</string>
+    <string name="rating_waiting">"Ожидаем MusicBrainz"</string>
+    <string name="rating_remove">"Убрать оценку"</string>
+    <string name="rating_looking">"Ищем в MusicBrainz"</string>
+    <string name="rating_love">"Обожаю"</string>
+    <string name="rating_hate">"Ненавижу"</string>
+    <string name="rating_feeling_hint">"Отметка сохранится в ListenBrainz"</string>
+    <string name="rating_loved">"«Обожаю» сохранено в ListenBrainz"</string>
+    <string name="rating_hated">"«Ненавижу» сохранено в ListenBrainz"</string>
+    <string name="rating_feeling_waiting">"Ожидаем ListenBrainz"</string>
+    <string name="rating_found_as">"Найдено в MusicBrainz как"</string>
+    <string name="rating_change">"Выбрать другую версию"</string>
+    <string name="rating_average">"В среднем %1$.1f (%2$s)"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d оценка</item>
+        <item quantity="few">%1$d оценки</item>
+        <item quantity="many">%1$d оценок</item>
+        <item quantity="other">%1$d оценки</item>
+    </plurals>
+    <string name="rating_refused">"Сеанс MusicBrainz завершён"</string>
+    <string name="rating_feeling_refused">"Сеанс ListenBrainz завершён"</string>
+    <string name="rating_connect_again">"Подключить снова"</string>
+    <string name="rating_missing">"Нет в MusicBrainz"</string>
+    <string name="rating_missing_song">"Оценить можно только треки из этой базы. Эдитов и пользовательских загрузок там часто нет."</string>
+    <string name="rating_missing_feeling">"Отметить «Обожаю» или «Ненавижу» можно только треки из этой базы. Эдитов и пользовательских загрузок там часто нет."</string>
+    <string name="rating_missing_album">"Оценить можно только альбомы из этой базы. Микстейпов и плейлистов там часто нет."</string>
+    <string name="rating_unreachable">"Не удалось связаться с MusicBrainz"</string>
+    <string name="rating_unreachable_hint">"Нет подключения к интернету, или сервис сейчас перегружен."</string>
+    <string name="rating_which">"Какая это версия?"</string>
+    <string name="rating_which_hint">"В MusicBrainz несколько записей «%1$s»."</string>
+    <string name="rating_same_length">"длительность совпадает"</string>
+    <string name="rating_version_live">"Концертная запись"</string>
+    <string name="rating_version_remix">"Ремикс"</string>
+    <string name="rating_version_demo">"Демо"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ-микс"</string>
+    <string name="rating_search">"Искать по названию"</string>
+    <string name="rating_search_label">"Название и исполнитель"</string>
+    <string name="rating_search_none">"Ничего не найдено. Введите меньше слов или измените написание."</string>
+    <string name="rating_none_of_these">"Нет в списке"</string>
+</resources>

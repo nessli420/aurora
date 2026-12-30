@@ -1,0 +1,11 @@
+New
+- Explore maps the artists around the ones you play and builds trails you can save
+- Cover player, with the artwork from edge to edge
+- Search by genre, year, length or a line from the lyrics
+- Audiobooks and podcasts from Audiobookshelf
+- Radio stations from your own server
+- Playlists, likes and history can be copied to another Aurora on your network
+
+Improved
+- The wake-up alarm is heard even when your music can't play
+- Songs pick up where they were after the connection drops

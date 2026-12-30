@@ -133,6 +133,7 @@ import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.PaperTokens
 import com.aurora.music.ui.theme.cornerDp
 import com.aurora.music.ui.theme.isPaperTheme
+import com.aurora.music.ui.theme.joinedLetters
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.paperSquare
@@ -367,7 +368,7 @@ internal fun DriftTitle(text: String, modifier: Modifier = Modifier, maxLines: I
 @Composable
 internal fun driftTitleStyle(text: String, room: Int, width: Dp, maxLines: Int = 1, peak: Float = 2.1f): TextStyle {
     val base = MaterialTheme.typography.displayLarge
-    val tight = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
+    val tight = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA && !joinedLetters()
     val measurer = rememberTextMeasurer()
     return remember(text, room, base, maxLines, tight, peak) {
         fun sized(k: Float) = base.copy(fontSize = base.fontSize * k, lineHeight = base.fontSize * k, fontWeight = FontWeight.Black,

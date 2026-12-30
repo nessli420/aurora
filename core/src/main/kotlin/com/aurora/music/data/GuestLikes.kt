@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import com.aurora.music.data.copying.Merged
 import com.aurora.music.data.copying.PlaylistMerge
+import com.aurora.music.data.copying.Written
 import com.aurora.music.data.copying.union
 import com.aurora.music.model.Song
 import com.google.gson.reflect.TypeToken
@@ -19,7 +20,9 @@ data class DevicePlaylist(val id: String = "", val name: String? = "", val descr
     // see SongEdits
     val edited: Map<String, Long>? = null,
     // when the listener last changed the name
-    val named: Long? = null) {
+    val named: Long? = null,
+    // and the description
+    val described: Long? = null) {
     val songIds: List<String> get() = songs.orEmpty().map { it.id }
 }
 
@@ -99,7 +102,7 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
     }
 
     private fun DevicePlaylist.notedFrom(before: DevicePlaylist) = copy(edited = SongEdits.noted(before.edited, before.songIds, songIds),
-        named = SongEdits.named(before.named, before.name, name))
+        named = SongEdits.written(before.named, before.name, name), described = SongEdits.written(before.described, before.description, description))
 
     fun addToPlaylist(type: ServerType, id: String, songs: List<Song>) =
         changePlaylist(type, id) { p -> p.copy(songs = (p.songs.orEmpty() + songs.map(::kept)).distinctBy { it.id }) }
@@ -196,13 +199,15 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
             lists += shelf
             if (hearts.added > 0 || shelf.changed) nextLibrary[type.name] = DeviceShelf(hearts.list, shelf.list)
         }
-        fun sum(all: List<Merged<*>>) = Merged<Any>(emptyList(), all.sumOf { it.added }, all.sumOf { it.same }, all.sumOf { it.grown }, all.sumOf { it.grownSongs }, all.sumOf { it.cutSongs }, all.sumOf { it.renamed })
+        fun sum(all: List<Merged<*>>) = Merged<Any>(emptyList(), all.sumOf { it.added }, all.sumOf { it.same }, all.sumOf { it.grown }, all.sumOf { it.grownSongs }, all.sumOf { it.cutSongs }, all.sumOf { it.renamed }, all.sumOf { it.described })
         if (dry || nextSongs == oldSongs && nextLibrary == oldLibrary) return Addition(sum(likes), sum(lists)) { true }
         replace(nextSongs, nextLibrary)
         Addition(sum(likes), sum(lists)) { synchronized(lock) { (map === nextSongs && shelves === nextLibrary).also { if (it) replace(oldSongs, oldLibrary) } } }
     }
 
-    private val merging = PlaylistMerge<DevicePlaylist>({ it.id }, { it.name.orEmpty() }, { it.songIds }, { it.edited }, { it.named }, { p, name, at -> p.copy(name = name, named = at) }) { mine, theirs, ids, edited ->
+    private val merging = PlaylistMerge<DevicePlaylist>({ it.id }, { it.songIds }, { it.edited },
+        Written({ it.name.orEmpty() }, { it.named }) { p, name, at -> p.copy(name = name, named = at) },
+        Written({ it.description.orEmpty() }, { it.described }) { p, text, at -> p.copy(description = text, described = at) }) { mine, theirs, ids, edited ->
         val songs = (theirs.songs.orEmpty() + mine.songs.orEmpty()).associateBy { it.id }
         mine.copy(songs = ids.mapNotNull(songs::get), edited = edited)
     }

@@ -127,4 +127,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"음악 폴더에 복사한 곡은 창으로 돌아오면 표시됩니다."</string>
     <string name="whats_new_drive_freeze" formatted="false">"음악 폴더의 드라이브가 응답하지 않아도 창이 더 이상 멈추지 않습니다."</string>
     <string name="keyring_missing" formatted="false">"시스템 키링을 사용할 수 없어 Aurora를 닫으면 이 로그인이 사라져요. 로그인을 유지하려면 GNOME Keyring이나 KWallet을 설치하거나 잠금 해제하세요."</string>
+    <string name="link_not_opened" formatted="false">"여기서는 Aurora가 브라우저를 열 수 없어요. 주소를 복사했으니 브라우저에 직접 붙여넣으세요."</string>
 </resources>

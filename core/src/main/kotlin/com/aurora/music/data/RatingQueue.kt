@@ -25,6 +25,8 @@ class RatingQueue(
     // how many fit in one request
     private val batch: Int,
     private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically,
+    // by mbid, for one that must not be sent yet
+    private val held: (String) -> Boolean = { false },
     private val send: suspend (List<PendingRating>) -> SubmitResult,
 ) {
     // a rating as gson reads it, where anything can be missing
@@ -54,6 +56,14 @@ class RatingQueue(
         flush()
     }
 
+    // what waits for [from] goes to [to], unless that has a rating of its own waiting
+    fun move(from: String, to: String) {
+        synchronized(lock) { waiting(from)?.let { change(_pending.value - from + (to to (waiting(to) ?: it.copy(mbid = to)))) } }
+        flush()
+    }
+
+    fun drop(mbid: String) = synchronized(lock) { change(_pending.value - mbid) }
+
     // for signing out
     fun clear() = synchronized(lock) { forgetLogin(); change(emptyMap()); file?.let(::unreadableCopies).orEmpty().forEach { it.delete() } }
 
@@ -69,12 +79,14 @@ class RatingQueue(
         scope.launch {
             val refused = try { drain() } finally { running.set(false) }
             // a rating added while the last check ran would otherwise wait for the next one
-            if (refused != login.get() && ready() && size > 0) flush()
+            if (refused != login.get() && ready() && sendable().isNotEmpty()) flush()
         }
     }
 
     // for an app that is about to close
     fun flushNow(): Boolean = writer?.flushNow() ?: true
+
+    private fun sendable() = _pending.value.values.filterNot { held(it.mbid) }
 
     // returns the login that was refused, null when nothing is left to send
     private suspend fun drain(): Int? {
@@ -83,7 +95,7 @@ class RatingQueue(
         while (ready()) {
             // whatever this was about is part of the next request
             wake.tryReceive()
-            val (current, next) = synchronized(lock) { login.get() to _pending.value.values.take(most) }
+            val (current, next) = synchronized(lock) { login.get() to sendable().take(most) }
             if (next.isEmpty()) return null
             // on disk before it is sent, or closing the app now could lose it
             flushNow()

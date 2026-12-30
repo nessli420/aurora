@@ -57,7 +57,7 @@ fun LyricsSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             }
-            item {
+            if (!com.aurora.music.BuildConfig.FDROID) item {
                 SettingsSwitchRow(title = appString(R.string.lyrics_translate), subtitle = appString(R.string.lyrics_translate_desc), checked = prefs.lyricsTranslate) { v ->
                     scope.launch { store.setLyricsTranslate(v) }
                 }

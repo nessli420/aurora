@@ -25,12 +25,15 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.aurora.music.BuildConfig
 import com.aurora.music.R
 import com.aurora.music.navigation.Routes
+import com.aurora.music.ui.rating.RatingPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -51,6 +54,14 @@ data class WhatsNewRelease(val version: String, val features: List<WhatsNewFeatu
  */
 object WhatsNewCatalog {
     val releases: List<WhatsNewRelease> = listOf(
+        WhatsNewRelease(
+            "4.3.0",
+            features = listOf(
+                // rate shows in the menus only once an account is connected, so this opens the place to do that
+                WhatsNewFeature(Icons.Filled.Star, R.string.whats_new_rating_title, R.string.whats_new_rating_body,
+                    Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) { RatingPreview() },
+            ),
+        ),
         WhatsNewRelease(
             "4.2.0",
             features = listOf(
@@ -76,7 +87,7 @@ object WhatsNewCatalog {
                 R.string.whats_new_cast_streams, R.string.whats_new_connection, R.string.whats_new_right_version,
                 R.string.whats_new_alarm_heard, R.string.whats_new_widget_closed, R.string.whats_new_sd_rescan,
                 R.string.whats_new_offline_plays, R.string.whats_new_diagnostics,
-            ),
+            ).filterNot { BuildConfig.FDROID && it == R.string.whats_new_cast_streams },
         ),
         WhatsNewRelease(
             "4.1.0",

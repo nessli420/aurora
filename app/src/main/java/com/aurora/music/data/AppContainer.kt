@@ -1,6 +1,10 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.AudiobookshelfMediaAccess
+import com.aurora.music.data.remote.AuroraHttp
+import com.aurora.music.data.remote.MetaBrainzAuth
+import com.aurora.music.data.remote.RatingLookup
+import com.aurora.music.ui.rating.signInPage
 import kotlinx.coroutines.runBlocking
 import com.aurora.music.localization.mixName
 import kotlinx.coroutines.flow.debounce
@@ -123,7 +127,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val tagEditor = TagEditor(appContext)
 
     val backupManager = BackupManager(settingsStore, localStore, playHistory, appContext.filesDir, appContext.cacheDir, listeningLevels, { localLibrary }) {
-        listOf(guestLikes, trackChoices, resumePoints, playlistCovers, SavedMixes(java.io.File(appContext.filesDir, "mixes")))
+        listOf(guestLikes, trackChoices, resumePoints, playlistCovers, SavedMixes(java.io.File(appContext.filesDir, "mixes")), ratings.saved)
     }
 
     val musicBrainz by lazy { com.aurora.music.data.remote.MusicBrainzClient(http) }
@@ -243,11 +247,12 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     suspend fun deleteAiDjModel() = aiDjModels.delete { aiDjLlm.release() }
     val aiDjVoiceModels by lazy { com.aurora.music.ai.DjModelStore(java.io.File(appContext.filesDir, "ai-dj-voice"), http, com.aurora.music.ai.DjModelStore.WHISPER) }
     private val aiDjWhisper by lazy { com.aurora.music.ai.LocalWhisper({ aiDjVoiceModels.model() }, AiDjDevice.threads(), idleMs = 0) }
-    val aiDjSpeakerModels by lazy { com.aurora.music.ai.DjModelStore(java.io.File(appContext.filesDir, "ai-dj-speaker"), http, com.aurora.music.ai.DjModelStore.SPEAKER) }
-    private val aiDjSpeaker by lazy { com.aurora.music.ai.DjSpeaker({ aiDjSpeakerModels.model().takeIf { aiDjUnsupported == null } }, AiDjDevice.threads()) }
+    // null in the f-droid version, this voice's licence isn't free
+    val aiDjSpeakerModels by lazy { if (com.aurora.music.BuildConfig.FDROID) null else com.aurora.music.ai.DjModelStore(java.io.File(appContext.filesDir, "ai-dj-speaker"), http, com.aurora.music.ai.DjModelStore.SPEAKER) }
+    private val aiDjSpeaker by lazy { com.aurora.music.ai.DjSpeaker({ aiDjSpeakerModels?.model().takeIf { aiDjUnsupported == null } }, AiDjDevice.threads()) }
     val aiDjVoice by lazy { AiDjSystemVoice(appContext, aiDjSpeaker) { settingsStore.aiDjSpoken.first() } }
-    fun downloadAiDjSpeakerModel() = aiDjSpeakerModels.download(canDownload)
-    suspend fun deleteAiDjSpeakerModel() = aiDjSpeakerModels.delete { aiDjSpeaker.release() }
+    fun downloadAiDjSpeakerModel() { aiDjSpeakerModels?.download(canDownload) }
+    suspend fun deleteAiDjSpeakerModel() { aiDjSpeakerModels?.delete { aiDjSpeaker.release() } }
     val aiDjEars by lazy {
         com.aurora.music.ai.WhisperEars(AiDjMicrophone(), aiDjWhisper) { com.aurora.music.localization.AppStrings.context.resources.configuration.locales[0].language }
     }
@@ -455,7 +460,19 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, com.aurora.music.data.remote.ListenBrainzClient(
         http.newBuilder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()),
-        java.io.File(appContext.filesDir, "listenbrainz_scrobbles.json"))
+        java.io.File(appContext.filesDir, "listenbrainz_scrobbles.json")) { ratings.listenerSignedIn() }
+
+    val musicBrainzLogin = MetaBrainzAuth(settingsStore, scope, java.io.File(appContext.noBackupFilesDir, "musicbrainz_login"),
+        MetaBrainzAuth.APP_LINK, ::signInPage)
+    private val ratingMatcher by lazy { RatingMatcher(RatingLookup(AuroraHttp.base)) }
+    val ratings by lazy {
+        RatingCenter(appContext.filesDir, scope, musicBrainzLogin, settingsStore.listenBrainz,
+            { ratingMatcher.find(it) }, ratingMatcher::search, sendStars = settingsStore.musicBrainzSend,
+            serverIds = { repository.withServerIds(it) }, serverOf = { everySource.serverOf(it) }, device = localLibrary)
+    }
+    val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope, settingsStore) { ratings.signedIn() }
+    // reads its files before a menu needs them, and sends what still waits
+    init { scope.launch(Dispatchers.IO) { ratings } }
 
     val discord = DiscordRpc(appContext, settingsStore, scope)
 
@@ -766,6 +783,12 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
                 android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaStoreObserver)
         }
         scope.launch { followMediaStore() }
+        // left by the normal version, and no page here could remove them
+        if (com.aurora.music.BuildConfig.FDROID) scope.launch(Dispatchers.IO) {
+            java.io.File(appContext.filesDir, "ai-dj-speaker").deleteRecursively()
+            listOf(appContext.filesDir, appContext.noBackupFilesDir).flatMap { it.listFiles().orEmpty().toList() }
+                .filter { it.isDirectory && "mlkit" in it.name && "translate" in it.name }.forEach { it.deleteRecursively() }
+        }
         scope.launch {
             kotlinx.coroutines.flow.combine(playlistNetworkAllowed, offline, libraryReload) { allowed, offline, _ -> allowed == true && !offline }
                 .collect { if (it) { playlistAutoDownloads.refresh(); downloadManager.resumeDownloads() } }
@@ -832,7 +855,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             settingsStore.mobileDataDownloads.collect { on ->
                 mobileDataDownloads = on
                 // model downloads stopped for want of wi-fi resume once mobile data is allowed
-                if (on && !first) listOf(aiDjModels, aiDjSpeakerModels, aiDjVoiceModels)
+                if (on && !first) listOfNotNull(aiDjModels, aiDjSpeakerModels, aiDjVoiceModels)
                     .filter { it.state.value == com.aurora.music.ai.DjModelState.Failed(com.aurora.music.ai.DjModelStore.FAIL_WIFI) }
                     .forEach { it.download(canDownload) }
                 first = false
@@ -863,6 +886,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             }
         }
         scope.launch { runCatching { finishTagEdits() } }
+        // by itself a waiting rating is tried again only after up to five minutes
+        scope.launch { connection.collect { if (it?.online == true) ratings.flush() } }
         scope.launch {
             settingsStore.alarmPrefs.distinctUntilChanged().collect { com.aurora.music.playback.AlarmScheduler.apply(appContext, it) }
         }

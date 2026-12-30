@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"\u2067یہ F-Droid ورژن ہے\u2069"</string>
+    <string name="fdroid_notice_body">"\u2067اس میں خصوصیات کم ہیں، کیونکہ F-Droid صرف آزاد سافٹ ویئر قبول کرتا ہے۔ یہاں یہ شامل نہیں:\u2069"</string>
+    <string name="fdroid_notice_cast">"\u2067Chromecast پر کاسٹ کرنا\u2069"</string>
+    <string name="fdroid_notice_translate">"\u2067گانوں کے بول کا ترجمہ\u2069"</string>
+    <string name="fdroid_notice_voice">"\u2067DJ کی قدرتی آواز\u2069"</string>
+    <string name="fdroid_notice_full">"\u2067تمام خصوصیات والا ورژن GitHub پر ہے۔\u2069"</string>
+    <string name="fdroid_notice_uninstall">"\u2067اس پر جانے کے لیے پہلے اسے اَن انسٹال کریں۔\u2069"</string>
+    <string name="fdroid_notice_get">"\u2067مکمل ورژن حاصل کریں\u2069"</string>
+    <string name="fdroid_notice_keep">"\u2067یہی رکھیں\u2069"</string>
+</resources>

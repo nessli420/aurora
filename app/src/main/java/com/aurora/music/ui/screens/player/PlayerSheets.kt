@@ -9,12 +9,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -56,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurora.music.AuroraApplication
+import com.aurora.music.BuildConfig
 import com.aurora.music.ui.screens.settings.NetworkOutputControls
 import com.aurora.music.ui.theme.Motion
 
@@ -74,7 +70,7 @@ fun PlayerCastButton(modifier: Modifier = Modifier) {
 @Composable
 private fun CastRow() {
     var show by remember { mutableStateOf(false) }
-    ConnectRow(Icons.Filled.Cast, appString(R.string.text_cast_to_a_device_1c0bd6), "Chromecast · DLNA · Aurora", false) { show = true }
+    ConnectRow(Icons.Filled.Cast, appString(R.string.text_cast_to_a_device_1c0bd6), if (BuildConfig.FDROID) "DLNA · Aurora" else "Chromecast · DLNA · Aurora", false) { show = true }
     if (show) CastSheet(onDismiss = { show = false })
 }
 
@@ -83,47 +79,10 @@ private fun CastRow() {
 private fun CastSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val network = (context.applicationContext as AuroraApplication).container.networkOutput
-    val router = remember { androidx.mediarouter.media.MediaRouter.getInstance(context.applicationContext) }
-    val selector = remember {
-        androidx.mediarouter.media.MediaRouteSelector.Builder()
-            .addControlCategory(
-                com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(
-                    com.google.android.gms.cast.CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID,
-                ),
-            )
-            .build()
-    }
-    var routes by remember { mutableStateOf(emptyList<androidx.mediarouter.media.MediaRouter.RouteInfo>()) }
-    var selectedId by remember { mutableStateOf(router.selectedRoute.id) }
-
-    androidx.compose.runtime.DisposableEffect(Unit) {
-        fun refresh() {
-            routes = router.routes.filter { it.matchesSelector(selector) }
-            selectedId = router.selectedRoute.id
-        }
-        val cb = object : androidx.mediarouter.media.MediaRouter.Callback() {
-            override fun onRouteAdded(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) = refresh()
-            override fun onRouteRemoved(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) = refresh()
-            override fun onRouteChanged(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) = refresh()
-            override fun onRouteSelected(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo, reason: Int) = refresh()
-            override fun onRouteUnselected(r: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo, reason: Int) = refresh()
-        }
-        router.addCallback(selector, cb, androidx.mediarouter.media.MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
-        refresh()
-        onDispose { router.removeCallback(cb) }
-    }
-
-    val casting = router.selectedRoute.id != router.defaultRoute.id
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().heightIn(max = 650.dp).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp).padding(bottom = 28.dp)) {
             Text(appString(R.string.text_play_on_a_device_d66db5), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = 16.dp))
-            AnimatedVisibility(routes.isEmpty(), enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter()), exit = fadeOut(Motion.exit()) + shrinkVertically(Motion.exit())) {
-                Text(appString(R.string.text_searching_for_chromecast_devices_13fdbb), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
-            }
-            routes.forEach { route -> ConnectRow(Icons.Filled.Cast, route.name, null, route.id == selectedId) { route.select(); onDismiss() } }
-            if (casting) ConnectRow(Icons.Filled.Speaker, appString(R.string.text_stop_casting_1f7a2c), null, false) {
-                router.unselect(androidx.mediarouter.media.MediaRouter.UNSELECT_REASON_STOPPED); onDismiss()
-            }
+            ChromecastRoutes(onDismiss)
             NetworkOutputControls(network, onConnected = onDismiss)
         }
     }

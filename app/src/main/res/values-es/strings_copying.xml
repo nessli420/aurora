@@ -18,7 +18,7 @@
     <string name="copy_presets">"Preajustes de sonido"</string>
     <string name="copy_presets_note">"Sin los que usan archivos de impulso"</string>
     <string name="copy_pins">"Elementos fijados"</string>
-    <string name="copy_keeps">"Las listas ya copiadas reciben las canciones que añadiste, pierden las que quitaste y toman el nombre nuevo, y las listas inteligentes modificadas se actualizan. Todo lo demás solo se añade, y nunca dos veces."</string>
+    <string name="copy_keeps">"Las listas ya copiadas reciben las canciones que añadiste, pierden las que quitaste y toman el nombre y la descripción nuevos, y las listas inteligentes modificadas se actualizan. Todo lo demás solo se añade, y nunca dos veces."</string>
     <string name="copy_left_out">"No se copian los archivos de música, las cuentas, los ajustes, los lugares, los pódcasts ni las carpetas de listas."</string>
     <string name="copy_start_send">"Enviar"</string>
     <string name="copy_start_fetch">"Traer"</string>
@@ -36,6 +36,7 @@
     <string name="copy_grown">"Canciones añadidas a listas que ya estaban: %1$s"</string>
     <string name="copy_cut">"Canciones quitadas de listas que ya estaban: %1$s"</string>
     <string name="copy_renamed">"Listas con nombre nuevo: %1$s"</string>
+    <string name="copy_described">"Descripciones actualizadas: %1$s"</string>
     <string name="copy_smart_renewed">"Listas inteligentes actualizadas: %1$s"</string>
     <string name="copy_unmatched">"Canciones sin archivo: %1$s"</string>
     <string name="copy_unmatched_note">"El dispositivo de destino no tiene estos archivos. En las listas suena una versión equivalente de otra fuente hasta que el archivo esté allí. En los me gusta aparecen cuando esté."</string>

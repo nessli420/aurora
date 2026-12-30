@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_menu_rate">"\u2067تقييم\u2069"</string>
+    <string name="rate_menu_stars">"\u2067%1$d من خمس نجوم\u2069"</string>
+    <string name="rate_menu_yours">"\u2067تقييمك، %1$d من خمس نجوم\u2069"</string>
+</resources>

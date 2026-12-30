@@ -319,8 +319,9 @@ fun PlayerScreen(
     ) {
         val short = maxHeight < 700.dp
         val moreMenu: @Composable () -> Unit = {
-            var showMenu by remember { mutableStateOf(false) }
-            var linking by remember { mutableStateOf(false) }
+            // closes with its song, so nothing picked in it goes to the next one
+            var showMenu by remember(song.id) { mutableStateOf(false) }
+            var linking by remember(song.id) { mutableStateOf(false) }
             Box {
                 Icon(
                     Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
@@ -336,6 +337,7 @@ fun PlayerScreen(
                         text = { Text(appString(R.string.spoken_chapters)) },
                         onClick = { showMenu = false; showChapters = true },
                     )
+                    if (state.hasTrack && !state.isLive) com.aurora.music.ui.rating.SongRateItem(song) { showMenu = false }
                     if (onOpenMix != null) DropdownMenuItem(text = { Text(appString(R.string.text_mix_studio_668363)) },
                         onClick = { showMenu = false; onOpenMix() }, leadingIcon = { Icon(Icons.Filled.GraphicEq, null) })
                     if (state.hasTrack && state.supportsCanvas && canvasPlayer == null) DropdownMenuItem(

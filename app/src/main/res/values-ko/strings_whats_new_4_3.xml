@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"곡과 앨범에 별점 주기"</string>
+    <string name="whats_new_rating_body">"곡이나 앨범의 메뉴에서 ‘별점 주기’를 선택하면 무료 온라인 음악 백과사전 MusicBrainz에 별 1~5개로 평가를 남길 수 있습니다. 자매 사이트 ListenBrainz에서는 곡에 ‘최고예요’나 ‘별로예요’를 표시할 수도 있습니다. ‘별점 주기’는 설정의 통합에서 두 계정 중 하나를 연결하면 나타납니다."</string>
+</resources>

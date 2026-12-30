@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.components.AtPointer
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.components.coverHairline
 import com.aurora.music.data.PageLayout
@@ -56,7 +57,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -151,7 +151,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.model.LibraryFilter
@@ -191,7 +190,9 @@ import com.aurora.music.data.accent
 import com.aurora.music.data.ALL_LIBRARY_VIEW
 import com.aurora.music.data.LIKE_BUCKET
 import com.aurora.music.data.LibraryViewChoice
+import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.likeWindow
+import com.aurora.music.data.ratingSubject
 import com.aurora.music.model.accent
 import com.aurora.music.model.label
 import com.aurora.music.ui.theme.themedCorner
@@ -246,6 +247,8 @@ internal data class LibRow(
     val detail: String = subtitle,
     val cells: List<String> = emptyList(),
     val creator: String = "",
+    // what an album is rated as, since its line can begin with its kind
+    val rated: RatingSubject? = null,
     // drawn instead of artwork, as for a playlist folder
     val icon: ImageVector? = null,
 )
@@ -280,7 +283,7 @@ internal class LibActions(
 )
 
 // listed here, so it can be deleted from here too
-private fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true)
+private fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true, rated = rated)
 
 @Composable
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -994,7 +997,7 @@ private fun QuickTileCard(tile: QuickTile, actions: LibActions, modifier: Modifi
             }
         }
         if (row != null) contextAt?.let { at ->
-            Box(Modifier.offset { at.round() }) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
+            AtPointer(at) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
         }
     }
 }
@@ -1288,7 +1291,7 @@ internal fun albumRow(album: com.aurora.music.model.Album): LibRow {
         album.title, listOf(album.artist, year).filter { it.isNotBlank() }.joinToString(" • "), album.artworkUrl, accentFor(album.id), album.id, "album",
         badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label,
         sortPlayCount = album.playCount, sortRecencySec = album.year.toLong(),
-        detail = label, cells = listOf(album.artist, year, album.songCount.takeIf { it > 0 }?.toString().orEmpty()), creator = album.artist,
+        detail = label, cells = listOf(album.artist, year, album.songCount.takeIf { it > 0 }?.toString().orEmpty()), creator = album.artist, rated = album.ratingSubject(),
     )
 }
 
@@ -1528,7 +1531,7 @@ internal fun LibListItem(row: LibRow, columns: List<TableColumn>, actions: LibAc
         }
     }
     if (row.menu) contextAt?.let { at ->
-        Box(Modifier.offset { at.round() }) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
+        AtPointer(at) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
     }
     }
 }
@@ -1595,7 +1598,7 @@ internal fun LibCard(row: LibRow, actions: LibActions, onClick: () -> Unit) {
         if (bare) Spacer(Modifier.height(6.dp))
     }
     if (row.menu) contextAt?.let { at ->
-        Box(Modifier.offset { at.round() }) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
+        AtPointer(at) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
     }
     }
 }

@@ -354,6 +354,7 @@ class MergedBackend(
         router.route(songId) { src, _, oid -> src.updateMetadata(oid, tags) } ?: false
 
     override suspend fun songFor(id: String): Song? = router.route(id) { src, i, oid -> src.songFor(oid)?.wrap(i) }
+    override suspend fun songWithIds(id: String): Song? = router.route(id) { src, i, oid -> src.songWithIds(oid)?.wrap(i) }
     override suspend fun internetRadioStations(): List<RadioStation> = router.fanOut { it.internetRadioStations() }.flatten()
     override suspend fun radio(seedId: String): List<Song> {
         val ask: suspend (MediaBackend, Int, String) -> List<Song> = { src, i, oid -> src.radio(oid).map { it.wrap(i) } }

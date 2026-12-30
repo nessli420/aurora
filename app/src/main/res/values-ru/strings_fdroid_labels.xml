@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_lyrics_settings_summary">"Синхронизация и предпочитаемые источники"</string>
+    <string name="fdroid_network_summary">"DLNA и сопряжённые устройства Aurora"</string>
+</resources>

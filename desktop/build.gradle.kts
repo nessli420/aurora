@@ -500,6 +500,7 @@ kotlin.sourceSets.named("main") {
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/offline"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/playing"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/playlist"))
+    kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/rating"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/searching"))
     kotlin.srcDir(generateAndroidStrings.flatMap { it.kotlinDir })
     kotlin.srcDir(generateBuildInfo)

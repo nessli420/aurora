@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Je beoordeling"</string>
+    <string name="rating_stars">"%1$d van 5"</string>
+    <string name="rating_none">"Niet beoordeeld"</string>
+    <string name="rating_hint">"Tik of veeg om te beoordelen"</string>
+    <string name="rating_saved">"Opgeslagen op MusicBrainz"</string>
+    <string name="rating_waiting">"Wachten op MusicBrainz"</string>
+    <string name="rating_remove">"Sterren wissen"</string>
+    <string name="rating_looking">"Zoeken op MusicBrainz"</string>
+    <string name="rating_love">"Geweldig"</string>
+    <string name="rating_hate">"Vreselijk"</string>
+    <string name="rating_feeling_hint">"Geef op ListenBrainz aan wat je ervan vindt"</string>
+    <string name="rating_loved">"Geweldig gevonden op ListenBrainz"</string>
+    <string name="rating_hated">"Vreselijk gevonden op ListenBrainz"</string>
+    <string name="rating_feeling_waiting">"Wachten op ListenBrainz"</string>
+    <string name="rating_found_as">"Op MusicBrainz gevonden als"</string>
+    <string name="rating_change">"Andere versie kiezen"</string>
+    <string name="rating_average">"Gemiddeld %1$.1f uit %2$s"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d beoordeling</item>
+        <item quantity="other">%1$d beoordelingen</item>
+    </plurals>
+    <string name="rating_refused">"Uitgelogd bij MusicBrainz"</string>
+    <string name="rating_feeling_refused">"Uitgelogd bij ListenBrainz"</string>
+    <string name="rating_connect_again">"Opnieuw verbinden"</string>
+    <string name="rating_missing">"Niet op MusicBrainz"</string>
+    <string name="rating_missing_song">"Je kunt alleen nummers beoordelen die daar staan. Edits en uploads ontbreken vaak."</string>
+    <string name="rating_missing_feeling">"Alleen nummers die daar staan, kun je als geweldig of vreselijk markeren. Edits en uploads ontbreken vaak."</string>
+    <string name="rating_missing_album">"Je kunt alleen albums beoordelen die daar staan. Mixtapes en playlists ontbreken vaak."</string>
+    <string name="rating_unreachable">"Kan MusicBrainz niet bereiken"</string>
+    <string name="rating_unreachable_hint">"Je bent offline of het is daar nu druk."</string>
+    <string name="rating_which">"Welke versie is het?"</string>
+    <string name="rating_which_hint">"Op MusicBrainz staat meer dan één “%1$s”."</string>
+    <string name="rating_same_length">"even lang als jouw versie"</string>
+    <string name="rating_version_live">"Live"</string>
+    <string name="rating_version_remix">"Remix"</string>
+    <string name="rating_version_demo">"Demo"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ-mix"</string>
+    <string name="rating_search">"Zoeken op naam"</string>
+    <string name="rating_search_label">"Titel en artiest"</string>
+    <string name="rating_search_none">"Niets gevonden. Probeer minder woorden of een andere spelling."</string>
+    <string name="rating_none_of_these">"Geen van deze"</string>
+</resources>

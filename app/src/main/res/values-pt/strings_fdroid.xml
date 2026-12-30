@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"Esta é a versão do F-Droid"</string>
+    <string name="fdroid_notice_body">"Ela tem menos recursos, porque o F-Droid só aceita software livre. Faltam aqui:"</string>
+    <string name="fdroid_notice_cast">"Transmissão para um Chromecast"</string>
+    <string name="fdroid_notice_translate">"Tradução de letras"</string>
+    <string name="fdroid_notice_voice">"Voz natural do DJ"</string>
+    <string name="fdroid_notice_full">"A versão com todos os recursos está no GitHub."</string>
+    <string name="fdroid_notice_uninstall">"Para trocar, desinstale esta primeiro."</string>
+    <string name="fdroid_notice_get">"Obter versão completa"</string>
+    <string name="fdroid_notice_keep">"Ficar com esta"</string>
+</resources>

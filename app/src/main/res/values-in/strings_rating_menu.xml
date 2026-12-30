@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_menu_rate">"Beri rating"</string>
+    <string name="rate_menu_stars">"%1$d dari 5 bintang"</string>
+    <string name="rate_menu_yours">"Ratingmu, %1$d dari 5 bintang"</string>
+</resources>

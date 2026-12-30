@@ -288,10 +288,10 @@ class CopyOverConnectionTest {
         assertTrue(desk.at(CopyStep.DONE).result!!.changesNothing)
         assertEquals("Night road", desk.device.local.playlists().single().title)
         desk.runner.join(); desk.runner.dismiss()
-        desk.device.local.updatePlaylist(road, "Day road", null)
+        desk.device.local.updatePlaylist(road, "Day road", "Sunny")
         desk.runner.sync(desk.knows(phone)!!, desk.runner.playlist(road)!!)
-        assertEquals(1, desk.at(CopyStep.DONE).result!!.renamed)
-        assertEquals("Day road", phone.device.local.playlist(road)!!.title)
+        assertEquals(1 to 1, desk.at(CopyStep.DONE).result!!.let { it.renamed to it.described })
+        assertEquals("Day road" to "Sunny", phone.device.local.playlist(road)!!.let { it.title to it.subtitle })
         desk.runner.join()
         until { desk.desk.shown.value!!.state.over && phone.desk.shown.value!!.state.over }
         assertEquals(emptyList<String>(), desk.leftovers + phone.leftovers)

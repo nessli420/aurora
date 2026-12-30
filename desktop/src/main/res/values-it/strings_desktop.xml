@@ -127,4 +127,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"I brani che copi in una cartella musicale compaiono quando torni alla finestra."</string>
     <string name="whats_new_drive_freeze" formatted="false">"La finestra non si blocca più quando l'unità di una cartella musicale non risponde."</string>
     <string name="keyring_missing" formatted="false">"Aurora non riesce ad accedere a un portachiavi di sistema, quindi dimenticherà questo accesso alla chiusura. Per restare connesso, installa o sblocca GNOME Keyring o KWallet."</string>
+    <string name="link_not_opened" formatted="false">"Aurora non riesce ad aprire un browser qui. L'indirizzo è copiato, quindi puoi incollarlo tu in un browser."</string>
 </resources>

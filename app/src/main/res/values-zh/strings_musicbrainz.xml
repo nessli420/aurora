@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="musicbrainz_summary">"用星级为歌曲和专辑评分"</string>
+    <string name="musicbrainz_get_key">"获取密钥"</string>
+    <string name="musicbrainz_why">"MusicBrainz 不允许应用自带公用密钥，因此你需要自己创建一组：客户端 ID 和客户端密钥。创建是免费的，只需操作一次。你还需要一个 MusicBrainz 账号。"</string>
+    <string name="musicbrainz_create">"创建应用"</string>
+    <string name="musicbrainz_create_summary">"在浏览器中打开 metabrainz.org"</string>
+    <string name="musicbrainz_fill_in">"填写表单"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"%1$s 和 %2$s 可以随意填写"</string>
+    <!-- 1 is the name of a field on an english page, the web address stands below -->
+    <string name="musicbrainz_redirect">"将此地址复制到 %1$s"</string>
+    <string name="musicbrainz_copy_keys">"复制 ID 和密钥"</string>
+    <string name="musicbrainz_copy_keys_summary">"保存应用后，两者都会显示在 metabrainz.org 上。请先点按那里的眼睛图标显示密钥，再复制"</string>
+    <string name="musicbrainz_client_secret">"客户端密钥"</string>
+    <string name="musicbrainz_connect">"连接 MusicBrainz"</string>
+    <string name="musicbrainz_connect_summary">"将打开浏览器"</string>
+    <string name="musicbrainz_sign_in_again">"重新登录"</string>
+    <string name="musicbrainz_waiting">"正在等待浏览器"</string>
+    <string name="musicbrainz_open_again">"重新打开页面"</string>
+    <string name="musicbrainz_open_again_summary">"标签页已关闭时使用"</string>
+    <!-- 1 is the name of a field on an english page, 2 is a web address -->
+    <string name="musicbrainz_waiting_note">"如果页面显示错误，请取消并检查 ID，然后确认 metabrainz.org 上的 %1$s 与以下地址完全一致：\n%2$s"</string>
+    <string name="musicbrainz_keys_missing">"请先输入客户端 ID 和客户端密钥。"</string>
+    <string name="musicbrainz_secret_hidden">"这个密钥全是星号。请在 metabrainz.org 上点按密钥旁的眼睛图标，让它显示出来，然后重新复制。"</string>
+    <string name="musicbrainz_not_allowed">"MusicBrainz 未授予 Aurora 访问权限。请重新连接，并在浏览器中允许访问。"</string>
+    <string name="musicbrainz_wrong_key">"MusicBrainz 无法识别此 ID 和密钥。请在 metabrainz.org 上点按眼睛图标显示密钥，然后重新复制 ID 和密钥。"</string>
+    <!-- 1 is a port number -->
+    <string name="musicbrainz_port_taken">"登录所需的端口 %1$s 正被其他程序占用。请关闭该程序，然后重新连接。"</string>
+    <string name="musicbrainz_timed_out">"浏览器未及时响应。请重新连接以打开新页面。"</string>
+    <string name="musicbrainz_offline">"无法连接 MusicBrainz。请检查网络连接后重试。"</string>
+    <string name="musicbrainz_refused">"MusicBrainz 不再接受此登录。重新登录后，等待中的评分就会发送。"</string>
+    <string name="musicbrainz_your_ratings">"你的评分"</string>
+    <string name="musicbrainz_your_ratings_summary">"在 musicbrainz.org 上打开你的个人资料"</string>
+    <string name="musicbrainz_send">"发送评分"</string>
+    <string name="musicbrainz_send_off">"新评分会等到你开启此项后再发送"</string>
+    <string name="musicbrainz_average">"显示平均评分"</string>
+    <string name="musicbrainz_average_summary">"MusicBrainz 上其他人给出的评分"</string>
+    <string name="musicbrainz_ratings">"评分"</string>
+    <string name="musicbrainz_waiting_to_send">"等待发送"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"会自动发送"</string>
+    <string name="musicbrainz_connection">"连接管理"</string>
+    <string name="musicbrainz_disconnect">"断开 MusicBrainz"</string>
+    <string name="musicbrainz_disconnect_summary">"你的评分会保留在 MusicBrainz 个人资料中。仍在等待发送的评分将被丢弃"</string>
+    <string name="musicbrainz_public">"评分会在你的 MusicBrainz 个人资料中公开显示，除非你在那里设为不公开。"</string>
+    <string name="musicbrainz_love_hate">"此登录还用于保存你标为“超爱”或“讨厌”的歌曲。"</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"即将完成"</string>
+    <string name="musicbrainz_page_almost_text">"请返回 Aurora，完成与 MusicBrainz 的连接。"</string>
+    <string name="musicbrainz_page_connected">"已连接到 MusicBrainz"</string>
+    <string name="musicbrainz_page_connected_text">"你可以关闭此页面并返回 Aurora。"</string>
+    <string name="musicbrainz_page_failed">"未连接"</string>
+    <string name="musicbrainz_page_failed_text">"Aurora 无法连接你的 MusicBrainz 账号。请返回 Aurora 重试。"</string>
+    <string name="musicbrainz_page_open">"打开 Aurora"</string>
+</resources>

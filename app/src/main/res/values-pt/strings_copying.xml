@@ -18,7 +18,7 @@
     <string name="copy_presets">"Predefinições de som"</string>
     <string name="copy_presets_note">"Sem as que usam arquivos de impulso"</string>
     <string name="copy_pins">"Itens fixados"</string>
-    <string name="copy_keeps">"As playlists já copiadas recebem as músicas que você adicionou, perdem as que você removeu e recebem o novo nome, e as playlists inteligentes alteradas são atualizadas. Todo o resto só é adicionado, e nunca em dobro."</string>
+    <string name="copy_keeps">"As playlists já copiadas recebem as músicas que você adicionou, perdem as que você removeu e recebem o novo nome e a nova descrição, e as playlists inteligentes alteradas são atualizadas. Todo o resto só é adicionado, e nunca em dobro."</string>
     <string name="copy_left_out">"Arquivos de música, contas, configurações, lugares, podcasts e pastas de playlists não são copiados."</string>
     <string name="copy_start_send">"Enviar"</string>
     <string name="copy_start_fetch">"Trazer"</string>
@@ -36,6 +36,7 @@
     <string name="copy_grown">"Músicas adicionadas a playlists que já existiam: %1$s"</string>
     <string name="copy_cut">"Músicas removidas de playlists que já existiam: %1$s"</string>
     <string name="copy_renamed">"Playlists renomeadas: %1$s"</string>
+    <string name="copy_described">"Descrições atualizadas: %1$s"</string>
     <string name="copy_smart_renewed">"Playlists inteligentes atualizadas: %1$s"</string>
     <string name="copy_unmatched">"Músicas sem arquivo: %1$s"</string>
     <string name="copy_unmatched_note">"O dispositivo de destino não tem esses arquivos. Nas playlists toca uma versão correspondente de outra fonte até o arquivo estar lá. Nas curtidas elas aparecem assim que ele estiver."</string>

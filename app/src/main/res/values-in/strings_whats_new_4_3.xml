@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"Beri Rating untuk Lagu dan Album"</string>
+    <string name="whats_new_rating_body">"Pilih “Beri rating” di menu lagu atau album untuk memberinya satu sampai lima bintang di MusicBrainz, ensiklopedia musik online yang gratis. Kamu juga bisa menandai lagu dengan Cinta atau Benci di situs saudaranya, ListenBrainz. “Beri rating” muncul setelah kamu menyambungkan salah satu akun itu di bagian Integrasi di Setelan."</string>
+</resources>

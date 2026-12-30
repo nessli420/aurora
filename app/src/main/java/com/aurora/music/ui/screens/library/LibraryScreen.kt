@@ -119,6 +119,7 @@ import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.data.Pin
+import com.aurora.music.data.RatingSubject
 import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.asCollection
@@ -138,6 +139,7 @@ import com.aurora.music.data.ALL_LIBRARY_VIEW
 import com.aurora.music.data.LibraryViewChoice
 import com.aurora.music.data.accent
 import com.aurora.music.data.likeWindow
+import com.aurora.music.data.ratingSubject
 import com.aurora.music.model.accent
 import com.aurora.music.model.label
 import androidx.compose.animation.core.animateFloatAsState
@@ -180,6 +182,8 @@ internal data class LibRow(
     val sortPlayCount: Int = 0,
     val sortRecencySec: Long = 0,
     val creator: String = "",
+    // what an album is rated as, since its line can begin with its kind
+    val rated: RatingSubject? = null,
     // drawn instead of artwork, as for a playlist folder
     val icon: ImageVector? = null,
 )
@@ -196,7 +200,7 @@ internal class LibActions(
 )
 
 // listed here, so it can be deleted from here too
-internal fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true)
+internal fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true, rated = rated)
 internal fun Pin.asCollection() = CollectionItem(kind, id, title, subtitle, coverUrl)
 
 @Composable
@@ -1154,7 +1158,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
         LibRow(
             it.title, "$label • ${it.artist}", it.artworkUrl, accentFor(it.id), it.id, "album",
             badge = if (label == albumLabel) "" else label,
-            sortPlayCount = it.playCount, sortRecencySec = it.year.toLong(), creator = it.artist,
+            sortPlayCount = it.playCount, sortRecencySec = it.year.toLong(), creator = it.artist, rated = it.ratingSubject(),
         )
     }
     // no per-artist play/added data from the server aggregate over whatever song pages are currently loaded

@@ -13,6 +13,8 @@ class ListenBrainzScrobbler(
     private val scope: CoroutineScope,
     private val client: ListenBrainzClient = ListenBrainzClient(),
     queueFile: File? = null,
+    // for others who use this login: the same token again changes nothing in the settings
+    private val connectedAgain: () -> Unit = {},
 ) {
     @Volatile private var token: String? = null
     @Volatile private var enabled: Boolean = true
@@ -46,7 +48,7 @@ class ListenBrainzScrobbler(
         val before = store.listenBrainz.first().username
         if (before.isNotBlank() && !before.equals(username, ignoreCase = true)) pending.clear()
         store.saveListenBrainz(t, username)
-        if (t == token) pending.loginChanged()
+        if (t == token) { pending.loginChanged(); connectedAgain() }
         return true
     }
 

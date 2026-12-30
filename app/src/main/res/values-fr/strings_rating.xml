@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Votre note"</string>
+    <string name="rating_stars">"%1$d sur 5"</string>
+    <string name="rating_none">"Aucune note"</string>
+    <string name="rating_hint">"Touchez ou faites glisser pour noter"</string>
+    <string name="rating_saved">"Enregistré sur MusicBrainz"</string>
+    <string name="rating_waiting">"En attente de MusicBrainz"</string>
+    <string name="rating_remove">"Retirer la note"</string>
+    <string name="rating_looking">"Recherche sur MusicBrainz"</string>
+    <string name="rating_love">"J\'adore"</string>
+    <string name="rating_hate">"Je déteste"</string>
+    <string name="rating_feeling_hint">"Votre choix sera enregistré sur ListenBrainz"</string>
+    <string name="rating_loved">"Adoré sur ListenBrainz"</string>
+    <string name="rating_hated">"Détesté sur ListenBrainz"</string>
+    <string name="rating_feeling_waiting">"En attente de ListenBrainz"</string>
+    <string name="rating_found_as">"Trouvé sur MusicBrainz sous le nom"</string>
+    <string name="rating_change">"Choisir une autre version"</string>
+    <string name="rating_average">"%1$.1f en moyenne sur %2$s"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+        <item quantity="many">%1$d notes</item>
+    </plurals>
+    <string name="rating_refused">"Déconnecté de MusicBrainz"</string>
+    <string name="rating_feeling_refused">"Déconnecté de ListenBrainz"</string>
+    <string name="rating_connect_again">"Se reconnecter"</string>
+    <string name="rating_missing">"Absent de MusicBrainz"</string>
+    <string name="rating_missing_song">"On ne peut noter que les titres qui y figurent. Les edits et les titres postés en ligne manquent souvent."</string>
+    <string name="rating_missing_feeling">"On ne peut adorer ou détester que les titres qui y figurent. Les edits et les titres postés en ligne manquent souvent."</string>
+    <string name="rating_missing_album">"On ne peut noter que les albums qui y figurent. Les mixtapes et les playlists manquent souvent."</string>
+    <string name="rating_unreachable">"Impossible de joindre MusicBrainz"</string>
+    <string name="rating_unreachable_hint">"Vous êtes hors ligne, ou le service est surchargé en ce moment."</string>
+    <string name="rating_which">"Quelle version est-ce ?"</string>
+    <string name="rating_which_hint">"MusicBrainz répertorie plusieurs « %1$s »."</string>
+    <string name="rating_same_length">"même durée que le vôtre"</string>
+    <string name="rating_version_live">"Live"</string>
+    <string name="rating_version_remix">"Remix"</string>
+    <string name="rating_version_demo">"Démo"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"Mix DJ"</string>
+    <string name="rating_search">"Rechercher par nom"</string>
+    <string name="rating_search_label">"Titre et artiste"</string>
+    <string name="rating_search_none">"Aucun résultat. Essayez avec moins de mots ou une autre orthographe."</string>
+    <string name="rating_none_of_these">"Aucune de celles-ci"</string>
+</resources>

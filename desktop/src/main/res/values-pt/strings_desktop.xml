@@ -127,4 +127,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"As músicas que você copia para uma pasta de música aparecem quando você volta à janela."</string>
     <string name="whats_new_drive_freeze" formatted="false">"A janela não trava mais quando a unidade de uma pasta de música não responde."</string>
     <string name="keyring_missing" formatted="false">"O Aurora não consegue acessar um chaveiro do sistema e vai esquecer este login ao ser fechado. Para continuar conectado, instale ou desbloqueie o GNOME Keyring ou o KWallet."</string>
+    <string name="link_not_opened" formatted="false">"O Aurora não consegue abrir um navegador aqui. O endereço foi copiado, então você mesmo pode colá-lo em um."</string>
 </resources>

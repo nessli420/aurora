@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"这是 F-Droid 版本"</string>
+    <string name="fdroid_notice_body">"它的功能较少，因为 F-Droid 只接受自由软件。这里没有："</string>
+    <string name="fdroid_notice_cast">"投放到 Chromecast"</string>
+    <string name="fdroid_notice_translate">"歌词翻译"</string>
+    <string name="fdroid_notice_voice">"自然 DJ 语音"</string>
+    <string name="fdroid_notice_full">"包含全部功能的版本在 GitHub 上。"</string>
+    <string name="fdroid_notice_uninstall">"要切换，请先卸载此版本。"</string>
+    <string name="fdroid_notice_get">"获取完整版"</string>
+    <string name="fdroid_notice_keep">"保留此版本"</string>
+</resources>

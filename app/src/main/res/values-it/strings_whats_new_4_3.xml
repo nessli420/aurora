@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"Valuta brani e album"</string>
+    <string name="whats_new_rating_body">"Scegli Valuta nel menu di un brano o di un album per dargli da una a cinque stelle su MusicBrainz, un'enciclopedia musicale online gratuita. Puoi anche dire quali brani adori o detesti sul sito gemello ListenBrainz. La voce Valuta compare appena colleghi uno dei due account in Integrazioni, nelle Impostazioni."</string>
+</resources>

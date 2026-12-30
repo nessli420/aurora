@@ -20,6 +20,7 @@ import com.aurora.music.ui.playlist.LocalSelectableSongs
 import com.aurora.music.ui.playlist.PickMark
 import com.aurora.music.ui.playlist.pickedRow
 import com.aurora.music.ui.playlist.rememberRowPick
+import com.aurora.music.ui.rating.SongRateItem
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Visibility
@@ -117,6 +118,8 @@ fun SpokenFinishedMenuItem(song: Song, close: () -> Unit) {
         leadingIcon = { Icon(if (part.finished) Icons.Filled.RemoveDone else Icons.Filled.DoneAll, null) },
     )
 }
+// a finger needs the larger stars of the sheet
+internal const val STARS_BY_POINTER = false
 val LocalBlockArtist = androidx.compose.runtime.staticCompositionLocalOf<((String, Boolean) -> Unit)?> { null }
 
 @Composable
@@ -326,6 +329,7 @@ fun SongRow(
                             onClick = { menuOpen = false; onToggleLike() },
                             leadingIcon = { Icon(if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
                         )
+                        SongRateItem(song) { menuOpen = false }
                         SpokenFinishedMenuItem(song) { menuOpen = false }
                         DropdownMenuItem(
                             text = { Text(appString(R.string.track_swipe_playlists)) },

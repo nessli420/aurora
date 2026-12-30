@@ -9,9 +9,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileHandle
 import okio.FileSystem
 import okio.ForwardingFileSystem
@@ -26,6 +30,7 @@ import org.junit.Test
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 
 class SettingsFileTest {
@@ -41,6 +46,19 @@ class SettingsFileTest {
     private class Disk : ForwardingFileSystem(FileSystem.SYSTEM) {
         val calls = mutableListOf<String>()
         @Volatile var full = false
+        @Volatile var inUse = false
+        @Volatile var shut = false
+        @Volatile var onSync = {}
+
+        override fun source(file: Path): Source {
+            if (shut) throw FileNotFoundException("$file (The process cannot access the file)")
+            return super.source(file)
+        }
+
+        override fun atomicMove(source: Path, target: Path) {
+            if (inUse) throw AccessDeniedException("$target")
+            super.atomicMove(source, target)
+        }
 
         override fun openReadWrite(file: Path, mustCreate: Boolean, mustExist: Boolean): FileHandle {
             if (full) throw IOException("There is not enough space on the disk")
@@ -51,7 +69,7 @@ class SettingsFileTest {
                     calls += "write"
                     handle.write(fileOffset, array, arrayOffset, byteCount)
                 }
-                override fun protectedFlush() { calls += "sync"; handle.flush() }
+                override fun protectedFlush() { calls += "sync"; onSync(); handle.flush() }
                 override fun protectedResize(size: Long) = handle.resize(size)
                 override fun protectedSize() = handle.size()
                 override fun protectedClose() = handle.close()
@@ -107,6 +125,58 @@ class SettingsFileTest {
         assertEquals(listOf("write", "sync"), disk.calls)
     }
 
+    // the first save and a later one, each with a listener that reads before the save is on the disk
+    @Test fun aListenerThatStartsDuringASaveSeesTheSave() = runBlocking {
+        val store = settingsDataStore(file, scope, disk)
+        for (value in listOf("dark", "light")) {
+            val seen = MutableStateFlow(emptyList<String?>())
+            disk.onSync = {
+                scope.launch { store.data.collect { settings -> seen.update { it + settings[theme] } } }
+                runBlocking { seen.first { it.isNotEmpty() } }
+            }
+            store.edit { it[theme] = value }
+            withTimeoutOrNull(5_000) { seen.first { it.last() == value } }
+            assertEquals(value, seen.value.last())
+        }
+    }
+
+    // datastore shows a save before it replaces the file, which windows can refuse
+    @Test fun aSaveThatDidNotReachTheFileIsNotShown() = runBlocking {
+        val store = settingsDataStore(file, scope, disk)
+        store.edit { it[theme] = "dark" }
+        val seen = MutableStateFlow(emptyList<String?>())
+        scope.launch { store.data.collect { settings -> seen.update { it + settings[theme] } } }
+        seen.first { it.isNotEmpty() }
+        disk.inUse = true
+        assertThrows(IOException::class.java) { runBlocking { store.edit { it[theme] = "light" } } }
+        assertEquals("dark", store.data.first()[theme])
+        disk.inUse = false
+        store.edit { it[theme] = "system" }
+        withTimeoutOrNull(5_000) { seen.first { it.last() == "system" } }
+        assertEquals(listOf("dark", "system"), seen.value)
+    }
+
+    // another program can shut the file before a save reads it, or between that and replacing it
+    @Test fun aFileThatIsShutDuringASaveCostsOnlyThatSave() = runBlocking {
+        val store = SettingsStore(settingsDataStore(file, scope, disk), directory, directory) { told++ }
+        store.setWhatsNewSeen("1")
+        val seen = MutableStateFlow(emptyList<String?>())
+        val listener = scope.launch { store.whatsNewSeen.collect { value -> seen.update { it + value } } }
+        seen.first { it.isNotEmpty() }
+        for (readFirst in listOf(false, true)) {
+            fun shut() { disk.shut = true; disk.inUse = true }
+            if (readFirst) disk.onSync = ::shut else shut()
+            store.setWhatsNewSeen("2")
+            assertEquals("1", store.whatsNewSeen.first())
+            disk.onSync = {}; disk.shut = false; disk.inUse = false
+        }
+        store.setWhatsNewSeen("3")
+        withTimeoutOrNull(5_000) { seen.first { it.last() == "3" } }
+        assertEquals(listOf("1", "3"), seen.value)
+        assertTrue(listener.isActive)
+        assertEquals(1, told)
+    }
+
     @Test fun aFullDiskKeepsTheOldSettingAndTellsTheListenerOnce() = runBlocking {
         val store = SettingsStore(settingsDataStore(file, scope, disk), directory, directory) { told++ }
         store.setWhatsNewSeen("1")
@@ -128,6 +198,7 @@ class SettingsFileTest {
         assertTrue(store.migrateProcessingRack().isFailure)
         assertTrue(store.setOutputRatePolicy(OutputRatePolicy(fixedRate = 44_100)).isFailure)
         assertThrows(IOException::class.java) { runBlocking { store.setLocalProfile(LocalProfile(name = "Mara")) } }
+        assertThrows(IOException::class.java) { runBlocking { store.setMusicBrainzTry("an-id" to "a-secret") } }
         assertEquals(0, told)
     }
 

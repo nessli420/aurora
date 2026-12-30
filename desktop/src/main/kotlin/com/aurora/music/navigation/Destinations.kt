@@ -53,6 +53,7 @@ object Routes {
     const val SETTINGS_INTEGRATION_LYRICS = "settings_integration_lyrics"
     const val SETTINGS_INTEGRATION_LASTFM = "settings_integration_lastfm"
     const val SETTINGS_INTEGRATION_LISTENBRAINZ = "settings_integration_listenbrainz"
+    const val SETTINGS_INTEGRATION_MUSICBRAINZ = "settings_integration_musicbrainz"
     const val SETTINGS_INTEGRATION_ARTIST_INFO = "settings_integration_artist_info"
     const val SETTINGS_INTEGRATION_DISCORD = "settings_integration_discord"
     const val SETTINGS_INTEGRATION_ACOUSTID = "settings_integration_acoustid"

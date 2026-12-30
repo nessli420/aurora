@@ -72,6 +72,7 @@ data class AlbumDto(
     val displayArtist: String? = null,
     val playCount: Int = 0,
     val releaseTypes: List<String>? = null,   // opensubsonic extension (navidrome)
+    val musicBrainzId: String? = null,   // opensubsonic; one release, not the group
     val song: List<SongDto> = emptyList(),
 )
 

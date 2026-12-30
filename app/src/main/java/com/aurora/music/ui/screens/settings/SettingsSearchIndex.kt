@@ -96,6 +96,12 @@ internal object SettingsSearchIndex {
         e(R.string.text_discord_presence_81fe83, R.string.text_connected_c2f9b7, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_connect_last_fm_406205, R.string.text_create_an_api_account_then_link_your_profile_5a93ca, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.lastfm_create_api_account, R.string.lastfm_create_api_account_summary, Routes.SETTINGS_INTEGRATIONS),
+        e(R.string.musicbrainz_connect, R.string.musicbrainz_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
+        e(R.string.musicbrainz_create, R.string.musicbrainz_create_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
+        e(R.string.musicbrainz_send, null, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
+        e(R.string.musicbrainz_average, R.string.musicbrainz_average_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
+        e(R.string.musicbrainz_your_ratings, R.string.musicbrainz_your_ratings_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
+        e(R.string.musicbrainz_disconnect, R.string.musicbrainz_disconnect_summary, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ),
         e(R.string.text_create_a_free_acoustid_key_928b23, R.string.text_opens_acoustid_org_in_your_browser_6e6b1f, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_artist_information_d5c3fc, R.string.text_look_up_biographies_and_images_9931d4, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.genius_meanings, R.string.genius_meanings_desc, Routes.SETTINGS_INTEGRATIONS),
@@ -195,7 +201,8 @@ internal object SettingsSearchIndex {
         e(R.string.text_sensitivity_031cfc, null, Routes.SETTINGS_VISUALIZER),
         e(R.string.text_audio_output_2b89cc, R.string.text_choose_a_device_or_output_mode_72ff69, Routes.SIGNAL_PATH),
         e(R.string.text_copy_diagnostic_report_7c8feb, R.string.text_playback_formats_and_processing_no_account_credentials_9d08c4, Routes.SIGNAL_PATH),
-    ) + if (com.aurora.music.BuildConfig.BUILD_TYPE == "sdCardTest") {
+        e(R.string.github_updates_title, R.string.github_updates_desc, Routes.SETTINGS_ABOUT),
+    ).filterNot { it.title == if (com.aurora.music.BuildConfig.FDROID) R.string.lyrics_translate else R.string.github_updates_title } + if (com.aurora.music.BuildConfig.BUILD_TYPE == "sdCardTest") {
         listOf(e(R.string.local_folders_copy_report, null, Routes.SETTINGS_SOURCES))
     } else emptyList()
 

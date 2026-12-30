@@ -3,6 +3,7 @@ package com.aurora.music.data
 import com.aurora.music.data.listening.ListeningLevelsTest
 import com.aurora.music.data.listening.ListeningLevelStore
 import com.aurora.music.data.routes.ProcessingRouteMonitor
+import com.sun.nio.file.ExtendedOpenOption
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,6 +17,9 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
+import kotlin.concurrent.thread
 
 class StoreFilesTest {
     @get:Rule val temporary = TemporaryFolder()
@@ -60,6 +64,13 @@ class StoreFilesTest {
         assertEquals("saved", File(root, "store.json.unreadable").readText())
     }
 
+    @Test fun aFileInUseForAMomentIsReadOnceItIsFree() {
+        assumeTrue(System.getProperty("os.name").startsWith("Windows"))
+        val file = File(root, "store.json").apply { writeText("saved") }
+        file.heldFor(500) { assertEquals("saved", readStoreFile(file) { it.readText() }) }
+        assertEquals(listOf("store.json"), root.list()!!.toList())
+    }
+
     @Test fun noStoreReplacesAFileItCouldNotRead() = runBlocking {
         fun broken(name: String) = File(root, name).apply { parentFile.mkdirs(); writeText("{broken") }
         // only metadata is polled, an open file could not be replaced on windows
@@ -101,4 +112,11 @@ class StoreFilesTest {
         assertEquals("[{broken", unreadableCopies(index).single().readText())
         assertEquals("[{broken", unreadableCopies(collections).single().readText())
     }
+}
+
+// as another program that lets nobody read, replace or move it
+internal fun File.heldFor(millis: Long, block: () -> Unit) {
+    val other = FileChannel.open(toPath(), StandardOpenOption.READ, ExtendedOpenOption.NOSHARE_READ, ExtendedOpenOption.NOSHARE_WRITE, ExtendedOpenOption.NOSHARE_DELETE)
+    val free = thread { Thread.sleep(millis); other.close() }
+    try { block() } finally { free.join() }
 }

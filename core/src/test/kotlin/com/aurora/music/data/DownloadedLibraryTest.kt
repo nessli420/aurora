@@ -16,6 +16,7 @@ import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.id3.ID3v24Tag
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,6 +24,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.lang.reflect.Proxy
 
 class DownloadedLibraryTest {
     @get:Rule val folder = TemporaryFolder()
@@ -64,6 +66,24 @@ class DownloadedLibraryTest {
         val shelves = SpokenShelves.split(repository.allAlbums())
         assertEquals("Book", shelves.audiobooks.single().title)
         assertTrue("it isn't an album", shelves.albums.isEmpty() && shelves.shows.isEmpty())
+    }
+
+    @Test fun onlyBooksAndShowsAreSpoken() {
+        val dir = folder.newFolder()
+        File(dir, "index.json").writeText(Gson().toJson(listOf(entry("c", "book", dir).copy(spokenPart = SpokenPart("book")), entry("m", "record", dir))))
+        fun session(type: ServerType) = Session("https://$type.invalid", "Listener", "", "token", type, "listener")
+        fun source(type: ServerType) = Proxy.newProxyInstance(MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, _ ->
+            if (method.name == "getSession") session(type) else error("Unexpected ${method.name}")
+        } as MediaBackend
+        fun MediaBackend?.spoken(id: String) = MusicRepository({ this }, DownloadManager(dir, { it }, { null })).isSpokenAlbum(id)
+        assertTrue("a download knows it without its server", null.spoken("book"))
+        assertFalse(null.spoken("record"))
+        assertTrue(source(ServerType.AUDIOBOOKSHELF).spoken("any"))
+        assertFalse(source(ServerType.SUBSONIC).spoken("any"))
+        val merged = MergedBackend(listOf(source(ServerType.SUBSONIC), source(ServerType.AUDIOBOOKSHELF)), session(ServerType.SUBSONIC))
+        fun of(type: ServerType) = merged.spoken(mergeNamespace(session(type)) + MERGE_NAMESPACE_SEP + "any")
+        assertTrue(of(ServerType.AUDIOBOOKSHELF))
+        assertFalse(of(ServerType.SUBSONIC))
     }
 
     @Test fun aDownloadedEpisodeIsUnderItsShowOffline() = runBlocking {

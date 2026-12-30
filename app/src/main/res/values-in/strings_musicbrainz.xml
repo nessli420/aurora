@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="musicbrainz_summary">"Beri rating bintang untuk lagu dan album"</string>
+    <string name="musicbrainz_get_key">"Dapatkan kunci"</string>
+    <string name="musicbrainz_why">"MusicBrainz tidak mengizinkan aplikasi menyertakan kunci bersama, jadi kamu perlu membuat kunci sendiri: ID dan rahasia. Gratis dan cukup sekali saja. Kamu memerlukan akun MusicBrainz."</string>
+    <string name="musicbrainz_create">"Buat aplikasi"</string>
+    <string name="musicbrainz_create_summary">"Membuka metabrainz.org di browser"</string>
+    <string name="musicbrainz_fill_in">"Isi formulir"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"%1$s dan %2$s boleh diisi apa saja"</string>
+    <!-- 1 is the name of a field on an english page, the web address stands below -->
+    <string name="musicbrainz_redirect">"Salin ini ke %1$s"</string>
+    <string name="musicbrainz_copy_keys">"Salin ID dan rahasia"</string>
+    <string name="musicbrainz_copy_keys_summary">"Keduanya ada di metabrainz.org setelah aplikasi disimpan. Tekan ikon mata di sana untuk menampilkan rahasianya sebelum disalin"</string>
+    <string name="musicbrainz_client_secret">"Rahasia Klien"</string>
+    <string name="musicbrainz_connect">"Sambungkan MusicBrainz"</string>
+    <string name="musicbrainz_connect_summary">"Membuka browser"</string>
+    <string name="musicbrainz_sign_in_again">"Masuk lagi"</string>
+    <string name="musicbrainz_waiting">"Menunggu browser"</string>
+    <string name="musicbrainz_open_again">"Buka lagi halamannya"</string>
+    <string name="musicbrainz_open_again_summary">"Kalau tabnya sudah tertutup"</string>
+    <!-- 1 is the name of a field on an english page, 2 is a web address -->
+    <string name="musicbrainz_waiting_note">"Jika halamannya menampilkan kesalahan, batalkan, periksa ID-nya, dan pastikan %1$s di metabrainz.org persis seperti ini:\n%2$s"</string>
+    <string name="musicbrainz_keys_missing">"Masukkan dulu ID Klien dan Rahasia Klien."</string>
+    <string name="musicbrainz_secret_hidden">"Rahasia itu hanya berisi tanda bintang (*). Di metabrainz.org, tekan ikon mata di sebelah rahasia untuk menampilkannya, lalu salin lagi."</string>
+    <string name="musicbrainz_not_allowed">"MusicBrainz tidak memberi Aurora akses. Sambungkan lagi dan izinkan di browser."</string>
+    <string name="musicbrainz_wrong_key">"MusicBrainz tidak mengenali ID dan rahasia ini. Di metabrainz.org, tekan ikon mata untuk menampilkan rahasianya, lalu salin lagi keduanya."</string>
+    <!-- 1 is a port number -->
+    <string name="musicbrainz_port_taken">"Program lain sedang memakai port %1$s yang diperlukan untuk masuk. Tutup program itu, lalu sambungkan lagi."</string>
+    <string name="musicbrainz_timed_out">"Browser tidak menjawab tepat waktu. Sambungkan lagi untuk mendapatkan halaman baru."</string>
+    <string name="musicbrainz_offline">"Tidak dapat menjangkau MusicBrainz. Periksa koneksimu lalu coba lagi."</string>
+    <string name="musicbrainz_refused">"MusicBrainz tidak lagi menerima login ini. Masuk lagi dan rating yang menunggu akan dikirim."</string>
+    <string name="musicbrainz_your_ratings">"Ratingmu"</string>
+    <string name="musicbrainz_your_ratings_summary">"Membuka profilmu di musicbrainz.org"</string>
+    <string name="musicbrainz_send">"Kirim rating"</string>
+    <string name="musicbrainz_send_off">"Rating baru menunggu sampai ini diaktifkan"</string>
+    <string name="musicbrainz_average">"Tampilkan rating rata-rata"</string>
+    <string name="musicbrainz_average_summary">"Rating dari pengguna lain di MusicBrainz"</string>
+    <string name="musicbrainz_ratings">"Rating"</string>
+    <string name="musicbrainz_waiting_to_send">"Menunggu dikirim"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"Akan terkirim dengan sendirinya"</string>
+    <string name="musicbrainz_connection">"Koneksi"</string>
+    <string name="musicbrainz_disconnect">"Putuskan MusicBrainz"</string>
+    <string name="musicbrainz_disconnect_summary">"Ratingmu tetap ada di profil MusicBrainz-mu. Rating yang belum terkirim akan dibuang"</string>
+    <string name="musicbrainz_public">"Rating di profil MusicBrainz-mu bisa dilihat semua orang, kecuali kamu menonaktifkannya di sana."</string>
+    <string name="musicbrainz_love_hate">"Login ini juga menyimpan lagu yang kamu cintai atau benci."</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"Hampir selesai"</string>
+    <string name="musicbrainz_page_almost_text">"Kembali ke Aurora untuk menyelesaikan sambungan ke MusicBrainz."</string>
+    <string name="musicbrainz_page_connected">"Tersambung ke MusicBrainz"</string>
+    <string name="musicbrainz_page_connected_text">"Kamu bisa menutup halaman ini dan kembali ke Aurora."</string>
+    <string name="musicbrainz_page_failed">"Tidak tersambung"</string>
+    <string name="musicbrainz_page_failed_text">"Aurora tidak dapat tersambung ke akun MusicBrainz-mu. Kembali ke Aurora lalu coba lagi."</string>
+    <string name="musicbrainz_page_open">"Buka Aurora"</string>
+</resources>

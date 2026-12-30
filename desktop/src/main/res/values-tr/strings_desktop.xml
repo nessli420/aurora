@@ -127,4 +127,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"Müzik klasörüne kopyaladığın şarkılar pencereye döndüğünde görünür."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Bir müzik klasörünün sürücüsü yanıt vermediğinde pencere artık donmuyor."</string>
     <string name="keyring_missing" formatted="false">"Aurora sistem anahtarlığına erişemiyor, bu yüzden kapatıldığında bu oturumu unutacak. Oturumun açık kalması için GNOME Keyring veya KWallet'ı kur ya da kilidini aç."</string>
+    <string name="link_not_opened" formatted="false">"Aurora burada tarayıcı açamıyor. Adres kopyalandı, bir tarayıcıya kendin yapıştırabilirsin."</string>
 </resources>

@@ -20,6 +20,7 @@ import com.aurora.music.ui.playlist.PickMark
 import com.aurora.music.ui.playlist.SelectionMenuItems
 import com.aurora.music.ui.playlist.pickedRow
 import com.aurora.music.ui.playlist.rememberRowPick
+import com.aurora.music.ui.rating.SongRateItem
 import com.aurora.music.ui.theme.pressClickable
 import androidx.compose.material.icons.filled.VisibilityOff
 import com.aurora.music.ui.theme.paperClip
@@ -42,7 +43,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -104,7 +104,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import com.aurora.music.R
 import com.aurora.music.data.ThemeStyle
@@ -177,6 +176,8 @@ fun SpokenFinishedMenuItem(song: Song, close: () -> Unit) {
         leadingIcon = { Icon(if (part.finished) Icons.Filled.RemoveDone else Icons.Filled.DoneAll, null) },
     )
 }
+// a pointer hits a star right in the menu
+internal const val STARS_BY_POINTER = true
 val LocalBlockArtist = androidx.compose.runtime.staticCompositionLocalOf<((String, Boolean) -> Unit)?> { null }
 
 @Composable
@@ -277,6 +278,7 @@ fun SongRow(
                 onClick = { close(); onToggleLike() },
                 leadingIcon = { Icon(if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
             )
+            SongRateItem(song, close)
             SpokenFinishedMenuItem(song, close)
             RepostMenuItem(song, close)
             com.aurora.music.ui.screens.player.CopyLinkMenuItem(song) { linking = true }
@@ -493,7 +495,7 @@ fun SongRow(
     }
     }
     contextAt?.let { at ->
-        Box(Modifier.offset { at.round() }) {
+        AtPointer(at) {
             if (linking) com.aurora.music.ui.screens.player.CopyLinkMenu(song) { linking = false; contextAt = null }
             DropdownMenu(expanded = !linking, onDismissRequest = { contextAt = null }) { menuItems { contextAt = null } }
         }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"Ini versi F-Droid"</string>
+    <string name="fdroid_notice_body">"Fiturnya lebih sedikit karena F-Droid hanya menerima perangkat lunak bebas. Yang tidak ada di sini:"</string>
+    <string name="fdroid_notice_cast">"Transmisi ke Chromecast"</string>
+    <string name="fdroid_notice_translate">"Terjemahan lirik"</string>
+    <string name="fdroid_notice_voice">"Suara DJ alami"</string>
+    <string name="fdroid_notice_full">"Versi dengan semua fitur ada di GitHub."</string>
+    <string name="fdroid_notice_uninstall">"Untuk beralih, hapus instalan versi ini dulu."</string>
+    <string name="fdroid_notice_get">"Dapatkan versi lengkap"</string>
+    <string name="fdroid_notice_keep">"Tetap pakai ini"</string>
+</resources>

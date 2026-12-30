@@ -113,7 +113,7 @@ class MetaBrainzAuthTest {
     }
 
     private fun auth(mark: File? = null, returnTo: String? = null, port: Int = 0, waitMs: Long = 20_000, retryMs: Long = 20_000, client: OkHttpClient? = null) =
-        MetaBrainzAuth(settings, scope, mark, returnTo, port = port, server = "http://localhost:${web.port}", waitMs = waitMs, retryMs = retryMs, client = client, now = { time })
+        MetaBrainzAuth(settings, scope, mark, returnTo, { SignInPage(when (it) { null -> "Almost done"; true -> "Connected"; false -> "Not connected" }, "", "Open Aurora") }, port, server = "http://localhost:${web.port}", waitMs = waitMs, retryMs = retryMs, client = client, now = { time })
 
     private fun cutOff(isCutOff: () -> Boolean) = OkHttpClient.Builder().dns(object : Dns {
         override fun lookup(hostname: String) = if (isCutOff()) throw UnknownHostException(hostname) else Dns.SYSTEM.lookup(hostname)
@@ -130,7 +130,8 @@ class MetaBrainzAuthTest {
     private fun agree(address: String) {
         val asked = address.toHttpUrl()
         site.challenge = asked.queryParameter("code_challenge").orEmpty()
-        scope.launch { visit(callback(asked, "code" to "good", "state" to asked.queryParameter("state"))) }
+        // cancelling cuts the page off
+        scope.launch { try { visit(callback(asked, "code" to "good", "state" to asked.queryParameter("state"))) } catch (_: IOException) {} }
     }
 
     private suspend fun signedIn(auth: MetaBrainzAuth = auth()) = auth.also { assertEquals(MusicBrainzSignIn.DONE, it.signIn("id", "mebs_secret", ::agree)) }
@@ -157,7 +158,7 @@ class MetaBrainzAuthTest {
         assertEquals("id" to "mebs_secret", settings.musicBrainzKeys.first())
         assertEquals(0, site.refreshes)
         until { pages.size == 1 }
-        assertTrue(pages.single(), "Connected to MusicBrainz" in pages.single() && "aurora://" !in pages.single())
+        assertTrue(pages.single(), "Connected" in pages.single() && "aurora://" !in pages.single())
         // nothing listens any more
         assertThrows(IOException::class.java) { visit(callback(asked)) }
         Unit
@@ -232,6 +233,27 @@ class MetaBrainzAuthTest {
         job.cancelAndJoin()
         assertThrows(IOException::class.java) { visit(callback(asked!!)) }
         Unit
+    }
+
+    // a code that was sent holds on until it is answered
+    @Test fun connectingAgainRightAfterCancellingWorks() = runBlocking {
+        val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+        val auth = auth(port = port)
+        site.delayMs = 4_000
+        repeat(3) { round ->
+            val job = scope.launch { auth.signIn("id", "mebs_secret", ::agree) }
+            until { site.forms.size == round + 1 }
+            job.cancel()
+            if (round > 0) return@repeat
+            // also for others
+            until { runCatching { ServerSocket(port, 1, InetAddress.getByName("127.0.0.1")).close() }.isSuccess }
+            assertFalse(job.isCompleted)
+        }
+        site.delayMs = 0
+        val began = System.nanoTime()
+        signedIn(auth)
+        assertTrue((System.nanoTime() - began) / 1_000_000 < 3_000)
+        assertEquals("alice", auth.name.first())
     }
 
     @Test fun aWrongKeyAndNoConnectionAreToldApart() = runBlocking {

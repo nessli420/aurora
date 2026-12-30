@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Twoja ocena"</string>
+    <string name="rating_stars">"%1$d z 5"</string>
+    <string name="rating_none">"Bez oceny"</string>
+    <string name="rating_hint">"Dotknij lub przesuń, aby ocenić"</string>
+    <string name="rating_saved">"Zapisano w MusicBrainz"</string>
+    <string name="rating_waiting">"Czeka na MusicBrainz"</string>
+    <string name="rating_remove">"Usuń ocenę"</string>
+    <string name="rating_looking">"Wyszukiwanie w MusicBrainz"</string>
+    <string name="rating_love">"Uwielbiam"</string>
+    <string name="rating_hate">"Nie znoszę"</string>
+    <string name="rating_feeling_hint">"Twój wybór trafi do ListenBrainz"</string>
+    <string name="rating_loved">"W ListenBrainz jako „Uwielbiam”"</string>
+    <string name="rating_hated">"W ListenBrainz jako „Nie znoszę”"</string>
+    <string name="rating_feeling_waiting">"Czeka na ListenBrainz"</string>
+    <string name="rating_found_as">"Znaleziono w MusicBrainz jako"</string>
+    <string name="rating_change">"Wybierz inną wersję"</string>
+    <string name="rating_average">"Średnia %1$.1f (%2$s)"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d ocena</item>
+        <item quantity="few">%1$d oceny</item>
+        <item quantity="many">%1$d ocen</item>
+        <item quantity="other">%1$d ocen</item>
+    </plurals>
+    <string name="rating_refused">"Wylogowano z MusicBrainz"</string>
+    <string name="rating_feeling_refused">"Wylogowano z ListenBrainz"</string>
+    <string name="rating_connect_again">"Połącz ponownie"</string>
+    <string name="rating_missing">"Brak w MusicBrainz"</string>
+    <string name="rating_missing_song">"Ocenić można tylko utwory z tej bazy. Często brakuje w niej przeróbek i nagrań od użytkowników."</string>
+    <string name="rating_missing_feeling">"Jako „Uwielbiam” lub „Nie znoszę” można oznaczyć tylko utwory z tej bazy. Często brakuje w niej przeróbek i nagrań od użytkowników."</string>
+    <string name="rating_missing_album">"Ocenić można tylko albumy z tej bazy. Często brakuje w niej mixtape’ów i playlist."</string>
+    <string name="rating_unreachable">"Nie można połączyć się z MusicBrainz"</string>
+    <string name="rating_unreachable_hint">"Jesteś offline albo serwis jest teraz przeciążony."</string>
+    <string name="rating_which">"Która to wersja?"</string>
+    <string name="rating_which_hint">"W MusicBrainz jest więcej niż jedna wersja „%1$s”."</string>
+    <string name="rating_same_length">"ta sama długość co u Ciebie"</string>
+    <string name="rating_version_live">"Na żywo"</string>
+    <string name="rating_version_remix">"Remiks"</string>
+    <string name="rating_version_demo">"Demo"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"Miks DJ-ski"</string>
+    <string name="rating_search">"Szukaj po nazwie"</string>
+    <string name="rating_search_label">"Tytuł i wykonawca"</string>
+    <string name="rating_search_none">"Nic nie znaleziono. Wpisz mniej słów lub spróbuj innej pisowni."</string>
+    <string name="rating_none_of_these">"Żadna z tych"</string>
+</resources>
