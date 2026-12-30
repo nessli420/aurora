@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"Bu, F-Droid sürümü"</string>
+    <string name="fdroid_notice_body">"Daha az özelliği var, çünkü F-Droid yalnızca özgür yazılım kabul ediyor. Burada olmayanlar:"</string>
+    <string name="fdroid_notice_cast">"Chromecast’e yayınlama"</string>
+    <string name="fdroid_notice_translate">"Şarkı sözü çevirisi"</string>
+    <string name="fdroid_notice_voice">"Doğal DJ sesi"</string>
+    <string name="fdroid_notice_full">"Tüm özellikleri içeren sürüm GitHub’da."</string>
+    <string name="fdroid_notice_uninstall">"Geçiş yapmak için önce bunu kaldırın."</string>
+    <string name="fdroid_notice_get">"Tam sürümü al"</string>
+    <string name="fdroid_notice_keep">"Bu sürümde kal"</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"F-Droid 버전입니다"</string>
+    <string name="fdroid_notice_body">"F-Droid는 자유 소프트웨어만 받기 때문에 기능이 더 적습니다. 여기에 없는 기능:"</string>
+    <string name="fdroid_notice_cast">"Chromecast로 전송"</string>
+    <string name="fdroid_notice_translate">"가사 번역"</string>
+    <string name="fdroid_notice_voice">"자연스러운 DJ 음성"</string>
+    <string name="fdroid_notice_full">"모든 기능이 있는 버전은 GitHub에 있습니다."</string>
+    <string name="fdroid_notice_uninstall">"바꾸려면 먼저 이 버전을 제거하세요."</string>
+    <string name="fdroid_notice_get">"전체 버전 받기"</string>
+    <string name="fdroid_notice_keep">"이 버전 계속 쓰기"</string>
+</resources>

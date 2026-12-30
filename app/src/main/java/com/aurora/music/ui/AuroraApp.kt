@@ -181,6 +181,16 @@ private val RelatedGutter = 12.dp
 internal fun likesResumeDue(pulledAt: Long?, now: Long, sessionReady: Boolean?, offline: Boolean): Boolean =
     sessionReady == true && !offline && pulledAt?.let { now - it < LIKES_RESUME_INTERVAL_MS } != true
 
+internal enum class LaunchTurn { NOTICE, TOUR, STAR }
+
+// one at a time after a start
+internal fun launchTurn(notice: Boolean, tour: Boolean, star: Boolean): LaunchTurn? = when {
+    notice -> LaunchTurn.NOTICE
+    tour -> LaunchTurn.TOUR
+    star -> LaunchTurn.STAR
+    else -> null
+}
+
 private val LocalShownEntry = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.State<String?>?> { null }
 
 // a page beside the settings list is alone in its pane. popped, it would stay there without updating, so back leaves the settings instead
@@ -233,6 +243,9 @@ fun AuroraApp() {
     var whatsNewPage by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var whatsNewTrying by rememberSaveable { mutableStateOf(false) }
     var starPrompt by rememberSaveable { mutableStateOf(false) }
+    // a file of its own, so restoring a backup doesn't bring the notice back
+    val answers = remember { context.getSharedPreferences("fdroid", android.content.Context.MODE_PRIVATE) }
+    var notice by remember { mutableStateOf(com.aurora.music.BuildConfig.FDROID && !answers.getBoolean("notice_seen", false)) }
     androidx.compose.runtime.LaunchedEffect(container) {
         if (onboarding.phase == SetupPhase.HIDDEN && container.settingsStore.onboardingSeen.first() == null) {
             val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -266,17 +279,22 @@ fun AuroraApp() {
     androidx.compose.runtime.LaunchedEffect(container) {
         val updater = container.appUpdater
         if (!updater.supportsReleaseUpdates) return@LaunchedEffect
-        updater.checkForUpdate()
-        val checked = kotlinx.coroutines.withTimeoutOrNull(60_000) {
-            updater.state.first { !it.checking && (it.checked || it.error != null) }
-        } ?: return@LaunchedEffect
-        val tag = checked.release?.tag
-        if (com.aurora.music.data.updates.UpdateNotice.shouldAnnounce(checked.updateAvailable, tag,
-                container.settingsStore.updateAnnounced.first()) && tag != null) {
-            container.settingsStore.setUpdateAnnounced(tag)
-            android.widget.Toast.makeText(context, appString(R.string.update_available_toast,
-                com.aurora.music.data.WhatsNew.shortVersion(tag)), android.widget.Toast.LENGTH_LONG).show()
-            kotlinx.coroutines.delay(3_500)
+        // switched off, nothing is asked and only the star ask is left
+        if (updater.enabled.value) {
+            updater.checkForUpdate()
+            val checked = kotlinx.coroutines.withTimeoutOrNull(60_000) {
+                updater.state.first { !it.checking && (it.checked || it.error != null) }
+            } ?: return@LaunchedEffect
+            val tag = checked.release?.tag
+            if (com.aurora.music.data.updates.UpdateNotice.shouldAnnounce(checked.updateAvailable, tag,
+                    container.settingsStore.updateAnnounced.first()) && tag != null) {
+                container.settingsStore.setUpdateAnnounced(tag)
+                val version = com.aurora.music.data.WhatsNew.shortVersion(tag)
+                // android cuts a toast off after two lines
+                if (updater.throughFdroid) container.report(appString(R.string.github_updates_through_fdroid, version))
+                else android.widget.Toast.makeText(context, appString(R.string.update_available_toast, version), android.widget.Toast.LENGTH_LONG).show()
+                kotlinx.coroutines.delay(3_500)
+            }
         }
         // the one-time star ask follows the toast and this version's tour; setup and sign-in hold it further down
         if (!container.settingsStore.starPromptSeen.first()) {
@@ -790,7 +808,7 @@ fun AuroraApp() {
         state = aiDjState,
         spoken = aiDjSpoken,
         speakerModels = container.aiDjSpeakerModels.takeIf {
-            container.aiDjUnsupported == null && com.aurora.music.ai.speakerLanguage(com.aurora.music.localization.AppStrings.context.resources.configuration.locales[0].language) != null
+            !com.aurora.music.BuildConfig.FDROID && container.aiDjUnsupported == null && com.aurora.music.ai.speakerLanguage(com.aurora.music.localization.AppStrings.context.resources.configuration.locales[0].language) != null
         },
         voiceModels = container.aiDjVoiceModels.takeIf { container.aiDjUnsupported == null },
         onSteer = playerVM::steerAiDj,
@@ -2239,7 +2257,9 @@ fun AuroraApp() {
     com.aurora.music.ui.copying.PlaylistSyncHost(playlistSync, { com.aurora.music.ui.screens.settings.copyPeers(container.networkOutput) }, ::confirm) { icon, label, detail, selected, onClick ->
         com.aurora.music.ui.screens.player.ConnectRow(icon, label, detail, selected, onClick)
     }
-    val tour = whatsNew?.let { versions -> WhatsNewCatalog.releases.filter { it.version in versions }.reversed() }
+    val turn = launchTurn(notice, tour = whatsNew != null,
+        star = starPrompt && onboarding.phase == SetupPhase.HIDDEN && sessionReady == true && currentRoute != Routes.SIGN_IN)
+    val tour = whatsNew?.takeIf { turn == LaunchTurn.TOUR }?.let { versions -> WhatsNewCatalog.releases.filter { it.version in versions }.reversed() }
     if (tour != null) {
         val whatsNewEnabled by container.settingsStore.whatsNewEnabled.collectAsStateWithLifecycle(initialValue = true)
         fun closeWhatsNew() {
@@ -2270,7 +2290,11 @@ fun AuroraApp() {
             }
         }
     }
-    if (starPrompt && whatsNew == null && onboarding.phase == SetupPhase.HIDDEN && sessionReady == true && currentRoute != Routes.SIGN_IN) {
+    if (turn == LaunchTurn.NOTICE) com.aurora.music.ui.components.FdroidNotice(onSeen = {
+        answers.edit().putBoolean("notice_seen", true).apply()
+        notice = false
+    })
+    if (turn == LaunchTurn.STAR) {
         androidx.compose.runtime.LaunchedEffect(Unit) { container.settingsStore.setStarPromptSeen() }
         com.aurora.music.ui.components.StarPrompt(onClose = { starPrompt = false })
     }

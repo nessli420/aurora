@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"Это версия из F-Droid"</string>
+    <string name="fdroid_notice_body">"В ней меньше функций, потому что F-Droid принимает только свободное ПО. Здесь недоступны:"</string>
+    <string name="fdroid_notice_cast">"Трансляция на Chromecast"</string>
+    <string name="fdroid_notice_translate">"Перевод текстов песен"</string>
+    <string name="fdroid_notice_voice">"Естественный голос диджея"</string>
+    <string name="fdroid_notice_full">"Версия со всеми функциями есть на GitHub."</string>
+    <string name="fdroid_notice_uninstall">"Чтобы перейти на неё, сначала удалите эту."</string>
+    <string name="fdroid_notice_get">"Получить полную версию"</string>
+    <string name="fdroid_notice_keep">"Оставить эту"</string>
+</resources>
