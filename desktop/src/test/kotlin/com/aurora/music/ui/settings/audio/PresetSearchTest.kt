@@ -48,7 +48,7 @@ class PresetSearchTest {
             runSkikoComposeUiTest(size = Size(840f, 1000f)) {
                 setContent {
                     environment.Content {
-                        EqualizerScreen(PaddingValues(), onBack = {}, onOpenLoudness = {}, onOpenProcessingPresets = {}, onOpenProcessingRack = {}, onOpenImpulses = {})
+                        EqualizerScreen(PaddingValues(), kotlinx.coroutines.flow.MutableStateFlow(com.aurora.music.data.SignalPath()), onBack = {}, onOpenLoudness = {}, onOpenProcessingPresets = {}, onOpenProcessingRack = {}, onOpenImpulses = {})
                     }
                 }
                 onNodeWithText(appString(R.string.text_device_presets_ca72d3)).performClick()

@@ -9,6 +9,7 @@ import com.aurora.music.data.SettingsStore
 import com.aurora.music.ui.screens.settings.EqualizerScreen
 import com.aurora.music.ui.testing.differsFrom
 import com.aurora.music.ui.testing.distinctColors
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -17,7 +18,7 @@ import org.junit.Test
 class EqualizerScreenTest {
     private fun equalizer(name: String, events: MutableList<String> = mutableListOf(), height: Int = 900, seed: suspend (SettingsStore) -> Unit = {}) =
         AudioSettingsScene(name, height = height, seed = seed) {
-            EqualizerScreen(PaddingValues(), onBack = { events += "back" }, onOpenLoudness = { events += "loudness" },
+            EqualizerScreen(PaddingValues(), MutableStateFlow(AudioFixtures.activePath), onBack = { events += "back" }, onOpenLoudness = { events += "loudness" },
                 onOpenProcessingPresets = { events += "presets" }, onOpenProcessingRack = { events += "rack" }, onOpenImpulses = { events += "impulses" }, onOpenReverb = { events += "reverb" })
         }
 

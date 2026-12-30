@@ -1069,7 +1069,7 @@ private fun Shell(
         composable(Routes.SETTINGS_NAV_MENU) { NavigationMenuScreen(padding, pop) }
         composable(Routes.SETTINGS_EQ) {
             EqualizerScreen(
-                contentPadding = padding, onBack = pop,
+                contentPadding = padding, signalPath = player.signalPath, onBack = pop,
                 onOpenLoudness = { nav.navigate(Routes.SETTINGS_LOUDNESS) },
                 onOpenProcessingPresets = { nav.navigate(Routes.SETTINGS_PROCESSING_PRESETS) },
                 onOpenProcessingRack = { nav.navigate(Routes.SETTINGS_PROCESSING_RACK) },

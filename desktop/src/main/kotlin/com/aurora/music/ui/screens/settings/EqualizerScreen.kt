@@ -92,6 +92,8 @@ import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.SQUIG_INSTANCES
 import com.aurora.music.data.SQUIG_TARGETS
 import com.aurora.music.data.SettingsStore
+import com.aurora.music.data.SignalPath
+import com.aurora.music.playback.engine.ProductionSerialRack
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.playback.DspBand
 import com.aurora.music.playback.DspCoeffBuilder
@@ -107,11 +109,12 @@ import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
 import com.aurora.music.ui.theme.themedCorner
 
 @Composable
-fun EqualizerScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLoudness: () -> Unit,
+fun EqualizerScreen(contentPadding: PaddingValues, signalPath: StateFlow<SignalPath>, onBack: () -> Unit, onOpenLoudness: () -> Unit,
     onOpenProcessingPresets: () -> Unit, onOpenProcessingRack: () -> Unit, onOpenImpulses: () -> Unit, onOpenReverb: () -> Unit = {}) {
     val store = LocalDesktopContainer.current.settingsStore
     val prefs by store.audioPrefs.collectAsStateWithLifecycle(initialValue = AudioPrefs())
@@ -178,7 +181,7 @@ fun EqualizerScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLou
                         item { SettingsSectionTitle(appString(R.string.text_custom_dsp_df083c)) }
                         customDspSection(prefs.copy(dspGraphicLayout = draftGraphic?.first ?: prefs.dspGraphicLayout,
                             dspGraphicBands = draftGraphic?.second ?: prefs.dspGraphicBands, dspParametric = draftBands ?: prefs.dspParametric),
-                            store, scope, expanded, draft, onOpenProcessingRack)
+                            store, scope, expanded, draft, signalPath, onOpenProcessingRack)
                     }
 
                     item { SettingsSectionTitle(appString(R.string.text_channels_18e03e)) }
@@ -527,12 +530,20 @@ private class EqDraft(private val store: SettingsStore) {
     }
 }
 
+// reads the path itself, so the screen around it doesn't redraw with every reading
+@Composable
+private fun LimiterMeter(signalPath: StateFlow<SignalPath>) {
+    val path by signalPath.collectAsStateWithLifecycle()
+    DynamicGainMeter(path.liveMeter(ProductionSerialRack.STANDARD_LIMITER)?.changeDb, appString(R.string.text_gain_reduction_692931))
+}
+
 private fun LazyListScope.customDspSection(
     prefs: AudioPrefs,
     store: SettingsStore,
     scope: CoroutineScope,
     expanded: SnapshotStateMap<String, Boolean>,
     draft: EqDraft,
+    signalPath: StateFlow<SignalPath>,
     onOpenRack: () -> Unit,
 ) {
     val layout = DspCoeffBuilder.graphicLayout(prefs.dspGraphicLayout, prefs.dspGraphicBands)
@@ -576,8 +587,9 @@ private fun LazyListScope.customDspSection(
 
     val dyn = buildList { if (prefs.dspLimiterEnabled) add(appString(R.string.text_limiter_20fee6)); if (prefs.dspCompEnabled) add(appString(R.string.text_compressor_b23f61)) }.joinToString(" · ").ifBlank { appString(R.string.text_off_e3de5a) }
     collapsible("c_dyn", appString(R.string.text_dynamics_7d5536), Icons.Filled.Compress, dyn, expanded) {
-        SettingsSwitchRow(Icons.Filled.GraphicEq, appString(R.string.text_limiter_20fee6), appString(R.string.text_sample_peak_control_with_attack_and_release_936da5), prefs.dspLimiterEnabled) { v -> scope.launch { store.setDspLimiterEnabled(v) } }
+        SettingsSwitchRow(Icons.Filled.GraphicEq, appString(R.string.text_limiter_20fee6), appString(R.string.text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859), prefs.dspLimiterEnabled) { v -> scope.launch { store.setDspLimiterEnabled(v) } }
         AudioSection(prefs.dspLimiterEnabled) {
+            LimiterMeter(signalPath)
             FloatSliderRow(appString(R.string.text_ceiling_e29db9), prefs.dspLimiterCeilingDb, -6f..0f, valueText = { appString(R.string.text_1f_db_02557a).format(it) }) { v -> store.setDspCeiling(v) }
         }
         SettingsSwitchRow(Icons.Filled.GraphicEq, appString(R.string.text_compressor_b23f61), appString(R.string.text_even_out_loud_quiet_passages_5f8fe4), prefs.dspCompEnabled) { v -> scope.launch { store.setDspCompEnabled(v) } }

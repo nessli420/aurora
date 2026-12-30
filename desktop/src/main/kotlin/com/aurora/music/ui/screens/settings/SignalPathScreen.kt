@@ -57,6 +57,7 @@ import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.SignalFormat
 import com.aurora.music.data.SignalPath
 import com.aurora.music.data.SignalStage
+import com.aurora.music.playback.engine.ProductionSerialRack
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -123,7 +124,12 @@ fun SignalPathScreen(contentPadding: PaddingValues, signalPath: StateFlow<Signal
                             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) appString(R.string.text_hide_stage_meters_c123cc) else appString(R.string.text_stage_meters_50fb37)) }
                                 AudioSection(expanded, spacing = 8.dp) { path.nodeMeters.forEach { meter ->
-                                    Text(rack.nodes.firstOrNull { it.id == meter.id }?.name ?: appString(R.string.text_stage_ca6d0e), style = MaterialTheme.typography.titleSmall,
+                                    Text(rack.nodes.firstOrNull { rack.enabled && it.id == meter.id }?.name ?: appString(when (meter.id) {
+                                        ProductionSerialRack.STANDARD_DSP -> R.string.text_custom_dsp_df083c
+                                        ProductionSerialRack.STANDARD_CONVOLUTION -> R.string.text_convolution_1c746e
+                                        ProductionSerialRack.STANDARD_LIMITER -> R.string.text_limiter_20fee6
+                                        else -> R.string.text_stage_ca6d0e
+                                    }), style = MaterialTheme.typography.titleSmall,
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(String.format(Locale.ROOT, appString(R.string.text_peak_1f_dbfs_change_1f_db_e16aea),
                                         20 * log10(meter.peak.coerceAtLeast(1e-10)), meter.changeDb), style = MaterialTheme.typography.bodySmall)
