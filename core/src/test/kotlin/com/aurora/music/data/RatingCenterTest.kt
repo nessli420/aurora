@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -183,7 +184,8 @@ class RatingCenterTest {
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 5.minutes, testBody = body)
 
-    private suspend fun SongRatings.now(target: RatingTarget = song) = state(target).first()
+    // all at once, or an answer that arrives meanwhile is in it too
+    private suspend fun SongRatings.now(target: RatingTarget = song) = withContext(Dispatchers.Unconfined) { state(target).first() }
     private suspend fun SongRatings.until(target: RatingTarget = song, check: (RatingState) -> Boolean) = state(target).first(check)
     private suspend fun SongRatings.untilSent(target: RatingTarget = song) = until(target) { !it.starsWaiting && !it.feelingWaiting }
 
@@ -1922,7 +1924,8 @@ class RatingCenterTest {
                 fake.signIn("alice"); listens.value = listener("alice")
                 feelings["alice song"] = old; feelings["alice new"] = new
                 merge()
-                val ratings = sheet(tmp.newFolder())
+                val dir = tmp.newFolder()
+                val ratings = sheet(dir)
                 if (!sends) refusedTokens += "alice-1"
                 val hold = Held(if (seen) "ws/2/recording" else "recording").also { held = it }
                 val reading = launch { ratings.refresh(song) }
@@ -1938,8 +1941,10 @@ class RatingCenterTest {
                 ratings.correct(moved, third)
                 ratings.refresh(third)
                 ratings.allSent()
-                assertEquals(what, listOf(0, left, if (gives) given else null), listOf("song", "new", "third").map { feelings["alice $it"] })
                 ratings.kill()
+                // what still waits for the old id only shows after a restart
+                open(dir).run { untilSent(song); kill() }
+                assertEquals(what, listOf(0, left, if (gives) given else null), listOf("song", "new", "third").map { feelings["alice $it"] })
             }
         }
     }
@@ -2112,6 +2117,29 @@ class RatingCenterTest {
         ratings.accounts.first { it.musicBrainz == "bob" }
         assertEquals(listOf(RatingState(), RatingState()), listOf(ratings.now(), ratings.now(other)))
         job.cancelAndJoin()
+    }
+
+    @Test fun aTokenOfSomebodyWhoIsGoneAgainIsNotUsed() = test {
+        online = false
+        open().run { runCurrent(); rate(song, 5); kill() }
+        // bob comes and goes while a token for alice is asked for
+        lateinit var late: Run
+        val back = CompletableDeferred<Unit>()
+        login = object : MusicBrainzLogin by Login("alice") {
+            override val name = MutableStateFlow<String?>("alice")
+            override suspend fun token(): String {
+                if (back.isCompleted) return "alice-1"
+                for (who in listOf("bob", "alice")) { name.value = who; late.accounts.first { it.musicBrainz == who } }
+                back.complete(Unit)
+                return "bob-1"
+            }
+        }
+        late = open()
+        online = true
+        back.await()
+        late.rate(other, 2)
+        late.untilSent(other)
+        assertEquals(listOf("alice other=2"), sent)
     }
 
     @Test fun theSamePersonSigningInAgainSendsWhatWaited() = test {
