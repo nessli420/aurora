@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.player
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import com.aurora.music.ui.explore.ExploreButton
 import com.aurora.music.ui.playing.cover
 import com.aurora.music.ui.theme.solidColors
 import com.aurora.music.ui.theme.LocalSolidColors
@@ -157,7 +160,8 @@ private fun Stage(p: PlayerParts, modifier: Modifier) {
                     Spacer(Modifier.weight(1f))
                     LocalPlayerPanes.current.forEach { pane ->
                         val open = p.paneOpen && p.pane == pane
-                        PaneKey(pane, open) { p.showPane(pane, !open) }
+                        if (pane != PlayerPane.RELATED || open) PaneKey(pane, open) { p.showPane(pane, !open) }
+                        else ExploreButton(p.state.current, { p.showPane(pane, true) }) { label, pick -> PaneKey(pane, false, label, pick) }
                     }
                 }
             }
@@ -166,8 +170,8 @@ private fun Stage(p: PlayerParts, modifier: Modifier) {
 }
 
 @Composable
-private fun PaneKey(pane: PlayerPane, open: Boolean, onClick: () -> Unit) = Icon(
-    pane.icon, pane.label, tint = if (open) Color.White else Quiet,
+private fun PaneKey(pane: PlayerPane, open: Boolean, label: String = pane.label, onClick: () -> Unit) = Icon(
+    if (pane == PlayerPane.RELATED) Icons.Filled.Explore else pane.icon, label, tint = if (open) Color.White else Quiet,
     modifier = Modifier.size(40.dp).paperClip(CircleShape).background(Color.White.copy(alpha = if (open) 0.18f else 0f)).semantics { selected = open }
         .clickable(role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(9.dp),
 )

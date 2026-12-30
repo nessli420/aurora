@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.player
 
+import com.aurora.music.ui.explore.ExploreButton
 import com.aurora.music.ui.playing.ChapterDialog
 import com.aurora.music.ui.playing.CommentField
 import com.aurora.music.ui.playing.CommentWriter
@@ -906,7 +907,7 @@ fun PlayerScreen(
                         if (PlayerPane.QUEUE in panes) BottomUtil(Icons.AutoMirrored.Filled.QueueMusic, appString(R.string.text_queue_d325fc), onOpenQueue)
                     }
                     // spotlight has it above the cover
-                    if (onOpenRelated != null && style != PlayerStyle.SPOTLIGHT) BottomUtil(Icons.Filled.Hub, appString(R.string.discovery_related), onOpenRelated, iconOnly = !ownPanes)
+                    if (onOpenRelated != null && style != PlayerStyle.SPOTLIGHT) ExploreButton(song, onOpenRelated) { label, open -> BottomUtil(Icons.Filled.Explore, label, open, iconOnly = !ownPanes) }
                 }
             } else {
                 Spacer(Modifier.height(12.dp))
