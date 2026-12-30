@@ -174,6 +174,10 @@ class ProductionSerialRack private constructor(
     companion object {
         const val INPUT_FRAMES = 256
         const val OUTPUT_FRAMES = 1024
+        /** the limiter of the standard chain in the stage meters. */
+        const val STANDARD_DSP = "legacy-dsp"
+        const val STANDARD_CONVOLUTION = "legacy-convolution"
+        const val STANDARD_LIMITER = "standard-limiter"
 
         // - prepare on the worker thread
         fun compile(rack: ProcessingRack, sampleRate: Int, impulse: ImpulseResponse?,
@@ -182,6 +186,7 @@ class ProductionSerialRack private constructor(
             val playable = RackAtRate(rack, sampleRate, impulse, impulseMap)
             val stages = playable.rack.nodes
             val routed = rack.usesGraph() || stages.any { it.runs && (it.kind == RackNodeKind.CONVOLUTION && playable.impulseOf(it) != null ||
+                it.kind == RackNodeKind.LIMITER || it.kind == RackNodeKind.LEGACY_DSP && it.audio.dspLimiterEnabled ||
                 it.kind in listOf(RackNodeKind.DELAY, RackNodeKind.LEGACY_DSP) && (it.audio.dspDelayLeftMs > 0f || it.audio.dspDelayRightMs > 0f)) }
             require(rack.nodes.size <= 16 && rack.nodes.map { it.id }.distinct().size == rack.nodes.size)
             require(rack.nodes.count { it.kind == RackNodeKind.CONVOLUTION } <= 4)
@@ -202,6 +207,7 @@ class ProductionSerialRack private constructor(
                 // a stage that is off needs no delay memory
                 RackNodeKind.SPACE, RackNodeKind.MODULATION -> if (spec.runs) AdvancedNode(spec, sampleRate) else PassiveNode(spec)
                 RackNodeKind.UTILITY, RackNodeKind.DYNAMIC_EQ, RackNodeKind.MULTIBAND, RackNodeKind.LOUDNESS, RackNodeKind.DYNAMICS, RackNodeKind.TONE -> AdvancedNode(spec, sampleRate)
+                RackNodeKind.LIMITER -> LimiterNode(spec.id, spec.bypass, spec.wet.toDouble(), sampleRate, spec.audio.dspLimiterCeilingDb.toDouble())
                 RackNodeKind.ALIGNMENT_DELAY -> AlignmentNode(spec, sampleRate)
                 RackNodeKind.SATURATION -> if ((spec.oversampling ?: 1) > 1) OversampledNode(spec) else EffectsNode(spec.id, spec.kind, spec.bypass, spec.wet.toDouble(), format, params(spec.kind, spec.audio))
                 else -> EffectsNode(spec.id, spec.kind, spec.bypass, spec.wet.toDouble(), format, params(spec.kind, spec.audio))
@@ -226,16 +232,21 @@ class ProductionSerialRack private constructor(
         fun compileLegacy(sampleRate: Int, params: DspParams, enabled: Boolean,
             convolutionEnabled: Boolean, makeupDb: Float, impulse: ImpulseResponse?): ProductionSerialRack {
             val format = AudioStreamFormat(sampleRate, ChannelLayout.STEREO)
-            val effect = EffectsNode("legacy-dsp", RackNodeKind.LEGACY_DSP, !enabled, 1.0, format, params)
+            // a channel delay never made the tracks of the standard chain longer
+            val effect = EffectsNode(STANDARD_DSP, RackNodeKind.LEGACY_DSP, !enabled, 1.0, format, params.copy(limiterEnabled = false), keepsLength = true)
+            val specs = mutableListOf(ProcessingRackNode(STANDARD_DSP, "Legacy DSP", RackNodeKind.LEGACY_DSP))
+            val nodes = mutableListOf<Node>(effect)
             if (convolutionEnabled && impulse != null) {
-                val conv = ProcessingRackNode("legacy-convolution", "Convolution", RackNodeKind.CONVOLUTION,
-                    audio = AudioPrefs(dspConvMakeupDb = makeupDb))
-                val nodes = arrayOf<Node>(effect, SyncConvolutionNode(conv, impulse, sampleRate))
-                val rack = ProcessingRack(nodes = listOf(ProcessingRackNode("legacy-dsp", "Legacy DSP", RackNodeKind.LEGACY_DSP), conv))
-                return ProductionSerialRack(format, "Legacy processing", false, nodes, 1, null, 1.0, 1.0,
-                    graph = ParallelSchedule(rack, format, nodes, 1.0))
+                specs += ProcessingRackNode(STANDARD_CONVOLUTION, "Convolution", RackNodeKind.CONVOLUTION, audio = AudioPrefs(dspConvMakeupDb = makeupDb))
+                nodes += SyncConvolutionNode(specs.last(), impulse, sampleRate)
             }
-            return ProductionSerialRack(format, "Legacy processing", false, arrayOf(effect), 1, null, 1.0, 1.0)
+            if (enabled && params.limiterEnabled) {
+                specs += ProcessingRackNode(STANDARD_LIMITER, "Limiter", RackNodeKind.LIMITER)
+                nodes += LimiterNode(STANDARD_LIMITER, false, 1.0, sampleRate, params.limiterCeilingDb.toDouble())
+            }
+            val all = nodes.toTypedArray()
+            return ProductionSerialRack(format, "Legacy processing", false, all, all.size, null, 1.0, 1.0,
+                graph = if (all.size > 1) ParallelSchedule(ProcessingRack(nodes = specs), format, all, 1.0) else null)
         }
 
         internal fun params(kind: RackNodeKind, a: AudioPrefs): DspParams {
@@ -257,7 +268,6 @@ class ProductionSerialRack private constructor(
                 RackNodeKind.STEREO -> neutral.copy(balance = a.dspBalance, width = a.dspWidth, trimLeftDb = a.dspTrimLeftDb, trimRightDb = a.dspTrimRightDb)
                 RackNodeKind.CROSSFEED -> neutral.copy(crossfeed = a.dspCrossfeed)
                 RackNodeKind.COMPRESSOR -> neutral.copy(compEnabled = true, compThreshDb = a.dspCompThreshDb, compRatio = a.dspCompRatio)
-                RackNodeKind.LIMITER -> neutral.copy(limiterEnabled = true, limiterCeilingDb = a.dspLimiterCeilingDb)
                 RackNodeKind.DELAY -> neutral.copy(delayLeftMs = a.dspDelayLeftMs, delayRightMs = a.dspDelayRightMs)
                 else -> neutral
             }

@@ -10,7 +10,7 @@ import kotlin.math.tanh
 /**
  * Single audio-thread owner. In-place binary64 port of Aurora's existing stereo effects, in the
  * existing order: EQ, smoothed preamp/balance + trim, saturation, width, crossfeed, compressor,
- * limiter, channel delay. Histories persist across blocks/parameter updates and reset on seek.
+ * channel delay. The limiter is a [LookaheadLimiter] behind it. Histories persist across blocks/parameter updates and reset on seek.
  * Prepared coefficients are sampled once per block; processing allocates nothing and takes no lock.
  * Delay/IIR tails are deliberately not appended here: existing playback duration semantics remain.
  */
@@ -31,7 +31,7 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
     private val delayR = DoubleArray(DspCoeffBuilder.MAX_CHANNEL_DELAY + 1)
     private var crossfeedWrite = 0; private var delayWrite = 0
     private var crossfeedLpfL = 0.0; private var crossfeedLpfR = 0.0
-    private var limiterGain = 1.0; private var compressorGain = 1.0
+    private var compressorGain = 1.0
     private val smoothCoefficient = exp(-1.0 / (0.005 * format.sampleRate))
     private var preamp = 1.0; private var balanceL = 1.0; private var balanceR = 1.0; private var width = 1.0
     private var smoothingInitialized = false
@@ -88,13 +88,6 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
                 compressorGain = desired + (compressorGain - desired) * coefficient
                 left *= compressorGain; right *= compressorGain
             }
-            if (c.limiterEnabled) {
-                val peak = max(abs(left), abs(right))
-                val desired = if (peak > c.ceilingLin) c.ceilingLin / peak else 1.0
-                val coefficient = if (desired < limiterGain) c.limAtt else c.limRel
-                limiterGain = desired + (limiterGain - desired) * coefficient
-                left *= limiterGain; right *= limiterGain
-            }
             if (delayOn) {
                 delayL[delayWrite] = left; delayR[delayWrite] = right
                 left = delayL[(delayWrite - c.delayL + delayL.size) % delayL.size]
@@ -148,7 +141,7 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
         inL1 = 0.0; inL2 = 0.0; inR1 = 0.0; inR2 = 0.0
         ringL.fill(0.0); ringR.fill(0.0); delayL.fill(0.0); delayR.fill(0.0)
         crossfeedWrite = 0; delayWrite = 0; crossfeedLpfL = 0.0; crossfeedLpfR = 0.0
-        limiterGain = 1.0; compressorGain = 1.0; smoothingInitialized = false
+        compressorGain = 1.0; smoothingInitialized = false
     }
 
     /** Stable-node migration at a block boundary; independent histories remain safe to crossfade. */
@@ -161,7 +154,7 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
         other.delayL.copyInto(delayL); other.delayR.copyInto(delayR)
         crossfeedWrite = other.crossfeedWrite; delayWrite = other.delayWrite
         crossfeedLpfL = other.crossfeedLpfL; crossfeedLpfR = other.crossfeedLpfR
-        limiterGain = other.limiterGain; compressorGain = other.compressorGain
+        compressorGain = other.compressorGain
         preamp = other.preamp; balanceL = other.balanceL; balanceR = other.balanceR; width = other.width
         smoothingInitialized = other.smoothingInitialized
     }

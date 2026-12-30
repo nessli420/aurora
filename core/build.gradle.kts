@@ -37,4 +37,9 @@ tasks.test {
     inputs.dir(rootProject.file("app/src/main/java/com/aurora/music/ui/screens/settings")).withPropertyName("androidSettings")
     inputs.dir(rootProject.file("desktop/src/main/kotlin/com/aurora/music/ui/screens/settings")).withPropertyName("desktopSettings")
     inputs.dir(rootProject.file("app/src/main/res/values")).withPropertyName("englishStrings")
+    // a run that writes the audio numbers down says nothing about a run that checks them
+    val writing = providers.environmentVariable("AURORA_WRITE_NUMBERS").orElse("")
+    inputs.property("writeAudioNumbers", writing)
+    outputs.upToDateWhen { writing.get() != "1" }
+    outputs.doNotCacheIf("it writes the audio numbers down") { writing.get() == "1" }
 }

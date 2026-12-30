@@ -79,6 +79,12 @@ class NetworkPcmProcessorTest {
         } finally { file.delete() }
     }
 
+    @Test fun aLimiterNeitherShiftsNorLengthensTheTrack() {
+        val source = DoubleArray(3_001 * 2) { ((it % 97) - 48) / 128.0 }
+        val rack = ProcessingRack(enabled = true, nodes = listOf(node(RackNodeKind.LIMITER, AudioPrefs(dspLimiterCeilingDb = -.3f))))
+        assertArrayEquals(render(source, 48_000).second, render(source, 48_000, rack).second)
+    }
+
     @Test fun lengthLimitIsKnownBeforeRendering() {
         assertTrue(NetworkWaveWriter.fits(0))
         assertTrue(NetworkWaveWriter.fits(46 * 60_000L))

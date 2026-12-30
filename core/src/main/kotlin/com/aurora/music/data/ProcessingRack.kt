@@ -25,14 +25,17 @@ data class ProcessingRack(
         /** Match the old engine's effective selection, including its parametric band limit. */
         fun legacy(audio: AudioPrefs, mono: Boolean = false): ProcessingRack {
             val custom = audio.dspMode == DspMode.CUSTOM
+            // the limiter comes last, or an impulse response could go over its ceiling again
+            val limitLast = custom && audio.dspConvEnabled && audio.dspLimiterEnabled
             val payload = audio.copy(dspConvIrPath = "", dspConvIrName = "",
                 dspGraphicBands = audio.dspGraphicBands.take(31), dspParametric = audio.dspParametric.take(com.aurora.music.playback.DspCoeffBuilder.MAX_PARAMETRIC),
-                dspWidth = if (custom && mono) 0f else audio.dspWidth)
+                dspWidth = if (custom && mono) 0f else audio.dspWidth, dspLimiterEnabled = audio.dspLimiterEnabled && !limitLast)
             val nodes = mutableListOf(node("legacy-dsp", "Legacy DSP", RackNodeKind.LEGACY_DSP, payload, !custom))
             if (!custom && mono) nodes += node("legacy-mono", "Mono", RackNodeKind.STEREO,
                 AudioPrefs(dspWidth = 0f, dspLimiterEnabled = false))
             nodes += node("legacy-convolution", "Convolution", RackNodeKind.CONVOLUTION,
                 AudioPrefs(dspConvMakeupDb = audio.dspConvMakeupDb), !audio.dspConvEnabled)
+            if (limitLast) nodes += node("legacy-limiter", "Limiter", RackNodeKind.LIMITER, AudioPrefs(dspLimiterCeilingDb = audio.dspLimiterCeilingDb))
             return ProcessingRack(nodes = nodes)
         }
 

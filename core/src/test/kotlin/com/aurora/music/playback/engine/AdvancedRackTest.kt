@@ -296,7 +296,7 @@ class AdvancedRackTest {
         assertEquals(-.033, actual.last(), 1e-12)
         processor.reset()
     }
-    @Test fun sameStreamDrainTruncatesLongImpulseAndAlignmentTails() {
+    @Test fun sameStreamDrainTruncatesALongImpulseButGivesTheDelayedInput() {
         val ir = ImpulseResponse(FloatArray(8193).apply { this[8192] = .5f }, FloatArray(8193).apply { this[8192] = .5f }, 48000)
         val stage = node(RackNodeKind.CONVOLUTION)
         val delay = node(RackNodeKind.ALIGNMENT_DELAY).copy(utility = RackUtility(delayMs = 10.0))
@@ -309,7 +309,7 @@ class AdvancedRackTest {
             var count = 0
             repeat(100) { val output = graph.getOutput(); if (output != null) count += output.frameCount }
             assertTrue(graph.isEnded)
-            assertEquals(97 + if (full) 8192 + 480 else 0, count)
+            assertEquals(97 + 480 + if (full) 8192 else 0, count)
         }
     }
 }

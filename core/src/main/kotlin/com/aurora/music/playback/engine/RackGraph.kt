@@ -149,7 +149,7 @@ internal class ParallelSchedule(rack: ProcessingRack, private val format: AudioS
         if (!ready) return null
         ready = false; return output
     }
-    fun queueEndOfStream(drainTail: Boolean) { if (!ended) { ended = true; tailRemaining = if (inputSeen && drainTail) tailFrames else 0 } }
+    fun queueEndOfStream(drainTail: Boolean) { if (!ended) { ended = true; tailRemaining = if (!inputSeen) 0 else if (drainTail) tailFrames else latencyFrames } }
     fun reset() {
         inputCount = 0; pendingPosition = 0; pendingCount = 0; ready = false; ended = false; inputSeen = false; tailRemaining = 0
         connections.forEach { it.forEach { edge -> edge.delay.reset() } }; outputs.forEach { it.delay.reset() }

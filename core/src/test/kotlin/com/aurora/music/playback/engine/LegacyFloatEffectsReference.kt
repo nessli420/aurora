@@ -17,7 +17,7 @@ internal object LegacyFloatEffectsReference {
         val delayL = FloatArray(DspCoeffBuilder.MAX_CHANNEL_DELAY + 1)
         val delayR = FloatArray(DspCoeffBuilder.MAX_CHANNEL_DELAY + 1)
         var cfWrite = 0; var dWrite = 0
-        var lpfL = 0f; var lpfR = 0f; var compGain = 1f; var limGain = 1f
+        var lpfL = 0f; var lpfR = 0f; var compGain = 1f;
         val satK = 1f + 5f * c.satDrive
         val output = DoubleArray(input.size)
         fun cascade(sample: Float, channel: Int): Float {
@@ -55,13 +55,6 @@ internal object LegacyFloatEffectsReference {
                 val coef = if (desired < compGain) c.compAtt else c.compRel
                 compGain = desired + (compGain - desired) * coef
                 l *= compGain; r *= compGain
-            }
-            if (c.limiterEnabled) {
-                val peak = max(abs(l), abs(r))
-                val desired = if (peak > c.ceilingLin) c.ceilingLin / peak else 1f
-                val coef = if (desired < limGain) c.limAtt else c.limRel
-                limGain = desired + (limGain - desired) * coef
-                l *= limGain; r *= limGain
             }
             if (c.delayL > 0 || c.delayR > 0) {
                 delayL[dWrite] = l; delayR[dWrite] = r

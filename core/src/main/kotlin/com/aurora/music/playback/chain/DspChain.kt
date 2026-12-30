@@ -65,7 +65,7 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
     var inputFrames = 0L; private set
     var outputFrames = 0L; private set
 
-    val latencyFrames: Int get() = format?.let { (engine.rackLatencyFrames.toLong() * it.outputRate / it.resampleRate).toInt() } ?: 0
+    val latencyFrames: Int get() = format?.let { (engine.outputDelayFrames.toLong() * it.outputRate / it.resampleRate).toInt() } ?: 0
     val isEnded: Boolean get() = ending && pending == null && engine.isEnded && resampler?.isEnded != false
 
     fun configure(format: ChainFormat) {

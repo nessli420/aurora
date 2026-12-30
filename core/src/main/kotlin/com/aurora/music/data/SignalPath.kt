@@ -62,6 +62,9 @@ data class SignalPath(
     /** The song this describes, where the player tells; never part of the report. */
     val songId: String? = null,
 ) {
+    /** what a stage does right now; the last reading stays behind when the music pauses. */
+    fun liveMeter(id: String) = nodeMeters.firstOrNull { it.id == id && measurements?.playing != false }
+
     val stages: List<SignalStage> get() = listOf(source, decoder, processing, resampling, outputStage, device, latency)
 
     /** Only allowlisted technical facts enter this report; no media URLs, account/device IDs or titles. */

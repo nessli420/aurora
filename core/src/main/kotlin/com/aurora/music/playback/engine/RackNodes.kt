@@ -26,15 +26,38 @@ internal abstract class Node(val id: String, val kind: RackNodeKind, val bypass:
 }
 
 internal class EffectsNode(id: String, kind: RackNodeKind, bypass: Boolean, wet: Double,
-    format: AudioStreamFormat, params: DspParams) : Node(id, kind, bypass, wet) {
+    format: AudioStreamFormat, params: DspParams, keepsLength: Boolean = false) : Node(id, kind, bypass, wet) {
     private val coefficients = PrecisionDspCoeffBuilder.build(params, format.sampleRate)
     private val kernel = PrecisionEffectsKernel(format)
-    override val tailFrames = if (bypass || wet == 0.0) 0 else maxOf(coefficients.delayL, coefficients.delayR)
-    override val supportsInputTailHandover = coefficients.satDrive == 0.0 && !coefficients.compEnabled && !coefficients.limiterEnabled
-    override fun process(block: AudioBlock) = kernel.process(block, coefficients, kind == RackNodeKind.LEGACY_DSP)
-    override fun reset() = kernel.reset()
-    override fun copyState(previous: Node) { if (previous is EffectsNode) kernel.copyStateFrom(previous.kernel) }
+    private val limiter = if (params.limiterEnabled && !bypass && wet > 0.0) LookaheadLimiter(format.sampleRate, params.limiterCeilingDb.toDouble()) else null
+    @Volatile private var reduction = 0.0
+    override val latencyFrames = limiter?.latencyFrames ?: 0
+    override val tailFrames = latencyFrames + if (bypass || wet == 0.0 || keepsLength) 0 else maxOf(coefficients.delayL, coefficients.delayR)
+    override val supportsInputTailHandover = coefficients.satDrive == 0.0 && !coefficients.compEnabled && limiter == null
+    override fun process(block: AudioBlock) {
+        kernel.process(block, coefficients, kind == RackNodeKind.LEGACY_DSP)
+        limiter?.let { it.process(block.samples, block.frameCount); reduction = it.reductionDb }
+    }
+    override fun meter() = RackNodeMeter(id, peak, reduction, emptyList())
+    override fun reset() { kernel.reset(); limiter?.reset(); reduction = 0.0 }
+    override fun copyState(previous: Node) {
+        if (previous !is EffectsNode) return
+        kernel.copyStateFrom(previous.kernel)
+        previous.limiter?.let { limiter?.copyStateFrom(it) }
+    }
     fun copyLegacyState(previous: PrecisionEffectsKernel) = kernel.copyStateFrom(previous)
+}
+
+internal class LimiterNode(id: String, bypass: Boolean, wet: Double, rate: Int, ceilingDb: Double) : Node(id, RackNodeKind.LIMITER, bypass, wet) {
+    private val limiter = LookaheadLimiter(rate, ceilingDb)
+    @Volatile private var reduction = 0.0
+    override val latencyFrames = if (bypass || wet == 0.0) 0 else limiter.latencyFrames
+    override val tailFrames = latencyFrames
+    override val supportsInputTailHandover = false
+    override fun process(block: AudioBlock) { limiter.process(block.samples, block.frameCount); reduction = limiter.reductionDb }
+    override fun meter() = RackNodeMeter(id, peak, reduction, emptyList())
+    override fun reset() { limiter.reset(); reduction = 0.0 }
+    override fun copyState(previous: Node) { if (previous is LimiterNode) limiter.copyStateFrom(previous.limiter) }
 }
 
 internal class EqNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id, spec.kind, spec.bypass, spec.wet.toDouble()) {

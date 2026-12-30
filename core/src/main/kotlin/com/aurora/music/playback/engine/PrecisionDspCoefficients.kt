@@ -20,7 +20,6 @@ class PrecisionDspCoefficients internal constructor(
     val balL: Double, val balR: Double, val width: Double, val satDrive: Double,
     val delayL: Int, val delayR: Int, val trimL: Double, val trimR: Double,
     val crossfeedAmt: Double, val crossfeedLpfA: Double, val crossfeedDelay: Int,
-    val limiterEnabled: Boolean, val ceilingLin: Double, val limAtt: Double, val limRel: Double,
     val compEnabled: Boolean, val compThreshLin: Double, val compRatio: Double,
     val compAtt: Double, val compRel: Double,
 ) {
@@ -65,8 +64,6 @@ object PrecisionDspCoeffBuilder {
             crossfeedAmt = p.crossfeed.toDouble().coerceIn(0.0, 1.0) * 0.5,
             crossfeedLpfA = exp(-2.0 * PI * 700.0 / sampleRate),
             crossfeedDelay = (0.0003f * sampleRate).toInt().coerceIn(1, DspCoeffBuilder.MAX_CROSSFEED_DELAY),
-            limiterEnabled = p.limiterEnabled, ceilingLin = dbToLin(p.limiterCeilingDb.toDouble()),
-            limAtt = envelope(0.002, sampleRate), limRel = envelope(0.10, sampleRate),
             compEnabled = p.compEnabled, compThreshLin = dbToLin(p.compThreshDb.toDouble()),
             compRatio = p.compRatio.toDouble().coerceAtLeast(1.0),
             compAtt = envelope(0.010, sampleRate), compRel = envelope(0.20, sampleRate),
