@@ -49,6 +49,8 @@ class DesktopPlayerAutoplayTest {
             }
         }
         override suspend fun radio(seedId: String): List<Song> = station(seedId).also { requestedSeeds.add(seedId) }
+        var library = emptyList<Song>()
+        override suspend fun autoplayAlternatives(seedIds: List<String>, accepts: (Song) -> Boolean) = library.filter(accepts)
     }
 
     private val root: File = Files.createTempDirectory("aurora-autoplay").toFile()
@@ -165,6 +167,64 @@ class DesktopPlayerAutoplayTest {
         answer.complete(emptyList())
         await("picks after the end") { ids().size > 1 }
         assertEquals(2, backend.requestedSeeds.size)
+    }
+
+    // a server that has been asked and answers only once the test lets it
+    private fun slowServer(vararg before: Song): CompletableDeferred<List<Song>> {
+        val answer = CompletableDeferred<List<Song>>()
+        val asked = CompletableDeferred<Unit>()
+        val station = backend.station
+        backend.station = { backend.station = station; asked.complete(Unit); answer.await() }
+        on { player.playAll(before.toList() + song("seed"), before.size) }
+        await("the request") { asked.isCompleted }
+        return answer
+    }
+
+    @Test fun nextOnTheLastSongGoesOnOnceItsFollowersAreThere() {
+        val answer = slowServer()
+        on { player.next() }
+        assertEquals("seed", engine.state.value.current?.song?.id)
+        answer.complete(listOf(song("one"), song("two")))
+        await("the first pick") { engine.state.value.current?.song?.id == "one" }
+        assertEquals(listOf("seed", "one", "two"), ids())
+        assertTrue(engine.state.value.playWhenReady)
+    }
+
+    @Test fun nextIsForgottenOnceTheListenerStaysWithTheSong() {
+        for ((stay, playing) in listOf({ player.previous() } to "first", { player.seekTo(0.5f) } to "seed", { player.jumpTo(0) } to "first")) {
+            val answer = slowServer(song("first"))
+            on { player.next(); stay() }
+            answer.complete(listOf(song("one")))
+            await("the pick") { ids() == listOf("first", "seed", "one") }
+            assertEquals(playing, engine.state.value.current?.song?.id)
+        }
+    }
+
+    @Test fun nextWaitsOnlyBrieflyForASlowServer() {
+        backend.library = listOf(song("other"))
+        slowServer()
+        on { player.next() }
+        await("a song of the library") { engine.state.value.current?.song?.id == "other" }
+    }
+
+    @Test fun nextAsksAgainAtOnceWhenNothingCameBack() {
+        answerNothingAtFirst()
+        on { player.play(song("seed")) }
+        await("the first request") { backend.requestedSeeds.size == 1 }
+        Thread.sleep(300)
+        on { player.next() }
+        await("the first pick") { engine.state.value.index == 1 }
+        assertEquals(2, backend.requestedSeeds.size)
+    }
+
+    @Test fun nextStaysOnTheLastSongWithoutAutoplay() {
+        runBlocking { container.settingsStore.setAutoplayRadio(false) }
+        on { player.play(song("seed")) }
+        Thread.sleep(300)
+        on { player.next() }
+        Thread.sleep(300)
+        assertEquals(listOf("seed"), ids())
+        assertEquals(0, backend.requestedSeeds.size)
     }
 
     private fun endTheSong() = on {
