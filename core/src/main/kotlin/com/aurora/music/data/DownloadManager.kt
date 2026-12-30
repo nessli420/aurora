@@ -439,7 +439,8 @@ class DownloadManager(
             val file = File(path)
             if (path.isBlank() || file.parentFile?.absolutePath != dir.absolutePath) return null
             val moved = File(target, file.name)
-            return moved.absolutePath.takeIf { file.renameTo(moved) }
+            // it can be there already when the app was closed before the lists were saved
+            return moved.absolutePath.takeIf { file.renameTo(moved) || !file.exists() && moved.isFile }
         }
         val songs = _downloads.value.values.mapNotNull { entry ->
             val target = folderFor(DownloadSource.of(entry))

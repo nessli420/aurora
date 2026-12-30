@@ -49,6 +49,24 @@ class DownloadFoldersTest {
         assertFalse(File(dir, "sc.audio").exists())
     }
 
+    // killed after the files moved, before the lists of them were saved
+    @Test fun aMoveThatWasCutOffLosesNothing() {
+        val dir = folder.newFolder("downloads")
+        val (whole, half) = listOf("a", "b").map { entry(it, "Navidrome · server", "http://server", dir) }
+        val cover = File(dir, "p.jpg").apply { writeText("cover p") }
+        File(dir, "index.json").writeText(Gson().toJson(listOf(whole, half)))
+        File(dir, "collections.json").writeText(Gson().toJson(listOf(DownloadedCollection("p", "playlist", "My playlist", "", cover.absolutePath, listOf("a", "b")))))
+        val moved = File(dir, "server").apply { mkdirs() }
+        for (file in listOf(whole.audioPath, whole.coverPath, half.audioPath, cover.path).map(::File)) assertTrue(file.renameTo(File(moved, file.name)))
+        val downloads = manager(dir)
+        waitFor { downloads.collections.value.single().coverPath == File(moved, "p.jpg").absolutePath }
+        for (id in listOf("a", "b")) {
+            val saved = downloads.get(id)!!
+            assertEquals(listOf("audio $id", "cover $id"), listOf(saved.audioPath, saved.coverPath).map { File(it).readText() })
+            assertEquals(List(2) { moved.absolutePath }, listOf(saved.audioPath, saved.coverPath).map { File(it).parent })
+        }
+    }
+
     @Test fun offlineShowsAViewPerSourceWithOnlyLikedDownloadsAsLikedSongs() = runBlocking {
         val dir = folder.newFolder("downloads")
         File(dir, "index.json").writeText(Gson().toJson(listOf(
