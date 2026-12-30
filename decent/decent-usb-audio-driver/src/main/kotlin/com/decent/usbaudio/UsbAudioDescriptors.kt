@@ -28,6 +28,7 @@ data class UsbAudioFormat(
     val fullSpeed: Boolean = false,
     val frequencyControl: Boolean = false,
     val volumeUnit: UsbVolumeUnit? = null,
+    val clockPaths: List<UsbClockPath> = emptyList(),
 ) {
     val containerBits get() = containerBytes * 8
     val packetsPerSecond get() = if (fullSpeed) 1000 else 8000
@@ -67,6 +68,33 @@ data class UsbAudioFormat(
 
 data class UsbClockStatus(val requestedHz: Int, val observedHz: Int?, val clockValid: Boolean?, val failure: String?) {
     val verified get() = failure == null && requestedHz == observedHz && clockValid != false
+}
+
+// pin counts from 1, as the selector does
+data class UsbClockPin(val selector: Int, val pin: Int, val writable: Boolean)
+
+// one way from the terminal to a clock source, with the selectors that leave a choice and the multipliers on it
+data class UsbClockPath(val source: Int, val controls: Int, val internal: Boolean,
+    val pins: List<UsbClockPin> = emptyList(), val multipliers: List<Int> = emptyList())
+
+// what the multipliers on a clock path make of its source's rate
+data class UsbClockRatio(val numerator: Long = 1, val denominator: Long = 1) {
+    fun times(by: Int, over: Int): UsbClockRatio? {
+        if (by <= 0 || over <= 0) return null
+        val up = numerator * by; val down = denominator * over
+        val shared = divisor(up, down)
+        return UsbClockRatio(up / shared, down / shared).takeIf { it.numerator <= 0xffff && it.denominator <= 0xffff }
+    }
+    fun outputHz(sourceHz: Int): Int? = exact(sourceHz * numerator, denominator)
+    fun sourceHz(outputHz: Int): Int? = exact(outputHz * denominator, numerator)
+    fun output(range: UsbRateRange): UsbRateRange? {
+        val step = range.step * numerator
+        val maximum = (range.maximum * numerator / denominator).takeIf { it <= Int.MAX_VALUE } ?: return null
+        // a divider only lands on whole rates at every few steps of its source
+        return UsbRateRange(outputHz(range.minimum) ?: return null, maximum.toInt(), (step / divisor(step, denominator)).toInt())
+    }
+    private fun exact(value: Long, by: Long): Int? = (value / by).takeIf { value % by == 0L && it <= Int.MAX_VALUE }?.toInt()
+    private tailrec fun divisor(a: Long, b: Long): Long = if (b == 0L) a else divisor(b, a % b)
 }
 
 // feature unit on the playback path, channel 0 is the master channel
@@ -112,7 +140,8 @@ object UsbAudioDescriptors {
             var formats: Long = 0, var type: Int = 0, var frequency: Boolean = false)
         data class Entity(val sources: List<Int>, val volume: List<Int> = emptyList(), val mute: List<Int> = emptyList())
         val pending = mutableListOf<Pending>()
-        val clocks = mutableMapOf<Triple<Int, Int, Int>, Int>()
+        data class Clock(val type: Int, val sources: List<Int>, val controls: Int, val internal: Boolean = false)
+        val clocks = mutableMapOf<Triple<Int, Int, Int>, Clock>()
         val terminals = mutableMapOf<Triple<Int, Int, Int>, Int>()
         val entities = mutableMapOf<Triple<Int, Int, Int>, Entity>()
         var configuration = 0; var control = -1; var interfaceClass = 0; var subclass = 0; var protocol = 0
@@ -144,6 +173,12 @@ object UsbAudioDescriptors {
             val mute = (0 until channels).filter { if (protocol == 0x20) bits(it) and 3 == 3L else bits(it) and 1 != 0L }
             return u(at + 3) to Entity(sources, volume, mute)
         }
+        fun clock(subtype: Int, at: Int, length: Int): Clock? = when (subtype) {
+            0x0a -> if (length >= 8) Clock(subtype, emptyList(), u(at + 5), u(at + 4) and 3 != 0) else null
+            0x0b -> if (length >= 7 && length >= 7 + u(at + 4)) Clock(subtype, List(u(at + 4)) { u(at + 5 + it) }, u(at + 5 + u(at + 4))) else null
+            0x0c -> if (length >= 7) Clock(subtype, listOf(u(at + 4)), 0) else null
+            else -> null
+        }
         while (offset < raw.size) {
             if (offset + 2 > raw.size) { malformed = true; break }
             val length = u(offset); val type = u(offset + 1)
@@ -163,7 +198,7 @@ object UsbAudioDescriptors {
                     val subtype = u(offset + 2)
                     if (subclass == 1) entity(subtype, offset, length)?.let { (id, e) -> entities[Triple(configuration, control, id)] = e }
                     if (subclass == 1 && protocol == 0x20) {
-                        if (subtype == 0x0a && length >= 8) clocks[Triple(configuration, control, u(offset + 3))] = u(offset + 5)
+                        clock(subtype, offset, length)?.let { clocks[Triple(configuration, control, u(offset + 3))] = it }
                         if (subtype == 2 && length >= 17) terminals[Triple(configuration, control, u(offset + 3))] = u(offset + 7)
                         if (subtype == 3 && length >= 12) terminals[Triple(configuration, control, u(offset + 3))] = u(offset + 8)
                     }
@@ -231,11 +266,30 @@ object UsbAudioDescriptors {
             return graph.filterValues { it.volume.isNotEmpty() }.mapNotNull { (id, e) -> distance(id)?.let { Triple(id, e, it) } }
                 .minByOrNull { it.third }?.let { (id, e) -> UsbVolumeUnit(id, e.volume, e.mute) }
         }
+        fun clockPaths(s: Pending, terminalClock: Int): List<UsbClockPath> {
+            val entered = mutableSetOf<Int>()
+            fun walk(id: Int, pins: List<UsbClockPin>, multipliers: List<Int>): List<UsbClockPath> {
+                val clock = clocks[Triple(s.configuration, s.control, id)] ?: return emptyList()
+                if (clock.type == 0x0a) return listOf(UsbClockPath(id, clock.controls, clock.internal, pins, multipliers))
+                // descriptors that lead back here would never end
+                if (!entered.add(id)) return emptyList()
+                if (clock.type == 0x0c) return walk(clock.sources.single(), pins, multipliers + id)
+                if (clock.sources.size == 1) return walk(clock.sources.single(), pins, multipliers)
+                val paths = mutableListOf<UsbClockPath>()
+                clock.sources.forEachIndexed { index, source ->
+                    paths += walk(source, pins + UsbClockPin(id, index + 1, clock.controls and 3 == 3), multipliers)
+                }
+                return paths
+            }
+            return walk(terminalClock, emptyList(), emptyList())
+        }
         val formats = pending.filter { it.out > 0 && it.bytes > 0 && it.bits > 0 && it.channels > 0 }.map { s ->
-            val clock = terminals[Triple(s.configuration, s.control, s.terminal)] ?: -1
+            val terminalClock = terminals[Triple(s.configuration, s.control, s.terminal)] ?: -1
+            val paths = clockPaths(s, terminalClock)
+            val clock = paths.firstOrNull { it.controls and 1 != 0 } ?: paths.firstOrNull()
             UsbAudioFormat(s.configuration, s.id, s.alt, s.protocol, s.channels, s.bits, s.bytes, s.out, s.feedback, s.feedbackPacket,
-                s.packet, s.interval, s.sync, s.control, clock, clocks[Triple(s.configuration, s.control, clock)] ?: 0, s.pcm, s.rates, s.formats, s.type,
-                frequencyControl = s.frequency, volumeUnit = volumeUnit(s))
+                s.packet, s.interval, s.sync, s.control, clock?.source ?: terminalClock, clock?.controls ?: 0, s.pcm, s.rates, s.formats, s.type,
+                frequencyControl = s.frequency, volumeUnit = volumeUnit(s), clockPaths = paths)
         }
         return UsbDescriptorReport(if (malformed) emptyList() else formats, malformed)
     }
@@ -247,6 +301,17 @@ object UsbAudioDescriptors {
             .minWithOrNull(compareBy<UsbAudioFormat> { it.containerBytes }.thenBy { it.validBits }.thenBy { it.alternateSetting })
         return best(channels) ?: if (channels == 1) best(2) else null
     }
+
+    // the clocks that can be had, the one in use first and the dac's own before one from outside
+    fun usableClocks(paths: List<UsbClockPath>, currentPin: (Int) -> Int?): List<UsbClockPath> {
+        val current = paths.flatMap { it.pins }.map { it.selector }.distinct().associateWith(currentPin)
+        fun inUse(path: UsbClockPath) = path.pins.all { current[it.selector] == it.pin }
+        return paths.filter { path -> path.controls and 1 != 0 && path.pins.all { it.writable || current[it.selector] == it.pin } }
+            .sortedWith(compareBy<UsbClockPath> { !inUse(it) }.thenBy { !it.internal })
+    }
+
+    fun clocksFor(rate: Int, paths: List<UsbClockPath>, currentPin: (Int) -> Int?, rates: (UsbClockPath) -> List<UsbRateRange>): List<UsbClockPath> =
+        usableClocks(paths, currentPin).filter { path -> rates(path).any { it.contains(rate) } }
 
     fun parseClockRanges(data: ByteArray): List<UsbRateRange> {
         require(data.size >= 2)
@@ -267,9 +332,10 @@ object UsbAudioDescriptors {
     }
 
     // up to 2822400 as native dsd words or as dsd inside pcm, far above any pcm rate
-    fun parseClockRate(data: ByteArray): Int? {
+    fun parseClockRate(data: ByteArray, ratio: UsbClockRatio = UsbClockRatio()): Int? {
         require(data.size == 4)
-        return (0..3).fold(0L) { value, i -> value or ((data[i].toLong() and 255) shl (i * 8)) }.takeIf { it in 8000..2822400 }?.toInt()
+        return (0..3).fold(0L) { value, i -> value or ((data[i].toLong() and 255) shl (i * 8)) }.takeIf { it <= Int.MAX_VALUE }
+            ?.let { ratio.outputHz(it.toInt()) }?.takeIf { it in 8000..2822400 }
     }
 
     // uac2 volume RANGE: count then min/max/res triplets, merged into one span

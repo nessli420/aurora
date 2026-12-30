@@ -15,6 +15,8 @@ private object UsbDriverTestSupport {
     external fun packetize(pcm: ByteArray, rate: Int, channels: Int, bits: Int, chunkFrames: Int, wireFormat: Int = 0): ByteArray?
     external fun completeOutOfOrder(errorMode: Int): LongArray
     external fun feedbackRequest(packetsPerSecond: Int, endpointMaxBytes: Int): IntArray
+    external fun queueTransfers(packetsPerSecond: Int): Int
+    external fun feedbackRate(packetsPerSecond: Int, rate: Int, value: ByteArray): Int
     external fun flushLifecycle(): LongArray
     external fun resetInterface(errorMode: Int): LongArray
     external fun convertFloat(samples: FloatArray, validBits: Int, containerBits: Int): ByteArray?
@@ -145,11 +147,26 @@ class UsbDriverDeviceTest {
         assertArrayEquals(intArrayOf(0, Int.MIN_VALUE, 0x7fffff00, 0x40000000, 0, 0), IntArray(samples.remaining()).also(samples::get))
         for (offset in bytes.indices step 4) assertEquals(0, bytes[offset].toInt())
     }
-    @Test fun nativeCompletionCountsOnlyConfirmedFramesAndChecksPacketErrors() {
+    @Test fun oneBadPacketIsCountedAndOnlyARunOfThemOrALostDeviceStops() {
         assertArrayEquals(longArrayOf(11, 0, 0, 0), UsbDriverTestSupport.completeOutOfOrder(0))
-        assertArrayEquals(longArrayOf(8, 1, 5, 0), UsbDriverTestSupport.completeOutOfOrder(1))
+        assertArrayEquals(longArrayOf(11, 1, 0, 0), UsbDriverTestSupport.completeOutOfOrder(1))
         assertArrayEquals(longArrayOf(8, 1, 19, 0), UsbDriverTestSupport.completeOutOfOrder(2))
-        assertArrayEquals(longArrayOf(8, 1, 5, 0), UsbDriverTestSupport.completeOutOfOrder(3))
+        assertArrayEquals(longArrayOf(11, 1, 0, 0), UsbDriverTestSupport.completeOutOfOrder(3))
+        assertArrayEquals(longArrayOf(8, 1, 5, 0), UsbDriverTestSupport.completeOutOfOrder(4))
+    }
+
+    @Test fun bothUsbSpeedsQueueTheSameTime() {
+        for (packets in listOf(1000, 8000)) assertEquals(80, UsbDriverTestSupport.queueTransfers(packets) * 8 * 1000 / packets)
+    }
+
+    @Test fun feedbackIsReadInEitherFixedPointFormatButOnlyNearTheRate() {
+        fun value(raw: Int, size: Int) = ByteArray(size) { (raw shr (8 * it)).toByte() }
+        assertEquals(48_000, UsbDriverTestSupport.feedbackRate(1000, 48_000, value(48 shl 14, 3)))
+        assertEquals(48_000, UsbDriverTestSupport.feedbackRate(1000, 48_000, value(48 shl 14, 4)))
+        assertEquals(48_000, UsbDriverTestSupport.feedbackRate(1000, 48_000, value(48 shl 16, 4)))
+        assertEquals(48_000, UsbDriverTestSupport.feedbackRate(8000, 48_000, value(6 shl 16, 4)))
+        assertEquals(0, UsbDriverTestSupport.feedbackRate(8000, 48_000, value(7 shl 16, 4)))
+        assertEquals(0, UsbDriverTestSupport.feedbackRate(8000, 48_000, value(0, 4)))
     }
     @Test fun nativePacketizationPreservesEveryFrameAcrossArbitraryWriteBoundariesAndEos() {
         for (rate in listOf(44100, 48000, 96000, 192000, 384000)) for (bits in listOf(16, 24, 32)) {
