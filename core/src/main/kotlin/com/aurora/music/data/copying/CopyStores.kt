@@ -1,5 +1,6 @@
 package com.aurora.music.data.copying
 
+import com.aurora.music.data.CoverImage
 import com.aurora.music.data.DetailedListeningRepository
 import com.aurora.music.data.DetailedPlay
 import com.aurora.music.data.FollowedArtist
@@ -14,6 +15,7 @@ import com.aurora.music.data.MERGE_NAMESPACE_SEP
 import com.aurora.music.data.ORIGIN_MIX
 import com.aurora.music.data.PlayEvent
 import com.aurora.music.data.PlayHistoryStore
+import com.aurora.music.data.PlaylistCovers
 import com.aurora.music.data.ProcessingPresetCodec
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.SettingsStore
@@ -46,6 +48,9 @@ class CopyStores(
     private val settings: SettingsStore,
     private val detailsOn: suspend () -> Boolean,
     private val limits: CopyLimits = CopyLimits(),
+    private val covers: PlaylistCovers? = null,
+    // a playlist here got another cover, with the one it had
+    private val dressed: suspend (String, CoverImage?) -> Unit = { _, _ -> },
     // gets the ids of the playlists that came along
     private val changed: suspend (Set<String>) -> Unit = {},
 ) {
@@ -115,9 +120,9 @@ class CopyStores(
                     val lent = p.foreign.orEmpty().mapTo(HashSet()) { it.id }
                     p.trackIds.orEmpty().forEach { if (MERGE_NAMESPACE_SEP !in it && it !in lent) song(it) }
                     p.edited.orEmpty().keys.forEach { if (MERGE_NAMESPACE_SEP !in it && it !in lent) song(it) }
-                    writer.playlist(p)
+                    writer.playlist(p, covers?.copied(p.id))
                 }
-                types.forEach { type -> guests.playlists(type).forEach { if (only == null || it.id == only) writer.guestPlaylist(type, it) } }
+                types.forEach { type -> guests.playlists(type).forEach { if (only == null || it.id == only) writer.guestPlaylist(type, it, covers?.copied(it.id)) } }
                 lists.smart.filter { only == null || it.id == only }.forEach(writer::smartPlaylist)
             }
             if (CopyPart.LIKES in parts) {
@@ -192,6 +197,7 @@ class CopyStores(
                 run.takeBack()
                 throw failure
             }
+            run.worn.forEach { (id, before) -> runCatching { dressed(id, before) } }
             // a sync that found nothing new leaves the pages alone
             if (!result.changesNothing || copy.parts != setOf(CopyPart.PLAYLISTS)) runCatching { changed(copy.playlistIds) }
             result
@@ -209,6 +215,9 @@ class CopyStores(
         private var renewedSmart = 0
         private var renamed = 0
         private var described = 0
+        private var covered = 0
+        var worn: Map<String, CoverImage?> = emptyMap()
+            private set
         private val unmatched = LinkedHashMap<String, UnmatchedSong>()
         private lateinit var matcher: CopyMatcher
 
@@ -220,8 +229,10 @@ class CopyStores(
         suspend fun all(): CopyResult = withContext(Dispatchers.IO) {
             ready()
             matcher = CopyMatcher(library.songs, local.savedFiles().filterKeys { library.song(it) == null })
+            val known = playlistIds()
             playlistsAndLikes()
             guests()
+            covers(known)
             val picks = choices.merge(if (CopyPart.MATCHES in copy.parts) copy.matches else emptyMap(), if (CopyPart.HIDDEN in copy.parts) hiddenIn() else emptyMap(), dry)
             undo.addFirst { picks.undo() }
             count(CopyPart.MATCHES, picks.matches, picks.sameMatches)
@@ -232,7 +243,7 @@ class CopyStores(
             val presetsLeftOut = lists()
             CopyResult(added.filterKeys { it in copy.parts }, same.filterKeys { it in copy.parts }, grownPlaylists, grownSongs, cutSongs, renewedSmart, plays?.leftOut ?: 0,
                 plays?.add.orEmpty().count { it.songId.startsWith(com.aurora.music.data.IMPORTED_SONG_PREFIX) && it.origin == null }, statistics,
-                presetsLeftOut + copy.presetsLeftOut, unmatched.values.take(CopyResult.MAX_UNMATCHED), unmatched.size, renamed, described)
+                presetsLeftOut + copy.presetsLeftOut, unmatched.values.take(CopyResult.MAX_UNMATCHED), unmatched.size, renamed, described, covered)
         }
 
         /**
@@ -292,6 +303,18 @@ class CopyStores(
             cutSongs += more.playlists.cutSongs
             renamed += more.playlists.renamed
             described += more.playlists.described
+        }
+
+        private fun playlistIds(): Set<String> = local.playlists().mapTo(HashSet()) { it.id } + ServerType.entries.filter { it.supportsGuest }.flatMap { type -> guests.playlists(type).map { it.id } }
+
+        // [known] were there before this copy, so only their covers count as changed
+        private fun covers(known: Set<String>) {
+            if (covers == null || CopyPart.PLAYLISTS !in copy.parts) return
+            val here = if (dry) known else playlistIds()
+            val more = covers.merge(copy.covers.filterKeys { it in here }, dry)
+            undo.addFirst { more.undo() }
+            worn = more.worn.filterKeys { it in known }
+            covered = worn.size
         }
 
         private fun hiddenIn(): Map<String, List<String>> = copy.hiddenIn.mapValues { (collection, ids) ->

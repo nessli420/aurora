@@ -18,7 +18,7 @@
     <string name="copy_presets">"साउंड प्रीसेट"</string>
     <string name="copy_presets_note">"इम्पल्स फ़ाइलों वाले प्रीसेट के बिना"</string>
     <string name="copy_pins">"पिन किए गए आइटम"</string>
-    <string name="copy_keeps">"पहले कॉपी की गई प्लेलिस्ट में आपके जोड़े गए गाने आ जाते हैं, हटाए गए गाने निकल जाते हैं और नया नाम और विवरण भी आ जाते हैं, और बदली गई स्मार्ट प्लेलिस्ट अपडेट हो जाती हैं। बाकी सब सिर्फ़ जुड़ता है, और कभी दो बार नहीं।"</string>
+    <string name="copy_keeps">"पहले कॉपी की गई प्लेलिस्ट में आपके जोड़े गए गाने आ जाते हैं, हटाए गए गाने निकल जाते हैं और नया नाम, विवरण और कवर भी आ जाते हैं, और बदली गई स्मार्ट प्लेलिस्ट अपडेट हो जाती हैं। बाकी सब सिर्फ़ जुड़ता है, और कभी दो बार नहीं।"</string>
     <string name="copy_left_out">"संगीत फ़ाइलें, खाते, सेटिंग, जगहें, पॉडकास्ट और प्लेलिस्ट फ़ोल्डर कॉपी नहीं होते।"</string>
     <string name="copy_start_send">"भेजें"</string>
     <string name="copy_start_fetch">"लें"</string>
@@ -37,6 +37,7 @@
     <string name="copy_cut">"पहले से मौजूद प्लेलिस्ट से हटाए गए गाने: %1$s"</string>
     <string name="copy_renamed">"नाम बदली गई प्लेलिस्ट: %1$s"</string>
     <string name="copy_described">"अपडेट किए गए विवरण: %1$s"</string>
+    <string name="copy_covered">"अपडेट किए गए कवर: %1$s"</string>
     <string name="copy_smart_renewed">"अपडेट की गई स्मार्ट प्लेलिस्ट: %1$s"</string>
     <string name="copy_unmatched">"बिना फ़ाइल वाले गाने: %1$s"</string>
     <string name="copy_unmatched_note">"जिस डिवाइस पर ये गए, उस पर ये फ़ाइलें नहीं हैं। फ़ाइल वहाँ आने तक प्लेलिस्ट में किसी दूसरे स्रोत से मिलता गाना चलेगा। फ़ाइल आते ही ये पसंद में दिखेंगे।"</string>

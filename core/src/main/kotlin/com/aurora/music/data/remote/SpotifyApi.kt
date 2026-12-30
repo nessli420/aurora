@@ -213,6 +213,10 @@ interface SpotifyApi {
     @PUT("v1/playlists/{id}")
     suspend fun changePlaylistDetails(@Path("id") id: String, @Body body: ChangeDetailsBody): retrofit2.Response<Unit>
 
+    // the body is the jpeg as base64 text
+    @PUT("v1/playlists/{id}/images")
+    suspend fun setPlaylistCover(@Path("id") id: String, @Body jpeg: okhttp3.RequestBody): retrofit2.Response<Unit>
+
     @POST("v1/playlists/{id}/tracks")
     suspend fun addToPlaylist(@Path("id") id: String, @Body body: AddTracksBody): retrofit2.Response<Unit>
 

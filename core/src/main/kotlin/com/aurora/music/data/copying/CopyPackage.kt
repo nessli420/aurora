@@ -1,5 +1,6 @@
 package com.aurora.music.data.copying
 
+import com.aurora.music.data.CopiedCover
 import com.aurora.music.data.DetailedPlay
 import com.aurora.music.data.DevicePlaylist
 import com.aurora.music.data.FollowedArtist
@@ -75,12 +76,14 @@ class CopyPackage(
     // sound presets that stayed behind because they need an impulse response file
     val presetsLeftOut: Int = 0,
     val pins: List<Pin> = emptyList(),
+    // by the id of the playlist
+    val covers: Map<String, CopiedCover> = emptyMap(),
 ) {
     val playlistIds: Set<String> get() = playlists.mapTo(HashSet()) { it.id } + smartPlaylists.mapNotNull { it.id } + guestPlaylists.values.flatten().map { it.id }
 
     // nothing but that playlist, whatever else came along
     fun only(id: String): CopyPackage = CopyPackage(from, setOf(CopyPart.PLAYLISTS), songs, playlists.filter { it.id == id }, smartPlaylists.filter { it.id == id },
-        guestPlaylists = guestPlaylists.mapValues { (_, lists) -> lists.filter { it.id == id } })
+        guestPlaylists = guestPlaylists.mapValues { (_, lists) -> lists.filter { it.id == id } }, covers = covers.filterKeys { it == id })
         .also { if (it.playlistIds != setOf(id)) throw CopyException(CopyException.BAD_DATA) }
 }
 
@@ -114,8 +117,10 @@ data class CopyResult(
     val renamed: Int = 0,
     // and the description
     val described: Int = 0,
+    // and the cover
+    val covered: Int = 0,
 ) {
-    val changesNothing: Boolean get() = added.values.all { it == 0 } && grownSongs + cutSongs + renewedSmart + renamed + described == 0
+    val changesNothing: Boolean get() = added.values.all { it == 0 } && grownSongs + cutSongs + renewedSmart + renamed + described + covered == 0
 
     companion object {
         // as many as the list on the page and an answer over the network can take

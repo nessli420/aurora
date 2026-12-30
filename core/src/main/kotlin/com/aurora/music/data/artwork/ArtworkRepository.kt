@@ -58,7 +58,7 @@ class ArtworkRepository(
             val miss = File(root, "$key.miss")
             val match = File(root, "match-${request.matchKey}.img")
             if (!image.isFile) takeOver(request, key)
-            val serverArt = request.original?.takeIf { request.plain || ArtworkUrls.isServerArt(it) }
+            val serverArt = request.original?.takeIf { request.plain && !ArtworkUrls.isPlaylistCover(it) || ArtworkUrls.isServerArt(it) }
             val version = synchronized(storage) { generation }
             // A newly embedded local cover takes precedence over an older metadata match.
             val original = request.original?.takeIf { it.isNotBlank() && serverArt == null }?.let { uri ->

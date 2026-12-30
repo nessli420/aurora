@@ -139,6 +139,9 @@ interface MediaBackend {
     suspend fun createPlaylist(name: String): Boolean
     suspend fun updatePlaylist(id: String, name: String?, comment: String?): Boolean
     suspend fun deletePlaylist(id: String): Boolean
+    // a cover of the listener's own; without a service that takes it, it stays with aurora on this device
+    suspend fun playlistCoverHome(id: String, shown: String): CoverHome = CoverHome()
+    suspend fun setPlaylistCover(id: String, image: CoverImage?): Boolean = false
 
     suspend fun createPlaylistWithId(name: String): String? = null
 

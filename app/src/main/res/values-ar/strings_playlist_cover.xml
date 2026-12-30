@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_cover_choose">"\u2067اختيار غلاف\u2069"</string>
+    <string name="playlist_cover_add">"\u2067إضافة غلاف\u2069"</string>
+    <string name="playlist_cover_change">"\u2067تغيير الغلاف\u2069"</string>
+    <string name="playlist_cover_remove">"\u2067إزالة الغلاف\u2069"</string>
+    <string name="playlist_cover_here">"\u2067يبقى غلافك على هذا الجهاز.\u2069"</string>
+    <string name="playlist_cover_service">"\u2067احفظ لرفع غلافك إلى %1$s.\u2069"</string>
+    <string name="playlist_cover_kept">"\u2067لا يقبل %1$s الأغلفة من التطبيقات الأخرى، لذا يبقى غلافك على هذا الجهاز.\u2069"</string>
+    <string name="playlist_cover_failed">"\u2067تعذّر رفع الغلاف إلى %1$s. تحقق من اتصالك أو سجّل الدخول مجددًا، ثم أعد المحاولة.\u2069"</string>
+    <string name="playlist_cover_failed_youtube">"\u2067لم يقبل YouTube Music الغلاف. تحقق من اتصالك ومن تسجيل الدخول. قد يحتاج حسابك أيضًا إلى رقم هاتف موثّق.\u2069"</string>
+    <string name="playlist_cover_failed_here">"\u2067تعذّر حفظ الغلاف. تأكد من وجود مساحة تخزين متاحة على هذا الجهاز، ثم حاول مرة أخرى.\u2069"</string>
+    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"\u2067اختر صورة مدعومة أقل من 100 ميغابكسل.\u2069"</string>
+    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"\u2067اختر صورة أصغر من 20 ميغابايت.\u2069"</string>
+</resources>

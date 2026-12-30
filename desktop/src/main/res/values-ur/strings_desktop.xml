@@ -52,8 +52,6 @@
     <string name="text_cache_50338b" formatted="false">"\u2067کیش\u2069"</string>
     <string name="text_cannot_resize_this_image_be7b26" formatted="false">"\u2067اس تصویر کا سائز نہیں بدلا جا سکتا۔\u2069"</string>
     <string name="text_ch_282ab4">"\u2067%1$d چینلز\u2069"</string>
-    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"\u2067100 میگا پکسل سے کم کی کوئی سپورٹ شدہ تصویر منتخب کریں۔\u2069"</string>
-    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"\u206720 MB سے چھوٹی تصویر منتخب کریں۔\u2069"</string>
     <string name="text_choose_an_output_device_to_use_exclusive_mode_b2a25d" formatted="false">"\u2067ایکسکلوسیو موڈ استعمال کرنے کے لیے کوئی آؤٹ پٹ آلہ منتخب کریں\u2069"</string>
     <string name="text_choose_where_your_music_lives_on_this_pc_876bd8" formatted="false">"\u2067منتخب کریں کہ اس PC پر آپ کی موسیقی کہاں ہے\u2069"</string>
     <string name="text_clear_image_cache_ff7b31" formatted="false">"\u2067تصویری کیش صاف کریں\u2069"</string>

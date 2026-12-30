@@ -1,5 +1,6 @@
 package com.aurora.music.data.copying
 
+import com.aurora.music.data.CoverImage
 import com.aurora.music.data.DetailedPlay
 import com.aurora.music.data.LocalPlaylist
 import com.aurora.music.data.MusicBrainzAccount
@@ -27,6 +28,8 @@ class CopyFormatTest {
         (runCatching { CopyReader.read(from, allowed, limits) }.exceptionOrNull() as CopyException?)?.code
     private fun text(from: File) = GZIPInputStream(from.inputStream()).bufferedReader().readText()
     private val head = """head {"aurora":"copy","format":1,"from":"P","parts":["history","playlists"]}"""
+
+    private fun b64(bytes: ByteArray) = java.util.Base64.getEncoder().encodeToString(bytes)
 
     @Test fun readsWhatItIsSent() {
         packed(head, """play {"songId":"1","title":"T","timestamp":5}""", """end {"rows":2}""")
@@ -56,6 +59,10 @@ class CopyFormatTest {
             arrayOf(head, """playlist {"id":"local-pl-1","title":"T","named":9223372036854775807}""", """end {"rows":2}"""),
             arrayOf(head, """playlist {"id":"local-pl-1","title":"T","named":-5}""", """end {"rows":2}"""),
             arrayOf(head, """playlist {"id":"local-pl-1","title":"T","described":-5}""", """end {"rows":2}"""),
+            arrayOf(head, """tracks {"cover":{"at":5}}""", """end {"rows":2}"""),
+            *listOf("not base64!", b64("GIF89a".toByteArray()), b64(jpeg(1, width = 1001)), b64(jpeg(1, height = 0)), b64(jpeg(1).copyOf(CoverImage.MAX_BYTES + 1)))
+                .map { arrayOf(head, """playlist {"id":"local-pl-1","title":"T"}""", """tracks {"cover":{"at":5,"jpeg":"$it"}}""", """end {"rows":3}""") }.toTypedArray(),
+            arrayOf(head, """playlist {"id":"local-pl-1","title":"T"}""", """tracks {"cover":{"at":-5}}""", """end {"rows":3}"""),
             arrayOf(head, """likes {"ids":["1"]}""", """end {"rows":2}"""),
             arrayOf(head.replace("history", "passwords"), """end {"rows":1}"""),
             arrayOf("""head {"aurora":"backup","format":1}""", """end {"rows":1}"""),

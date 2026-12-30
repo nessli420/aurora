@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -89,7 +90,7 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
             val view = _state.map { it.view }.distinctUntilChanged()
             var shownAccount = container.accountEpoch.value
             // which downloads belong here also changes with the sources that are merged
-            combine(container.downloadManager.downloads, container.downloadManager.collections, combine(container.offline, container.libraryReload, ::Pair),
+            combine(container.downloadManager.downloads, container.downloadManager.collections, combine(container.offline, container.libraryReload, container.repository.playlistChanges.onStart { emit("") }, ::Triple),
                 container.accountEpoch, view) { _, _, _, epoch, selected -> epoch to selected }.collectLatest { (epoch, selected) ->
                 if (shownAccount != epoch) {
                     _state.update { it.copy(downloads = DownloadedLibrary()) }

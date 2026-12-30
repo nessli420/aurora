@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_cover_choose">"Choisir une pochette"</string>
+    <string name="playlist_cover_add">"Ajouter une pochette"</string>
+    <string name="playlist_cover_change">"Changer la pochette"</string>
+    <string name="playlist_cover_remove">"Supprimer la pochette"</string>
+    <string name="playlist_cover_here">"Votre pochette reste sur cet appareil."</string>
+    <string name="playlist_cover_service">"Enregistrez pour envoyer votre pochette sur %1$s."</string>
+    <string name="playlist_cover_kept">"%1$s n’accepte pas les pochettes d’autres applications, la vôtre reste donc sur cet appareil."</string>
+    <string name="playlist_cover_failed">"Impossible d’envoyer la pochette sur %1$s. Vérifiez votre connexion ou reconnectez-vous, puis réessayez."</string>
+    <string name="playlist_cover_failed_youtube">"YouTube Music n’a pas accepté la pochette. Vérifiez votre connexion internet et votre compte. Il lui faut peut-être aussi un numéro de téléphone validé."</string>
+    <string name="playlist_cover_failed_here">"Impossible d’enregistrer la pochette. Vérifiez qu’il reste de l’espace sur cet appareil, puis réessayez."</string>
+    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"Choisissez une image prise en charge de moins de 100 mégapixels."</string>
+    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"Choisissez une image de moins de 20 Mo."</string>
+</resources>

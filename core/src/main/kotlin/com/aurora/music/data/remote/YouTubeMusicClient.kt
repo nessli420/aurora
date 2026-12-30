@@ -53,6 +53,9 @@ fun interface YouTubeMusicTransport {
         throw IOException("YouTube Music playback reporting is unavailable.")
     }
 
+    // uploads a jpeg and answers with the key an edit names it by
+    suspend fun picture(jpeg: ByteArray): String = throw IOException("Sign in to YouTube Music to do this.")
+
     // the account's comment pages and comment actions, which live on youtube's own web api
     suspend fun youtube(endpoint: String, body: JsonObject): JsonObject = throw IOException("Sign in to YouTube Music to do this.")
 }
@@ -90,10 +93,33 @@ class YouTubeMusicClient(
     override suspend fun request(endpoint: String, body: JsonObject): JsonObject {
         require(endpoint.matches(Regex("[a-zA-Z_/]+")))
         val auth = session?.invoke()?.validate()
-        val version = auth?.clientVersion.orEmpty().ifBlank {
-            "1.${LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.BASIC_ISO_DATE)}.01.00"
+        suspend fun ask(named: Boolean) = call(ORIGIN, "WEB_REMIX", "67", musicVersion(auth), "en", auth, endpoint, body, named)
+        return try { ask(true) } catch (refused: BadRequest) {
+            // youtube turns down a playlist edit that names an ordinary account; nothing was changed yet
+            if (endpoint != "browse/edit_playlist" || auth == null || !auth.pageId.isNullOrBlank() || auth.dataSyncId.isBlank()) throw refused
+            ask(false)
         }
-        return call(ORIGIN, "WEB_REMIX", "67", version, "en", auth, endpoint, body)
+    }
+
+    private fun musicVersion(auth: YouTubeMusicWebSession?) = auth?.clientVersion.orEmpty().ifBlank {
+        "1.${LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.BASIC_ISO_DATE)}.01.00"
+    }
+
+    // google's resumable upload, as the web player's cover editor does it: ask for a place, then send everything at once
+    override suspend fun picture(jpeg: ByteArray): String = withContext(Dispatchers.IO) {
+        val auth = session?.invoke()?.validate() ?: throw IOException("Sign in to YouTube Music to do this.")
+        fun step(address: okhttp3.HttpUrl, command: String, body: ByteArray) = authenticated(auth, musicVersion(auth)).url(address)
+            .header("X-Goog-Upload-Command", command).post(body.toRequestBody("application/x-www-form-urlencoded;charset=utf-8".toMediaType()))
+        val start = step(UPLOAD.toHttpUrl(), "start", ByteArray(0)).header("X-Goog-Upload-Protocol", "resumable")
+            .header("X-Goog-Upload-Header-Content-Length", jpeg.size.toString()).build()
+        val id = execute(start) { answer ->
+            answer.header("X-Goog-Upload-URL")?.toHttpUrlOrNull()?.queryParameter("upload_id") ?: answer.header("X-GUploader-UploadID")
+        }?.takeIf { it.isNotBlank() } ?: throw IOException("YouTube Music did not take the picture.")
+        // built here, so the account's cookies only ever go to youtube
+        val place = UPLOAD.toHttpUrl().newBuilder().addQueryParameter("upload_id", id).addQueryParameter("upload_protocol", "resumable").build()
+        execute(step(place, "upload, finalize", jpeg).header("X-Goog-Upload-Offset", "0").build()) { answer ->
+            runCatching { JsonParser.parseReader(answer.body?.charStream()).asJsonObject.string("encryptedBlobId") }.getOrDefault("")
+        }.ifBlank { throw IOException("YouTube Music did not take the picture.") }
     }
 
     // only the comment calls go to youtube.com, with the same google account
@@ -105,7 +131,7 @@ class YouTubeMusicClient(
     }
 
     private suspend fun call(origin: String, client: String, clientId: String, version: String, language: String,
-        auth: YouTubeMusicWebSession?, endpoint: String, body: JsonObject): JsonObject = withContext(Dispatchers.IO) {
+        auth: YouTubeMusicWebSession?, endpoint: String, body: JsonObject, named: Boolean = true): JsonObject = withContext(Dispatchers.IO) {
         val payload = body.deepCopy().apply {
             add("context", JsonObject().apply {
                 add("client", json("clientName" to client, "clientVersion" to version, "hl" to language).apply {
@@ -113,7 +139,7 @@ class YouTubeMusicClient(
                 })
                 add("user", JsonObject().apply {
                     addProperty("lockedSafetyMode", false)
-                    (auth?.pageId ?: auth?.dataSyncId)?.takeIf { it.isNotBlank() }?.let { addProperty("onBehalfOfUser", it) }
+                    (auth?.pageId ?: auth?.dataSyncId)?.takeIf { named && it.isNotBlank() }?.let { addProperty("onBehalfOfUser", it) }
                 })
             })
         }
@@ -151,6 +177,8 @@ class YouTubeMusicClient(
             auth.pageId?.takeIf { it.isNotBlank() }?.let { header("X-Goog-PageId", it) }
         }
 
+    private class BadRequest : IOException("YouTube Music request failed (400). Try again later.")
+
     private suspend fun <T> execute(request: Request, read: (Response) -> T): T {
         currentCoroutineContext().ensureActive()
         return suspendCancellableCoroutine { continuation ->
@@ -169,6 +197,7 @@ class YouTubeMusicClient(
                             if (it.code == 401 && session != null) throw com.aurora.music.data.MediaAccountExpiredException()
                             if (it.code == 401) throw IOException("Sign in to YouTube Music to do this.")
                             if (it.code == 403) throw IOException("YouTube Music did not allow this request. Please try again.")
+                            if (it.code == 400) throw BadRequest()
                             if (!it.isSuccessful) throw IOException("YouTube Music request failed (${it.code}). Try again later.")
                             read(it).also { _ ->
                                 if (session != null) Cookie.parseAll(it.request.url, it.headers).takeIf { found -> found.isNotEmpty() }?.let(onCookies)
@@ -186,6 +215,7 @@ class YouTubeMusicClient(
     companion object {
         const val ORIGIN = "https://music.youtube.com"
         private const val YOUTUBE = "https://www.youtube.com"
+        private const val UPLOAD = "$ORIGIN/playlist_image_upload/playlist_custom_thumbnail"
         private val YOUTUBE_ENDPOINTS = setOf("next", "comment/create_comment", "comment/perform_comment_action")
         const val USER_AGENT = "Aurora/1.0 (Android)"
 

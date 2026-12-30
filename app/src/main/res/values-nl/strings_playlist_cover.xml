@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_cover_choose">"Kies een cover"</string>
+    <string name="playlist_cover_add">"Cover toevoegen"</string>
+    <string name="playlist_cover_change">"Cover wijzigen"</string>
+    <string name="playlist_cover_remove">"Cover verwijderen"</string>
+    <string name="playlist_cover_here">"Je cover blijft op dit apparaat."</string>
+    <string name="playlist_cover_service">"Sla op om je cover naar %1$s te uploaden."</string>
+    <string name="playlist_cover_kept">"%1$s accepteert geen covers van andere apps, dus de jouwe blijft op dit apparaat."</string>
+    <string name="playlist_cover_failed">"De cover kon niet naar %1$s worden geüpload. Controleer je verbinding of log opnieuw in en probeer het nog eens."</string>
+    <string name="playlist_cover_failed_youtube">"YouTube Music nam de cover niet aan. Controleer je verbinding en of je bent ingelogd. Misschien heeft je account ook een geverifieerd telefoonnummer nodig."</string>
+    <string name="playlist_cover_failed_here">"De cover kon niet worden opgeslagen. Controleer of dit apparaat vrije opslagruimte heeft en probeer het nog eens."</string>
+    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"Kies een ondersteunde afbeelding onder 100 megapixel."</string>
+    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"Kies een afbeelding kleiner dan 20 MB."</string>
+</resources>

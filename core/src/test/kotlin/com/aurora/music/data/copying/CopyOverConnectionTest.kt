@@ -289,8 +289,10 @@ class CopyOverConnectionTest {
         assertEquals("Night road", desk.device.local.playlists().single().title)
         desk.runner.join(); desk.runner.dismiss()
         desk.device.local.updatePlaylist(road, "Day road", "Sunny")
+        desk.device.covers.set(road, com.aurora.music.data.CoverImage(jpeg(7)))
         desk.runner.sync(desk.knows(phone)!!, desk.runner.playlist(road)!!)
-        assertEquals(1 to 1, desk.at(CopyStep.DONE).result!!.let { it.renamed to it.described })
+        assertEquals(listOf(1, 1, 1), desk.at(CopyStep.DONE).result!!.let { listOf(it.renamed, it.described, it.covered) })
+        assertTrue(jpeg(7).contentEquals(phone.device.covers.image(road)!!.jpeg))
         assertEquals("Day road" to "Sunny", phone.device.local.playlist(road)!!.let { it.title to it.subtitle })
         desk.runner.join()
         until { desk.desk.shown.value!!.state.over && phone.desk.shown.value!!.state.over }

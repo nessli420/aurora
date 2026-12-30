@@ -46,6 +46,19 @@ enum class ServerType {
 
     val supportsMergedLibrary: Boolean get() = this == SUBSONIC || this == JELLYFIN || this == PLEX || this == AUDIOBOOKSHELF || this == LOCAL || this == YOUTUBE_MUSIC || this == SPOTIFY || this == SOUNDCLOUD || this == APPLE_MUSIC
 
+    val label: String get() = when (this) {
+        SPOTIFY -> "Spotify"
+        YOUTUBE_MUSIC -> "YouTube Music"
+        SOUNDCLOUD -> "SoundCloud"
+        APPLE_MUSIC -> "Apple Music"
+        JELLYFIN -> "Jellyfin"
+        AUDIOBOOKSHELF -> "Audiobookshelf"
+        PLEX -> "Plex"
+        SUBSONIC -> "Navidrome"
+        LOCAL -> "On This Device"
+        EXTENSION -> "Extension"
+    }
+
     val usesApiKeyForm: Boolean get() = this == PLEX || this == AUDIOBOOKSHELF
 
     // streaming catalogues get their own home, search and library views instead of mixing into the merged one
@@ -79,18 +92,7 @@ data class Session(
 
     val isGuest: Boolean get() = salt == GUEST && type.supportsGuest
 
-    val typeLabel: String get() = when (type) {
-        ServerType.SPOTIFY -> "Spotify"
-        ServerType.YOUTUBE_MUSIC -> "YouTube Music"
-        ServerType.SOUNDCLOUD -> "SoundCloud"
-        ServerType.APPLE_MUSIC -> "Apple Music"
-        ServerType.JELLYFIN -> "Jellyfin"
-        ServerType.AUDIOBOOKSHELF -> "Audiobookshelf"
-        ServerType.PLEX -> "Plex"
-        ServerType.SUBSONIC -> "Navidrome"
-        ServerType.LOCAL -> "On This Device"
-        ServerType.EXTENSION -> "Extension"
-    }
+    val typeLabel: String get() = type.label
 
     companion object {
         const val GUEST = "guest"
@@ -397,10 +399,12 @@ data class Pin(
 )
 
 /** A pin stores how its playlist looked when it was pinned; this shows it as it is now, where [playlists] has it. */
-fun List<Pin>.current(playlists: List<com.aurora.music.model.Playlist>, count: (Int) -> String): List<Pin> {
+fun List<Pin>.current(playlists: List<com.aurora.music.model.Playlist>, ownCover: (String) -> String? = { null }, count: (Int) -> String): List<Pin> {
     val byId = playlists.associateBy { it.id }
-    return map { pin ->
-        val now = (if (pin.kind == "playlist") byId[pin.id] else null) ?: return@map pin
+    return map { saved ->
+        if (saved.kind != "playlist") return@map saved
+        val pin = ownCover(saved.id)?.let { saved.copy(coverUrl = it) } ?: saved
+        val now = byId[pin.id] ?: return@map pin
         pin.copy(title = now.title.ifBlank { pin.title }, subtitle = if (now.songCount < 0) pin.subtitle else count(now.songCount),
             coverUrl = now.coverUrl.ifBlank { pin.coverUrl })
     }

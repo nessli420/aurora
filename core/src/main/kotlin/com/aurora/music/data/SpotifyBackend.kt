@@ -39,6 +39,8 @@ import okhttp3.Request
 import retrofit2.HttpException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 // stream urls are sentinel aurora-yt:// uris resolved to a youtube stream at play time
 class SpotifyBackend internal constructor(
@@ -495,6 +497,14 @@ class SpotifyBackend internal constructor(
 
     override suspend fun updatePlaylist(id: String, name: String?, comment: String?): Boolean =
         runCatching { api.changePlaylistDetails(id, ChangeDetailsBody(name, comment)).isSuccessful }.getOrDefault(false)
+
+    // this api has no way to take a cover off again
+    override suspend fun playlistCoverHome(id: String, shown: String) = CoverHome(session.type)
+
+    override suspend fun setPlaylistCover(id: String, image: CoverImage?): Boolean = runCatching {
+        val text = java.util.Base64.getEncoder().encodeToString(requireNotNull(image).jpeg)
+        api.setPlaylistCover(id, text.toByteArray().toRequestBody("image/jpeg".toMediaType())).isSuccessful
+    }.getOrDefault(false)
 
     override suspend fun deletePlaylist(id: String): Boolean =
         runCatching { api.unfollowPlaylist(id).isSuccessful }.getOrDefault(false)

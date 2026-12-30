@@ -19,9 +19,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.imageExtensions
 import com.aurora.music.viewmodel.LocalProfileViewModel
 
-private val imageExtensions = listOf("png", "jpg", "jpeg", "webp", "gif", "bmp")
 
 @Composable
 fun LocalProfileDialog(onDismiss: () -> Unit) {

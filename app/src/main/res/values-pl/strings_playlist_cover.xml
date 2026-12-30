@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_cover_choose">"Wybierz okładkę"</string>
+    <string name="playlist_cover_add">"Dodaj okładkę"</string>
+    <string name="playlist_cover_change">"Zmień okładkę"</string>
+    <string name="playlist_cover_remove">"Usuń okładkę"</string>
+    <string name="playlist_cover_here">"Twoja okładka zostaje na tym urządzeniu."</string>
+    <string name="playlist_cover_service">"Zapisz, aby przesłać okładkę do %1$s."</string>
+    <string name="playlist_cover_kept">"%1$s nie przyjmuje okładek z innych aplikacji, więc Twoja zostaje na tym urządzeniu."</string>
+    <string name="playlist_cover_failed">"Nie udało się przesłać okładki do %1$s. Sprawdź połączenie lub zaloguj się ponownie i spróbuj jeszcze raz."</string>
+    <string name="playlist_cover_failed_youtube">"YouTube Music nie przyjął okładki. Sprawdź połączenie i logowanie. Twoje konto może też wymagać zweryfikowanego numeru telefonu."</string>
+    <string name="playlist_cover_failed_here">"Nie udało się zapisać okładki. Sprawdź, czy na tym urządzeniu jest wolne miejsce, i spróbuj ponownie."</string>
+    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"Wybierz obsługiwany obraz poniżej 100 megapikseli."</string>
+    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"Wybierz obraz mniejszy niż 20 MB."</string>
+</resources>

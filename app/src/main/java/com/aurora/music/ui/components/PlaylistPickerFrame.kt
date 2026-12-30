@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -25,12 +26,13 @@ import com.aurora.music.ui.theme.paperSquare
 /** The sheet a playlist is picked in; it stays while a write is on its way. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
+internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp = 20.dp, maxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
+                                 content: @Composable ColumnScope.() -> Unit) {
     val writing by rememberUpdatedState(busy)
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !writing || it != SheetValue.Hidden })
     val maxHeight = (LocalConfiguration.current.screenHeightDp * .86f).dp
     ModalBottomSheet(
-        onDismissRequest = { if (!busy) onDismiss() }, sheetState = sheet,
+        onDismissRequest = { if (!busy) onDismiss() }, sheetState = sheet, sheetMaxWidth = maxWidth,
         containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp,
         shape = paperSquare(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
     ) {

@@ -1,5 +1,7 @@
 package com.aurora.music.data.copying
 
+import com.aurora.music.data.CopiedCover
+import com.aurora.music.data.CoverImage
 import com.aurora.music.data.DetailedPlay
 import com.aurora.music.data.DevicePlaylist
 import com.aurora.music.data.FollowedArtist
@@ -33,6 +35,7 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.security.DigestOutputStream
 import java.security.MessageDigest
+import java.util.Base64
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -49,15 +52,18 @@ class CopyLimits(
     val rows: Int = 1_500_000,
     val listed: Int = 500_000,
     val collections: Int = 5_000,
+    val covers: Long = 48L shl 20,
 )
 
 class CopyFile(val file: File, val size: Long, val sha256: String)
 
 private class Head(val aurora: String? = null, val format: Int? = null, val from: String? = null, val parts: List<String>? = null, val presetsLeftOut: Int? = null)
 private class End(val rows: Int? = null)
-// a version that doesn't know [edited] passes over it and only adds
-private class Ids(val of: String? = null, val ids: List<String>? = null, val edited: Map<String, Long?>? = null)
-private class Tracks(val tracks: List<SavedTrack>? = null, val edited: Map<String, Long?>? = null)
+// a version that doesn't know [edited] or [cover] passes over it and only adds
+private class Ids(val of: String? = null, val ids: List<String>? = null, val edited: Map<String, Long?>? = null, val cover: Cover? = null)
+private class Tracks(val tracks: List<SavedTrack>? = null, val edited: Map<String, Long?>? = null, val cover: Cover? = null)
+// without a picture it was taken away
+private class Cover(val at: Long? = null, val jpeg: ByteArray? = null)
 private class Guest(val type: String? = null, val song: SavedTrack? = null, val liked: String? = null)
 private class GuestList(val type: String? = null, val playlist: DevicePlaylist? = null)
 private class Artist(val name: String? = null)
@@ -74,8 +80,9 @@ internal class CopyWriter(file: File, from: String, parts: Set<CopyPart>, preset
         private val limit = CopyLimits().text
         override fun read(reader: JsonReader): String = reader.nextString()
         override fun write(writer: JsonWriter, value: String?) { writer.value(value?.let { if (it.length <= limit) it else if (it.startsWith("http")) "" else it.take(limit) }) }
-    }).create()
+    }).registerTypeAdapter(ByteArray::class.java, Pictures).create()
     private var rows = 0
+    private var covers = 0L
 
     init { row("head", Head("copy", format, from.take(64), parts.map { it.key }, presetsLeftOut)) }
 
@@ -88,11 +95,12 @@ internal class CopyWriter(file: File, from: String, parts: Set<CopyPart>, preset
 
     fun song(song: CopiedSong) = row("song", song)
 
-    fun playlist(p: LocalPlaylist) {
+    fun playlist(p: LocalPlaylist, cover: CopiedCover? = null) {
         row("playlist", LocalPlaylist(p.id, p.title, p.subtitle, null, null, p.origin, named = p.named, described = p.described))
         p.trackIds.orEmpty().chunked(CHUNK).forEach { row("tracks", Ids(ids = it)) }
         p.foreign.orEmpty().map(CopyClean::track).chunked(TRACKS).forEach { row("lent", Tracks(it)) }
         chunks(p.edited) { row("tracks", Ids(edited = it)) }
+        cover(cover)?.let { row("tracks", Ids(cover = it)) }
     }
 
     fun smartPlaylist(p: SmartPlaylist) = row("smart", p)
@@ -101,10 +109,14 @@ internal class CopyWriter(file: File, from: String, parts: Set<CopyPart>, preset
     fun guestSong(type: ServerType, song: Song) = row("guestsong", Guest(type.name, song = CopyClean.track(song.toSavedTrack())))
     fun guestLike(type: ServerType, key: String) = row("guestlike", Guest(type.name, liked = key))
 
-    fun guestPlaylist(type: ServerType, p: DevicePlaylist) {
+    // what no longer fits stays behind
+    private fun cover(cover: CopiedCover?): Cover? = cover?.takeIf { covers + (it.jpeg?.size ?: 0) <= CopyLimits().covers }?.let { covers += it.jpeg?.size ?: 0; Cover(it.at, it.jpeg) }
+
+    fun guestPlaylist(type: ServerType, p: DevicePlaylist, cover: CopiedCover? = null) {
         row("guestlist", GuestList(type.name, DevicePlaylist(p.id, p.name, p.description, null, named = p.named, described = p.described)))
         p.songs.orEmpty().map { CopyClean.track(it.toSavedTrack()) }.chunked(TRACKS).forEach { row("guesttracks", Tracks(it)) }
         chunks(p.edited) { row("guesttracks", Tracks(edited = it)) }
+        cover(cover)?.let { row("guesttracks", Tracks(cover = it)) }
     }
 
     private fun chunks(edited: Map<String, Long>?, write: (Map<String, Long>) -> Unit) =
@@ -137,6 +149,14 @@ internal class CopyWriter(file: File, from: String, parts: Set<CopyPart>, preset
         const val CHUNK = 500
         const val TRACKS = 50
     }
+}
+
+private object Pictures : TypeAdapter<ByteArray>() {
+    override fun read(reader: JsonReader): ByteArray? {
+        if (reader.peek() == com.google.gson.stream.JsonToken.NULL) { reader.nextNull(); return null }
+        return Base64.getDecoder().decode(reader.nextString())
+    }
+    override fun write(writer: JsonWriter, value: ByteArray?) { writer.value(value?.let(Base64.getEncoder()::encodeToString)) }
 }
 
 internal object CopyReader {
@@ -174,7 +194,7 @@ internal object CopyReader {
                 return if (pool.size < POOLED) pool.getOrPut(value) { value } else pool[value] ?: value
             }
             override fun write(writer: JsonWriter, value: String?) { writer.value(value) }
-        }).create()
+        }).registerTypeAdapter(ByteArray::class.java, Pictures).create()
 
         private var parts: Set<CopyPart> = emptySet()
         private var listed = 0
@@ -187,6 +207,8 @@ internal object CopyReader {
         private val guestLikes = HashMap<ServerType, ArrayList<String>>()
         private val guestPlaylists = HashMap<ServerType, ArrayList<DevicePlaylist>>()
         private var guestType: ServerType? = null
+        private val covers = HashMap<String, CopiedCover>()
+        private var pictures = 0L
         private val follows = ArrayList<FollowedArtist>()
         private val plays = ArrayList<CopiedPlay>()
         private val details = ArrayList<CopiedDetail>()
@@ -206,6 +228,13 @@ internal object CopyReader {
         private fun edited(value: Map<String, Long?>?): Map<String, Long> = value.orEmpty().entries.associate { (id, at) -> id(id) to time(at) }.also { list(it.size) }
         // far enough from the end that a later change still has a later time
         private fun time(value: Long?): Long = value?.takeIf { it in 1..MAX_TIME } ?: bad()
+        private fun cover(id: String?, cover: Cover?) {
+            if (cover == null) return
+            pictures += cover.jpeg?.size ?: 0
+            if (pictures > limits.covers) throw CopyException(CopyException.TOO_LARGE)
+            if (cover.jpeg?.let(CoverImage::fits) == false) bad()
+            covers[id(id)] = CopiedCover(cover.jpeg, cover.at?.let(::time))
+        }
         private fun type(name: String?): ServerType = ServerType.entries.firstOrNull { it.name == name && it.supportsGuest } ?: bad()
         private fun track(track: SavedTrack?): SavedTrack = CopyClean.track(track ?: bad()).also { id(it.id) }
 
@@ -231,7 +260,7 @@ internal object CopyReader {
                 row(kind, text)
             }
             return CopyPackage(head.from.orEmpty().filterNot(Char::isISOControl).trim().take(64), parts, songs, playlists, smart, likes.toList(), guestSongs, guestLikes,
-                guestPlaylists, likedPlaylists.toList(), follows, plays, details, hidden, blocked, hiddenIn, matches, presets, (head.presetsLeftOut ?: 0).coerceIn(0, 1_000), pins)
+                guestPlaylists, likedPlaylists.toList(), follows, plays, details, hidden, blocked, hiddenIn, matches, presets, (head.presetsLeftOut ?: 0).coerceIn(0, 1_000), pins, covers)
         }
 
         private fun row(kind: String, text: String) {
@@ -252,6 +281,7 @@ internal object CopyReader {
                     val more = ids(row)
                     val edited = edited(row.edited)
                     changeLast(playlists) { it.copy(trackIds = it.trackIds.orEmpty() + more, edited = SongEdits.later(it.edited, edited).ifEmpty { null }) }
+                    cover(playlists.last().id, row.cover)
                 }
                 "lent" -> json<Tracks>(text).tracks.orEmpty().map(::track).let { more ->
                     list(more.size)
@@ -281,6 +311,7 @@ internal object CopyReader {
                     list(more.size)
                     val edited = edited(row.edited)
                     changeLast(guestPlaylists[guestType] ?: bad()) { it.copy(songs = it.songs.orEmpty() + more, edited = SongEdits.later(it.edited, edited).ifEmpty { null }) }
+                    cover(guestPlaylists[guestType]!!.last().id, row.cover)
                 }
                 "follow" -> { part(CopyPart.LIKES); json<FollowedArtist>(text).let { id(it.account); id(it.id); follows.put(it.copy(imageUrl = CopyClean.cover(it.imageUrl)), limits.listed) } }
                 "play", "ownplay" -> {

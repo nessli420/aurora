@@ -180,6 +180,16 @@ object SpotifyWebPlayer {
             }).then(function (r) { return r.text().then(function (t) { post({ type: 'result', id: id, status: r.status, body: t, hash: '' }); }); },
               function (e) { post({ type: 'result', id: id, status: 0, body: String(e && e.message || e), hash: '' }); });
           };
+          state.picture = function (id, data) {
+            var raw = atob(data), bytes = new Uint8Array(raw.length), known = state.headers || {};
+            for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            // this host turns down the headers that name the player
+            var headers = { accept: 'application/json', 'content-type': 'image/jpeg' };
+            ['authorization', 'client-token'].forEach(function (k) { if (known[k]) headers[k] = known[k]; });
+            nativeFetch('https://image-upload.spotify.com/v4/playlist', { method: 'POST', headers: headers, body: bytes })
+              .then(function (r) { return r.text().then(function (t) { post({ type: 'result', id: id, status: r.status, body: t, hash: '' }); }); },
+                function (e) { post({ type: 'result', id: id, status: 0, body: String(e && e.message || e), hash: '' }); });
+          };
         })();
     """.trimIndent()
 
@@ -294,6 +304,14 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations, 
         return runCatching { JsonParser.parseString(reply.body).asJsonObject }.getOrNull() ?: JsonObject()
     }
 
+    override suspend fun picture(jpeg: ByteArray): JsonObject {
+        if (!awaitReady(READY_TIMEOUT_MS)) throw SpotifyGraphqlException("web player did not start")
+        if (signedIn == false) throw SpotifyGraphqlException("signed out", 401)
+        val reply = call("picture") { id -> "window.__aurora && window.__aurora.picture($id, '${java.util.Base64.getEncoder().encodeToString(jpeg)}')" }
+        if (reply.status !in 200..299) throw SpotifyGraphqlException("picture upload failed with ${reply.status}: ${reply.body.take(300)}", reply.status)
+        return runCatching { JsonParser.parseString(reply.body).asJsonObject }.getOrNull() ?: JsonObject()
+    }
+
     private suspend fun send(operation: String, variables: JsonObject, hash: String, rescan: Boolean): Reply =
         call(operation) { id -> "window.__aurora && window.__aurora.query($id, ${quote(operation)}, $variables, ${quote(hash)}, $rescan)" }
 
@@ -358,6 +376,8 @@ class SpotifyWebBridge internal constructor(root: File, private val createPage: 
 
         override suspend fun spclient(path: String, body: JsonObject?): JsonObject =
             run(cookie(), repeatable = body == null) { it.spclient(path, body) }
+
+        override suspend fun picture(jpeg: ByteArray): JsonObject = run(cookie(), repeatable = true) { it.picture(jpeg) }
     }
 
     // spotify rate limits bursts such as a whole liked library; a short back-off keeps pages from going missing

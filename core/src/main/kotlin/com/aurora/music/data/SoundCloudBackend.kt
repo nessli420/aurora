@@ -24,6 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.net.URLEncoder
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 
@@ -509,6 +510,16 @@ class SoundCloudBackend(
 
     override suspend fun updatePlaylist(id: String, name: String?, comment: String?) =
         if (name == null && comment == null) true else saveTracks(id, { it }, name?.trim()?.takeIf { it.isNotBlank() }, comment)
+    // soundcloud can replace a cover but has no way to take one off again
+    override suspend fun playlistCoverHome(id: String, shown: String) = if (session.isGuest) CoverHome() else CoverHome(session.type)
+
+    override suspend fun setPlaylistCover(id: String, image: CoverImage?): Boolean {
+        if (image == null || session.isGuest) return false
+        change("PUT", "/playlists/soundcloud:playlists:$id/artwork", JsonObject().apply { addProperty("image_data", Base64.getEncoder().encodeToString(image.jpeg)) })
+        covers.remove(id)
+        return true
+    }
+
     override suspend fun addToPlaylist(playlistId: String, trackIds: List<String>) =
         trackIds.isEmpty() || saveTracks(playlistId, { it + trackIds })
     // every occurrence goes, and a removal that matched nothing is not reported as done

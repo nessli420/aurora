@@ -18,7 +18,7 @@
     <string name="copy_presets">"Sound Presets"</string>
     <string name="copy_presets_note">"Without the ones that use impulse files"</string>
     <string name="copy_pins">"Pins"</string>
-    <string name="copy_keeps">"Playlists that were copied before get the songs you added, lose the ones you removed and take over a new name and description, and changed smart playlists are updated. Everything else is only added, and never twice."</string>
+    <string name="copy_keeps">"Playlists that were copied before get the songs you added, lose the ones you removed and take over a new name, description and cover, and changed smart playlists are updated. Everything else is only added, and never twice."</string>
     <string name="copy_left_out">"Music files, accounts, settings, places, podcasts and playlist folders aren't copied."</string>
     <string name="copy_start_send">"Send"</string>
     <string name="copy_start_fetch">"Get"</string>
@@ -37,6 +37,7 @@
     <string name="copy_cut">"Songs removed from playlists that were already there: %1$s"</string>
     <string name="copy_renamed">"Playlists renamed: %1$s"</string>
     <string name="copy_described">"Descriptions updated: %1$s"</string>
+    <string name="copy_covered">"Covers updated: %1$s"</string>
     <string name="copy_smart_renewed">"Smart playlists updated: %1$s"</string>
     <string name="copy_unmatched">"Songs without a file: %1$s"</string>
     <string name="copy_unmatched_note">"The device they went to doesn't have these files. In playlists they play a match from another source until the file is there. Likes show them once it is."</string>

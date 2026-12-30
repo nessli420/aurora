@@ -60,6 +60,9 @@ import com.aurora.music.viewmodel.DetailUiState
 import org.jetbrains.skia.Image
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import com.aurora.music.ui.components.readCover
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -161,6 +164,7 @@ class PlaylistSyncTest {
                 said.clear()
                 there.takeOut(road, "s1")
                 here.takeOut(road, "s2")
+                runBlocking { here.playlistCovers.set(road, readCover(File(desk.root, "cover.png").apply { javax.imageio.ImageIO.write(java.awt.image.BufferedImage(1600, 1200, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", this) })) }
                 settings = false
                 waitUntil(timeoutMillis = 20_000) { onAllNodesWithContentDescription(sync).fetchSemanticsNodes().isNotEmpty() }
                 onAllNodesWithContentDescription(appString(R.string.text_more_4bab2d)).onFirst().performClick()
@@ -171,6 +175,7 @@ class PlaylistSyncTest {
                 assertEquals(setOf(appString(R.string.copy_synced, "Road", "Phone"), "there: " + appString(R.string.copy_synced, "Road", "Desk")), said.toSet())
                 assertEquals(listOf(songs.last().id), here.songs(road))
                 assertEquals(listOf(songs.last().id), there.songs(road))
+                assertTrue(runBlocking { here.playlistCovers.image(road)!!.jpeg.contentEquals(there.playlistCovers.image(road)!!.jpeg) })
                 onAllNodesWithText(allow).assertCountEquals(0)
             }
         } finally { servers.forEach { it.stop() } }
