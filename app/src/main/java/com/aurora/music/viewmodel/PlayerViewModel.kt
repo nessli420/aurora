@@ -253,6 +253,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var autoplayIds: Set<String> = emptySet()
     private var autoplayJob: Job? = null
     private val autoplayTries = com.aurora.music.data.AutoplayTries()
+    private var autoplayFor = ""
+    // the last song of the queue that next was pressed on, until something follows it
+    private val nextFrom = MutableStateFlow<String?>(null)
     // the sleep timer ended the music with the last song, where nothing may start it again
     private var asleep = false
     // shuffle's second tap: autoplay picks mixed in among your shuffled songs; the next tap takes them back out
@@ -302,6 +305,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 container.sleepAtEndOfTrack.compareAndSet(expect = true, update = false)) {
                 asleep = true
                 autoplayJob?.cancel()
+                nextFrom.value = null
                 controller?.pause()
             }
             syncFromController()
@@ -310,6 +314,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             // the next page of the list came in after its last song had ended
             if (events.contains(Player.EVENT_TIMELINE_CHANGED) && player.playbackState == Player.STATE_ENDED && remoteSession == null && !asleep &&
                 queueFillJob?.isActive == true && player.hasNextMediaItem()) goOnFromEnd(player, player.nextMediaItemIndex)
+        }
+
+        // whoever seeks or plays something else, also from the notification or a headset, no longer waits for the next song
+        override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_REMOVE) nextFrom.value = null
         }
 
         override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
@@ -343,8 +352,26 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun autoplayPicks(
         seeds: List<Song>, queue: List<Song>, limit: Int = Autoplay.BATCH, transitionsFrom: List<Song> = emptyList(),
         libraryFallback: suspend (List<Song>, (Song) -> Boolean) -> List<Song> = { _, _ -> emptyList() },
+        libraryOnly: Boolean = false,
     ): List<Song> = container.autoplayPicks(seeds, queue, limit, transitionsFrom, skip = smartIds, likedIds = likes.likedIds.value,
-        libraryFallback = libraryFallback)
+        libraryFallback = libraryFallback, libraryOnly = libraryOnly)
+
+    // the song that next was pressed on has one after it by now, unless the listener chose otherwise
+    private fun finishNext(c: Player) {
+        val from = nextFrom.value ?: return
+        val stays = c.currentMediaItem?.mediaId != from || c.repeatMode != Player.REPEAT_MODE_OFF
+        if (!stays && !c.hasNextMediaItem()) return
+        nextFrom.value = null
+        if (stays) return
+        // by its place, as the service only allows a next once it has told about the new songs
+        val index = c.nextMediaItemIndex
+        if (c.playbackState == Player.STATE_ENDED) goOnFromEnd(c, index) else c.seekTo(index, 0)
+    }
+
+    // nothing is on its way any more that next could go on to
+    private fun forgetNext() {
+        if (autoplayJob?.isActive != true && queueFillJob?.isActive != true && restoreFill?.isActive != true) nextFrom.value = null
+    }
 
     // once the last song in the queue starts, more like what has been playing follows it, so the music never stops;
     // shuffle reorders the queue itself, so the last item is the last to play
@@ -358,22 +385,27 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val last = c.getMediaItemAt(index).mediaId
         val tried = "$last#$count"
         if (!autoplayTries.due(tried, atEnd, android.os.SystemClock.elapsedRealtime()) ||
-            autoplayJob?.isActive == true || queueFillJob?.isActive == true || restoreFill?.isActive == true) return
+            autoplayJob?.isActive == true && autoplayFor == tried || queueFillJob?.isActive == true || restoreFill?.isActive == true) return
         if (loadingRadio || remoteSession != null || aiDj.state.value.active || _state.value.isMix) return
         val songs = (0 until count).mapNotNull { songById[c.getMediaItemAt(it).mediaId] }
         if (songs.lastOrNull()?.let(Autoplay::follows) != true) return
         autoplayTries.begin(tried, atEnd)
         val seeds = Autoplay.seeds(songs, generatedIds = autoplayIds + smartIds).ifEmpty { return }
+        autoplayJob?.cancel()
+        autoplayFor = tried
         autoplayJob = viewModelScope.launch {
-            val more = autoplayPicks(seeds, songs, minOf(Autoplay.BATCH, queueRoom(count)),
-                libraryFallback = container.repository::autoplayAlternatives)
+            val limit = minOf(Autoplay.BATCH, queueRoom(count))
+            val more = Autoplay.followers(nextFrom.map { it == last },
+                similar = { autoplayPicks(seeds, songs, limit, libraryFallback = container.repository::autoplayAlternatives) },
+                others = { autoplayPicks(seeds, songs, limit, libraryFallback = container.repository::autoplayAlternatives, libraryOnly = true) })
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
             val now = controller ?: return@launch
             if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last) {
                 autoplayTries.foundNothing(android.os.SystemClock.elapsedRealtime())
                 autoplayJob = null
                 // the song may have ended in the meantime
-                return@launch maybeAutoplay()
+                maybeAutoplay()
+                return@launch forgetNext()
             }
             val ended = now.playbackState == Player.STATE_ENDED
             songById = songById + more.associateBy { it.id }
@@ -476,6 +508,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     // a new queue keeps shuffle with autoplay on and gets picks of its own
     private fun newSmartContext() {
+        nextFrom.value = null
         shuffleTaps.clear()
         autoplayTries.reset()
         smartJob?.cancel()
@@ -488,6 +521,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // takes autoplay's upcoming songs back out, last first so the indices ahead stay put
     private fun dropAutoplay() {
         autoplayJob?.cancel()
+        nextFrom.value = null
         autoplayTries.reset()
         val ids = autoplayIds
         autoplayIds = emptySet()
@@ -998,6 +1032,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         // shuffle mixes only your songs; autoplay's picks stay after them
         // regrouping syncs again with the new order, which is the one to fill
         if (shuffledNow && remoteSession == null && autoplayIds.isNotEmpty() && regroupAutoplay(c)) return
+        finishNext(c)
         maybeSmart()
         maybeAutoplay()
     }
@@ -1423,7 +1458,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private fun checkSmartAfterQueueFill() {
         queueFillJob?.invokeOnCompletion { error ->
             // and the last song may have ended meanwhile
-            if (error == null) viewModelScope.launch { maybeSmart(); maybeAutoplay() }
+            viewModelScope.launch { if (error == null) { maybeSmart(); maybeAutoplay() }; forgetNext() }
         }
     }
 
@@ -1773,13 +1808,23 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun next() {
         com.aurora.music.diagnostics.Diagnostics.action { "next" }
         cancelMediaSearch()
+        val c = controller ?: return
         container.haptic()
-        controller?.seekToNextMediaItem()
+        if (!c.hasNextMediaItem() && remoteSession == null) {
+            // whoever presses this is awake
+            asleep = false
+            nextFrom.value = c.currentMediaItem?.mediaId
+            if (autoplayJob?.isActive != true) autoplayTries.reset()
+            maybeAutoplay()
+            forgetNext()
+        }
+        c.seekToNextMediaItem()
     }
 
     fun previous() {
         com.aurora.music.diagnostics.Diagnostics.action { "previous" }
         cancelMediaSearch()
+        nextFrom.value = null
         val c = controller ?: return
         container.haptic()
         if (c.currentPosition > 4000) c.seekTo(0) else c.seekToPreviousMediaItem()
