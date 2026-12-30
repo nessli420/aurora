@@ -18,7 +18,7 @@
     <string name="copy_presets">"Préréglages sonores"</string>
     <string name="copy_presets_note">"Sans ceux qui utilisent des fichiers d'impulsion"</string>
     <string name="copy_pins">"Éléments épinglés"</string>
-    <string name="copy_keeps">"Les playlists déjà copiées reçoivent les titres que vous avez ajoutés, perdent ceux que vous avez retirés et prennent leur nouveau nom et leur nouvelle description, et les playlists intelligentes modifiées sont mises à jour. Tout le reste est seulement ajouté, jamais en double."</string>
+    <string name="copy_keeps">"Les playlists déjà copiées reçoivent les titres que vous avez ajoutés, perdent ceux que vous avez retirés et prennent leur nouveau nom, leur nouvelle description et leur nouvelle pochette, et les playlists intelligentes modifiées sont mises à jour. Tout le reste est seulement ajouté, jamais en double."</string>
     <string name="copy_left_out">"Les fichiers de musique, comptes, réglages, lieux, podcasts et dossiers de playlists ne sont pas copiés."</string>
     <string name="copy_start_send">"Envoyer"</string>
     <string name="copy_start_fetch">"Récupérer"</string>
@@ -37,6 +37,7 @@
     <string name="copy_cut">"Titres retirés de playlists déjà présentes : %1$s"</string>
     <string name="copy_renamed">"Playlists renommées : %1$s"</string>
     <string name="copy_described">"Descriptions mises à jour : %1$s"</string>
+    <string name="copy_covered">"Pochettes mises à jour : %1$s"</string>
     <string name="copy_smart_renewed">"Playlists intelligentes mises à jour : %1$s"</string>
     <string name="copy_unmatched">"Titres sans fichier : %1$s"</string>
     <string name="copy_unmatched_note">"L'appareil de destination n'a pas ces fichiers. Dans les playlists, une version correspondante d'une autre source est lue tant que le fichier n'y est pas. Ils apparaissent dans les favoris dès qu'il y est."</string>

@@ -18,7 +18,7 @@
     <string name="copy_presets">"사운드 프리셋"</string>
     <string name="copy_presets_note">"임펄스 파일을 쓰는 프리셋 제외"</string>
     <string name="copy_pins">"고정한 항목"</string>
-    <string name="copy_keeps">"이전에 복사한 플레이리스트에는 추가한 노래가 들어가고 삭제한 노래는 빠지고 새 이름과 설명도 적용되며, 변경된 스마트 플레이리스트는 업데이트됩니다. 나머지는 추가만 되며 중복되지 않습니다."</string>
+    <string name="copy_keeps">"이전에 복사한 플레이리스트에는 추가한 노래가 들어가고 삭제한 노래는 빠지고 새 이름과 설명, 커버도 적용되며, 변경된 스마트 플레이리스트는 업데이트됩니다. 나머지는 추가만 되며 중복되지 않습니다."</string>
     <string name="copy_left_out">"음악 파일, 계정, 설정, 장소, 팟캐스트, 플레이리스트 폴더는 복사되지 않습니다."</string>
     <string name="copy_start_send">"보내기"</string>
     <string name="copy_start_fetch">"가져오기"</string>
@@ -37,6 +37,7 @@
     <string name="copy_cut">"기존 플레이리스트에서 삭제된 노래: %1$s"</string>
     <string name="copy_renamed">"이름이 바뀐 플레이리스트: %1$s"</string>
     <string name="copy_described">"업데이트된 설명: %1$s"</string>
+    <string name="copy_covered">"업데이트된 커버: %1$s"</string>
     <string name="copy_smart_renewed">"업데이트된 스마트 플레이리스트: %1$s"</string>
     <string name="copy_unmatched">"파일이 없는 노래: %1$s"</string>
     <string name="copy_unmatched_note">"받은 기기에 이 파일이 없습니다. 플레이리스트에서는 파일이 생길 때까지 다른 소스에서 찾은 같은 노래가 재생됩니다. 좋아요에는 파일이 생기면 표시됩니다."</string>

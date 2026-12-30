@@ -18,7 +18,7 @@
     <string name="copy_presets">"Ses ön ayarları"</string>
     <string name="copy_presets_note">"Dürtü dosyası kullananlar hariç"</string>
     <string name="copy_pins">"Sabitlenenler"</string>
-    <string name="copy_keeps">"Daha önce kopyalanan çalma listelerine eklediğiniz şarkılar gelir, kaldırdıklarınız çıkar ve yeni ad ve açıklama da aktarılır; değişen akıllı çalma listeleri güncellenir. Geri kalan her şey yalnızca eklenir ve asla iki kez eklenmez."</string>
+    <string name="copy_keeps">"Daha önce kopyalanan çalma listelerine eklediğiniz şarkılar gelir, kaldırdıklarınız çıkar ve yeni ad, açıklama ve kapak da aktarılır; değişen akıllı çalma listeleri güncellenir. Geri kalan her şey yalnızca eklenir ve asla iki kez eklenmez."</string>
     <string name="copy_left_out">"Müzik dosyaları, hesaplar, ayarlar, yerler, podcast'ler ve çalma listesi klasörleri kopyalanmaz."</string>
     <string name="copy_start_send">"Gönder"</string>
     <string name="copy_start_fetch">"Al"</string>
@@ -37,6 +37,7 @@
     <string name="copy_cut">"Zaten var olan çalma listelerinden kaldırılan şarkılar: %1$s"</string>
     <string name="copy_renamed">"Adı değişen çalma listeleri: %1$s"</string>
     <string name="copy_described">"Güncellenen açıklamalar: %1$s"</string>
+    <string name="copy_covered">"Güncellenen kapaklar: %1$s"</string>
     <string name="copy_smart_renewed">"Güncellenen akıllı çalma listeleri: %1$s"</string>
     <string name="copy_unmatched">"Dosyası olmayan şarkılar: %1$s"</string>
     <string name="copy_unmatched_note">"Hedef cihazda bu dosyalar yok. Dosya oraya gelene kadar çalma listelerinde başka bir kaynaktan eşleşen sürüm çalar. Beğenilerde dosya gelince görünürler."</string>
