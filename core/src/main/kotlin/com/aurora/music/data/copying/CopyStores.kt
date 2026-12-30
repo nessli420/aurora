@@ -11,6 +11,7 @@ import com.aurora.music.data.LocalFile
 import com.aurora.music.data.LocalPlaylist
 import com.aurora.music.data.LocalStore
 import com.aurora.music.data.MERGE_NAMESPACE_SEP
+import com.aurora.music.data.ORIGIN_MIX
 import com.aurora.music.data.PlayEvent
 import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.ProcessingPresetCodec
@@ -73,11 +74,10 @@ class CopyStores(
         )
     }
 
-    // the playlist an [id] on screen stands for, null for one that lives on a server or in an account
+    // the playlist an [id] on screen stands for, null for a saved mix and for one of a server or a service, also a guest's
     suspend fun playlist(id: String): OnePlaylist? = withContext(Dispatchers.IO) {
         val raw = stripMergeNamespace(id)
-        val title = local.playlists().firstOrNull { it.id == raw }?.title
-            ?: ServerType.entries.filter { it.supportsGuest }.firstNotNullOfOrNull { guests.playlist(it, raw) }?.name
+        val title = local.playlists().firstOrNull { it.id == raw && it.origin != ORIGIN_MIX }?.title
             ?: settings.copyLists().smart.firstOrNull { it.id == raw }?.name
         title?.let { OnePlaylist(raw, it) }
     }
@@ -208,6 +208,7 @@ class CopyStores(
         private var cutSongs = 0
         private var renewedSmart = 0
         private var renamed = 0
+        private var described = 0
         private val unmatched = LinkedHashMap<String, UnmatchedSong>()
         private lateinit var matcher: CopyMatcher
 
@@ -231,7 +232,7 @@ class CopyStores(
             val presetsLeftOut = lists()
             CopyResult(added.filterKeys { it in copy.parts }, same.filterKeys { it in copy.parts }, grownPlaylists, grownSongs, cutSongs, renewedSmart, plays?.leftOut ?: 0,
                 plays?.add.orEmpty().count { it.songId.startsWith(com.aurora.music.data.IMPORTED_SONG_PREFIX) && it.origin == null }, statistics,
-                presetsLeftOut + copy.presetsLeftOut, unmatched.values.take(CopyResult.MAX_UNMATCHED), unmatched.size, renamed)
+                presetsLeftOut + copy.presetsLeftOut, unmatched.values.take(CopyResult.MAX_UNMATCHED), unmatched.size, renamed, described)
         }
 
         /**
@@ -276,6 +277,7 @@ class CopyStores(
             grownSongs += lists.grownSongs
             cutSongs += lists.cutSongs
             renamed += lists.renamed
+            described += lists.described
         }
 
         private fun guests() {
@@ -289,6 +291,7 @@ class CopyStores(
             grownSongs += more.playlists.grownSongs
             cutSongs += more.playlists.cutSongs
             renamed += more.playlists.renamed
+            described += more.playlists.described
         }
 
         private fun hiddenIn(): Map<String, List<String>> = copy.hiddenIn.mapValues { (collection, ids) ->

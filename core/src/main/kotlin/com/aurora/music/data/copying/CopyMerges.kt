@@ -8,8 +8,8 @@ import com.aurora.music.data.SmartPlaylist
 import com.aurora.music.data.SongEdits
 import com.aurora.music.util.TrackMatch
 
-/** What came of putting one list into another. [grown] are entries that were there and changed, by [grownSongs] more and [cutSongs] fewer songs; [renamed] got another name. */
-internal class Merged<T>(val list: List<T>, val added: Int, val same: Int, val grown: Int = 0, val grownSongs: Int = 0, val cutSongs: Int = 0, val renamed: Int = 0, val changed: Boolean = added > 0)
+/** What came of putting one list into another. [grown] are entries that were there and changed, by [grownSongs] more and [cutSongs] fewer songs; [renamed] and [described] got another name or description. */
+internal class Merged<T>(val list: List<T>, val added: Int, val same: Int, val grown: Int = 0, val grownSongs: Int = 0, val cutSongs: Int = 0, val renamed: Int = 0, val described: Int = 0, val changed: Boolean = added > 0)
 
 /** [incoming] entries whose key isn't there yet, behind what is there or in front of it. */
 internal fun <T, K> union(here: List<T>, incoming: List<T>, infront: Boolean = false, key: (T) -> K): Merged<T> {
@@ -18,25 +18,31 @@ internal fun <T, K> union(here: List<T>, incoming: List<T>, infront: Boolean = f
     return Merged(if (fresh.isEmpty()) here else if (infront) fresh + here else here + fresh, fresh.size, incoming.size - fresh.size)
 }
 
+/** What the listener wrote about a playlist, and when that was. */
+internal class Written<P>(val text: (P) -> String, private val at: (P) -> Long?, private val change: (P, String, Long?) -> P) {
+    fun later(there: P, here: P): Boolean = (at(there) ?: 0L) > (at(here) ?: 0L)
+    fun unknown(there: P, here: P): Boolean = at(there) == null && at(here) == null
+    fun put(to: P, from: P): P = change(to, text(from), at(from))
+}
+
 /**
  * Works the same for playlists of files and for those kept for a service, which store their songs differently. A playlist
  * that is on both devices has one id, and each song in it follows the device that changed it last. So what was added and
- * removed on either side since they were last copied is kept, whichever way the copy goes. The last name given to it counts.
+ * removed on either side since they were last copied is kept, whichever way the copy goes. The last name and description given to it count.
  */
 internal class PlaylistMerge<P>(
     private val id: (P) -> String,
-    private val title: (P) -> String,
     private val songs: (P) -> List<String>,
     private val edited: (P) -> Map<String, Long>?,
-    private val named: (P) -> Long?,
-    private val rename: (P, String, Long?) -> P,
+    private val name: Written<P>,
+    private val description: Written<P>,
     private val join: (mine: P, theirs: P, songs: List<String>, edited: Map<String, Long>?) -> P,
 ) {
     fun merge(here: List<P>, incoming: List<P>): Merged<P> {
         val out = ArrayList(here)
         val at = HashMap<String, Int>()
         here.forEachIndexed { i, p -> at.putIfAbsent(id(p), i) }
-        var added = 0; var same = 0; var grown = 0; var grownSongs = 0; var cutSongs = 0; var renamed = 0
+        var added = 0; var same = 0; var grown = 0; var grownSongs = 0; var cutSongs = 0; var renamed = 0; var described = 0
         for (p in incoming) {
             val ids = songs(p)
             val i = at[id(p)]
@@ -49,30 +55,36 @@ internal class PlaylistMerge<P>(
                 val more = theirs.filter { it !in known && !removed(it, edited(mine), edited(p)) }
                 val now = kept + more
                 out[i] = join(mine, p, now, SongEdits.trimmed(SongEdits.later(edited(mine), edited(p)), now.toSet()))
-                val newer = title(p).isNotBlank() && (named(p) ?: 0L) > (named(mine) ?: 0L)
-                if (newer) out[i] = rename(out[i], title(p), named(p))
-                val other = newer && title(p) != title(mine)
-                if (other) renamed++
+                val newer = name.text(p).isNotBlank() && name.later(p, mine)
+                if (newer) out[i] = name.put(out[i], p)
+                // one from before the times were kept only fills an empty place
+                val fills = description.unknown(p, mine) && description.text(mine).isBlank() && description.text(p).isNotBlank()
+                if (fills || description.later(p, mine)) out[i] = description.put(out[i], p)
+                val otherName = name.text(out[i]) != name.text(mine)
+                val otherText = description.text(out[i]) != description.text(mine)
+                if (otherName) renamed++
+                if (otherText) described++
                 if (more.isNotEmpty() || kept.size != before.size) { grown++; grownSongs += more.size; cutSongs += before.size - kept.size }
-                else if (!other) same++
+                else if (!otherName && !otherText) same++
                 continue
             }
             // made by hand on both devices, or imported on both
-            val twin = ids.isNotEmpty() && here.any { title(it).trim().equals(title(p).trim(), ignoreCase = true) && songs(it).toSet().containsAll(ids) }
+            val twin = ids.isNotEmpty() && here.any { name.text(it).trim().equals(name.text(p).trim(), ignoreCase = true) && songs(it).toSet().containsAll(ids) }
             if (twin) { same++; continue }
             at[id(p)] = out.size
             out += p
             added++
         }
-        return Merged(out, added, same, grown, grownSongs, cutSongs, renamed, changed = out != here)
+        return Merged(out, added, same, grown, grownSongs, cutSongs, renamed, described, changed = out != here)
     }
 
     // without a time of its own it is a song that side never had
     private fun removed(song: String, there: Map<String, Long>?, here: Map<String, Long>?): Boolean = there?.get(song)?.let { it >= (here?.get(song) ?: 0L) } == true
 }
 
-internal val localPlaylistMerge = PlaylistMerge<LocalPlaylist>({ it.id }, { it.title.orEmpty() }, { it.trackIds.orEmpty() }, { it.edited }, { it.named },
-    { p, title, at -> p.copy(title = title, named = at) }) { mine, theirs, ids, edited ->
+internal val localPlaylistMerge = PlaylistMerge<LocalPlaylist>({ it.id }, { it.trackIds.orEmpty() }, { it.edited },
+    Written({ it.title.orEmpty() }, { it.named }) { p, title, at -> p.copy(title = title, named = at) },
+    Written({ it.subtitle.orEmpty() }, { it.described }) { p, text, at -> p.copy(subtitle = text, described = at) }) { mine, theirs, ids, edited ->
     val lent: List<SavedTrack> = (mine.foreign.orEmpty() + theirs.foreign.orEmpty()).distinctBy { it.id }
     val kept = ids.toSet()
     mine.copy(trackIds = ids, foreign = lent.filter { it.id in kept }.ifEmpty { if (mine.foreign == null) null else emptyList() }, edited = edited)
