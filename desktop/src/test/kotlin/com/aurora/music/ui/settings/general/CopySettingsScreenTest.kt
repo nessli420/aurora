@@ -25,6 +25,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import com.aurora.music.ui.components.readCover
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -107,10 +108,12 @@ class CopySettingsScreenTest {
                 assertEquals(listOf("s2", "s3"), other.songs())
                 other.takeOut("s2")
                 other.guestLikes.changePlaylist(type, road) { it.copy(name = "Night road", description = "After dark") }
+                runBlocking { other.playlistCovers.set(road, readCover(File(kotlin.io.path.createTempDirectory("aurora-cover").toFile().apply { deleteOnExit() }, "cover.png").apply { javax.imageio.ImageIO.write(java.awt.image.BufferedImage(1600, 1200, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", this) })) }
                 copy(sent = false)
                 scene.shot("-renamed")
                 assertEquals(listOf("s3"), scene.container.songs())
                 assertEquals("Night road" to "After dark", scene.container.guestLikes.playlists(type).single().let { it.name to it.description })
+                assertEquals(true, scene.container.playlistCovers.has(road))
                 scene.container.guestLikes.changePlaylist(type, road) { it.copy(name = "Day road") }
                 copy(sent = true)
                 there.dismiss()

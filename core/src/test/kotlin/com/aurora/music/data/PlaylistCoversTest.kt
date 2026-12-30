@@ -64,6 +64,30 @@ class PlaylistCoversTest {
         assertNull(store().url("b"))
     }
 
+    @Test fun aLocalPlaylistRemembersWhenItsCoverChangedOrWent() = runBlocking {
+        now = 100
+        val covers = store()
+        covers.set("local-pl-1", picture(1))
+        covers.set("s::p", picture(1))
+        now = 200
+        covers.set("local-pl-1", picture(1))
+        val index = File(dir, "playlist_covers.json")
+        assertTrue(index.readText(), Regex("""\{"local-pl-1":"[0-9a-f]{64}@100","s::p":"[0-9a-f]{64}"}""").matches(index.readText()))
+        covers.set("local-pl-1", null)
+        covers.set("s::p", null)
+        assertEquals("""{"local-pl-1":"@200"}""", index.readText())
+        assertEquals(0, kept())
+        assertFalse(store().has("local-pl-1"))
+        assertEquals(200L, store().copied("local-pl-1")!!.at)
+        // a clock that went back
+        now = 50
+        covers.set("local-pl-1", picture(2))
+        assertTrue(index.readText().endsWith("""@201"}"""))
+        covers.forget("local-pl-1")
+        assertEquals("{}", index.readText())
+        assertEquals(0, kept())
+    }
+
     @Test fun onlySmallJpegsAreCovers() {
         assertTrue(runCatching { CoverImage("GIF89a".toByteArray()) }.isFailure)
         assertTrue(runCatching { picture(1, CoverImage.MAX_BYTES + 1) }.isFailure)

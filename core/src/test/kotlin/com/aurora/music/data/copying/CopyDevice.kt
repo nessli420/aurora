@@ -1,6 +1,7 @@
 package com.aurora.music.data.copying
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.aurora.music.data.CoverImage
 import com.aurora.music.data.DetailedListeningRepository
 import com.aurora.music.data.GuestLikes
 import com.aurora.music.data.JsonLinesDetailedListeningStore
@@ -12,6 +13,7 @@ import com.aurora.music.data.MergedBackend
 import com.aurora.music.data.NoDeviceFiles
 import com.aurora.music.data.PlayEvent
 import com.aurora.music.data.PlayHistoryStore
+import com.aurora.music.data.PlaylistCovers
 import com.aurora.music.data.Session
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.TrackChoices
@@ -58,8 +60,10 @@ internal class CopyDevice(name: String, files: List<Song> = emptyList()) : AutoC
         val own = LocalBackend(catalog, local, Session.local()) { accounts }
         return if (servers.isEmpty()) own else MergedBackend(listOf(own) + servers, servers.first().session, accounts = accounts)
     }
+    val covers = PlaylistCovers(folder, { "file://$it" })
+    val dressed = ArrayList<Pair<String, CoverImage?>>()
     var changes = 0
-    val stores = CopyStores(catalog, local, history, { touchyDetails }, guests, choices, settingsStore, { detailsOn }, changed = { changes++ })
+    val stores = CopyStores(catalog, local, history, { touchyDetails }, guests, choices, settingsStore, { detailsOn }, covers = covers, dressed = { id, worn -> dressed += id to worn }, changed = { changes++ })
 
     suspend fun file(parts: Set<CopyPart> = CopyPart.entries.toSet()): File =
         File(folder, "out-${System.nanoTime()}.copy").also { stores.write(parts, it, "Phone") }
@@ -68,10 +72,14 @@ internal class CopyDevice(name: String, files: List<Song> = emptyList()) : AutoC
 
     /** Everything it keeps, to compare before and after. */
     suspend fun everything(): String = listOf(local.playlists(), local.likedIds(), history.snapshot(), details.plays(0, Long.MAX_VALUE), guests.exportBackup(null),
-        choices.exportBackup(null), settingsStore.copyLists()).joinToString("\n")
+        choices.exportBackup(null), covers.exportBackup(null), settingsStore.copyLists()).joinToString("\n")
 
     override fun close() { scope.cancel(); folder.deleteRecursively() }
 }
+
+// the start of a jpeg of that size, with [mark] to tell it by
+internal fun jpeg(mark: Int, width: Int = 600, height: Int = 600): ByteArray =
+    intArrayOf(0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 1, 1, 0xFF, 0xC0, 0, 11, 8, height shr 8, height and 0xFF, width shr 8, width and 0xFF, 1, 1, 0x11, 0, 0xFF, 0xDA, mark, 0xFF, 0xD9).map { it.toByte() }.toByteArray()
 
 internal fun song(id: String, title: String, artist: String = "Band", album: String = "Album", seconds: Int = 200, path: String = "/music/$artist/$album/$title.flac") =
     Song(id, title, artist, album, "", seconds, albumId = "local-album-$album", artistId = "local-artist-$artist", path = path)

@@ -1,5 +1,7 @@
 package com.aurora.music.data.copying
 
+import com.aurora.music.data.CopiedCover
+import com.aurora.music.data.CoverImage
 import com.aurora.music.data.DetailedPlay
 import com.aurora.music.data.FollowedArtist
 import com.aurora.music.data.HiddenSong
@@ -379,6 +381,86 @@ class CopyMergeTest {
         assertEquals(listOf(1, 0), computer.take(phone, lists).let { listOf(it.described, it.renamed) })
         assertEquals("Wet", computer.guests.playlist(type, id)!!.description)
         assertTrue(phone.take(computer, lists).changesNothing)
+    }
+
+    private fun CopyDevice.cover(id: String): Int? = covers.url(id)?.let { java.io.File(it.removePrefix("file://")).readBytes().let { jpeg -> jpeg[jpeg.size - 3].toInt() } }
+
+    @Test fun theLastCoverEndsUpOnBoth() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        val id = phone.local.playlists().single().id
+        val clouds = phone.guests.playlists(ServerType.SOUNDCLOUD).single().id
+        phone.covers.set(id, CoverImage(jpeg(1)))
+        phone.covers.set(clouds, CoverImage(jpeg(2)))
+        phone.covers.set("account::pl", CoverImage(jpeg(3)))
+        // a new playlist has its cover from the start, which is no change to one that was there
+        assertEquals(0, computer.take(phone).covered)
+        assertEquals(listOf(1, 2, null), listOf(computer.cover(id), computer.cover(clouds), computer.cover("account::pl")))
+        assertTrue(phone.take(computer, lists).changesNothing)
+        assertTrue(computer.take(phone, lists).changesNothing)
+
+        phone.covers.set(id, CoverImage(jpeg(4)))
+        val before = computer.everything()
+        val preview = computer.stores.preview(CopyReader.read(phone.file(lists)))
+        assertEquals(before, computer.everything())
+        val result = computer.take(phone, lists)
+        assertEquals(preview, result)
+        assertEquals(1, result.covered)
+        assertFalse(result.changesNothing)
+        assertEquals(4, computer.cover(id))
+        // what a download of it wore is told along
+        assertEquals(listOf(id), computer.dressed.map { it.first })
+        assertTrue(jpeg(1).contentEquals(computer.dressed.single().second!!.jpeg))
+
+        // both change it, and the later one wins whichever way it is copied first
+        phone.covers.set(id, CoverImage(jpeg(5)))
+        Thread.sleep(5)
+        computer.covers.set(id, CoverImage(jpeg(6)))
+        assertTrue(computer.take(phone, lists).changesNothing)
+        assertEquals(1, phone.take(computer, lists).covered)
+        assertEquals(listOf(6, 6), listOf(phone.cover(id), computer.cover(id)))
+        // one that was taken away goes there too, also after a restart
+        phone.covers.set(id, null)
+        assertEquals(CopiedCover::class, com.aurora.music.data.PlaylistCovers(phone.folder, { it }).copied(id)!!::class)
+        assertEquals(1, computer.take(phone, lists).covered)
+        assertNull(computer.cover(id))
+        assertTrue(phone.take(computer, lists).changesNothing)
+        assertEquals(2, computer.cover(clouds))
+    }
+
+    @Test fun aCoverThatCannotBeKeptTakesTheWholeCopyBack() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.local.playlists().single().id
+        computer.covers.set(id, CoverImage(jpeg(1)))
+        Thread.sleep(5)
+        phone.covers.set(id, CoverImage(jpeg(2)))
+        phone.local.updatePlaylist(id, "Night road", null)
+        phone.settingsStore.saveSmartPlaylist(SmartPlaylist("smart-2", "More"))
+        val before = computer.everything()
+        // the statistics come after the covers
+        computer.broken += "details.jsonl"
+        phone.details.add(listOf(measured("live-0002", "12", "Two", now + 50_000)))
+        assertTrue(runCatching { computer.take(phone) }.isFailure)
+        assertEquals(before, computer.everything())
+        assertEquals(1, computer.cover(id))
+        assertEquals(0, computer.dressed.size)
+    }
+
+    @Test fun aCoverFromBeforeTheTimesOnlyFillsAnEmptyPlace() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.local.playlists().single().id
+        fun old(mark: Int) = CopyPackage("Old", lists, playlists = listOf(LocalPlaylist(id, "Road")), covers = mapOf(id to CopiedCover(jpeg(mark), null), "local-pl-gone" to CopiedCover(jpeg(9), 5)))
+        assertEquals(1, computer.stores.merge(old(1)).covered)
+        assertTrue(computer.stores.merge(old(2)).changesNothing)
+        assertEquals(1, computer.cover(id))
+        // of a playlist that isn't here
+        assertNull(computer.cover("local-pl-gone"))
+        computer.covers.forget(id)
+        assertNull(computer.covers.copied(id))
     }
 
     @Test fun onlyPlaylistsMadeInAuroraCanBeSyncedAlone() = runBlocking {
