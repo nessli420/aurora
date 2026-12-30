@@ -1,6 +1,7 @@
 package com.aurora.music.playback
 
 import com.aurora.music.playback.engine.BandlimitedResampler
+import com.aurora.music.playback.engine.ConvolutionSpectra
 import com.aurora.music.playback.engine.PrecisionConvolver
 import com.aurora.music.playback.engine.PrecisionFft
 import com.aurora.music.playback.engine.SamplePrecision
@@ -52,10 +53,17 @@ class ImpulseResponse private constructor(
         }
     }
 
+    private var spectra: Pair<Int, ConvolutionSpectra>? = null
+
     fun createConvolver(rate: Int, blockSize: Int = 1024): PrecisionConvolver {
-        val channels = preparedAt(rate)
-        return PrecisionConvolver(channels.first(), channels.last(), blockSize,
-            if (trueStereo) channels[1] else null, if (trueStereo) channels[2] else null)
+        require(frameCount > 0) { "Impulse response is empty" }
+        require(sampleRate in 8_000..768_000) { "Unsupported impulse-response sample rate" }
+        // every edit of a chain makes a new convolver, the transforms are the slow part of it
+        val kept = synchronized(gains) { spectra }?.takeIf { it.first == rate && it.second.blockSize == blockSize }?.second
+        return PrecisionConvolver(kept ?: preparedAt(rate).let { channels ->
+            ConvolutionSpectra(channels.first(), channels.last(), blockSize,
+                if (trueStereo) channels[1] else null, if (trueStereo) channels[2] else null)
+        }.also { made -> synchronized(gains) { spectra = rate to made } })
     }
 
     /** the most that a steady tone can gain on its way to the left and to the right output. */
