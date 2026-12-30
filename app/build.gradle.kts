@@ -21,6 +21,9 @@ fun signingValue(key: String, env: String): String? = signingProperties.getPrope
 val releaseKeystore = rootProject.file(signingValue("storeFile", "AURORA_KEYSTORE_FILE") ?: "keystore/aurora-release.jks")
 val releaseStorePassword = signingValue("storePassword", "AURORA_KEYSTORE_PASSWORD")
 val canSignRelease = releaseKeystore.exists() && releaseStorePassword != null
+// -Paurora.fdroid=true builds the version for f-droid, without google code
+val fdroid = providers.gradleProperty("aurora.fdroid").orNull == "true"
+val edition = if (fdroid) "fdroid" else "google"
 // device tests link against library code r8 strips from the app, so androidTest builds stay unminified
 val minifyRelease = providers.gradleProperty("aurora.minify").orNull?.toBoolean()
     ?: gradle.startParameter.taskNames.none { "AndroidTest" in it || it.endsWith("connectedCheck") || it.endsWith("deviceCheck") }
@@ -37,6 +40,7 @@ android {
         versionCode = appVersion.getProperty("versionCode").toInt()
         versionName = appVersion.getProperty("versionName")
         buildConfigField("boolean", "SUPPORTS_RELEASE_UPDATES", "true")
+        buildConfigField("boolean", "FDROID", "$fdroid")
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Native AcoustID/Chromaprint fingerprinter (4.4c). arm64 for the phone, x86_64 for emulators.
@@ -83,6 +87,12 @@ android {
         }
     }
     testBuildType = "release"
+    sourceSets {
+        getByName("main").java.srcDir("src/$edition/java")
+        if (fdroid) getByName("test").java.srcDir("src/testFdroid/java")
+    }
+    // f-droid refuses the block that google encrypts for itself
+    dependenciesInfo { includeInApk = !fdroid }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -103,6 +113,8 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("sdCardT
     it.packaging.jniLibs.useLegacyPackaging.set(true)
 }
 
+androidComponents.onVariants { if (!fdroid) it.sources.manifests.addStaticManifestFile("src/google/AndroidManifest.xml") }
+
 val composeStability = rootProject.layout.projectDirectory.file("compose-stability.conf")
 composeCompiler {
     stabilityConfigurationFiles.add(composeStability)
@@ -111,6 +123,10 @@ composeCompiler {
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     inputs.file(composeStability).withPropertyName("composeStability").withPathSensitivity(PathSensitivity.NONE)
 }
+
+// only the normal version gets these
+val googleImplementation by configurations.creating
+if (!fdroid) configurations.implementation { extendsFrom(googleImplementation) }
 
 dependencies {
     implementation(project(":core"))
@@ -140,8 +156,8 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("io.github.kyant0:backdrop:1.0.6")
     implementation("io.github.kyant0:shapes:1.2.0")
-    implementation("com.google.mlkit:translate:17.0.3")
-    implementation("com.google.mlkit:language-id:17.0.6")
+    googleImplementation("com.google.mlkit:translate:17.0.3")
+    googleImplementation("com.google.mlkit:language-id:17.0.6")
     implementation(libs.lottie.compose)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
@@ -158,9 +174,9 @@ dependencies {
     implementation(libs.newpipeextractor)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
-    implementation(libs.media3.cast)
-    implementation(libs.play.services.cast.framework)
-    implementation(libs.androidx.mediarouter)
+    googleImplementation(libs.media3.cast)
+    googleImplementation(libs.play.services.cast.framework)
+    googleImplementation(libs.androidx.mediarouter)
     implementation(libs.jaudiotagger)
     // Experimental USB bit-perfect audio driver (vendored decent-player, MIT).
     implementation(project(":decent-usb-audio-wrapper-media3"))

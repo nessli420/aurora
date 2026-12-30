@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_lyrics_settings_summary">"Senkron ve tercih edilen kaynaklar"</string>
+    <string name="fdroid_network_summary">"DLNA ve eşleştirilmiş Aurora cihazları"</string>
+</resources>

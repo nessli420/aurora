@@ -246,11 +246,12 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     suspend fun deleteAiDjModel() = aiDjModels.delete { aiDjLlm.release() }
     val aiDjVoiceModels by lazy { com.aurora.music.ai.DjModelStore(java.io.File(appContext.filesDir, "ai-dj-voice"), http, com.aurora.music.ai.DjModelStore.WHISPER) }
     private val aiDjWhisper by lazy { com.aurora.music.ai.LocalWhisper({ aiDjVoiceModels.model() }, AiDjDevice.threads(), idleMs = 0) }
-    val aiDjSpeakerModels by lazy { com.aurora.music.ai.DjModelStore(java.io.File(appContext.filesDir, "ai-dj-speaker"), http, com.aurora.music.ai.DjModelStore.SPEAKER) }
-    private val aiDjSpeaker by lazy { com.aurora.music.ai.DjSpeaker({ aiDjSpeakerModels.model().takeIf { aiDjUnsupported == null } }, AiDjDevice.threads()) }
+    // null in the f-droid version, this voice's licence isn't free
+    val aiDjSpeakerModels by lazy { if (com.aurora.music.BuildConfig.FDROID) null else com.aurora.music.ai.DjModelStore(java.io.File(appContext.filesDir, "ai-dj-speaker"), http, com.aurora.music.ai.DjModelStore.SPEAKER) }
+    private val aiDjSpeaker by lazy { com.aurora.music.ai.DjSpeaker({ aiDjSpeakerModels?.model().takeIf { aiDjUnsupported == null } }, AiDjDevice.threads()) }
     val aiDjVoice by lazy { AiDjSystemVoice(appContext, aiDjSpeaker) { settingsStore.aiDjSpoken.first() } }
-    fun downloadAiDjSpeakerModel() = aiDjSpeakerModels.download(canDownload)
-    suspend fun deleteAiDjSpeakerModel() = aiDjSpeakerModels.delete { aiDjSpeaker.release() }
+    fun downloadAiDjSpeakerModel() { aiDjSpeakerModels?.download(canDownload) }
+    suspend fun deleteAiDjSpeakerModel() { aiDjSpeakerModels?.delete { aiDjSpeaker.release() } }
     val aiDjEars by lazy {
         com.aurora.music.ai.WhisperEars(AiDjMicrophone(), aiDjWhisper) { com.aurora.music.localization.AppStrings.context.resources.configuration.locales[0].language }
     }
@@ -778,6 +779,12 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
                 android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaStoreObserver)
         }
         scope.launch { followMediaStore() }
+        // left by the normal version, and no page here could remove them
+        if (com.aurora.music.BuildConfig.FDROID) scope.launch(Dispatchers.IO) {
+            java.io.File(appContext.filesDir, "ai-dj-speaker").deleteRecursively()
+            listOf(appContext.filesDir, appContext.noBackupFilesDir).flatMap { it.listFiles().orEmpty().toList() }
+                .filter { it.isDirectory && "mlkit" in it.name && "translate" in it.name }.forEach { it.deleteRecursively() }
+        }
         scope.launch {
             kotlinx.coroutines.flow.combine(playlistNetworkAllowed, offline, libraryReload) { allowed, offline, _ -> allowed == true && !offline }
                 .collect { if (it) { playlistAutoDownloads.refresh(); downloadManager.resumeDownloads() } }
@@ -844,7 +851,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             settingsStore.mobileDataDownloads.collect { on ->
                 mobileDataDownloads = on
                 // model downloads stopped for want of wi-fi resume once mobile data is allowed
-                if (on && !first) listOf(aiDjModels, aiDjSpeakerModels, aiDjVoiceModels)
+                if (on && !first) listOfNotNull(aiDjModels, aiDjSpeakerModels, aiDjVoiceModels)
                     .filter { it.state.value == com.aurora.music.ai.DjModelState.Failed(com.aurora.music.ai.DjModelStore.FAIL_WIFI) }
                     .forEach { it.download(canDownload) }
                 first = false

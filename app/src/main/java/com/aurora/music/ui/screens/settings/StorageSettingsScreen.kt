@@ -210,7 +210,7 @@ fun StorageSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
 
             AnalysisSettings(usage, working, ::perform, ::ask)
 
-            TranslationSettings(usage, working, ::perform, ::ask)
+            if (!com.aurora.music.BuildConfig.FDROID) TranslationSettings(usage, working, ::perform, ::ask)
 
             HistorySettings(usage, working, ::perform, ::ask, onOpenHistoryImport)
 
@@ -350,10 +350,12 @@ private fun AnalysisSettings(
         AiDjModelRow(container.aiDjVoiceModels, appString(R.string.ai_dj_voice_model), "ai_dj_voice", usage.aiDjVoiceModel,
             appString(R.string.ai_dj_voice_missing, storageSize(com.aurora.music.ai.DjModelStore.WHISPER.bytes)), working, perform, ask,
             container::downloadAiDjVoiceModel, container::deleteAiDjVoiceModel)
-        SettingsRowDivider()
-        AiDjModelRow(container.aiDjSpeakerModels, appString(R.string.ai_dj_speaker_model), "ai_dj_speaker", usage.aiDjSpeakerModel,
-            appString(R.string.ai_dj_speaker_missing, storageSize(com.aurora.music.ai.DjModelStore.SPEAKER.bytes)), working, perform, ask,
-            container::downloadAiDjSpeakerModel, container::deleteAiDjSpeakerModel)
+        container.aiDjSpeakerModels?.let { speaker ->
+            SettingsRowDivider()
+            AiDjModelRow(speaker, appString(R.string.ai_dj_speaker_model), "ai_dj_speaker", usage.aiDjSpeakerModel,
+                appString(R.string.ai_dj_speaker_missing, storageSize(speaker.spec.bytes)), working, perform, ask,
+                container::downloadAiDjSpeakerModel, container::deleteAiDjSpeakerModel)
+        }
         val measured = container.replayGainStore.size
         if (measured > 0 && !rg.running) {
             SettingsRowDivider()
