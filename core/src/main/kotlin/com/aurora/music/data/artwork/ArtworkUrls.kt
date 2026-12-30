@@ -12,6 +12,8 @@ import java.security.MessageDigest
 import java.text.Normalizer
 import java.util.Base64
 
+// a cover from PlaylistCovers, the only files of aurora itself that other apps get
+private val PLAYLIST_COVER = Regex("file:/{1,3}(?:[A-Za-z0-9_.~:-]+/)+playlist_covers/[0-9a-f]{64}\\.jpg")
 private val MEDIA_STORE_ART = Regex("content://media/(external|internal|external_primary)/audio/(albumart/[0-9]+|media/[0-9]+/albumart)$")
 
 data class ArtworkRequest(
@@ -56,11 +58,14 @@ object ArtworkUrls {
         cover.startsWith(webPrefix) -> cover
         cover.startsWith(MIX_COVER_PREFIX) -> published(cover.substringAfter('|', ""))
         cover.startsWith("http://") || cover.startsWith("https://") -> ServerLinks.withoutLogin(cover).takeIf(::isWeb)?.let { webPrefix + encode(it) }.orEmpty()
+        isPlaylistCover(cover) -> webPrefix + encode(cover)
         else -> ServerLinks.withoutLogin(cover)
     }
 
+    internal fun isPlaylistCover(uri: String): Boolean = uri.startsWith("file:") && ".." !in uri && PLAYLIST_COVER.matches(uri)
+
     fun original(uri: String): String =
-        if (uri.startsWith(webPrefix)) decoded(uri.removePrefix(webPrefix))?.takeIf(::isWeb).orEmpty() else uri
+        if (uri.startsWith(webPrefix)) decoded(uri.removePrefix(webPrefix))?.takeIf { isWeb(it) || isPlaylistCover(it) }.orEmpty() else uri
 
     /** Saved addresses can come from another build, so any application id counts. A [published] one goes back to its cover. */
     internal fun withoutLogin(uri: String): String {

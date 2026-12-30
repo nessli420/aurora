@@ -52,8 +52,6 @@
     <string name="text_cache_50338b" formatted="false">"Pamięć podręczna"</string>
     <string name="text_cannot_resize_this_image_be7b26" formatted="false">"Nie można zmienić rozmiaru tego obrazu."</string>
     <string name="text_ch_282ab4">"%1$d kan."</string>
-    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"Wybierz obsługiwany obraz poniżej 100 megapikseli."</string>
-    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"Wybierz obraz mniejszy niż 20 MB."</string>
     <string name="text_choose_an_output_device_to_use_exclusive_mode_b2a25d" formatted="false">"Wybierz urządzenie wyjściowe, aby użyć trybu wyłącznego"</string>
     <string name="text_choose_where_your_music_lives_on_this_pc_876bd8" formatted="false">"Wybierz, gdzie na tym komputerze jest twoja muzyka"</string>
     <string name="text_clear_image_cache_ff7b31" formatted="false">"Wyczyść pamięć obrazów"</string>

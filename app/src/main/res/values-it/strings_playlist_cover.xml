@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_cover_choose">"Scegli una copertina"</string>
+    <string name="playlist_cover_add">"Aggiungi copertina"</string>
+    <string name="playlist_cover_change">"Cambia copertina"</string>
+    <string name="playlist_cover_remove">"Rimuovi copertina"</string>
+    <string name="playlist_cover_here">"La tua copertina resta su questo dispositivo."</string>
+    <string name="playlist_cover_service">"Salva per caricare la tua copertina su %1$s."</string>
+    <string name="playlist_cover_kept">"%1$s non accetta copertine da altre app, quindi la tua resta su questo dispositivo."</string>
+    <string name="playlist_cover_failed">"Impossibile caricare la copertina su %1$s. Controlla la connessione o accedi di nuovo, poi riprova."</string>
+    <string name="playlist_cover_failed_youtube">"YouTube Music non ha accettato la copertina. Controlla la connessione e l'accesso. Il tuo account potrebbe anche aver bisogno di un numero di telefono verificato."</string>
+    <string name="playlist_cover_failed_here">"Impossibile salvare la copertina. Controlla che ci sia spazio libero su questo dispositivo, poi riprova."</string>
+    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"Scegli un\'immagine supportata sotto i 100 megapixel."</string>
+    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"Scegli un\'immagine più piccola di 20 MB."</string>
+</resources>

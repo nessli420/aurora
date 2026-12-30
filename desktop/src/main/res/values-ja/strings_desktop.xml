@@ -52,8 +52,6 @@
     <string name="text_cache_50338b" formatted="false">"キャッシュ"</string>
     <string name="text_cannot_resize_this_image_be7b26" formatted="false">"この画像のサイズを変更できません。"</string>
     <string name="text_ch_282ab4">"%1$d ch"</string>
-    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"1 億画素未満の対応画像を選んでください。"</string>
-    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"20 MB 未満の画像を選んでください。"</string>
     <string name="text_choose_an_output_device_to_use_exclusive_mode_b2a25d" formatted="false">"排他モードを使うには出力デバイスを選んでください"</string>
     <string name="text_choose_where_your_music_lives_on_this_pc_876bd8" formatted="false">"この PC で音楽を保存している場所を選択"</string>
     <string name="text_clear_image_cache_ff7b31" formatted="false">"画像キャッシュを消去"</string>

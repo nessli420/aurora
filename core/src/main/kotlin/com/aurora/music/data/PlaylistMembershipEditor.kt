@@ -12,6 +12,7 @@ class PlaylistMembershipEditor internal constructor(
     private val song: com.aurora.music.model.Song? = null,
     private val isActive: () -> Boolean = { true },
     private val onChanged: (String) -> Unit = {},
+    private val dressed: (Playlist) -> Playlist = { it },
 ) {
     private val writes = Mutex()
     private var allowedIds: Set<String> = emptySet()
@@ -24,7 +25,7 @@ class PlaylistMembershipEditor internal constructor(
         changedIds.clear()
     }
 
-    suspend fun playlists(): List<Playlist> = backend.playlistsForSong(songId).also {
+    suspend fun playlists(): List<Playlist> = backend.playlistsForSong(songId).map(dressed).also {
         allowedIds = it.map { playlist -> playlist.id }.toSet()
         known.clear()
     }

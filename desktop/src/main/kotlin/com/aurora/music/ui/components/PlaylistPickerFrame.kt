@@ -34,7 +34,7 @@ internal val LocalPagesOpened = compositionLocalOf { 0 }
 
 /** The dialog a playlist is picked in; it stays while a write is on its way. */
 @Composable
-internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
+internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp = 24.dp, maxWidth: Dp = 520.dp, content: @Composable ColumnScope.() -> Unit) {
     val maxHeight = (LocalWindowLayout.current.heightDp * .86f).dp
     val pages = LocalPagesOpened.current
     val before = remember { pages }
@@ -44,7 +44,7 @@ internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp
     LaunchedEffect(Unit) { delay(500); settled = true }
     Dialog(onDismissRequest = { if (!busy) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = settled)) {
         Surface(shape = paperSquare(RoundedCornerShape(themedCorner(28.dp))), color = solidColors().surface, tonalElevation = 0.dp,
-            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(24.dp)) {
+            modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth().padding(24.dp)) {
             OnSolid { Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(start = sides, end = sides, top = 24.dp), content = content) }
         }
     }

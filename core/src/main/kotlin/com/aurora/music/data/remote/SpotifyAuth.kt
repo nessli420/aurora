@@ -22,7 +22,7 @@ object SpotifyAuth {
         "user-read-private", "user-read-email",
         "user-library-read", "user-library-modify",
         "playlist-read-private", "playlist-read-collaborative",
-        "playlist-modify-private", "playlist-modify-public",
+        "playlist-modify-private", "playlist-modify-public", "ugc-image-upload",
         "user-follow-read", "user-follow-modify",
         "user-top-read", "user-read-recently-played",
     ).joinToString(" ")

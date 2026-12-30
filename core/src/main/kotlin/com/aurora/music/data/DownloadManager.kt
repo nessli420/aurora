@@ -331,6 +331,22 @@ class DownloadManager(
         }
     }
 
+    /** The playlist behind [saved] got a new cover in its account, or lost it: [image] is null then and [address] where its own one is. */
+    @Synchronized
+    internal fun changeCover(saved: DownloadedCollection, image: ByteArray?, address: String) {
+        val pending = pendingCollections.remove(saved.id)?.collection
+        val collection = pending ?: _collections.value.firstOrNull { it.id == saved.id && it.kind == saved.kind } ?: return
+        val old = File(collection.coverPath).takeIf { collection.coverPath.isNotBlank() }
+        // a new name, so nothing keeps showing the old picture from memory
+        val file = File(old?.parentFile ?: folderFor(DownloadSource.of(null, collection.serverId)),
+            "col_${fileStem(collection.serverId.orEmpty(), collection.id)}_${System.currentTimeMillis().toString(36)}.jpg")
+        if (image != null) persistBackupFileAtomically(file, image)
+        val bare = collection.copy(coverPath = "")
+        storeCollection(if (image != null) collection.copy(coverPath = file.absolutePath) else bare)
+        if (old != file) runCatching { old?.delete() }
+        if (image == null && address.isNotBlank()) downloadCollectionCover(PendingCollection(bare.owner(), bare), address, file)
+    }
+
     // an account that signed in again at another address or with a new token leaves its downloads behind under the old one
     private fun inherits(former: DownloadOwner, owner: DownloadOwner, byHand: Boolean): Boolean = when (formerAccount(former.providerId, owner.providerId)) {
         FormerAccount.GONE -> true

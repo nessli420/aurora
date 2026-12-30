@@ -366,6 +366,9 @@ class AppleMusicBackend(
         return true
     }
 
+    // only apple's own apps can upload a cover, with a login aurora doesn't have
+    override suspend fun playlistCoverHome(id: String, shown: String) = CoverHome(session.type, stays = true)
+
     override suspend fun deletePlaylist(id: String): Boolean {
         if (onDevice(id)) return guestLikes?.run { saving { changePlaylist(session.type, id) { null } } } == true
         if (!id.startsWith("p.") || !subscribed()) return false

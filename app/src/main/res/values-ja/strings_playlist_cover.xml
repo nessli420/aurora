@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_cover_choose">"カバーを選択"</string>
+    <string name="playlist_cover_add">"カバーを追加"</string>
+    <string name="playlist_cover_change">"カバーを変更"</string>
+    <string name="playlist_cover_remove">"カバーを削除"</string>
+    <string name="playlist_cover_here">"カバーはこのデバイスに保存されます。"</string>
+    <string name="playlist_cover_service">"保存すると、カバーが%1$sにアップロードされます。"</string>
+    <string name="playlist_cover_kept">"%1$sは他のアプリからのカバーを受け付けないため、カバーはこのデバイスに保存されます。"</string>
+    <string name="playlist_cover_failed">"カバーを%1$sにアップロードできませんでした。接続を確認するか、もう一度サインインしてから、再試行してください。"</string>
+    <string name="playlist_cover_failed_youtube">"YouTube Musicがカバーを受け付けませんでした。接続とログインを確認してください。アカウントの電話番号の確認も必要な場合があります。"</string>
+    <string name="playlist_cover_failed_here">"カバーを保存できませんでした。このデバイスに空き容量があるか確認して、再試行してください。"</string>
+    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"1 億画素未満の対応画像を選んでください。"</string>
+    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"20 MB 未満の画像を選んでください。"</string>
+</resources>

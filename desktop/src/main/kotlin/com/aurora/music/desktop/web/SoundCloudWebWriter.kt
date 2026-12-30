@@ -110,7 +110,8 @@ class SoundCloudWebWriter internal constructor(
                 .then(r => r.text().then(t => $BRIDGE.postMessage(JSON.stringify({id: $id, status: r.status, body: t}))))
                 .catch(e => $BRIDGE.postMessage(JSON.stringify({id: $id, status: 0, body: String(e)})))"""
             page.run(script)
-            val answer = withTimeoutOrNull(answerWithinMs) { reply.await() }
+            // a picture takes a while on a slow line
+            val answer = withTimeoutOrNull(answerWithinMs + (body?.length ?: 0) / 10) { reply.await() }
             // a page that says nothing won't recover, so the next change opens a new one
             if (answer == null) close()
             answer?.takeIf { it.first != 0 }
