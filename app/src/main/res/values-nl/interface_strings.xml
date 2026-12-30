@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"%1$s s crossfade"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"Samplepiek en RMS, vóór uitvoervolume en Android-effecten. Niveauvensters zijn onafhankelijk; gekoppelde spectra komen overeen met PCM-tijdstempels. Tellingen op volle schaal worden gereset bij spoelen of formaatwijziging. Dit zijn geen true-peak-, luidheids- of akoestische metingen."</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"Samplepiekbeheersing met attack en release"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"Houdt elke piek onder het plafond, ook tussen de samples"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"Samplebehoud onbekend"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"Samplefrequentie"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"Samples gewijzigd"</string>

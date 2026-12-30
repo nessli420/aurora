@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"Crossfade de %1$s s"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"Pico de amostra e RMS, antes do volume de saída e dos efeitos do Android. As janelas de nível são independentes; os espectros pareados correspondem aos timestamps do PCM. As contagens em escala cheia são zeradas ao buscar ou mudar de formato. Não são medições de true peak, loudness ou acústicas."</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"Controle de pico de amostra com ataque e liberação"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"Mantém cada pico abaixo do teto, também entre as amostras"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"Preservação das amostras desconhecida"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"Taxa de amostragem"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"Amostras modificadas"</string>

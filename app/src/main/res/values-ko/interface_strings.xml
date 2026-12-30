@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"%1$s초 크로스페이드"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"출력 볼륨과 Android 효과 적용 전의 샘플 피크와 RMS입니다. 레벨 구간은 서로 독립적이며, 짝을 이룬 스펙트럼은 PCM 타임스탬프와 일치합니다. 풀스케일 횟수는 탐색하거나 형식이 바뀌면 초기화됩니다. 트루 피크, 라우드니스, 음향 측정값이 아닙니다."</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"어택과 릴리스를 사용한 샘플 피크 제어"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"샘플 사이를 포함해 모든 피크를 상한 아래로 유지합니다"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"샘플 보존 여부 알 수 없음"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"샘플 레이트"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"샘플 변경됨"</string>

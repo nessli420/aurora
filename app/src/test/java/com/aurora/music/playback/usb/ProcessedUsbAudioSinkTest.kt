@@ -5,6 +5,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.exoplayer.audio.AudioSink
+import com.aurora.music.playback.DspParams
 import com.aurora.music.playback.GaplessAudioSink
 import com.aurora.music.playback.PrecisionBlockProcessor
 import com.aurora.music.playback.engine.OutputRatePolicy
@@ -108,6 +109,25 @@ class ProcessedUsbAudioSinkTest {
             }
         }
     }
+
+    @Test fun theLimiterKeepsTheLengthOfEveryTrack() {
+        val dacs = ArrayList<Dac>()
+        val engine = PrecisionBlockProcessor().apply { update(DspParams(limiterEnabled = true, limiterCeilingDb = -1f)); enabled = true }
+        val sink = ProcessedUsbAudioSink(Android().delegate, UsbGraphProcessor(engine, { OutputRatePolicy() }), { Dac().also { dacs += it } }, false)
+        try {
+            sink.play()
+            for (track in 1..2) { sink.configure(format(), 0, null); feed(sink, pcm(4_801, track), (track - 1) * 100_020L) }
+            end(sink)
+            assertEquals(listOf(4_801 * 6, 4_801 * 6), dacs.map { it.bytes().size })
+            for ((i, dac) in dacs.withIndex()) {
+                val wanted = pcm(4_801, i + 1).array(); val got = dac.bytes()
+                // dither moves the last bit or two
+                for (at in got.indices step 3) assertEquals("track $i, byte $at", value(wanted, at).toDouble(), value(got, at).toDouble(), 3.0)
+            }
+        } finally { sink.reset() }
+    }
+
+    private fun value(bytes: ByteArray, at: Int) = (bytes[at].toInt() and 255) or (bytes[at + 1].toInt() and 255 shl 8) or (bytes[at + 2].toInt() shl 16)
 
     private fun sink(android: Android, allowed: Boolean, factory: () -> UsbPcmTransport) =
         ProcessedUsbAudioSink(android.delegate, UsbGraphProcessor(PrecisionBlockProcessor(), { OutputRatePolicy() }), factory, allowed)

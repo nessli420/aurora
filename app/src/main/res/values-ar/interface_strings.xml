@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"\u2067تلاشٍ متقاطع %1$s ث\u2069"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"\u2067ذروة العينات وRMS قبل مستوى صوت الإخراج ومؤثرات Android. نوافذ المستوى مستقلة؛ والأطياف المقترنة تطابق الطوابع الزمنية لـ PCM. تُعاد أعداد العينات الكاملة النطاق عند التنقل أو تغيير الصيغة. هذه ليست قياسات ذروة حقيقية أو جهارة أو قياسات صوتية.\u2069"</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"\u2067التحكم في ذروة العينات مع الهجوم والتحرير\u2069"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"\u2067يبقي كل ذروة تحت السقف، حتى بين العينات\u2069"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"\u2067الحفاظ على العينات غير معروف\u2069"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"\u2067معدل العينات\u2069"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"\u2067العينات معدّلة\u2069"</string>

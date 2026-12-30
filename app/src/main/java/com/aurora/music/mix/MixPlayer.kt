@@ -19,6 +19,8 @@ import com.aurora.music.data.DspMode
 import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.chain.activeFor
 import com.aurora.music.playback.chain.applyDsp
+import com.aurora.music.playback.engine.ProductionSerialRack
+import com.aurora.music.playback.engine.RackNodeMeter
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.*
@@ -236,6 +238,10 @@ class MixPlayer(
         return if (racks.isNotEmpty()) "Per-clip DSP → PCM16 boundary → binary64 serial rack (${racks.first().rackDescription}) → PCM16 output → timeline gains. ${racks.size} playing deck(s) report rack processing."
         else "Per-clip DSP → PCM16 boundary → binary64 global effects/convolution → PCM16 output → timeline gains. Per-deck output levels and the summed output are not measured."
     }
+
+    /** the deck whose limiter works hardest. */
+    fun rackMeters(): List<RackNodeMeter> = decks.filter { it.player.isPlaying }.map { it.globalProcessor.engine.rackMeters() }
+        .minByOrNull { meters -> meters.firstOrNull { it.id == ProductionSerialRack.STANDARD_LIMITER }?.changeDb ?: 0.0 }.orEmpty()
 
     val confirmedOutput: com.aurora.music.data.routes.ProcessingRoute get() {
         val routes = decks.filter { it.player.isPlaying }.map { it.routedOutput.snapshot() }

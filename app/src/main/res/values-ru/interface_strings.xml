@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$s с"</string>
     <string name="text_s_crossfade_0fa271">"Переход %1$s с"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"Выборочный пик и RMS до выходной громкости и эффектов Android. Окна уровня независимы; парные спектры сопоставлены по временным меткам PCM. Счётчики полной шкалы сбрасываются при перемотке или смене формата. Это не измерения true peak, воспринимаемой громкости или акустики."</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"Контроль пиков с настройкой атаки и восстановления"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"Удерживает каждый пик ниже потолка, в том числе между сэмплами"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"Сохранность аудиоданных неизвестна"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"Частота дискретизации"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"Аудиоданные изменены"</string>

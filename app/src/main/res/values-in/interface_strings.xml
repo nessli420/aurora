@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"Crossfade %1$s dtk"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"Puncak sampel dan RMS, sebelum volume output dan efek Android. Jendela level berdiri sendiri; spektrum berpasangan cocok dengan stempel waktu PCM. Hitungan skala penuh direset saat menggeser atau mengganti format. Ini bukan pengukuran true-peak, kenyaringan, atau akustik."</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"Kontrol puncak sampel dengan attack dan release"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"Menjaga setiap puncak di bawah batas atas, juga di antara sampel"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"Keutuhan sampel tidak diketahui"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"Laju sampel"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"Sampel diubah"</string>
