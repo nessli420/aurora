@@ -69,7 +69,7 @@ fun OutputPresetBindingsScreen(contentPadding: PaddingValues, onBack: () -> Unit
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(route.label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(route.detail, style = MaterialTheme.typography.bodySmall)
-                            if (key != null) Text(status.message, style = MaterialTheme.typography.bodySmall)
+                            if (key != null) Text(status.waitingEq?.let { appString(R.string.eq_waits_for_rack, it) } ?: status.message, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

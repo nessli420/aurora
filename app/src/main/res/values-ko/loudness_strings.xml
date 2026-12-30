@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"ReplayGain이 없는 곡"</string>
+    <string name="loudness_about" formatted="false">" 레벨은 이퀄라이저와 리미터 앞에서 조정됩니다. 곡은 피크를 알 때만 커지며 풀 스케일을 넘지 않습니다. 비트 퍼펙트 USB 출력과 원본 파일 캐스트에는 적용되지 않습니다."</string>
+    <string name="loudness_scan_hint" formatted="false">"파일에 ReplayGain 태그가 없는 곡을 측정합니다(EBU R128)"</string>
+    <string name="loudness_failed">"읽을 수 없음: %1$d"</string>
+</resources>

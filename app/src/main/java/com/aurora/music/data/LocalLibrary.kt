@@ -37,6 +37,7 @@ import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
+import com.aurora.music.playback.loudness.withGain
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
@@ -44,10 +45,12 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 
+private fun Song.leveled(tags: com.aurora.music.playback.loudness.GainTags?): Song = if (tags == null) this else withGain(tags)
+
 class LocalLibrary(
     private val context: Context,
     // scanned replaygain overlaid by path since mediastore tags rarely carry it
-    private val gainProvider: (String) -> Pair<Float, Float>? = { null },
+    private val gainProvider: (String) -> com.aurora.music.playback.loudness.GainTags? = { null },
     private val separatorsProvider: suspend () -> ArtistSeparators = { ArtistSeparators() },
     private val trackCoversProvider: suspend () -> Boolean = { false },
     // chosen folders (empty = whole device) and excluded folders
@@ -58,6 +61,9 @@ class LocalLibrary(
 ) : LocalCatalog {
 
     @Volatile private var loaded = false
+        set(value) { field = value; ready.value = value }
+    /** turns true once the songs are there for the first time. */
+    val ready = kotlinx.coroutines.flow.MutableStateFlow(false)
     override val isLoaded get() = loaded
     // the media store could not be read, so what is shown is older than it should be
     @Volatile private var missed = false
@@ -451,12 +457,10 @@ class LocalLibrary(
                         suffix = suffix,
                         bitrateKbps = bitrateKbps,
                         path = data,
-                        replayGainTrack = rg?.first ?: 0f,
-                        replayGainAlbum = rg?.second ?: 0f,
                         genre = if (genreCol >= 0) c.getString(genreCol).orEmpty() else "",
                         dateAddedSec = added,
                         trackNumber = track, discNumber = disc, year = maxOf(year, 0),
-                    )
+                    ).leveled(rg)
                 }
             }
         }.getOrNull()
@@ -472,7 +476,7 @@ class LocalLibrary(
         val granted = grantedMusic.songs(folders, excluded, out, rescanFolders, stamps, listFor, readFor)
         var unread = granted.unread
         albumArtists += granted.albumArtists
-        val fromTrees = granted.songs.map { song -> gainProvider(song.path)?.let { song.copy(replayGainTrack = it.first, replayGainAlbum = it.second) } ?: song }
+        val fromTrees = granted.songs.map { song -> song.leveled(gainProvider(song.path)) }
         for (song in fromTrees) {
             dirs[song.id] = song.path.substringBeforeLast('/')
             if (song.trackNumber > 0 || song.discNumber > 0) order[song.id] = song.discNumber * 10_000 + song.trackNumber
@@ -603,9 +607,9 @@ class LocalLibrary(
                         artworkUrl = "", durationSec = 0, accentArgb = accentArgbFor(id),
                         streamUrl = ContentUris.withAppendedId(collection, mediaId).toString(),
                         albumId = "local-dsd-folder-" + UUID.nameUUIDFromBytes(folder.ifBlank { id }.toByteArray(Charsets.UTF_8)),
-                        suffix = suffix, path = path, replayGainTrack = gain?.first ?: 0f, replayGainAlbum = gain?.second ?: 0f,
+                        suffix = suffix, path = path,
                         dateAddedSec = cursor.getLong(addedColumn),
-                    )
+                    ).leveled(gain)
                 }
                 files
             }

@@ -98,7 +98,7 @@ internal class PlaybackProcessing(
         (precisionChains + compatibilityChains).forEach { it.relativeVolume = volume }
     }
 
-    fun mixAudioConfig(volume: Double, replayGain: Int, audioSessionId: Int) = com.aurora.music.mix.MixAudioConfig(
+    fun mixAudioConfig(volume: Double, replayGain: com.aurora.music.playback.loudness.GainPolicy, audioSessionId: Int) = com.aurora.music.mix.MixAudioConfig(
         params = currentDspParams, mode = lastAudioPrefs?.dspMode ?: DspMode.OFF,
         mono = monoAudioPref, impulse = currentImpulse, convolution = lastAudioPrefs?.dspConvEnabled == true,
         convolutionGain = lastAudioPrefs?.dspConvMakeupDb ?: 0f, audioSessionId = audioSessionId,

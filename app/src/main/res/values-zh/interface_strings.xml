@@ -216,7 +216,6 @@
     <string name="text_audio_presets_fbf3f8" formatted="false">"音频预设"</string>
     <string name="text_audio_presets_library_sources_and_metadata_4155ea" formatted="false">"音频预设、音乐库来源和元数据"</string>
     <string name="text_audiotrack_underruns_6c9f5b">"AudioTrack 欠载：%1$s"</string>
-    <string name="text_aurora_currently_applies_attenuation_only_missing_or_positive_gai_20c829" formatted="false">"Aurora 目前只应用衰减。缺失或为正的增益值不会改变音量。是否可用取决于当前的播放路径。"</string>
     <string name="text_aurora_eeee9b" formatted="false">"Aurora"</string>
     <string name="text_aurora_players_373351" formatted="false">"Aurora 播放器"</string>
     <string name="text_aurora_signal_path_b2764e" formatted="false">"Aurora 信号路径"</string>

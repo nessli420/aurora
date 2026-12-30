@@ -4,7 +4,10 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.audio.AudioSink
+import com.aurora.music.playback.loudness.GainPolicy
+import com.aurora.music.playback.loudness.GainTags
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
@@ -62,5 +65,57 @@ class GaplessAudioSinkTest {
         sink.configure(format(96_000), 0, null)
         sink.feed(ByteBuffer.allocateDirect(96_000 * 4), 1_000_000)
         assertEquals(Call(refused.timeUs, 0), calls[calls.indexOf(refused) + 1])
+    }
+
+    @Test fun everySongStartsAtItsOwnLevelToTheFrame() {
+        val policy = GainPolicy(GainPolicy.TRACK)
+        var current = policy
+        val levels = StreamLevels { current }
+        val changes = mutableListOf<String>()
+        val sink = GaplessAudioSink(inner, { 0 }, levels = levels) { gain, start ->
+            changes += "${calls.sumOf { it.bytes } / 4} ${"%.2f".format(java.util.Locale.ROOT, gain)} $start"
+        }
+        levels.start(0) { GainTags(-6f) }
+        levels.add(1_000_000) { GainTags(-12f) }
+        sink.configure(format(48_000), 0, null)
+        sink.feed(ByteBuffer.allocateDirect(48_000 * 4), 0)
+        sink.handleDiscontinuity()
+        sink.feed(ByteBuffer.allocateDirect(48_000 * 4), 1_000_000)
+        current = policy.copy(preampDb = -6f)
+        sink.feed(ByteBuffer.allocateDirect(48_000 * 4), 2_000_000)
+        sink.playToEndOfStream()
+        assertEquals(listOf("0 0.50 true", "48000 0.25 true"), changes.take(2))
+        assertEquals("${changes}", 3, changes.size)
+        assertTrue(changes[2].endsWith("0.13 false"))
+        assertEquals(144_000, calls.sumOf { it.bytes } / 4)
+    }
+
+    @Test fun audioThatPassesAsItIsStillTellsItsLevel() {
+        for (inert in listOf(true, false)) {
+            val levels = StreamLevels { GainPolicy(GainPolicy.TRACK) }
+            val changes = mutableListOf<String>()
+            val sink = GaplessAudioSink(inner, { 0 }, inert = inert, levels = levels) { gain, start -> changes += "${"%.2f".format(java.util.Locale.ROOT, gain)} $start" }
+            levels.start(0) { GainTags(-6f) }
+            levels.add(1_000_000) { GainTags(-12f) }
+            val format = if (inert) format(48_000) else format(48_000).buildUpon().setPcmEncoding(C.ENCODING_PCM_8BIT).build()
+            sink.configure(format, 0, null)
+            repeat(2) { sink.feed(ByteBuffer.allocateDirect(4_800), it * 100_000L) }
+            sink.handleDiscontinuity()
+            sink.feed(ByteBuffer.allocateDirect(4_800), 1_000_000)
+            assertEquals(listOf("0.50 true", "0.25 true"), changes)
+        }
+    }
+
+    @Test fun aSeekFindsTheSongAgainAndUnknownOnesPlayAsTheyAre() {
+        val levels = StreamLevels { GainPolicy(GainPolicy.TRACK) }
+        assertNull(levels.at(5))
+        levels.start(1_000_000) { GainTags(-3f) }
+        levels.add(9_000_000) { null }
+        assertEquals(GainTags(-3f), levels.at(4_000_000))
+        assertEquals(GainTags(-3f), levels.at(1_500_000))
+        assertNull(levels.at(8_990_000))
+        assertEquals(1.0, levels.gain(null), 0.0)
+        levels.start(500) { GainTags(-6f) }
+        assertEquals(GainTags(-6f), levels.at(600))
     }
 }

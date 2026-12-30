@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"Brani senza ReplayGain"</string>
+    <string name="loudness_about" formatted="false">" Il livello viene regolato prima dell\'equalizzatore e del limitatore. Un brano diventa più forte solo se il suo picco è noto, e mai oltre il fondo scala. L\'uscita USB bit-perfect e la trasmissione del file originale ne fanno a meno."</string>
+    <string name="loudness_scan_hint" formatted="false">"Misura i brani i cui file non hanno tag ReplayGain (EBU R128)"</string>
+    <string name="loudness_failed">"Non leggibili: %1$d"</string>
+</resources>

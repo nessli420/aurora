@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"Песни без ReplayGain"</string>
+    <string name="loudness_about" formatted="false">" Уровень задаётся до эквалайзера и лимитера. Песня становится громче, только если известен её пик, и никогда не выходит за полную шкалу. Побитовый вывод через USB и трансляция исходного файла обходятся без него."</string>
+    <string name="loudness_scan_hint" formatted="false">"Измеряет песни, в файлах которых нет тегов ReplayGain (EBU R128)"</string>
+    <string name="loudness_failed">"Не удалось прочитать: %1$d"</string>
+</resources>

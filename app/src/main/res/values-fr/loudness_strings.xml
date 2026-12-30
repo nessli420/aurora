@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"Titres sans ReplayGain"</string>
+    <string name="loudness_about" formatted="false">" Le niveau est réglé avant l\'égaliseur et le limiteur. Un titre n\'est amplifié que si son pic est connu, et jamais au-delà de la pleine échelle. La sortie USB bit-perfect et la diffusion du fichier d\'origine se font sans lui."</string>
+    <string name="loudness_scan_hint" formatted="false">"Mesure les titres dont les fichiers n\'ont pas de tags ReplayGain (EBU R128)"</string>
+    <string name="loudness_failed">"Illisibles : %1$d"</string>
+</resources>

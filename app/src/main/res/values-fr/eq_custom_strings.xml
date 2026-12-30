@@ -5,4 +5,5 @@
     <string name="eq_fewer_sliders">"Moins de curseurs"</string>
     <string name="eq_more_sliders">"Plus de curseurs"</string>
     <string name="eq_simple_layers">"%1$s curseurs ici, plus %2$s bandes du mode Avancé par-dessus."</string>
+    <string name="eq_waits_for_rack">"Le rack est activé, donc l\'égaliseur de l\'appareil %1$s est en attente. Il s\'applique quand vous désactivez le rack."</string>
 </resources>

@@ -110,6 +110,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private val unsentPlaces = UnsentPlaces(appContext.filesDir)
 
     val replayGainStore = ReplayGainStore(appContext.filesDir)
+    private val levels = MutableStateFlow(false)
     private val soundcloudPendingLikes = SoundCloudPendingLikes(appContext.filesDir)
     val guestLikes = com.aurora.music.data.GuestLikes(appContext.filesDir)
     private val playlistCovers = PlaylistCovers(appContext.filesDir, ::androidFileUri)
@@ -118,11 +119,14 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         separatorsProvider = { settingsStore.artistSeparators.first() },
         trackCoversProvider = { settingsStore.trackCovers.first() },
         foldersProvider = { settingsStore.localFolders.first() to settingsStore.localExcludedFolders.first() },
-        scope = scope, onFilesRead = { if (sourceLocalizer.deviceLibrary) sessions.reloadLibrary() })
+        scope = scope, onFilesRead = {
+            if (sourceLocalizer.deviceLibrary) sessions.reloadLibrary()
+            if (levels.value) replayGainScanner.readTags()
+        })
     private val localStore = LocalStore(appContext.filesDir)
     private val localIndexRequested = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    val replayGainScanner = ReplayGainScanner(appContext, localLibrary, replayGainStore)
+    val replayGainScanner: com.aurora.music.playback.loudness.LoudnessScanner = androidLoudnessScanner(appContext, scope, localLibrary, replayGainStore)
 
     val tagEditor = TagEditor(appContext)
 
@@ -774,6 +778,16 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             streamWifi
         } else {
             if (dataSaver) (if (streamCellular == 0) DATA_SAVER_KBPS else minOf(streamCellular, DATA_SAVER_KBPS)) else streamCellular
+        }
+    }
+
+    // the media store knows no replaygain tags, so the files are asked once somebody wants them
+    init {
+        scope.launch {
+            settingsStore.audioPrefs.map { it.replayGain != 0 }.distinctUntilChanged().collectLatest { wanted ->
+                levels.value = wanted
+                if (wanted) { localLibrary.ready.first { it }; replayGainScanner.readTags() }
+            }
         }
     }
 

@@ -5,4 +5,5 @@
     <string name="eq_fewer_sliders">"Meno cursori"</string>
     <string name="eq_more_sliders">"Più cursori"</string>
     <string name="eq_simple_layers">"%1$s cursori qui, più %2$s bande di Avanzato sopra."</string>
+    <string name="eq_waits_for_rack">"Il rack è attivo, quindi l\'EQ del dispositivo %1$s è in attesa. Viene applicato quando disattivi il rack."</string>
 </resources>

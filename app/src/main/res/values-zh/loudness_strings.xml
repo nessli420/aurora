@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"没有 ReplayGain 的歌曲"</string>
+    <string name="loudness_about" formatted="false">"电平在均衡器和限制器之前调整。只有已知峰值的歌曲才会变响，而且绝不会超过满刻度。比特完美 USB 输出和投放原始文件时不应用。"</string>
+    <string name="loudness_scan_hint" formatted="false">"测量文件中没有 ReplayGain 标签的歌曲（EBU R128）"</string>
+    <string name="loudness_failed">"无法读取：%1$d"</string>
+</resources>

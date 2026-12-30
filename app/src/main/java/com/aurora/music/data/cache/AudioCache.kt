@@ -368,14 +368,15 @@ private data class CachedTrack(
     val albumId: String? = null, val artistId: String? = null, val artwork: String? = null,
     val duration: Int? = null, val suffix: String? = null, val provider: String? = null,
     val providerLabel: String? = null, val sourceAlbum: String? = null, val trackGain: Float? = null, val albumGain: Float? = null,
-    val spokenPart: SpokenPart? = null,
+    val spokenPart: SpokenPart? = null, val trackPeak: Float? = null, val albumPeak: Float? = null,
 ) {
     fun toSong(key: String): Song? {
         if (id.isNullOrBlank() || title.isNullOrBlank() || (duration ?: 0) <= 0) return null
         return Song(id, title, artist.orEmpty(), album.orEmpty(), artwork.orEmpty(), duration ?: 0,
             streamUrl = "${AudioCache.SCHEME}://$key", albumId = albumId.orEmpty(), artistId = artistId.orEmpty(),
             suffix = suffix.orEmpty(), replayGainTrack = trackGain ?: 0f, replayGainAlbum = albumGain ?: 0f,
-            playbackSource = PlaybackSourceIdentity(provider, providerLabel, RuleSource.STREAM, sourceAlbum), spokenPart = spokenPart)
+            playbackSource = PlaybackSourceIdentity(provider, providerLabel, RuleSource.STREAM, sourceAlbum), spokenPart = spokenPart,
+            replayGainTrackPeak = trackPeak ?: 0f, replayGainAlbumPeak = albumPeak ?: 0f)
     }
     companion object {
         fun from(item: MediaItem): CachedTrack {
@@ -386,7 +387,8 @@ private data class CachedTrack(
                 extras?.getString("aurora.artistId"), metadata.cover(), extras?.getInt("aurora.durationSec"),
                 extras?.getString("aurora.rules.container"), extras?.getString("aurora.rules.provider"),
                 extras?.getString("aurora.rules.providerLabel"), extras?.getString("aurora.rules.album"),
-                extras?.getFloat("rgTrack"), extras?.getFloat("rgAlbum"), extras.spokenPart())
+                extras?.getFloat("rgTrack"), extras?.getFloat("rgAlbum"), extras.spokenPart(),
+                extras?.getFloat("rgTrackPeak"), extras?.getFloat("rgAlbumPeak"))
         }
     }
 }

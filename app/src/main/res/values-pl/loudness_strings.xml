@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"Utwory bez ReplayGain"</string>
+    <string name="loudness_about" formatted="false">" Poziom jest ustawiany przed korektorem i ogranicznikiem. Utwór staje się głośniejszy tylko wtedy, gdy znany jest jego szczyt, i nigdy ponad pełną skalę. Wyjście USB bit-perfect i przesyłanie oryginalnego pliku grają bez niego."</string>
+    <string name="loudness_scan_hint" formatted="false">"Mierzy utwory, których pliki nie mają tagów ReplayGain (EBU R128)"</string>
+    <string name="loudness_failed">"Nie udało się odczytać: %1$d"</string>
+</resources>

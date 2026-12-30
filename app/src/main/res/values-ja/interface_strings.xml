@@ -216,7 +216,6 @@
     <string name="text_audio_presets_fbf3f8" formatted="false">"オーディオプリセット"</string>
     <string name="text_audio_presets_library_sources_and_metadata_4155ea" formatted="false">"オーディオプリセット、ライブラリのソース、メタデータ"</string>
     <string name="text_audiotrack_underruns_6c9f5b">"AudioTrack アンダーラン：%1$s"</string>
-    <string name="text_aurora_currently_applies_attenuation_only_missing_or_positive_gai_20c829" formatted="false">"現在、Aurora は減衰のみを適用します。ゲイン値がない場合や正の値の場合、音量は変わりません。利用できるかどうかは現在の再生経路によります。"</string>
     <string name="text_aurora_eeee9b" formatted="false">"Aurora"</string>
     <string name="text_aurora_players_373351" formatted="false">"Aurora プレーヤー"</string>
     <string name="text_aurora_signal_path_b2764e" formatted="false">"Aurora の信号経路"</string>

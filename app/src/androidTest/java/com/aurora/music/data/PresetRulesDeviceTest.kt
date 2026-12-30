@@ -139,7 +139,7 @@ class PresetRulesDeviceTest {
         assertNull(store.applyRoutePreset(store.processingRoutes.current, second.id).getOrThrow())
         val legacy = EqBinding(key, "Fixture", "Legacy", -1f, listOf(ParamBand(1000f, 1f, 1f)))
         store.upsertEqBinding(legacy); store.setAutoEqAutoSwitch(true)
-        assertFalse(store.applyEqBindingIfEnabled(legacy, store.processingRoutes.current))
+        assertEquals(DeviceEqResult.NOT_APPLIED, store.applyEqBindingIfEnabled(legacy, store.processingRoutes.current))
         assertEquals(-5f, store.audioPrefs.first().dspPreampDb)
         store.presetRuleContext.setFrozen(false)
         assertEquals(RuleTransitionAction.RESTORED, transition()?.action)

@@ -63,7 +63,7 @@ class OutputPresetBindingsDeviceTest {
         assertEquals(before, store.exportPrefs())
         val legacy = EqBinding(key, "Fixture", "Legacy", -1f, listOf(ParamBand(1000f, 1f, 1f)))
         store.upsertEqBinding(legacy); store.setAutoEqAutoSwitch(true)
-        assertFalse(store.applyEqBindingIfEnabled(legacy, store.processingRoutes.current))
+        assertEquals(DeviceEqResult.NOT_APPLIED, store.applyEqBindingIfEnabled(legacy, store.processingRoutes.current))
         assertEquals(second.audio.dspPreampDb, store.audioPrefs.first().dspPreampDb)
         store.holdCurrentRoute(false).getOrThrow()
         assertNotNull(store.applyRoutePreset(store.processingRoutes.current, first.id).getOrThrow())

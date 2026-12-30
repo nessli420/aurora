@@ -107,8 +107,10 @@ class AuroraNetworkReceiver(private val peer: PairedRenderer) : NetworkReceiver 
         fun name(value: CharSequence?) = RendererJson.cleanName(value?.toString().orEmpty())
         fun replayGain(key: String): Float = metadata.extras?.getFloat(key, 0f)
             ?.takeIf { it.isFinite() }?.coerceIn(-60f, 30f) ?: 0f
+        fun peak(key: String): Float = metadata.extras?.getFloat(key, 0f)?.takeIf { it.isFinite() && it in 0f..16f } ?: 0f
         return EndpointTrack(entry.uid, name(metadata.title), name(metadata.artist), name(metadata.albumTitle),
-            media.durationMs, media.mimeType, media.url, rgTrack = replayGain("rgTrack"), rgAlbum = replayGain("rgAlbum"))
+            media.durationMs, media.mimeType, media.url, rgTrack = replayGain("rgTrack"), rgAlbum = replayGain("rgAlbum"),
+            rgTrackPeak = peak("rgTrackPeak"), rgAlbumPeak = peak("rgAlbumPeak"))
     }
     override suspend fun load(item: MediaItem, media: NetworkMedia, positionMs: Long) =
         loadQueue(listOf(ReceiverQueueItem(UUID.randomUUID().toString(), item, media)), 0, positionMs, Player.REPEAT_MODE_OFF)

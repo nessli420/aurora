@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"बिना ReplayGain वाले गाने"</string>
+    <string name="loudness_about" formatted="false">" लेवल इक्वलाइज़र और लिमिटर से पहले सेट होता है। गाना तभी तेज़ होता है जब उसका पीक पता हो, और कभी फ़ुल स्केल से ऊपर नहीं जाता। बिट-परफ़ेक्ट USB आउटपुट और मूल फ़ाइल की कास्टिंग इसके बिना चलती है।"</string>
+    <string name="loudness_scan_hint" formatted="false">"जिन गानों की फ़ाइलों में ReplayGain टैग नहीं हैं, उन्हें मापता है (EBU R128)"</string>
+    <string name="loudness_failed">"पढ़े नहीं जा सके: %1$d"</string>
+</resources>

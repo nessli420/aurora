@@ -10,8 +10,11 @@ import com.aurora.music.data.HlsAudioDownload
 import com.aurora.music.data.ProcessingPlaybackPrefs
 import com.aurora.music.data.ProcessingSettings
 import com.aurora.music.data.ProcessingSnapshot
+import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.LostConnection
+import com.aurora.music.playback.gainTags
+import com.aurora.music.playback.loudness.GainPolicy
 import com.aurora.music.playback.YoutubeStreamException
 import com.aurora.music.playback.network.audio.DirectNetworkPreparer
 import com.aurora.music.playback.network.audio.NetworkAudioSizeException
@@ -42,6 +45,7 @@ internal class NetworkMediaPreparer(
     private val locate: suspend (MediaItem) -> MediaItem,
     private val http: okhttp3.Call.Factory,
     private val processingSettings: Flow<ProcessingSettings>,
+    private val reverbPrefs: Flow<ReverbPrefs>,
     private val impulse: () -> ImpulseResponse?,
     private val rackImpulses: () -> Map<String, ImpulseResponse>,
     private val online: () -> Boolean,
@@ -119,23 +123,25 @@ internal class NetworkMediaPreparer(
         }
         val settings = processingSettings.first()
         val snapshot = if (original) ProcessedNetworkRenderer.drySnapshot else snapshotOf(settings)
+        val reverb = if (original) ReverbPrefs() else reverbPrefs.first()
         val ir = impulse()
         val impulses = rackImpulses().toMap()
-        val db = if (settings.audio.replayGain == 2) extras?.getFloat("rgAlbum", 0f) ?: 0f else extras?.getFloat("rgTrack", 0f) ?: 0f
-        val gain = if (original || settings.audio.replayGain == 0) 1.0 else Math.pow(10.0, db.coerceAtMost(0f) / 20.0)
+        val policy = GainPolicy.of(settings.audio, settings.playback)
+        val gain = if (original) 1.0 else policy.level(item.gainTags).linear
         val relativeVolume = if (original) 1.0 else try { receiver.status().volume?.toDouble() ?: 1.0 }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { 1.0 }
         val rendered = try {
             ProcessedNetworkRenderer.render(context, item, dataSource, snapshot,
-                impulses = impulses, legacyImpulse = ir, outputGain = gain, relativeVolume = relativeVolume, clip = clip)
+                impulses = impulses, legacyImpulse = ir, inputGain = gain, relativeVolume = relativeVolume, clip = clip, reverb = reverb)
         } catch (e: NetworkAudioSizeException) {
             // feeds often leave out how long an episode is, or say it wrong
             if (clip == null) return convert(item, receiver, processed = false)
             throw NetworkRenderingException(e.message.orEmpty())
         }
         return Prepared(rendered.file, rendered.mimeType, rendered.durationMs, if (original) summary else rendered.processingSummary) {
-            original || snapshotOf(processingSettings.first()) == snapshot && impulse() === ir && rackImpulses() == impulses
+            original || processingSettings.first().let { snapshotOf(it) == snapshot && GainPolicy.of(it.audio, it.playback) == policy } && reverbPrefs.first() == reverb &&
+                impulse() === ir && rackImpulses() == impulses
         }
     }
 

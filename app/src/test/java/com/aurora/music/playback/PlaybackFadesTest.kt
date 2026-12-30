@@ -6,16 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaybackFadesTest {
-    @Test fun replayGainIsLinearAndNeverBoosts() {
-        assertEquals(1f, PlaybackFades.replayGainLinear(0f), 0f)
-        assertEquals(0.5f, PlaybackFades.replayGainLinear(-6.0206f), 1e-4f)
-        assertEquals(1f, PlaybackFades.replayGainLinear(6f), 0f)
-        assertEquals(0.1f, PlaybackFades.replayGainLinear(-40f), 0f)
-        for (db in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
-            assertEquals(1f, PlaybackFades.replayGainLinear(db), 0f)
-        }
-    }
-
     @Test fun fadeWindowIsAtMostHalfTheTrackAtPlaybackSpeed() {
         assertEquals(8_000L, PlaybackFades.fadeWindowMs(8_000, 300_000, 1f))
         assertEquals(5_000L, PlaybackFades.fadeWindowMs(8_000, 10_000, 1f))

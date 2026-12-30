@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"Songs without ReplayGain"</string>
+    <string name="loudness_about" formatted="false">" The level is set in front of the equalizer and the limiter. A song only gets louder when its peak is known, and never past full scale. Bit-perfect USB output and casting the original file play without it."</string>
+    <string name="loudness_scan_hint" formatted="false">"Measures the songs whose files have no ReplayGain tags (EBU R128)"</string>
+    <string name="loudness_failed">"Could not be read: %1$d"</string>
+</resources>

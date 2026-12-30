@@ -28,6 +28,7 @@ object PresetContextPublisher {
         putInt("aurora.bitrate", song.bitrateKbps)
         putBoolean("aurora.explicit", song.explicit)
         putFloat("rgTrack", song.replayGainTrack); putFloat("rgAlbum", song.replayGainAlbum)
+        putFloat("rgTrackPeak", song.replayGainTrackPeak); putFloat("rgAlbumPeak", song.replayGainAlbumPeak)
         source?.providerId?.takeIf(providerPattern::matches)?.let { putString(PREFIX + "provider", it) }
         source?.providerLabel?.let { putString(PREFIX + "providerLabel", it.take(512)) }
         source?.source?.let { putString(PREFIX + "source", it.name) }

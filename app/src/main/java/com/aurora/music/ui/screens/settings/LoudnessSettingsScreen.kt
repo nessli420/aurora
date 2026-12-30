@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.PlaybackPrefs
+import com.aurora.music.playback.loudness.GainPolicy
 import kotlinx.coroutines.launch
 
 @Composable
@@ -34,6 +36,7 @@ fun LoudnessSettingsScreen(
     val container = (LocalContext.current.applicationContext as AuroraApplication).container
     val store = container.settingsStore
     val prefs by store.audioPrefs.collectAsStateWithLifecycle(initialValue = AudioPrefs())
+    val playback by store.playbackPrefs.collectAsStateWithLifecycle(initialValue = PlaybackPrefs())
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth()) {
         SettingsTopBar(SettingsDestinations.loudness.label, onBack)
@@ -50,10 +53,20 @@ fun LoudnessSettingsScreen(
                         1 -> appString(R.string.text_track_mode_uses_each_track_s_gain_tag_to_reduce_volume_difference_c08f12)
                         2 -> appString(R.string.text_album_mode_uses_album_gain_tags_to_preserve_relative_levels_withi_99c44e)
                         else -> appString(R.string.text_off_leaves_replaygain_disabled_56fb0f)
-                    } + appString(R.string.text_aurora_currently_applies_attenuation_only_missing_or_positive_gai_20c829),
+                    } + appString(R.string.loudness_about),
                     Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (prefs.replayGain != 0) item {
+                SettingsGroup {
+                    SettingsSliderRow(appString(R.string.text_preamp_fa89ca), trim(playback.replayGainPreampDb), playback.replayGainPreampDb, -GainPolicy.MAX_TRIM_DB..GainPolicy.MAX_TRIM_DB, 59) { v ->
+                        scope.launch { store.setReplayGainPreamp(v) }
+                    }
+                    SettingsSliderRow(appString(R.string.loudness_untagged), trim(playback.replayGainUntaggedDb), playback.replayGainUntaggedDb, -GainPolicy.MAX_TRIM_DB..GainPolicy.MAX_TRIM_DB, 59) { v ->
+                        scope.launch { store.setReplayGainUntagged(v) }
+                    }
+                }
             }
             item { SettingsSectionTitle(appString(R.string.text_related_settings_661f04)) }
             item {
@@ -68,3 +81,4 @@ fun LoudnessSettingsScreen(
         }
     }
 }
+private fun trim(db: Float) = String.format(java.util.Locale.US, "%+.1f dB", db)

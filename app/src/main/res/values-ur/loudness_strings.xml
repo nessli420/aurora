@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"\u2067ReplayGain کے بغیر گانے\u2069"</string>
+    <string name="loudness_about" formatted="false">" \u2067لیول ایکویلائزر اور لمیٹر سے پہلے سیٹ ہوتا ہے۔ گانا صرف تب بلند ہوتا ہے جب اس کی چوٹی معلوم ہو، اور کبھی مکمل پیمانے سے اوپر نہیں جاتا۔ بٹ پرفیکٹ USB آؤٹ پٹ اور اصل فائل کی کاسٹنگ اس کے بغیر چلتی ہے۔\u2069"</string>
+    <string name="loudness_scan_hint" formatted="false">"\u2067ان گانوں کی پیمائش کرتا ہے جن کی فائلوں میں ReplayGain ٹیگ نہیں (EBU R128)\u2069"</string>
+    <string name="loudness_failed">"\u2067پڑھے نہیں جا سکے: %1$d\u2069"</string>
+</resources>

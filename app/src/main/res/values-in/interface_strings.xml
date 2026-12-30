@@ -216,7 +216,6 @@
     <string name="text_audio_presets_fbf3f8" formatted="false">"Preset audio"</string>
     <string name="text_audio_presets_library_sources_and_metadata_4155ea" formatted="false">"Preset audio, sumber pustaka, dan metadata"</string>
     <string name="text_audiotrack_underruns_6c9f5b">"Underrun AudioTrack: %1$s"</string>
-    <string name="text_aurora_currently_applies_attenuation_only_missing_or_positive_gai_20c829" formatted="false">" Saat ini Aurora hanya menerapkan pelemahan. Nilai gain yang hilang atau positif tidak mengubah volume. Ketersediaan bergantung pada jalur pemutaran yang aktif."</string>
     <string name="text_aurora_eeee9b" formatted="false">"Aurora"</string>
     <string name="text_aurora_players_373351" formatted="false">"Pemutar Aurora"</string>
     <string name="text_aurora_signal_path_b2764e" formatted="false">"Jalur Sinyal Aurora"</string>

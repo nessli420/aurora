@@ -81,6 +81,7 @@ object PreferredPlayback {
             durationSec = song.durationSec.takeIf { it > 0 } ?: extras.getInt("aurora.durationSec"),
             sampleRateHz = extras.getInt("aurora.preferred.rate"), bitDepth = extras.getInt("aurora.preferred.depth"),
             bitrateKbps = extras.getInt("aurora.preferred.bitrate"), playbackSource = source,
-            replayGainTrack = extras.getFloat("rgTrack"), replayGainAlbum = extras.getFloat("rgAlbum"))
+            replayGainTrack = extras.getFloat("rgTrack"), replayGainAlbum = extras.getFloat("rgAlbum"),
+            replayGainTrackPeak = extras.getFloat("rgTrackPeak"), replayGainAlbumPeak = extras.getFloat("rgAlbumPeak"))
     }
 }

@@ -443,8 +443,9 @@ private fun ReplayGainScanCard() {
                     when {
                         rg.running && rg.total == 0 -> appString(R.string.rescan_running)
                         rg.running -> "${rg.done} / ${rg.total} • ${rg.current}"
+                        rg.failed > 0 -> appString(R.string.loudness_failed, rg.failed)
                         container.replayGainStore.size > 0 -> appString(R.string.text_analyzed_tap_to_scan_new_tracks_5933cd, (container.replayGainStore.size))
-                        else -> appString(R.string.text_measure_loudness_ebu_r128_to_level_playback_volume_30f01c)
+                        else -> appString(R.string.loudness_scan_hint)
                     },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

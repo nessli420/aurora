@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"Lagu tanpa ReplayGain"</string>
+    <string name="loudness_about" formatted="false">" Level diatur sebelum equalizer dan limiter. Lagu hanya diperkeras jika puncaknya diketahui, dan tidak pernah melewati skala penuh. Keluaran USB bit-perfect dan transmisi file asli diputar tanpanya."</string>
+    <string name="loudness_scan_hint" formatted="false">"Mengukur lagu yang filenya tidak memiliki tag ReplayGain (EBU R128)"</string>
+    <string name="loudness_failed">"Tidak dapat dibaca: %1$d"</string>
+</resources>

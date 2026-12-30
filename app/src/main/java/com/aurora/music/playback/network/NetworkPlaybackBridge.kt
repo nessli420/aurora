@@ -240,6 +240,7 @@ class NetworkPlaybackBridge(
         .setMediaMetadata(MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist)
             .setExtras(android.os.Bundle().apply {
                 putFloat("rgTrack", track.rgTrack); putFloat("rgAlbum", track.rgAlbum)
+                putFloat("rgTrackPeak", track.rgTrackPeak); putFloat("rgAlbumPeak", track.rgAlbumPeak)
             })
             .setAlbumTitle(track.album).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build()).build()
 

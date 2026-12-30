@@ -5,4 +5,5 @@
     <string name="eq_fewer_sliders">"\u2067منزلقات أقل\u2069"</string>
     <string name="eq_more_sliders">"\u2067منزلقات أكثر\u2069"</string>
     <string name="eq_simple_layers">"\u2067%1$s منزلقات هنا، تُضاف إليها %2$s نطاقات من الوضع المتقدم.\u2069"</string>
+    <string name="eq_waits_for_rack">"\u2067الرف قيد التشغيل، لذا ينتظر معادل الجهاز %1$s. سيُطبَّق عند إيقاف الرف.\u2069"</string>
 </resources>
