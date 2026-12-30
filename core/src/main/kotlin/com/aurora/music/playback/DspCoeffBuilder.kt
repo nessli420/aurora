@@ -184,42 +184,6 @@ object DspCoeffBuilder {
         a2[i] = (1f - alpha / a) / a0
     }
 
-    private fun lowShelf(
-        f0: Float, gainDb: Float, q: Float, fs: Int,
-        b0: FloatArray, b1: FloatArray, b2: FloatArray, a1: FloatArray, a2: FloatArray, i: Int,
-    ) {
-        if (f0 <= 0f || f0 >= fs / 2f) { identity(b0, b1, b2, a1, a2, i); return }
-        val a = Math.pow(10.0, (gainDb / 40.0)).toFloat()
-        val w0 = (2.0 * PI * f0 / fs).toFloat()
-        val cosW0 = cos(w0); val sinW0 = sin(w0)
-        val alpha = sinW0 / (2f * q)
-        val twoSqrtAAlpha = 2f * Math.sqrt(a.toDouble()).toFloat() * alpha
-        val a0 = (a + 1f) + (a - 1f) * cosW0 + twoSqrtAAlpha
-        b0[i] = (a * ((a + 1f) - (a - 1f) * cosW0 + twoSqrtAAlpha)) / a0
-        b1[i] = (2f * a * ((a - 1f) - (a + 1f) * cosW0)) / a0
-        b2[i] = (a * ((a + 1f) - (a - 1f) * cosW0 - twoSqrtAAlpha)) / a0
-        a1[i] = (-2f * ((a - 1f) + (a + 1f) * cosW0)) / a0
-        a2[i] = ((a + 1f) + (a - 1f) * cosW0 - twoSqrtAAlpha) / a0
-    }
-
-    private fun highShelf(
-        f0: Float, gainDb: Float, q: Float, fs: Int,
-        b0: FloatArray, b1: FloatArray, b2: FloatArray, a1: FloatArray, a2: FloatArray, i: Int,
-    ) {
-        if (f0 <= 0f || f0 >= fs / 2f) { identity(b0, b1, b2, a1, a2, i); return }
-        val a = Math.pow(10.0, (gainDb / 40.0)).toFloat()
-        val w0 = (2.0 * PI * f0 / fs).toFloat()
-        val cosW0 = cos(w0); val sinW0 = sin(w0)
-        val alpha = sinW0 / (2f * q)
-        val twoSqrtAAlpha = 2f * Math.sqrt(a.toDouble()).toFloat() * alpha
-        val a0 = (a + 1f) - (a - 1f) * cosW0 + twoSqrtAAlpha
-        b0[i] = (a * ((a + 1f) + (a - 1f) * cosW0 + twoSqrtAAlpha)) / a0
-        b1[i] = (-2f * a * ((a - 1f) + (a + 1f) * cosW0)) / a0
-        b2[i] = (a * ((a + 1f) + (a - 1f) * cosW0 - twoSqrtAAlpha)) / a0
-        a1[i] = (2f * ((a - 1f) - (a + 1f) * cosW0)) / a0
-        a2[i] = ((a + 1f) - (a - 1f) * cosW0 - twoSqrtAAlpha) / a0
-    }
-
     private fun identity(b0: FloatArray, b1: FloatArray, b2: FloatArray, a1: FloatArray, a2: FloatArray, i: Int) {
         b0[i] = 1f; b1[i] = 0f; b2[i] = 0f; a1[i] = 0f; a2[i] = 0f
     }

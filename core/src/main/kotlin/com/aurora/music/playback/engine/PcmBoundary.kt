@@ -65,14 +65,6 @@ object PcmBoundary {
         }
     }
 
-    /** Explicit unchanged-sample bypass, including float NaN payloads; never adds dither. */
-    fun copyUnchanged(input: ByteBuffer, output: ByteBuffer, byteCount: Int) {
-        require(byteCount >= 0 && input.remaining() >= byteCount && output.remaining() >= byteCount)
-        // Avoid creating a slice or changing the caller's limit.
-        var remaining = byteCount
-        while (remaining-- > 0) output.put(input.get())
-    }
-
     private fun readSigned(input: ByteBuffer, bytes: Int): Int {
         var value = 0
         var shift = 0
