@@ -79,7 +79,7 @@ There's no Aurora account, no ads and no tracking.
 
 | Platform | File | Needs |
 | --- | --- | --- |
-| Android phone or tablet | `Aurora-<version>.apk` | Android 8.0 or newer, 64-bit |
+| Android phone or tablet | `Aurora-<version>.apk`, from 4.3.0 on `Aurora-<version>-universal.apk` | Android 8.0 or newer, 64-bit |
 | Windows | `.exe` or `.msi` installer | Windows 10 or 11, x64. Java is included. |
 | Linux (beta) | `.deb`, `.rpm` or AppImage, each in a zip | x86_64, glibc 2.35 or newer. Java is included. |
 | macOS (experimental) | Build it yourself, see [docs/macos.md](docs/macos.md) | macOS 12 or newer, Apple silicon or Intel |
@@ -170,7 +170,7 @@ On Android, Follow vocals listens to the song and times each word to the singing
 
 The AI DJ puts together sets from your listening history and talks between songs. You can ask it for music by voice or text. You can also describe a playlist, and Aurora builds it from songs in your library.
 
-The language model, speech recognition and natural voice are optional downloads. They run on your device, so what you say or type isn't sent anywhere.
+The language model, speech recognition and natural voice are optional downloads. They run on your device. Only the artists and search words in your request are looked up in your sources.
 
 ### Sound
 
