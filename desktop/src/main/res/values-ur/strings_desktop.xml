@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"\u2067لاگز\u2069"</string>
     <string name="text_mica_3ccf84" formatted="false">"\u2067مائیکا\u2069"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"\u2067پورے صفحے میں کھولیں\u2069"</string>
+    <string name="output_dropouts">"\u2067آواز کے وقفے: %1$s\u2069"</string>
+    <string name="output_dropouts_detail" formatted="false">"\u2067Aurora شروع ہونے کے بعد سے چلانے کے دوران کتنی بار آؤٹ پٹ کے پاس آڈیو ختم ہوئی۔ کمپیوٹر مصروف ہو تو بڑا آؤٹ پٹ بفر مدد کر سکتا ہے۔\u2069"</string>
     <string name="text_output_buffer_61b372" formatted="false">"\u2067آؤٹ پٹ بفر\u2069"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"\u2067پینل کی دھندلاہٹ\u2069"</string>
     <string name="text_playing_music_af9695" formatted="false">"\u2067موسیقی چل رہی ہے\u2069"</string>

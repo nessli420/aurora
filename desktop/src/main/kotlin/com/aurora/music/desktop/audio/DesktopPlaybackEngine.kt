@@ -32,6 +32,7 @@ import com.aurora.music.playback.chain.DspChainSettings
 import com.aurora.music.playback.chain.PcmOutputEncoder
 import com.aurora.music.playback.chain.applySettings
 import com.aurora.music.playback.chain.dspParams
+import com.aurora.music.playback.loudness.gainTags
 import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
@@ -73,8 +74,9 @@ class DesktopPlaybackEngine(
     private val mutableOutputs = MutableStateFlow<List<AudioDevice>>(emptyList())
     override val outputs: StateFlow<List<AudioDevice>> = mutableOutputs.asStateFlow()
     override val exclusiveAvailable: Boolean get() = backend.exclusiveAvailable
-    override val beforeMeter = PcmLevelMeter()
-    override val afterMeter = PcmLevelMeter()
+    // the spectrum is work for every sample, so it waits until somebody looks
+    override val beforeMeter = PcmLevelMeter().apply { spectrumEnabled = false }
+    override val afterMeter = PcmLevelMeter().apply { spectrumEnabled = false }
     @Volatile override var visualizer: VisualizerController? = null
 
     private val commands = ConcurrentLinkedQueue<() -> Unit>()
@@ -83,7 +85,7 @@ class DesktopPlaybackEngine(
     private val watch = ReadWatch()
     private val outputWatch = OutputWatch(config.silentOutputMs * 1_000_000)
     private val chains = List(2) { DspChain() }
-    private val decks = Array(2) { Deck(chains[it], watch) }
+    private val decks = Array(2) { Deck(chains[it], watch) { this.config.replayGain } }
     private val beforeTap = FloatTap(beforeMeter)
     private val encoder = PcmOutputEncoder()
     private val negotiator = OutputNegotiator(backend)
@@ -151,6 +153,8 @@ class DesktopPlaybackEngine(
     private var lastStatus: OutputStatus? = null
     private var statusAt = 0L
     private var silentOutputs = 0
+    private var dropouts: Long? = null
+    private var seenUnderruns = 0L
     private var lastHeard = 0L
     private var lastPositionMs = 0L
     private var contentEnded = false
@@ -873,6 +877,11 @@ class DesktopPlaybackEngine(
         val opened = try {
             open(wanted)
         } catch (e: Exception) {
+            if (deviceId != null && (e as? OutputException)?.deviceInvalidated == true && vanished(deviceId)) {
+                heldSince = 0
+                deviceGone(deviceId)
+                return false
+            }
             if (worthWaiting(e, wanted)) return false
             if (!wanted.exclusive) return outputMissing(e, wanted)
             // while another program had the device its formats were only a guess
@@ -913,6 +922,7 @@ class DesktopPlaybackEngine(
         afterMeter.configure(opened.encoding.meterEncoding, 2, opened.sampleRate)
         running = false
         lastStatus = null
+        seenUnderruns = 0
         linkHardwareVolume()
         return true
     }
@@ -1014,11 +1024,20 @@ class DesktopPlaybackEngine(
         val status = try { current.status() } catch (e: Exception) { return }
         lastStatus = status
         statusAt = now
-        if (status.deviceInvalidated) return reopenAtHeard()
+        countDropouts(status)
+        if (status.deviceInvalidated) return streamLost()
         if (status.framesPlayed >= current.sampleRate) silentOutputs = 0
         if (!outputWatch.stopped(status, now)) return
         AppLog.w(TAG, "The output has sound waiting but plays nothing, last error ${status.lastError}")
         if (++silentOutputs > MAX_OUTPUT_RETRIES) failOutput(IllegalStateException()) else reopenAtHeard()
+    }
+
+    // at the end of the content every device runs dry
+    private fun countDropouts(status: OutputStatus) {
+        val underruns = status.underruns ?: return
+        val more = if (running && !contentEnded) (underruns - seenUnderruns).coerceAtLeast(0) else 0
+        dropouts = (dropouts ?: 0) + more
+        seenUnderruns = underruns
     }
 
     private fun heard(now: Long): Long {
@@ -1105,7 +1124,7 @@ class DesktopPlaybackEngine(
                 running = true
                 lastStatus = null
             } catch (e: OutputException) {
-                if (e.deviceInvalidated) reopenAtHeard() else failOutput(e)
+                if (e.deviceInvalidated) streamLost() else failOutput(e)
                 return false
             } catch (e: Exception) {
                 return failOutput(e)
@@ -1123,7 +1142,7 @@ class DesktopPlaybackEngine(
         val written = try {
             current.write(bytes, pendingOffset, pendingLength, WRITE_TIMEOUT_MS)
         } catch (e: OutputException) {
-            if (e.deviceInvalidated) reopenAtHeard() else failOutput(e)
+            if (e.deviceInvalidated) streamLost() else failOutput(e)
             return false
         } catch (e: Exception) {
             return failOutput(e)
@@ -1292,15 +1311,14 @@ class DesktopPlaybackEngine(
         block.begin(frames)
         val target = block.samples
         target.fill(0.0, 0, frames * 2)
-        val mode = config.replayGain
         val lead = checkNotNull(primary)
         val tail = fading
         val fade = crossfade
-        var unity = if (fade == null) add(lead, target, frames, 1.0, 1.0, mode) else {
+        var unity = if (fade == null) add(lead, target, frames, 1.0, 1.0) else {
             val start = MixMath.crossfade(fade.elapsed.toFloat() / fade.frames, fade.curve, fade.headroom)
             val end = MixMath.crossfade((fade.elapsed + frames).toFloat() / fade.frames, fade.curve, fade.headroom)
-            add(lead, target, frames, start.second.toDouble(), end.second.toDouble(), mode)
-            if (tail != null) add(tail, target, frames, start.first.toDouble(), end.first.toDouble(), mode)
+            add(lead, target, frames, start.second.toDouble(), end.second.toDouble())
+            if (tail != null) add(tail, target, frames, start.first.toDouble(), end.first.toDouble())
             false
         }
         tapVisualizer(target, frames)
@@ -1318,22 +1336,19 @@ class DesktopPlaybackEngine(
         }
     }
 
-    private fun add(deck: Deck, target: DoubleArray, frames: Int, from: Double, to: Double, mode: Int): Boolean {
+    private fun add(deck: Deck, target: DoubleArray, frames: Int, from: Double, to: Double): Boolean {
         val source = deck.out
         val available = minOf(deck.fill, frames)
         val step = (to - from) / frames
-        val base = deck.mixed
-        var unity = from == 1.0 && to == 1.0
         var i = 0
         while (i < available) {
-            val gain = deck.gain(base + i, mode) * (from + step * i)
-            if (gain != 1.0) unity = false
+            val gain = from + step * i
             target[i * 2] += source[i * 2] * gain
             target[i * 2 + 1] += source[i * 2 + 1] * gain
             i++
         }
         deck.consume(frames)
-        return unity
+        return from == 1.0 && to == 1.0
     }
 
     private fun tapVisualizer(samples: DoubleArray, frames: Int) {
@@ -1443,10 +1458,7 @@ class DesktopPlaybackEngine(
         val current = output
         val defaultDevice = current?.deviceId?.takeIf { activeDeviceId() == null }
         when (event) {
-            is DeviceEvent.StreamInvalidated -> if (current != null && event.streamId == current.id) {
-                negotiator.clear()
-                reopenAtHeard()
-            }
+            is DeviceEvent.StreamInvalidated -> if (current != null && event.streamId == current.id) streamLost()
             is DeviceEvent.DefaultChanged -> {
                 if (defaultDevice == null || defaultDevice != event.deviceId) negotiator.forget(null)
                 if (activeDeviceId() == null && current?.deviceId != event.deviceId) {
@@ -1472,6 +1484,22 @@ class DesktopPlaybackEngine(
     private fun forgetDevice(deviceId: String, defaultDevice: String?) {
         negotiator.forget(deviceId)
         if (defaultDevice == null || defaultDevice == deviceId) negotiator.forget(null)
+    }
+
+    // the device is gone or takes another format now, so what was known about it no longer counts
+    private fun streamLost() {
+        negotiator.clear()
+        val chosen = activeDeviceId()
+        if (chosen != null && backend.isGone(chosen)) deviceGone(chosen) else reopenAtHeard()
+    }
+
+    // a device that was just unplugged can stay on the system's list for a moment
+    private fun vanished(deviceId: String): Boolean {
+        repeat(GONE_LOOKS) {
+            if (backend.isGone(deviceId)) return true
+            Thread.sleep(GONE_WAIT_MS)
+        }
+        return false
     }
 
     private fun deviceGone(deviceId: String) {
@@ -1578,11 +1606,13 @@ class DesktopPlaybackEngine(
                 preparation = report?.preparation ?: ConvolutionPreparationState.IDLE,
                 resampling = report?.resampling == true,
                 gainApplied = !blockUnity,
+                level = marker?.let { m -> primary?.track?.takeIf { it.entry.uid == m.entry.uid }?.level(config.replayGain) ?: config.replayGain.level(m.entry.song.gainTags) },
                 ditherLabel = if (integer && lastQuantized && policy.ditherMode != OutputDitherMode.OFF)
                     policy.ditherLabel(format!!.sampleRate) else null,
                 bitPerfect = integer && format!!.exclusive && !lastQuantized && report?.bitExact == true,
                 rateFallbackReason = format?.rateFallbackReason,
             ),
+            dropouts = dropouts,
             error = error,
         )
         val playing = playWhenReady && (phase == EnginePhase.READY || phase == EnginePhase.BUFFERING)
@@ -1647,6 +1677,8 @@ class DesktopPlaybackEngine(
         const val WRITE_TIMEOUT_MS = 10
         const val HARDWARE_VOLUME_WAIT_MS = 1_000L
         const val MAX_OUTPUT_RETRIES = 2
+        const val GONE_LOOKS = 10
+        const val GONE_WAIT_MS = 50L
         const val STATUS_NANOS = 20_000_000L
         const val OPEN_AGAIN_NANOS = 250_000_000L
         const val PUBLISH_NANOS = 100_000_000L

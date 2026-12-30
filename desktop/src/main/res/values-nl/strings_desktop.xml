@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"Logboeken"</string>
     <string name="text_mica_3ccf84" formatted="false">"Mica"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"Openen op volledige pagina"</string>
+    <string name="output_dropouts">"Onderbrekingen: %1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"Hoe vaak de uitvoer tijdens het afspelen zonder audio kwam te zitten sinds Aurora is gestart. Een grotere uitvoerbuffer kan helpen als de computer het druk heeft."</string>
     <string name="text_output_buffer_61b372" formatted="false">"Uitvoerbuffer"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"Matglas van panelen"</string>
     <string name="text_playing_music_af9695" formatted="false">"Muziek wordt afgespeeld"</string>

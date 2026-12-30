@@ -375,7 +375,7 @@ internal fun errorText(code: Int): String {
     return String(buffer, 0, end, Charsets.UTF_8)
 }
 
-private val DECIMAL = Regex("[-+]?\\d+(?:[.,]\\d+)?")
+private val DECIMAL = Regex("[-+]?(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)(?:[eE][-+]?\\d+)?")
 private val INDEX = Regex("\\d+")
 
 internal fun parseTags(all: Map<String, String>): AudioTags {

@@ -19,6 +19,7 @@ import com.aurora.music.mix.MixRecovery
 import com.aurora.music.mix.MixTimeline
 import com.aurora.music.mix.StemMode
 import com.aurora.music.model.Song
+import com.aurora.music.playback.loudness.gainTags
 import com.aurora.music.playback.chain.ChainFormat
 import com.aurora.music.util.AppLog
 import java.nio.ByteBuffer
@@ -339,15 +340,10 @@ class DesktopMixPlayer internal constructor(
                 drop(clip.id)
                 continue
             }
-            val gain = (levels[clip.id] ?: 0f).toDouble() * replayGain(clip.song)
+            val gain = (levels[clip.id] ?: 0f).toDouble() * sound.level.level(clip.song.gainTags).linear
             for (i in 0 until frames * 2) sum[i] += part[i] * gain
         }
         return true
-    }
-
-    private fun replayGain(song: Song): Float {
-        val db = when (sound.replayGain) { 1 -> song.replayGainTrack; 2 -> song.replayGainAlbum; else -> 0f }
-        return if (db.isFinite()) MixMath.amplitude(db).coerceIn(0.1f, 1f) else 1f
     }
 
     // bass swap pulls the low end out of a track while it fades in or out, so two basslines never stack

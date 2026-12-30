@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"ログ"</string>
     <string name="text_mica_3ccf84" formatted="false">"マイカ"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"全画面ページで開く"</string>
+    <string name="output_dropouts">"音切れ：%1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"Aurora の起動後、再生中に出力の音声データが足りなくなった回数です。コンピューターの負荷が高いときは、出力バッファを大きくすると改善することがあります。"</string>
     <string name="text_output_buffer_61b372" formatted="false">"出力バッファ"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"パネルのすりガラス"</string>
     <string name="text_playing_music_af9695" formatted="false">"音楽を再生中"</string>

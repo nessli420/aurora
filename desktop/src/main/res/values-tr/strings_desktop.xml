@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"Günlükler"</string>
     <string name="text_mica_3ccf84" formatted="false">"Mika"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"Tam sayfada aç"</string>
+    <string name="output_dropouts">"Ses kesintileri: %1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"Aurora başlatıldığından beri çalma sırasında çıkışın kaç kez sessiz kaldığı. Bilgisayar meşgulken daha büyük bir çıkış arabelleği yardımcı olabilir."</string>
     <string name="text_output_buffer_61b372" formatted="false">"Çıkış arabelleği"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"Panel buzlanması"</string>
     <string name="text_playing_music_af9695" formatted="false">"Müzik çalınıyor"</string>

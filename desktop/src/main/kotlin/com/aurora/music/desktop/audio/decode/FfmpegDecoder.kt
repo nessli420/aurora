@@ -59,11 +59,13 @@ class FfmpegDecoder private constructor(
     private val interrupt: AtomicBoolean,
     clip: CueClip? = null,
 ) : AutoCloseable {
-    private val rate = input.info.sampleRate
+    private val rate = playableRate(input.info.sampleRate)
+    private val decimates = rate != input.info.sampleRate
     // a cue track is a range of the album file; positions and duration are reported relative to it
     private val clipStart = (clip?.startMs ?: 0L) * rate / 1000
     private val clipEnd = clip?.endMs?.let { it * rate / 1000 } ?: mp4End()
-    val info: StreamInfo = if (clip == null) input.info else input.info.copy(
+    private val whole = if (decimates) input.info.copy(sampleRate = rate, decimatedFrom = input.info.sampleRate) else input.info
+    val info: StreamInfo = if (clip == null) whole else whole.copy(
         durationMs = ((clip.endMs ?: input.info.durationMs.takeIf { it > 0 } ?: clip.startMs) - clip.startMs).coerceAtLeast(0),
         durationGuessed = clip.endMs == null && input.info.durationGuessed)
     val tags: AudioTags get() = input.tags
@@ -82,7 +84,7 @@ class FfmpegDecoder private constructor(
     private val timeBaseNum: Long
     private val timeBaseDen: Long
     private val startPts: Long
-    private val preroll = if (input.info.sampleFormat.lossless) 0L else maxOf(input.parameters.seek_preroll().toLong(), rate / 5L)
+    private val preroll = if (input.info.sampleFormat.lossless && !decimates) 0L else maxOf(input.parameters.seek_preroll().toLong(), rate / 5L)
     private val packet: AVPacket = av_packet_alloc()
     private val frame: AVFrame = av_frame_alloc()
     private val framePlanes: PointerPointer<*> = frame.data()
@@ -243,13 +245,15 @@ class FfmpegDecoder private constructor(
     private fun convert(): Boolean {
         val samples = frame.nb_samples()
         if (samples <= 0) return false
+        val fresh = swr.isNull
         configureResampler()
         ensureCapacity(swr_get_out_samples(swr, samples))
         val planes = if (inlinePlanes) framePlanes else frame.extended_data()
         val converted = swr_convert(swr, outputPlanes, capacity, planes, samples)
         if (converted < 0) throw input.failure(converted, "Could not convert ${input.description}")
         val timestamp = frame.best_effort_timestamp()
-        return accept(converted, if (timestamp == AV_NOPTS_VALUE) nextFrame else framePosition(timestamp))
+        // decimating holds samples back, so later frames follow the first one instead of their own timestamps
+        return accept(converted, if (timestamp == AV_NOPTS_VALUE || decimates && !fresh) nextFrame else framePosition(timestamp))
     }
 
     private fun flushResampler(): Boolean {
@@ -298,6 +302,11 @@ class FfmpegDecoder private constructor(
             av_opt_set_sample_fmt(swr, "internal_sample_fmt", AV_SAMPLE_FMT_DBLP, 0)
             if (channels == 1) swr_set_matrix(swr, doubleArrayOf(1.0, 1.0), 1)
             if (channels > 2) av_opt_set_double(swr, "rematrix_maxval", 1.0, 0)
+            if (decimates) {
+                // flat to 95 kHz at 352.8 kHz and about 130 dB down before anything could fold back
+                av_opt_set_double(swr, "cutoff", 0.75, 0)
+                av_opt_set_double(swr, "kaiser_beta", 14.0, 0)
+            }
             input.ok(swr_init(swr)) { "Could not configure the resampler for ${input.description}" }
         } finally {
             av_channel_layout_uninit(layout)
@@ -323,6 +332,12 @@ class FfmpegDecoder private constructor(
     companion object {
         private const val EARLY_END_MS = 5_000L
         private const val DROP_FRAMES = 4096
+        private const val CHAIN_MAX_RATE = 768_000
+        private const val DECIMATED_MAX_RATE = 384_000
+
+        // dsd256 and up decode to more than the chain and any device take
+        private fun playableRate(rate: Int): Int =
+            if (rate <= CHAIN_MAX_RATE) rate else generateSequence(rate) { it / 2 }.first { it <= DECIMATED_MAX_RATE }
 
         fun open(source: String, http: HttpOptions = HttpOptions(), interrupt: AtomicBoolean = AtomicBoolean()): FfmpegDecoder {
             FfmpegRuntime.init()

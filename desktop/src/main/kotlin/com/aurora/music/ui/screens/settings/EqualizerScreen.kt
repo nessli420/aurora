@@ -116,7 +116,9 @@ import com.aurora.music.ui.theme.themedCorner
 @Composable
 fun EqualizerScreen(contentPadding: PaddingValues, signalPath: StateFlow<SignalPath>, onBack: () -> Unit, onOpenLoudness: () -> Unit,
     onOpenProcessingPresets: () -> Unit, onOpenProcessingRack: () -> Unit, onOpenImpulses: () -> Unit, onOpenReverb: () -> Unit = {}) {
-    val store = LocalDesktopContainer.current.settingsStore
+    val container = LocalDesktopContainer.current
+    val store = container.settingsStore
+    val status by container.autoEqController.status.collectAsStateWithLifecycle()
     val prefs by store.audioPrefs.collectAsStateWithLifecycle(initialValue = AudioPrefs())
     val playbackPrefs by store.playbackPrefs.collectAsStateWithLifecycle(initialValue = PlaybackPrefs())
     val rack by store.processingRack.collectAsStateWithLifecycle(initialValue = ProcessingRack())
@@ -145,6 +147,9 @@ fun EqualizerScreen(contentPadding: PaddingValues, signalPath: StateFlow<SignalP
                         Text(appString(R.string.text_edit_the_active_rack_to_change_your_sound_792bcb),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp))
+                        status.waitingEq?.let { Text(appString(R.string.eq_waits_for_rack, it),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp)) }
                         TextButton(onClick = { scope.launch {
                             store.setProcessingRack(rack.copy(enabled = false)).onFailure {
                                 toast(appString(R.string.text_could_not_switch_processing_mode_a22224))

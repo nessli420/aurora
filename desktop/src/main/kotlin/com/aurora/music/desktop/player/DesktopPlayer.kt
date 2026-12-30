@@ -39,6 +39,7 @@ import com.aurora.music.desktop.audio.ShuffleTarget
 import com.aurora.music.desktop.audio.TransitionReason
 import com.aurora.music.desktop.audio.bindSettings
 import com.aurora.music.desktop.audio.signalPath
+import com.aurora.music.desktop.audio.takeSpectrum
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.platform.DesktopSettings
 import com.aurora.music.diagnostics.Diagnostics
@@ -176,6 +177,17 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         while (true) {
             emit(engine.signalPath())
             delay(500)
+        }
+    }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(1_000), SignalPath())
+    override val measuredPath: StateFlow<SignalPath> = flow {
+        engine.takeSpectrum(true)
+        try {
+            while (true) {
+                emit(engine.signalPath())
+                delay(500)
+            }
+        } finally {
+            engine.takeSpectrum(false)
         }
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(1_000), SignalPath())
     val mediaControls = MediaControls(this, scope, deps.artwork)

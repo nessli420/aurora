@@ -10,8 +10,14 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.lang.management.ManagementFactory
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
@@ -248,6 +254,43 @@ class FfmpegDecoderTest {
         }
     }
 
+    @Test fun aRateNothingTakesIsDecimatedWithoutFoldingBack() {
+        val rate = 1_411_200
+        val file = temp.newFile("fast.wav")
+        // 357.8 khz would come back as 5 khz
+        file.writeBytes(wavBytes(rate, 2, 24, 846_720) { frame, _ ->
+            ((sin(2 * PI * 1_000 * frame / rate) + sin(2 * PI * 357_800 * frame / rate)) * 0.25 * 8_388_607).toInt()
+        })
+        FfmpegDecoder.open(file.path).use { decoder ->
+            assertEquals(352_800, decoder.info.sampleRate)
+            assertEquals(rate, decoder.info.decimatedFrom)
+            assertEquals(600L, decoder.info.durationMs)
+            val full = decodeAll(decoder)
+            assertEquals(211_680.0, full.size / 2.0, 8.0)
+            assertEquals(0.25, amplitude(full, 1_000, 352_800, 35_280, 141_120), 1e-3)
+            assertEquals(0.0, amplitude(full, 5_000, 352_800, 35_280, 141_120), 1e-5)
+            decoder.seekToFrame(141_120)
+            assertEquals(141_120L, decoder.positionFrames)
+            val tail = decodeAll(decoder)
+            assertEquals(full.size - 282_240.0, tail.size.toDouble(), 16.0)
+            for (i in 0 until minOf(tail.size, 100_000)) assertEquals(full[282_240 + i], tail[i], 1e-6)
+        }
+    }
+
+    @Test fun dsd256DecodesToARateTheChainTakes() {
+        val file = temp.newFile("dsd256.dsf").apply { writeBytes(dsfBytes(11_289_600, 35) { 0.25 * sin(2 * PI * 1_000 * it / 11_289_600) }) }
+        FfmpegDecoder.open(file.path).use { decoder ->
+            assertTrue(decoder.info.codec, decoder.info.dsd)
+            assertEquals(352_800, decoder.info.sampleRate)
+            assertEquals(1_411_200, decoder.info.decimatedFrom)
+            val samples = decodeAll(decoder)
+            assertEquals(35_840.0, samples.size / 2.0, 16.0)
+            val tone = amplitude(samples, 1_000, 352_800, 7_056, 17_640)
+            assertTrue("$tone", tone > 0.1)
+            assertEquals(0.0, amplitude(samples, 5_000, 352_800, 7_056, 17_640), tone / 1_000)
+        }
+    }
+
     @Test fun closeIsIdempotentAndReadAfterCloseFails() {
         val decoder = FfmpegDecoder.open(TestAssets.file("gapless.mp3").path)
         decoder.close()
@@ -263,6 +306,38 @@ class FfmpegDecoderTest {
         val invalid = runCatching { FfmpegDecoder.open(garbage.path) }.exceptionOrNull()
         assertTrue(invalid is DecoderException)
         assertTrue((invalid as DecoderException).code < 0)
+    }
+
+    private fun amplitude(samples: DoubleArray, hz: Int, rate: Int, from: Int, frames: Int): Double {
+        var re = 0.0
+        var im = 0.0
+        for (i in 0 until frames) {
+            val phase = 2 * PI * hz * i / rate
+            re += samples[(from + i) * 2] * cos(phase)
+            im += samples[(from + i) * 2] * sin(phase)
+        }
+        return 2 * hypot(re, im) / frames
+    }
+
+    // stereo, with a second order modulator and the first bit lowest
+    private fun dsfBytes(bitRate: Int, blocks: Int, sample: (Int) -> Double): ByteArray {
+        val channel = ByteArray(blocks * 4096)
+        var first = 0.0
+        var second = 0.0
+        for (bit in 0 until channel.size * 8) {
+            val out = if (second >= 0) 1.0 else -1.0
+            first += sample(bit) - out
+            second += first - out
+            if (out > 0) channel[bit / 8] = (channel[bit / 8].toInt() or (1 shl bit % 8)).toByte()
+        }
+        val data = channel.size * 2
+        val buffer = ByteBuffer.allocate(92 + data).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.put("DSD ".toByteArray()).putLong(28).putLong(92L + data).putLong(0)
+        buffer.put("fmt ".toByteArray()).putLong(52).putInt(1).putInt(0).putInt(2).putInt(2).putInt(bitRate).putInt(1)
+        buffer.putLong(channel.size * 8L).putInt(4096).putInt(0)
+        buffer.put("data".toByteArray()).putLong(12L + data)
+        for (block in 0 until blocks) repeat(2) { buffer.put(channel, block * 4096, 4096) }
+        return buffer.array()
     }
 
     private fun decodeWav(rate: Int, channels: Int, bits: Int, frames: Int = 2000, float: Boolean = false, sample: (Int, Int) -> Number): DoubleArray {

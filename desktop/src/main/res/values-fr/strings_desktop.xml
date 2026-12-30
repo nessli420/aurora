@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"Journaux"</string>
     <string name="text_mica_3ccf84" formatted="false">"Mica"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"Ouvrir en pleine page"</string>
+    <string name="output_dropouts">"Coupures : %1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"Nombre de fois où la sortie a manqué de son pendant la lecture depuis le démarrage d\'Aurora. Un tampon de sortie plus grand peut aider quand l\'ordinateur est très sollicité."</string>
     <string name="text_output_buffer_61b372" formatted="false">"Tampon de sortie"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"Givrage des panneaux"</string>
     <string name="text_playing_music_af9695" formatted="false">"Lecture de musique en cours"</string>

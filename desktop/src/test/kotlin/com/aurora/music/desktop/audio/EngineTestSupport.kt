@@ -19,8 +19,8 @@ import kotlin.math.roundToInt
 internal class Tracks : AutoCloseable {
     private val directory: File = Files.createTempDirectory("aurora-engine").toFile()
 
-    fun wav(name: String, rate: Int, bits: Int, frames: Int, float: Boolean = false, sample: (Int, Int) -> Number): File =
-        File(directory, "$name.wav").apply { writeBytes(wavBytes(rate, 2, bits, frames, float, sample)) }
+    fun wav(name: String, rate: Int, bits: Int, frames: Int, float: Boolean = false, channels: Int = 2, sample: (Int, Int) -> Number): File =
+        File(directory, "$name.wav").apply { writeBytes(wavBytes(rate, channels, bits, frames, float, sample)) }
 
     fun song(file: File, id: String = file.nameWithoutExtension, rgTrack: Float = 0f, rgAlbum: Float = 0f) =
         Song(id, id, "Artist", "Album", "", 0, streamUrl = file.toPath().toUri().toString(),

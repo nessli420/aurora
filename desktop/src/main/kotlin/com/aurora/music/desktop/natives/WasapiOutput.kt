@@ -15,7 +15,8 @@ class WasapiException(val hresult: Int) : OutputException("WASAPI error 0x%08X".
 data class OutputStatus(
     val framesPlayed: Long,
     val framesBuffered: Long,
-    val underruns: Long,
+    // null when the api doesn't tell
+    val underruns: Long?,
     val playing: Boolean,
     val deviceInvalidated: Boolean,
     val exclusive: Boolean,

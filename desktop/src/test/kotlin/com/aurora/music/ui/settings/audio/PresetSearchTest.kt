@@ -10,10 +10,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
+import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.ParamBand
+import com.aurora.music.data.ProcessingRack
+import com.aurora.music.data.SignalPath
+import com.aurora.music.data.routes.ProcessingRoute
+import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.desktop.DesktopContainer
+import com.aurora.music.desktop.player.RulePublisher
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.settings.EqualizerScreen
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -55,6 +63,25 @@ class PresetSearchTest {
                 waitForIdle()
                 block()
             }
+        }
+    }
+
+    @Test fun theDeviceEqSaysThatItWaitsForTheRack() = AccountEnvironment {
+        settingsStore.setProcessingRack(ProcessingRack.recommended(AudioPrefs()).copy(enabled = true)).getOrThrow()
+        settingsStore.processingRoutes.publish(ProcessingRoute(ProcessingRouteKind.ANDROID, RulePublisher.routeKey("dac"), "DAC"))
+        settingsStore.bindEqToCurrentOutput("HD 600", -3f, listOf(ParamBand(1000f, 2f, 1f))).getOrThrow()
+    }.use { environment ->
+        val waiting = appString(R.string.eq_waits_for_rack, "HD 600")
+        runSkikoComposeUiTest(size = Size(840f, 1000f)) {
+            setContent {
+                environment.Content {
+                    EqualizerScreen(PaddingValues(), MutableStateFlow(SignalPath()), onBack = {}, onOpenLoudness = {}, onOpenProcessingPresets = {}, onOpenProcessingRack = {}, onOpenImpulses = {})
+                }
+            }
+            waitUntil(timeoutMillis = 20_000) { shows(waiting) }
+            onNodeWithText(appString(R.string.text_use_standard_settings_4e6ed9)).performClick()
+            waitUntil(timeoutMillis = 20_000) { shows("HD 600") }
+            assertFalse(shows(waiting))
         }
     }
 

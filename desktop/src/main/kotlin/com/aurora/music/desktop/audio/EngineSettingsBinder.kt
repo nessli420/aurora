@@ -5,6 +5,7 @@ import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.ir.ImpulseLibraryFiles
 import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.chain.DspChainSettings
+import com.aurora.music.playback.loudness.GainPolicy
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +36,7 @@ fun PlaybackEngine.bindSettings(store: SettingsStore, scope: CoroutineScope): Jo
                 crossfadeCurve = playback.crossfadeCurve,
                 crossfadeHeadroom = playback.crossfadeHeadroom,
                 gapless = playback.gapless,
-                replayGain = settings.audio.replayGain,
+                replayGain = GainPolicy.of(settings.audio, playback),
                 outputRatePolicy = policy,
                 hardwareVolume = playback.usbHardwareVolume != false,
             ))
@@ -44,7 +45,7 @@ fun PlaybackEngine.bindSettings(store: SettingsStore, scope: CoroutineScope): Jo
     bindRooms(this@bindSettings, store)
 }
 
-private fun ProcessingSettings.chainSettings() = DspChainSettings(audio, playback.monoAudio, rack)
+private fun ProcessingSettings.chainSettings() = DspChainSettings(audio, playback.monoAudio, rack, GainPolicy.of(audio, playback))
 
 private fun CoroutineScope.bindRooms(target: SoundTarget, store: SettingsStore) {
     launch {

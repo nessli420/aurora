@@ -102,6 +102,12 @@ class LinuxOutputBackend(
 
     override fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable = watcher.listen(listener)
 
+    // the watcher has to see it gone as well, or it would miss a quick return
+    override fun isGone(deviceId: String): Boolean {
+        watcher.poll()
+        return super.isGone(deviceId)
+    }
+
     override fun keepAwake(enabled: Boolean) = shared.keepAwake(enabled)
 
     override fun keepAwake(enabled: Boolean, holder: Any) = shared.keepAwake(enabled, holder)

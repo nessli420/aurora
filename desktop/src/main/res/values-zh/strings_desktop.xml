@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"日志"</string>
     <string name="text_mica_3ccf84" formatted="false">"云母"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"在完整页面中打开"</string>
+    <string name="output_dropouts">"音频中断：%1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"自 Aurora 启动以来，播放时输出端音频数据耗尽的次数。电脑繁忙时，增大输出缓冲区可能会有帮助。"</string>
     <string name="text_output_buffer_61b372" formatted="false">"输出缓冲区"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"面板磨砂"</string>
     <string name="text_playing_music_af9695" formatted="false">"正在播放音乐"</string>

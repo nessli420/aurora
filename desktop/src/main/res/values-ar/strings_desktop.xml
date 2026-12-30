@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"\u2067السجلات\u2069"</string>
     <string name="text_mica_3ccf84" formatted="false">"\u2067ميكا\u2069"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"\u2067الفتح في صفحة كاملة\u2069"</string>
+    <string name="output_dropouts">"\u2067مرات الانقطاع: %1$s\u2069"</string>
+    <string name="output_dropouts_detail" formatted="false">"\u2067عدد المرات التي نفد فيها الصوت من المخرج أثناء التشغيل منذ بدء Aurora. قد يساعد مخزن مؤقت أكبر للإخراج عندما يكون الكمبيوتر مشغولًا.\u2069"</string>
     <string name="text_output_buffer_61b372" formatted="false">"\u2067المخزن المؤقت للإخراج\u2069"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"\u2067ضبابية اللوحات\u2069"</string>
     <string name="text_playing_music_af9695" formatted="false">"\u2067تشغيل الموسيقى\u2069"</string>

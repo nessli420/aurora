@@ -93,7 +93,7 @@ class JavaSoundOutput(
         return OutputStatus(
             framesPlayed = played,
             framesBuffered = written - played,
-            underruns = 0,
+            underruns = null,
             playing = playing,
             deviceInvalidated = false,
             exclusive = false,

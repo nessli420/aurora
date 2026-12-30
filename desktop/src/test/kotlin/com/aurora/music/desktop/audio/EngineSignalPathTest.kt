@@ -45,7 +45,7 @@ class EngineSignalPathTest {
         assertEquals(Preservation.MODIFIED, path.preservation)
         assertFalse(path.bitPerfect)
         assertEquals("Resampled from 44100 Hz to 48000 Hz", path.note)
-        assertTrue("Volume, ReplayGain or crossfade gain is applied" in path.reasons)
+        assertTrue("Volume or crossfade gain is applied" in path.reasons)
         assertEquals("System default output", path.device.detail)
     }
 
@@ -55,6 +55,31 @@ class EngineSignalPathTest {
         val path = state(output, ProcessingFacts(ditherLabel = "TPDF dither"), mp3).signalPath(null, null, null, emptyList())
         assertEquals("Samples are quantized to 16-bit integers with TPDF dither", path.note)
         assertNull(path.source.format?.bitDepth)
+    }
+
+    @Test fun dsdShowsWhatItIsAndWhatItBecomes() {
+        val dsd256 = flac.copy(container = "dsf", codec = "dsd_lsbf_planar", sampleRate = 352_800, sampleFormat = SourceSampleFormat(SampleKind.LOSSY, 0), decimatedFrom = 1_411_200)
+        val output = OutputInfo("dac", "DAC", true, 352_800, OutputEncoding.S24_IN_32, false)
+        val path = state(output, info = dsd256).signalPath(null, null, null, emptyList())
+        assertEquals(Preservation.MODIFIED, path.preservation)
+        assertEquals(listOf("DSD converted to PCM at 1411200 Hz", "Decimated from 1411200 Hz to 352800 Hz in the decoder"), path.reasons.take(2))
+        assertEquals(11_289_600, path.source.format?.rateHz)
+        assertEquals(1, path.source.format?.bitDepth)
+        assertEquals(352_800, path.decoder.format?.rateHz)
+        assertEquals("1411200 → 352800 Hz · Decimated in the decoder", path.resampling.detail)
+        assertEquals(1_411_200, path.sampleRateHz)
+        val dsd64 = state(output, info = dsd256.copy(decimatedFrom = 0)).signalPath(null, null, null, emptyList())
+        assertEquals("DSD converted to PCM at 352800 Hz", dsd64.note)
+        assertTrue(dsd64.reasons.none { "Decimated" in it })
+        assertEquals("Following source rate", dsd64.resampling.detail)
+    }
+
+    @Test fun dropoutsReachThePathAndItsReport() {
+        val output = OutputInfo(null, "Speakers", false, 44_100, OutputEncoding.F32, true)
+        val path = state(output).copy(dropouts = 3).signalPath(null, null, null, emptyList())
+        assertEquals(3L, path.dropouts)
+        assertTrue("Output dropouts since the app started: 3" in path.toDiagnosticReport())
+        assertNull(state(output).signalPath(null, null, null, emptyList()).dropouts)
     }
 
     @Test fun aMeasuredRoomThatCouldNotBePreparedIsNamed() {

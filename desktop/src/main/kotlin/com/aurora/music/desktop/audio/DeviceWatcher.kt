@@ -9,6 +9,7 @@ class DeviceWatcher(private val list: () -> List<AudioDevice>, private val inter
     private val listeners = CopyOnWriteArrayList<(DeviceEvent) -> Unit>()
     private var poller: Thread? = null
     private var last: List<AudioDevice> = emptyList()
+    private val polling = Any()
 
     @Synchronized
     fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable {
@@ -28,8 +29,10 @@ class DeviceWatcher(private val list: () -> List<AudioDevice>, private val inter
     }
 
     fun poll() {
-        val now = runCatching(list).getOrNull() ?: return
-        val events = synchronized(this) { changes(last, now).also { last = now } }
+        val events = synchronized(polling) {
+            val now = runCatching(list).getOrNull() ?: return
+            synchronized(this) { changes(last, now).also { last = now } }
+        }
         events.forEach { event -> listeners.forEach { it(event) } }
     }
 

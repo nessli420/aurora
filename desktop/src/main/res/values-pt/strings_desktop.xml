@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"Logs"</string>
     <string name="text_mica_3ccf84" formatted="false">"Mica"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"Abrir em página inteira"</string>
+    <string name="output_dropouts">"Interrupções: %1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"Quantas vezes a saída ficou sem áudio durante a reprodução desde que o Aurora foi iniciado. Um buffer de saída maior pode ajudar quando o computador está ocupado."</string>
     <string name="text_output_buffer_61b372" formatted="false">"Buffer de saída"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"Fosco dos painéis"</string>
     <string name="text_playing_music_af9695" formatted="false">"Reproduzindo música"</string>

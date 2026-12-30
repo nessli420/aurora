@@ -1,10 +1,12 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.R
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.desktop.natives.DeviceKind
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.natives.WasapiException
+import com.aurora.music.localization.appString
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -479,5 +481,73 @@ class OutputDeviceTest {
             assertTrue(heard.take(loud * 2).all { it == 0.5f })
             assertTrue(heard.drop(loud * 2).all { it in 0.0499f..0.0501f })
         }
+    }
+
+    @Test fun aDeviceWhoseRateChangedIsAskedAgainWhenOnlyItsStreamSaysSo() {
+        val backend = FakeBackend(speed = 1.0, ringFrames = 4_800)
+        val engine = engine(backend)
+        engine.setQueue(listOf(marked("song", 20_000)))
+        engine.await { it.isPlaying && it.output?.sampleRate == 48_000 }
+        backend.mixRate = 96_000
+        backend.last.invalidated = true
+        engine.await { it.isPlaying && it.output?.sampleRate == 96_000 }
+        assertEquals(96_000, backend.last.sampleRate)
+    }
+
+    @Test fun anExclusiveDeviceThatVanishesPausesInsteadOfPlayingOnTheSpeakers() {
+        val speakers = AudioDevice("speakers", "Speakers", DeviceKind.SPEAKERS, true)
+        // the system may still list it when its stream breaks off, and only refuse to open it again
+        for (listed in listOf(false, true)) {
+            val fake = FakeBackend(listOf(speakers, AudioDevice("dac", "DAC", DeviceKind.UNKNOWN, false)), exclusive = dac, speed = 1.0, ringFrames = 4_800)
+            val gone = AtomicBoolean()
+            val looks = AtomicInteger()
+            val backend = object : OutputBackend by fake {
+                override fun isGone(deviceId: String) =
+                    if (listed) gone.get() && looks.incrementAndGet() > 2 else fake.isGone(deviceId)
+
+                override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
+                    if (gone.get() && deviceId == "dac") throw WasapiException(WasapiException.DEVICE_INVALIDATED)
+                    return fake.open(deviceId, exclusive, sampleRate, encoding, bufferMs)
+                }
+            }
+            val engine = engine(backend)
+            EventLog(engine).use { log ->
+                engine.setOutput("dac", exclusive = true)
+                engine.setQueue(listOf(marked("song $listed", 20_000)))
+                engine.await { it.isPlaying && it.output?.deviceId == "dac" && it.positionMs > 200 }
+                val before = fake.opened.size
+                if (!listed) fake.devices = listOf(speakers)
+                gone.set(true)
+                fake.last.invalidated = true
+                val reason = appString(R.string.text_the_selected_output_device_was_disconnected_00e44e)
+                log.await { EngineEvent.OutputFallback(reason) in it }
+                val paused = engine.await { !it.playWhenReady && it.phase == EnginePhase.READY }
+                assertNull(paused.error)
+                assertTrue("${paused.positionMs}", paused.positionMs > 0)
+                assertTrue(fake.opened.drop(before).all { it.heardFrames() == 0L })
+            }
+        }
+    }
+
+    @Test fun dropoutsAreCountedOverAllStreamsButNotTheEndOfTheMusic() {
+        val backend = FakeBackend(speed = 0.5, ringFrames = 48_000)
+        val engine = engine(backend)
+        engine.setQueue(listOf(marked("long", 20_000)))
+        engine.await { it.isPlaying && it.dropouts == 0L }
+        // before it is heard the stream does not run yet, and nothing counts
+        eventually { backend.last.heardFrames() > 0 }
+        backend.last.underruns = 2
+        engine.await { it.dropouts == 2L }
+        backend.mixRate = 96_000
+        backend.last.invalidated = true
+        eventually { backend.last.sampleRate == 96_000 && backend.last.heardFrames() > 0 }
+        backend.last.underruns = 1
+        engine.await { it.dropouts == 3L }
+        backend.last.countsTheEnd = true
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(marked("short", 300)))
+            log.await { EngineEvent.Ended in it }
+        }
+        assertEquals(3L, engine.await { it.phase == EnginePhase.ENDED }.dropouts)
     }
 }
