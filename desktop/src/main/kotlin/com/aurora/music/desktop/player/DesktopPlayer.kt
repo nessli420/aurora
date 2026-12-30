@@ -52,9 +52,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -64,6 +62,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -219,7 +218,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private var autoplayIds: Set<String> = emptySet()
     private var autoplayJob: Job? = null
     private val autoplayTries = com.aurora.music.data.AutoplayTries()
-    // the last song of the queue that next was pressed on, while what follows it is still being asked for
+    private var autoplayFor = -1L
+    // the last song of the queue that next was pressed on, until something follows it
     private val nextFrom = MutableStateFlow(-1L)
     // shuffle's second tap: autoplay picks mixed in among your shuffled songs; the next tap takes them back out
     private var smartShuffle = false
@@ -421,6 +421,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             syncedEntries = s.entries
             syncedQueue = s.entries.map { it.song }
         }
+        finishNext(s)
         val cur = s.current?.song ?: EMPTY_SONG
         if (s.entries !== djEntries || s.index != djIndex) { djEntries = s.entries; djIndex = s.index; aiDj?.onQueueChanged(djQueue) }
         rules.publish(s)
@@ -663,7 +664,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private suspend fun autoplayPicks(
         seeds: List<Song>, queue: List<Song>, limit: Int = Autoplay.BATCH, transitionsFrom: List<Song> = emptyList(),
         libraryFallback: suspend (List<Song>, (Song) -> Boolean) -> List<Song> = { _, _ -> emptyList() },
-        radio: suspend (Song) -> List<Song> = { deps.repository.radio(it.id) },
+        libraryOnly: Boolean = false,
     ): List<Song> {
         val useHistory = !deps.settingsStore.privateSession.first()
         val useInsights = useHistory && deps.settingsStore.insightsPrefs.first().enabled
@@ -671,8 +672,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val previousPicks = smartIds
         return Autoplay.next(
             seeds, queue, limit = limit,
-            radio = radio,
-            fallback = { seed -> withContext(Dispatchers.IO) { deps.sonic?.buildRadio(seed).orEmpty().drop(1) } },
+            radio = { if (libraryOnly) emptyList() else deps.repository.radio(it.id) },
+            fallback = { seed -> if (libraryOnly) emptyList() else withContext(Dispatchers.IO) { deps.sonic?.buildRadio(seed).orEmpty().drop(1) } },
             libraryFallback = libraryFallback,
             hides = { song -> song.id in previousPicks || deps.repository.isHidden(song) },
             history = if (useHistory) deps.playHistory.history.value else emptyList(),
@@ -689,11 +690,25 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             !loadingRadio && !_state.value.isMix && aiDj?.state?.value?.active != true && Autoplay.follows(current.song)
     }
 
-    // a server can take half a minute to name similar songs, which is too long once next was pressed on [uid]
-    private suspend fun radioUntilNext(uid: Long, seed: Song): List<Song> = coroutineScope {
-        val station = async { deps.repository.radio(seed.id) }
-        val hurry = launch { nextFrom.first { it == uid }; delay(NEXT_WAIT_MS); station.cancel() }
-        try { station.await() } catch (e: CancellationException) { ensureActive(); emptyList() } finally { hurry.cancel() }
+    // a server can take half a minute to name similar songs, so once next was pressed on [uid] others from the library may come first
+    private suspend fun followers(uid: Long, seeds: List<Song>, played: List<Song>): List<Song> = channelFlow {
+        launch { send(autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives)) }
+        nextFrom.collectLatest {
+            if (it != uid) return@collectLatest
+            delay(NEXT_WAIT_MS)
+            val others = autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives, libraryOnly = true)
+            if (others.isNotEmpty()) send(others)
+        }
+    }.first()
+
+    // the song that next was pressed on has one after it by now, unless the listener chose otherwise
+    private fun finishNext(s: EngineState) {
+        val from = nextFrom.value
+        if (from < 0) return
+        val stays = s.current?.uid != from || s.repeat != EngineRepeat.OFF
+        if (!stays && s.index >= s.entries.lastIndex) return
+        nextFrom.value = -1
+        if (!stays) engine.seekTo(s.index + 1, 0)
     }
 
     // once the last song in the queue starts, more like what has been playing follows it, so the music never stops
@@ -701,13 +716,15 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         if (!autoplayFollows(s)) return
         val current = s.current ?: return
         val atEnd = s.phase == EnginePhase.ENDED
-        if (!autoplayTries.due(current.uid, atEnd, uptime()) || autoplayJob?.isActive == true || queueFillJob?.isActive == true) return
+        if (!autoplayTries.due(current.uid, atEnd, uptime()) || autoplayJob?.isActive == true && autoplayFor == current.uid || queueFillJob?.isActive == true) return
         autoplayTries.begin(current.uid, atEnd)
         val generation = queueGeneration
         val played = s.entries.take(s.index + 1).map { it.song }
         val seeds = Autoplay.seeds(played, generatedIds = autoplayIds + smartIds).ifEmpty { return }
+        autoplayJob?.cancel()
+        autoplayFor = current.uid
         autoplayJob = scope.launch {
-            val more = autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives, radio = { radioUntilNext(current.uid, it) })
+            val more = followers(current.uid, seeds, played)
             val now = engine.state.value
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
             if (more.isEmpty() || generation != queueGeneration || now.entries.lastOrNull()?.uid != current.uid) {
@@ -721,8 +738,6 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             queueGeneration++
             // The engine also advances an ended queue on append, preserving whether playback was paused.
             engine.append(more)
-            // by its place, as an ended queue has gone on to it by itself
-            if (nextFrom.value == now.current?.uid) engine.seekTo(now.entries.size, 0)
         }
     }
 
@@ -804,6 +819,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     // takes autoplay's upcoming songs back out, last first so the indices ahead stay put
     private fun dropAutoplay() {
         autoplayJob?.cancel()
+        nextFrom.value = -1
         val s = engine.state.value
         val ids = autoplayIds
         autoplayIds = emptySet()
@@ -1370,6 +1386,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         Diagnostics.action { "jump to number ${index + 1} of the queue" }
         if (index in 0 until queueSize()) {
             starts.next()
+            nextFrom.value = -1
             engine.seekTo(index, 0)
             engine.play()
         }
@@ -1481,7 +1498,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override fun next() {
         Diagnostics.action { "next" }
         val s = engine.state.value
-        if (autoplayFollows(s)) {
+        if (autoplayFollows(s) || queueFillJob?.isActive == true && s.repeat == EngineRepeat.OFF && s.index == s.entries.lastIndex) {
             nextFrom.value = s.current?.uid ?: -1
             if (autoplayJob?.isActive != true) autoplayTries.reset()
             maybeAutoplay(s)

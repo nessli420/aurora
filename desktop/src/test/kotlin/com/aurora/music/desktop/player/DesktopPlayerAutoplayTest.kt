@@ -14,6 +14,7 @@ import com.aurora.music.desktop.audio.EnginePhase
 import com.aurora.music.desktop.closeAndJoin
 import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.model.Song
+import com.aurora.music.viewmodel.SongQueue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -207,13 +208,77 @@ class DesktopPlayerAutoplayTest {
         await("a song of the library") { engine.state.value.current?.song?.id == "other" }
     }
 
+    @Test fun nextKeepsWaitingWhereTheLibraryHasNothing() {
+        val answer = slowServer()
+        on { player.next() }
+        Thread.sleep(3_500)
+        answer.complete(listOf(song("one")))
+        await("the late pick") { engine.state.value.current?.song?.id == "one" }
+    }
+
+    @Test fun nextThatWasTakenBackLeavesTheServerItsTime() {
+        backend.library = listOf(song("other"))
+        val answer = slowServer()
+        on { player.next() }
+        Thread.sleep(300)
+        on { player.seekTo(0.5f) }
+        Thread.sleep(3_500)
+        answer.complete(listOf(song("one")))
+        await("the pick") { ids().size > 1 }
+        assertEquals(listOf("seed", "one"), ids())
+        assertEquals("seed", engine.state.value.current?.song?.id)
+    }
+
+    @Test fun nextCountsOnlyOnce() {
+        val answer = slowServer()
+        on { player.next() }
+        answer.complete(listOf(song("one")))
+        await("the pick") { engine.state.value.current?.song?.id == "one" }
+        on { player.jumpTo(0) }
+        runBlocking { container.settingsStore.setAutoplayRadio(false) }
+        await("the picks to leave") { ids() == listOf("seed") }
+        runBlocking { container.settingsStore.setAutoplayRadio(true) }
+        await("new picks") { ids().size > 1 }
+        Thread.sleep(300)
+        assertEquals("seed", engine.state.value.current?.song?.id)
+    }
+
+    @Test fun nextIsForgottenWhenTheSongIsToRepeat() {
+        val answer = slowServer()
+        on { player.next(); player.cycleRepeat(); player.cycleRepeat() }
+        answer.complete(listOf(song("one")))
+        await("the pick") { ids().size > 1 }
+        Thread.sleep(300)
+        assertEquals("seed", engine.state.value.current?.song?.id)
+    }
+
+    @Test fun nextGoesOnToASongAddedMeanwhileAndFromThereToo() {
+        val answer = slowServer()
+        on { player.next(); player.addToQueue(song("mine")) }
+        await("the added song") { engine.state.value.current?.song?.id == "mine" }
+        on { player.next() }
+        // the first question may still be open, the one for the added song is answered
+        await("a pick after it") { engine.state.value.index == 2 }
+        assertEquals("rmine-0", engine.state.value.current?.song?.id)
+        answer.complete(emptyList())
+    }
+
+    @Test fun nextGoesOnOnceTheRestOfTheLibraryIsThere() {
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(listOf(song("seed"))) { rest.await() }, null, false) }
+        await("the first song") { engine.state.value.current?.song?.id == "seed" }
+        on { player.next() }
+        assertEquals("seed", engine.state.value.current?.song?.id)
+        rest.complete(listOf(song("seed"), song("second"), song("third")))
+        await("the second song") { engine.state.value.current?.song?.id == "second" }
+    }
+
     @Test fun nextAsksAgainAtOnceWhenNothingCameBack() {
         answerNothingAtFirst()
         on { player.play(song("seed")) }
         await("the first request") { backend.requestedSeeds.size == 1 }
-        Thread.sleep(300)
-        on { player.next() }
-        await("the first pick") { engine.state.value.index == 1 }
+        // pressed again while the first round may still end, which asks for nothing new
+        await("the first pick") { if (engine.state.value.index == 0) player.next(); engine.state.value.index == 1 }
         assertEquals(2, backend.requestedSeeds.size)
     }
 
