@@ -59,12 +59,6 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
-        <!-- ml kit starts on first lyric translation, see LyricsTranslator -->
-        <provider
-            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
-            android:authorities="${applicationId}.mlkitinitprovider"
-            tools:node="remove" />
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"
@@ -77,10 +71,6 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
-
-        <meta-data
-            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.aurora.music.playback.CastOptionsProvider" />
 
         <activity
             android:name=".AuroraActivity"

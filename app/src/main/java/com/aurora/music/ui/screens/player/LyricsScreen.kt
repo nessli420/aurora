@@ -197,12 +197,14 @@ internal fun LyricsScreen(
                         Icon(Icons.Outlined.Info, appString(R.string.genius_about), tint = Color.White)
                     }
                 }
-                val translating = com.aurora.music.ui.theme.LocalUiPrefs.current.lyricsTranslate
-                val scope = rememberCoroutineScope()
-                IconButton(onClick = { interactionVersion++; scope.launch { container.settingsStore.setLyricsTranslate(!translating) } },
-                    enabled = controlsVisible) {
-                    Icon(Icons.Default.Translate, appString(R.string.lyrics_translate),
-                        tint = if (translating) Color.White else Color.White.copy(alpha = .45f))
+                if (!com.aurora.music.BuildConfig.FDROID) {
+                    val translating = com.aurora.music.ui.theme.LocalUiPrefs.current.lyricsTranslate
+                    val scope = rememberCoroutineScope()
+                    IconButton(onClick = { interactionVersion++; scope.launch { container.settingsStore.setLyricsTranslate(!translating) } },
+                        enabled = controlsVisible) {
+                        Icon(Icons.Default.Translate, appString(R.string.lyrics_translate),
+                            tint = if (translating) Color.White else Color.White.copy(alpha = .45f))
+                    }
                 }
                 IconButton(onClick = onClose, enabled = controlsVisible) {
                     Icon(Icons.Default.KeyboardArrowDown, appString(R.string.text_collapse_9cf188), tint = Color.White)

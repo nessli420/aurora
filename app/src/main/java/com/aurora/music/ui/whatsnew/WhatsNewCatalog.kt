@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.aurora.music.BuildConfig
 import com.aurora.music.R
 import com.aurora.music.navigation.Routes
 import com.aurora.music.ui.rating.RatingPreview
@@ -86,7 +87,7 @@ object WhatsNewCatalog {
                 R.string.whats_new_cast_streams, R.string.whats_new_connection, R.string.whats_new_right_version,
                 R.string.whats_new_alarm_heard, R.string.whats_new_widget_closed, R.string.whats_new_sd_rescan,
                 R.string.whats_new_offline_plays, R.string.whats_new_diagnostics,
-            ),
+            ).filterNot { BuildConfig.FDROID && it == R.string.whats_new_cast_streams },
         ),
         WhatsNewRelease(
             "4.1.0",

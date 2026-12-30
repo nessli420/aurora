@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_lyrics_settings_summary">"同步和首选来源"</string>
+    <string name="fdroid_network_summary">"DLNA 和已配对的 Aurora 设备"</string>
+</resources>

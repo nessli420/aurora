@@ -83,19 +83,15 @@ class StorageInventory(private val context: Context, private val container: AppC
             stemModel = container.stemSeparator.modelBytes(),
             aiDjModel = container.aiDjModels.bytes(),
             aiDjVoiceModel = container.aiDjVoiceModels.bytes(),
-            aiDjSpeakerModel = container.aiDjSpeakerModels.bytes(),
+            aiDjSpeakerModel = container.aiDjSpeakerModels?.bytes() ?: 0L,
             languagePacks = packs,
-            languagePackBytes = if (packs.isEmpty()) 0L else languagePackDirs().sumOf { it.diskBytes() },
+            languagePackBytes = if (packs.isEmpty()) 0L else container.lyricsTranslator.packBytes(),
             insightsPlays = insights,
             locatedPlays = located,
         )
     }
 
     private val mapTiles get() = File(context.cacheDir, MAP_TILES)
-
-    private fun languagePackDirs(): List<File> = listOf(context.filesDir, context.noBackupFilesDir).flatMap { root ->
-        root.listFiles().orEmpty().filter { it.isDirectory && "mlkit" in it.name && "translate" in it.name }
-    }
 
     private fun temporaryFiles(): List<File> {
         val busy = container.youTubeDownloader.states.value.values.any { it !is YouTubeDownloader.State.Done && it !is YouTubeDownloader.State.Failed }

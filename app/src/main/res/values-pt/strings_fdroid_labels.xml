@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_lyrics_settings_summary">"Sincronização e fontes preferidas"</string>
+    <string name="fdroid_network_summary">"DLNA e dispositivos Aurora pareados"</string>
+</resources>

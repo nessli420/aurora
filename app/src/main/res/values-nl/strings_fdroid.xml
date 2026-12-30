@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"Dit is de F-Droid-versie"</string>
+    <string name="fdroid_notice_body">"Deze heeft minder functies, omdat F-Droid alleen vrije software accepteert. Dit ontbreekt hier:"</string>
+    <string name="fdroid_notice_cast">"Casten naar een Chromecast"</string>
+    <string name="fdroid_notice_translate">"Vertaling van songteksten"</string>
+    <string name="fdroid_notice_voice">"Natuurlijke dj-stem"</string>
+    <string name="fdroid_notice_full">"De versie met alles erin staat op GitHub."</string>
+    <string name="fdroid_notice_uninstall">"Verwijder deze eerst als je wilt overstappen."</string>
+    <string name="fdroid_notice_get">"Volledige versie halen"</string>
+    <string name="fdroid_notice_keep">"Deze houden"</string>
+</resources>

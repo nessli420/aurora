@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"これは F-Droid 版です"</string>
+    <string name="fdroid_notice_body">"F-Droid は自由ソフトウェアだけを受け付けるため、機能が少なくなっています。ここにない機能："</string>
+    <string name="fdroid_notice_cast">"Chromecast へのキャスト"</string>
+    <string name="fdroid_notice_translate">"歌詞の翻訳"</string>
+    <string name="fdroid_notice_voice">"自然な DJ ボイス"</string>
+    <string name="fdroid_notice_full">"すべての機能が入った版は GitHub にあります。"</string>
+    <string name="fdroid_notice_uninstall">"切り替えるには、先にこの版をアンインストールしてください。"</string>
+    <string name="fdroid_notice_get">"完全版を入手"</string>
+    <string name="fdroid_notice_keep">"このまま使う"</string>
+</resources>

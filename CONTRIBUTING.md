@@ -30,7 +30,7 @@ For releases, set `versionName` in `version.properties` to the GitHub tag withou
 ./gradlew :desktop:packageMsi :desktop:packageExe -PreleaseTag=V4.1.0
 ```
 
-Sign the Android APK with the same key as the previous release and name it `Aurora-<version>.apk`. Keep the public Windows filenames `Aurora-<version>.msi` and `Aurora-<version>.exe` even when the generated installers include a fourth version component. The in-app updater compares release versions, so people who already have that version need to install a same-tag rebuild manually.
+Sign the Android APK with the same key as the previous release and name it `Aurora-<version>-universal.apk`. The version for F-Droid is a second run with `-Paurora.fdroid=true`, signed with the same key and named `Aurora-<version>-fdroid.apk`. Versions up to 4.2.0 can only update themselves from a release with two APKs if the full one ends in `universal.apk`. Keep the public Windows filenames `Aurora-<version>.msi` and `Aurora-<version>.exe` even when the generated installers include a fourth version component. The in-app updater compares release versions, so people who already have that version need to install a same-tag rebuild manually.
 
 ## Make a change
 

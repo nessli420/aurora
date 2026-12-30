@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="github_updates_title">"GitHub 업데이트"</string>
+    <string name="github_updates_desc">"F-Droid가 이미 Aurora를 업데이트합니다. 이 설정을 켜면 Aurora를 열 때 GitHub에서도 새 버전을 찾습니다. 이 업데이트는 F-Droid의 검사를 거치지 않습니다."</string>
+    <string name="github_updates_through_fdroid">"%1$s 버전이 나왔습니다. 이 앱은 F-Droid에서 받은 것이므로 업데이트도 F-Droid에서 받습니다."</string>
+</resources>

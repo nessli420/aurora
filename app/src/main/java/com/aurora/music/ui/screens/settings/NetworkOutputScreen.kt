@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
+import com.aurora.music.BuildConfig
 import com.aurora.music.playback.network.NetworkOutputManager
 import com.aurora.music.playback.network.NetworkTarget
 
@@ -51,14 +52,16 @@ fun NetworkOutputControls(
 ) {
     val state by manager.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxWidth()) {
-        SettingsSectionTitle("Chromecast")
-        SettingsGroup {
-            SegmentedRow(appString(R.string.text_audio_acdac2), listOf(appString(R.string.text_direct_bc8152), appString(R.string.text_processed_8291b2)), if (state.processedCast) 1 else 0) {
-                manager.setProcessedCast(it == 1)
+        if (!BuildConfig.FDROID) {
+            SettingsSectionTitle("Chromecast")
+            SettingsGroup {
+                SegmentedRow(appString(R.string.text_audio_acdac2), listOf(appString(R.string.text_direct_bc8152), appString(R.string.text_processed_8291b2)), if (state.processedCast) 1 else 0) {
+                    manager.setProcessedCast(it == 1)
+                }
+                Text(if (state.processedCast) appString(R.string.text_applies_aurora_s_effects_before_sending_audio_a462ad) else appString(R.string.text_the_receiver_plays_the_source_aurora_s_effects_are_bypassed_e273f5),
+                    Modifier.padding(start = settingsSide(), end = settingsSide(), bottom = 14.dp), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(if (state.processedCast) appString(R.string.text_applies_aurora_s_effects_before_sending_audio_a462ad) else appString(R.string.text_the_receiver_plays_the_source_aurora_s_effects_are_bypassed_e273f5),
-                Modifier.padding(start = settingsSide(), end = settingsSide(), bottom = 14.dp), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         SettingsReveal(state.receiverName != null || state.preparing || state.error != null) {
             SettingsSectionTitle(appString(R.string.text_playback_c8e308))

@@ -112,6 +112,7 @@ internal fun PlayingFrom(song: Song, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun LyricsTranslateKey() {
+    if (com.aurora.music.BuildConfig.FDROID) return
     val on = LocalUiPrefs.current.lyricsTranslate
     val store = (LocalContext.current.applicationContext as AuroraApplication).container.settingsStore
     val scope = rememberCoroutineScope()

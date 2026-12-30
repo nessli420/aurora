@@ -18,11 +18,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-sealed interface LyricsTranslation {
-    data class Ready(val lines: List<String?>) : LyricsTranslation
-    data class Pending(val language: String, val needsWifi: Boolean) : LyricsTranslation
-}
-
 // everything runs on the phone; only the language packs are fetched once, on wi-fi
 class LyricsTranslator(private val context: Context, private val canDownload: () -> Boolean) {
     // the manifest drops ml kit's init provider; every ml kit call goes through these two first
@@ -78,6 +73,10 @@ class LyricsTranslator(private val context: Context, private val canDownload: ()
     suspend fun packs(): List<String> = runCatching {
         models.getDownloadedModels(TranslateRemoteModel::class.java).await().map { it.language }.sorted()
     }.getOrDefault(emptyList())
+
+    fun packBytes(): Long = listOf(context.filesDir, context.noBackupFilesDir).flatMap { root ->
+        root.listFiles().orEmpty().filter { it.isDirectory && "mlkit" in it.name && "translate" in it.name }
+    }.sumOf { it.diskBytes() }
 
     suspend fun deletePack(language: String): Boolean = runCatching {
         models.deleteDownloadedModel(TranslateRemoteModel.Builder(language).build()).await()

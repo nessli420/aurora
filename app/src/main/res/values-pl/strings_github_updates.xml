@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="github_updates_title">"Aktualizacje z GitHuba"</string>
+    <string name="github_updates_desc">"F-Droid już aktualizuje aplikację Aurora. Gdy to włączysz, Aurora przy otwieraniu szuka nowych wersji także na GitHubie. Te aktualizacje omijają kontrole F-Droida."</string>
+    <string name="github_updates_through_fdroid">"Wyszła wersja %1$s. Ta aplikacja pochodzi z F-Droida, więc tam dostanie aktualizację."</string>
+</resources>

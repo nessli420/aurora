@@ -13,5 +13,6 @@
     <exclude domain="file" path="sonic-index-v4/" />
     <exclude domain="file" path="extension-index/" />
     <exclude domain="sharedpref" path="app_updates.xml" />
+    <exclude domain="sharedpref" path="fdroid.xml" />
     <exclude domain="external" path="Download/updates/" />
 </full-backup-content>

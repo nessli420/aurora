@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fdroid_notice_title">"\u2067هذا إصدار F-Droid\u2069"</string>
+    <string name="fdroid_notice_body">"\u2067ميزاته أقل، لأن F-Droid لا يقبل إلا البرمجيات الحرة. غير متوفر هنا:\u2069"</string>
+    <string name="fdroid_notice_cast">"\u2067الإرسال إلى Chromecast\u2069"</string>
+    <string name="fdroid_notice_translate">"\u2067ترجمة كلمات الأغاني\u2069"</string>
+    <string name="fdroid_notice_voice">"\u2067الصوت الطبيعي لمنسق الموسيقى\u2069"</string>
+    <string name="fdroid_notice_full">"\u2067الإصدار الذي يضم كل الميزات موجود على GitHub.\u2069"</string>
+    <string name="fdroid_notice_uninstall">"\u2067للانتقال إليه، ألغِ تثبيت هذا الإصدار أولًا.\u2069"</string>
+    <string name="fdroid_notice_get">"\u2067الحصول على الإصدار الكامل\u2069"</string>
+    <string name="fdroid_notice_keep">"\u2067الاحتفاظ بهذا الإصدار\u2069"</string>
+</resources>
