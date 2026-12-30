@@ -62,7 +62,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -690,17 +689,6 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             !loadingRadio && !_state.value.isMix && aiDj?.state?.value?.active != true && Autoplay.follows(current.song)
     }
 
-    // a server can take half a minute to name similar songs, so once next was pressed on [uid] others from the library may come first
-    private suspend fun followers(uid: Long, seeds: List<Song>, played: List<Song>): List<Song> = channelFlow {
-        launch { send(autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives)) }
-        nextFrom.collectLatest {
-            if (it != uid) return@collectLatest
-            delay(NEXT_WAIT_MS)
-            val others = autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives, libraryOnly = true)
-            if (others.isNotEmpty()) send(others)
-        }
-    }.first()
-
     // the song that next was pressed on has one after it by now, unless the listener chose otherwise
     private fun finishNext(s: EngineState) {
         val from = nextFrom.value
@@ -724,7 +712,9 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         autoplayJob?.cancel()
         autoplayFor = current.uid
         autoplayJob = scope.launch {
-            val more = followers(current.uid, seeds, played)
+            val more = Autoplay.followers(nextFrom.map { it == current.uid },
+                similar = { autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives) },
+                others = { autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives, libraryOnly = true) })
             val now = engine.state.value
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
             if (more.isEmpty() || generation != queueGeneration || now.entries.lastOrNull()?.uid != current.uid) {
@@ -1613,7 +1603,6 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     private companion object {
         const val SLEEP_FADE_MS = 6_000
-        const val NEXT_WAIT_MS = 3_000L
         const val RESUME_START_MS = 3_000L
         const val RESUME_SAVE_MS = 15_000L
         const val FILL_BATCH = 500
