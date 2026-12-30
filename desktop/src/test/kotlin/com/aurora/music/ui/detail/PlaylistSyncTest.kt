@@ -24,7 +24,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
+import com.aurora.music.data.MERGE_NAMESPACE_SEP
+import com.aurora.music.data.ORIGIN_MIX
 import com.aurora.music.data.ServerType
+import com.aurora.music.data.toSavedTrack
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.connect.ConnectTrustStore
 import com.aurora.music.desktop.connect.TRUST
@@ -68,8 +71,7 @@ class PlaylistSyncTest {
         override fun start(name: String, id: String, port: Int, connect: Boolean) = Unit
         override fun stop() = Unit
     }
-    private val type = ServerType.SOUNDCLOUD
-    private val songs = (1..3).map { Song("s$it", "Glass Harbor $it", "Nova Pilot", "", "", 200) }
+    private val songs = (1..3).map { Song("yt${MERGE_NAMESPACE_SEP}s$it", "Glass Harbor $it", "Nova Pilot", "", "", 200) }
     private val said = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val sync = appString(R.string.copy_sync)
     private val allow = appString(R.string.copy_allow)
@@ -77,20 +79,23 @@ class PlaylistSyncTest {
     private fun AccountEnvironment.server(name: String) = EndpointServer(name, { connectIdentity(WebCredentials(File(root, "Local"), "aurora-connect")) },
         emptyList(), container.connectTrust::saveControllers, silent, { "127.0.0.1" }, "test", reachable = { emptyList() }, copy = container.deviceCopies.desk)
 
-    private fun DesktopContainer.songs(id: String) = guestLikes.playlist(type, id)?.songIds
-    private fun DesktopContainer.takeOut(id: String, song: String) = guestLikes.changePlaylist(type, id) { p -> p.copy(songs = p.songs!!.filterNot { it.id == song }) }
+    private fun DesktopContainer.songs(id: String) = localStore.playlist(id)?.trackIds
+    private fun DesktopContainer.takeOut(id: String, song: String) = localStore.removeTracks(id, listOf("yt$MERGE_NAMESPACE_SEP$song"))
     private fun SkikoComposeUiTest.shot(name: String) { waitForIdle(); Image.makeFromBitmap(captureToImage().asSkiaBitmap()).save("sync", name) }
     private fun SkikoComposeUiTest.sees(text: String) = waitUntil(timeoutMillis = 20_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun aPlaylistGoesToTheOtherDeviceFromItsPageAndAsksOnlyUntilBothTrustEachOther() = AccountEnvironment().use { desk -> AccountEnvironment().use { phone ->
         val here = desk.container
         val there = phone.container
-        val road = here.guestLikes.createPlaylist(type, "Road", songs)
+        val road = here.localStore.createPlaylist("Road").also { id -> here.localStore.addTracks(id, songs.map { it.id }, songs.map { it.toSavedTrack() }) }
+        val mix = here.localStore.createPlaylist("Mix").also { here.localStore.setOrigin(it, ORIGIN_MIX) }
+        val clouds = here.guestLikes.createPlaylist(ServerType.SOUNDCLOUD, "Clouds", songs)
         val servers = listOf(desk.server("Desk"), phone.server("Phone"))
         try {
             servers.first().start(port = 0)
             RendererClient(servers.last().start(port = 0)).use { it.pair("Desk", servers.last().beginPairing().code) }.let(here.connectTrust::saveRenderer)
             var settings by mutableStateOf(false)
+            var shown by mutableStateOf(road)
             runSkikoComposeUiTest(size = Size(1180f, 1500f)) {
                 setContent {
                     desk.Content {
@@ -107,7 +112,7 @@ class PlaylistSyncTest {
                                     state = DetailUiState(loading = false, data = sample.copy(info = sample.info.copy(title = "Road", typeLabel = "Playlist"), tracks = songs)),
                                     onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
                                     isItemLiked = false, onToggleItemLike = {}, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {},
-                                    onRemoveDownloads = {}, collectionKey = "playlist:$road",
+                                    onRemoveDownloads = {}, collectionKey = "playlist:$shown",
                                 )
                             }
                             PlaylistSyncHost(playlists, { peers }, { said += it }) { icon, label, detail, selected, onClick -> DeviceRow(icon, label, detail, selected, onClick = onClick) }
@@ -119,6 +124,16 @@ class PlaylistSyncTest {
                 }
                 waitUntil(timeoutMillis = 20_000) { onAllNodesWithContentDescription(sync).fetchSemanticsNodes().isNotEmpty() }
                 shot("page")
+                for (other in listOf(mix, clouds, "37i9dQZF1DX")) {
+                    shown = other
+                    waitForIdle()
+                    Thread.sleep(500)
+                    waitForIdle()
+                    onAllNodesWithContentDescription(sync).assertCountEquals(0)
+                }
+                shot("page-mix")
+                shown = road
+                waitUntil(timeoutMillis = 20_000) { onAllNodesWithContentDescription(sync).fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithContentDescription(sync).performClick()
                 sees(allow)
                 shot("asks")
@@ -154,8 +169,8 @@ class PlaylistSyncTest {
                 onNodeWithText(sync).performClick()
                 waitUntil(timeoutMillis = 20_000) { said.size == 2 }
                 assertEquals(setOf(appString(R.string.copy_synced, "Road", "Phone"), "there: " + appString(R.string.copy_synced, "Road", "Desk")), said.toSet())
-                assertEquals(listOf("s3"), here.songs(road))
-                assertEquals(listOf("s3"), there.songs(road))
+                assertEquals(listOf(songs.last().id), here.songs(road))
+                assertEquals(listOf(songs.last().id), there.songs(road))
                 onAllNodesWithText(allow).assertCountEquals(0)
             }
         } finally { servers.forEach { it.stop() } }

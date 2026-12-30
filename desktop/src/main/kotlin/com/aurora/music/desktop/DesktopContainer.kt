@@ -154,7 +154,7 @@ class DesktopContainer(
     val musicBrainz by lazy { com.aurora.music.data.remote.MusicBrainzClient(http) }
     private val acoustIdKey = settingsStore.acoustIdKey.stateIn(scope, SharingStarted.Eagerly, "")
     val acoustId by lazy { com.aurora.music.data.remote.AcoustIdClient(apiKeyProvider = { acoustIdKey.value }, base = http) }
-    private val localStore = LocalStore(paths.roaming)
+    internal val localStore = LocalStore(paths.roaming)
     val listeningLevels = com.aurora.music.data.listening.ListeningLevelStore(java.io.File(paths.local, "listening_levels.json"), settingsStore.processingRoutes)
     // edits that were not saved yet, for pages that come back
     val tuningDrafts = com.aurora.music.data.tuning.TuningDrafts()

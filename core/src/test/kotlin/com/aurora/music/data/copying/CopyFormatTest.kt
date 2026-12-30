@@ -55,6 +55,7 @@ class CopyFormatTest {
             arrayOf(head, """smart {"id":"s","changedAt":9223372036854775807}""", """end {"rows":2}"""),
             arrayOf(head, """playlist {"id":"local-pl-1","title":"T","named":9223372036854775807}""", """end {"rows":2}"""),
             arrayOf(head, """playlist {"id":"local-pl-1","title":"T","named":-5}""", """end {"rows":2}"""),
+            arrayOf(head, """playlist {"id":"local-pl-1","title":"T","described":-5}""", """end {"rows":2}"""),
             arrayOf(head, """likes {"ids":["1"]}""", """end {"rows":2}"""),
             arrayOf(head.replace("history", "passwords"), """end {"rows":1}"""),
             arrayOf("""head {"aurora":"backup","format":1}""", """end {"rows":1}"""),
