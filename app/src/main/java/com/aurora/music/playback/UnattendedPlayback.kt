@@ -27,13 +27,14 @@ internal suspend fun AppContainer.autoplayPicks(
     seeds: List<Song>, queue: List<Song>, limit: Int = Autoplay.BATCH, transitionsFrom: List<Song> = emptyList(),
     skip: Set<String> = emptySet(), likedIds: Set<String> = emptySet(),
     libraryFallback: suspend (List<Song>, (Song) -> Boolean) -> List<Song> = { _, _ -> emptyList() },
+    libraryOnly: Boolean = false,
 ): List<Song> {
     val useHistory = !settingsStore.privateSession.first()
     val useInsights = useHistory && settingsStore.insightsPrefs.first().enabled
     return Autoplay.next(
         seeds, queue, limit = limit,
-        radio = { repository.radio(it.id) },
-        fallback = { seed -> withContext(Dispatchers.IO) { sonicEngine.buildRadio(seed).drop(1) } },
+        radio = { if (libraryOnly) emptyList() else repository.radio(it.id) },
+        fallback = { seed -> if (libraryOnly) emptyList() else withContext(Dispatchers.IO) { sonicEngine.buildRadio(seed).drop(1) } },
         hides = { song -> song.id in skip || repository.isHidden(song) },
         history = if (useHistory) playHistory.history.value else emptyList(),
         likedIds = if (useHistory) likedIds else emptySet(),
