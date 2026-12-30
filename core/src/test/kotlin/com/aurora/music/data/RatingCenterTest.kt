@@ -2119,6 +2119,29 @@ class RatingCenterTest {
         job.cancelAndJoin()
     }
 
+    @Test fun aTokenOfSomebodyWhoIsGoneAgainIsNotUsed() = test {
+        online = false
+        open().run { runCurrent(); rate(song, 5); kill() }
+        // bob comes and goes while a token for alice is asked for
+        lateinit var late: Run
+        val back = CompletableDeferred<Unit>()
+        login = object : MusicBrainzLogin by Login("alice") {
+            override val name = MutableStateFlow<String?>("alice")
+            override suspend fun token(): String {
+                if (back.isCompleted) return "alice-1"
+                for (who in listOf("bob", "alice")) { name.value = who; late.accounts.first { it.musicBrainz == who } }
+                back.complete(Unit)
+                return "bob-1"
+            }
+        }
+        late = open()
+        online = true
+        back.await()
+        late.rate(other, 2)
+        late.untilSent(other)
+        assertEquals(listOf("alice other=2"), sent)
+    }
+
     @Test fun theSamePersonSigningInAgainSendsWhatWaited() = test {
         listens.value = listener("alice")
         val ratings = open()

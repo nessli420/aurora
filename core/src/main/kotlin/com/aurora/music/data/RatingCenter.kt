@@ -50,12 +50,12 @@ class RatingCenter(
         if (!flushQueues()) throw IOException("What waits could not be saved")
         persistBackupFileAtomically(file, bytes)
     }
-    private val stars: Service = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0, 0..5, { sending }, { saved.saved.value.musicBrainz }, { saved.saved.value.stars }, saved::setStars, { saved.saved.value.starsBefore }, saved::setStarsBefore, saved::starsBelongTo, saved::forgetStars) { owner, items ->
-        musicBrainz(LoginOf(owner)).send(items)
+    private val stars: Service = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0, 0..5, { sending }, { saved.saved.value.musicBrainz }, { saved.saved.value.stars }, saved::setStars, { saved.saved.value.starsBefore }, saved::setStarsBefore, saved::starsBelongTo, saved::forgetStars) { asker, items ->
+        musicBrainz(LoginOf(asker)).send(items)
     }
-    private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, feelingPauseMs, -1..1, { true }, { saved.saved.value.listenBrainz }, { saved.saved.value.feelings }, saved::setFeeling, { saved.saved.value.feelingsBefore }, saved::setFeelingBefore, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
+    private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, feelingPauseMs, -1..1, { true }, { saved.saved.value.listenBrainz }, { saved.saved.value.feelings }, saved::setFeeling, { saved.saved.value.feelingsBefore }, saved::setFeelingBefore, saved::feelingsBelongTo, saved::forgetFeelings) { asker, items ->
         val account = listener
-        if (!samePerson(account.username, owner)) SubmitResult.UNAUTHORIZED else items.single().let { listenBrainz.feedback(account.token, it.mbid, it.value) }
+        if (!samePerson(account.username, asker.name)) SubmitResult.UNAUTHORIZED else items.single().let { listenBrainz.feedback(account.token, it.mbid, it.value) }
     }
 
     @Volatile private var listener = ListenBrainzAccount()
@@ -182,7 +182,7 @@ class RatingCenter(
         val mbid = idOf(target.mbid)
         val song = target.kind == RatingKind.SONG
         val feeling = async { song && feelings.refresh(mbid) { feelings.account.value?.let { listenBrainz.feedbackOf(it, mbid) } } }
-        val asker = stars.owner()
+        val asker = stars.asker()
         stars.refresh(mbid) {
             musicBrainz(LoginOf(asker)).read(target.copy(mbid = mbid))?.also { read ->
                 if (read.mbid != mbid) {
@@ -192,7 +192,7 @@ class RatingCenter(
                     move(target.kind, mbid, read.mbid, listener, listener?.takeIf { told }?.let { listenBrainz.feedbackOf(it, read.mbid) })
                 }
                 // somebody else can be here by now
-                synchronized(stars) { saved.setCommunity(idOf(mbid), read.community?.copy(mine = read.mine.takeIf { samePerson(stars.owner(), asker) })) }
+                synchronized(stars) { saved.setCommunity(idOf(mbid), read.community?.copy(mine = read.mine.takeIf { samePerson(stars.owner(), asker.name) })) }
             }?.mine
         }
     }
@@ -284,9 +284,12 @@ class RatingCenter(
 
     private fun flushQueues() = listOf(stars.queue.flushNow(), feelings.queue.flushNow()).all { it }
 
+    // [turn] tells two sign-ins by the same person apart when somebody else was here in between
+    private class Asker(val name: String?, val turn: Int)
+
     // no token when somebody else signed in meanwhile, so ratings can't end up on their profile
-    private inner class LoginOf(private val owner: String?) : MusicBrainzLogin by login {
-        override suspend fun token(): String? = login.token()?.takeIf { samePerson(login.name.first(), owner) }
+    private inner class LoginOf(private val asker: Asker) : MusicBrainzLogin by login {
+        override suspend fun token(): String? = login.token()?.takeIf { samePerson(login.name.first(), asker.name) && stars.turn == asker.turn }
     }
 
     // stars or feelings: what waits, and for whom
@@ -306,12 +309,15 @@ class RatingCenter(
         val note: (String, Before?) -> Unit,
         private val belongTo: (String) -> Unit,
         private val forget: () -> Unit,
-        private val send: suspend (String?, List<PendingRating>) -> SubmitResult,
+        private val send: suspend (Asker, List<PendingRating>) -> SubmitResult,
     ) {
         // null while not connected; until the settings are read it is whoever was signed in last
         val account = MutableStateFlow(owner())
         // somebody is signed in, so an empty account after this is a sign-out
         @Volatile private var seen = false
+        // goes up whenever somebody leaves
+        @Volatile var turn = 0
+            private set
         val queue = RatingQueue(scope, file, ready = { seen && wanted() && account.value != null && samePerson(account.value, owner()) }, batch = batch, held = ::unread, send = ::deliver)
         // the questions about each song or album that are on their way, gone once their answers would be out of date
         private val asked = HashMap<String, Set<Any>>()
@@ -322,14 +328,16 @@ class RatingCenter(
         val turnedDown: MutableSet<String> = ConcurrentHashMap.newKeySet()
         @Volatile private var sentAt = System.nanoTime() - pauseMs * 1_000_000
 
+        fun asker() = synchronized(this) { Asker(owner(), turn) }
+
         private suspend fun deliver(items: List<PendingRating>): SubmitResult {
             delay(pauseMs - (System.nanoTime() - sentAt) / 1_000_000)
             // one was replaced or somebody else signed in; leaving it out would count it as sent once it goes back to this value
-            val owner = synchronized(this) { if (items.all { it == queue.waiting(it.mbid) }) owner() else return SubmitResult.RETRY }
+            val asker = synchronized(this) { if (items.all { it == queue.waiting(it.mbid) }) asker() else return SubmitResult.RETRY }
             saved.flushNow()
             val fit = items.filter { it.value in range }
             sentAt = System.nanoTime()
-            val result = if (fit.isEmpty()) SubmitResult.SENT else send(owner, fit)
+            val result = if (fit.isEmpty()) SubmitResult.SENT else send(asker, fit)
             if (result == SubmitResult.REJECTED && items.size == 1) {
                 // it isn't on the profile and never will be
                 synchronized(this) { items.single().let { if (it == queue.waiting(it.mbid)) { save(it.mbid, 0); turnedDown += it.mbid; read -= it.mbid } } }
@@ -459,6 +467,7 @@ class RatingCenter(
                 if (leaves) {
                     // nobody rates until the disk knows about it
                     account.value = null
+                    turn++
                     queue.clear()
                     asked.clear()
                     read.clear()
