@@ -1331,12 +1331,18 @@ class MusicRepository(
         return done
     }
 
+    /** The cover of this playlist came from another device; [worn] is the one it had here before. */
+    suspend fun coverArrived(id: String, worn: CoverImage?) {
+        val key = PlaylistCovers.key(null, id)
+        attempt(Unit) { refreshDownloadedCover(id, key, playlistCovers?.image(key), stays = true, worn = worn) }
+    }
+
     suspend fun deletePlaylist(id: String): Boolean {
         val source = backend ?: return false
         val deleted = if (savedMix("playlist", id) != null) { ownPlaylists?.deletePlaylist(id); true } else source.deletePlaylist(id)
         Diagnostics.action { "delete a playlist of ${source.session.type}: ${if (deleted) "done" else "refused"}" }
         if (deleted) {
-            attempt(Unit) { playlistCovers?.set(coverKey(id, source), null) }
+            attempt(Unit) { playlistCovers?.forget(coverKey(id, source)) }
             onPlaylistDeleted(source.session.accountKey(), id)
             playlistDeletionEvents.tryEmit(id)
             playlistChangeEvents.tryEmit(id)
