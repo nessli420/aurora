@@ -23,6 +23,8 @@ data class LocalPlaylist(
     val edited: Map<String, Long>? = null,
     // when the listener last changed the title
     val named: Long? = null,
+    // and the description
+    val described: Long? = null,
 )
 
 const val LOCAL_PLAYLIST_PREFIX = "local-pl-"
@@ -122,7 +124,8 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
 
     fun updatePlaylist(id: String, name: String?, subtitle: String?) = synchronized(lock) {
         state = state.copy(playlists = state.playlists.orEmpty().map {
-            if (it.id == id) it.copy(title = name ?: it.title, subtitle = subtitle ?: it.subtitle, named = SongEdits.named(it.named, it.title, name ?: it.title)) else it
+            if (it.id == id) it.copy(title = name ?: it.title, subtitle = subtitle ?: it.subtitle,
+                named = SongEdits.written(it.named, it.title, name ?: it.title), described = SongEdits.written(it.described, it.subtitle, subtitle ?: it.subtitle)) else it
         })
         persist()
     }
