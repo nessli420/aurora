@@ -65,6 +65,8 @@ data class SignalPath(
     val songId: String? = null,
     /** What the stages say about a headphone correction, with the name somebody gave it, which the report leaves out. */
     val correction: String? = null,
+    // samples go out past every effect of aurora
+    val untouched: Boolean = false,
 ) {
     /** what a stage does right now; the last reading stays behind when the music pauses. */
     fun liveMeter(id: String) = nodeMeters.firstOrNull { it.id == id && measurements?.playing != false }

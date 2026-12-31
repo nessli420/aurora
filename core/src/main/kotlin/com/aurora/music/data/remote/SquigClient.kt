@@ -3,6 +3,7 @@ package com.aurora.music.data.remote
 import com.aurora.music.data.EqProfile
 import com.aurora.music.data.EqProvider
 import com.aurora.music.data.FrCurve
+import com.aurora.music.data.HeadphoneSearch
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import kotlinx.coroutines.Dispatchers
@@ -64,13 +65,8 @@ class SquigClient(base: OkHttpClient = OkHttpClient()) {
     }
 
     suspend fun search(base: String, query: String, limit: Int = 60): List<EqProfile> = withContext(Dispatchers.IO) {
-        val q = query.trim().lowercase()
-        if (q.length < 2) return@withContext emptyList()
-        index(base).asSequence()
-            .filter { it.name.lowercase().contains(q) }
-            .sortedWith(compareByDescending<EqProfile> { it.name.lowercase().startsWith(q) }.thenBy { it.name.length })
-            .take(limit)
-            .toList()
+        if (query.trim().length < HeadphoneSearch.LEAST) return@withContext emptyList()
+        HeadphoneSearch.ranked(index(base).filter { HeadphoneSearch.matches(it.name, query) }, query).take(limit)
     }
 
     suspend fun measurement(base: String, stem: String): FrCurve? = withContext(Dispatchers.IO) {

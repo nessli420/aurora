@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">음향 효과</string>
+    <string name="sound_effects_title">효과</string>
+    <string name="sound_more_tools">추가 도구</string>
+    <string name="sound_home_summary">이퀄라이저, 헤드폰, 효과 및 추가 도구</string>
+    <string name="sound_off_note">꺼짐. 효과 없이 음악을 재생합니다.</string>
+    <string name="sound_on_empty">켜져 있지만 아직 설정된 것이 없습니다.</string>
+    <string name="sound_not_bit_perfect">효과는 음악을 바꾸므로 출력이 더 이상 비트 퍼펙트가 아닙니다.</string>
+    <string name="sound_eq_off">이퀄라이저가 꺼져 있습니다.</string>
+    <string name="sound_turn_on">켜기</string>
+    <string name="sound_preamp_auto">프리앰프 자동 설정</string>
+    <string name="sound_can_clip">%1$s 클리핑될 수 있음</string>
+    <string name="sound_fix">해결</string>
+    <string name="sound_headphones_hint">내 헤드폰을 골라 평탄하게 보정된 소리로 들어보세요</string>
+    <string name="sound_headphones_rack">랙이 켜져 있는 동안에는 사용되지 않습니다.</string>
+    <string name="sound_edit_rack">랙 편집</string>
+    <string name="sound_use_simple">간단한 이퀄라이저 사용</string>
+    <string name="sound_use_own">Aurora 이퀄라이저 사용</string>
+    <string name="sound_warmth">진공관의 따뜻함</string>
+    <string name="sound_balance">밸런스 및 채널</string>
+    <string name="sound_balance_even">양쪽이 같습니다</string>
+    <string name="sound_balance_about">양쪽 각각의 밸런스, 지연, 레벨.</string>
+    <string name="sound_width_about">스테레오 폭을 좁히거나 넓힙니다.</string>
+    <string name="sound_compressor_value">임계값 %1$s, 비율 %2$s</string>
+    <string name="sound_impulse_choose">임펄스 응답 선택</string>
+    <string name="sound_impulse_remove">임펄스 응답 제거</string>
+    <string name="sound_mono_about">양쪽에서 같은 소리를 재생합니다.</string>
+    <string name="sound_direct_usb">다이렉트 USB는 음악을 그대로 재생하므로 여기 설정은 들리지 않습니다.</string>
+    <string name="sound_virtualizer">버추얼라이저</string>
+    <string name="sound_bass_about">저음을 강하게 합니다.</string>
+    <string name="sound_virtualizer_about">헤드폰 소리를 넓힙니다.</string>
+    <string name="sound_loudness_about">전체 소리를 키웁니다.</string>
+    <string name="tuning_rack_on">랙이 켜져 있어 들리는 소리가 바뀝니다.</string>
+    <string name="tuning_rack_off">랙이 꺼져 있습니다. ‘%1$s’ 스위치를 켜면 보정이 들립니다.</string>
+    <string name="audio_advanced">고급</string>
+    <string name="eq_import_sides">이퀄라이저는 왼쪽과 오른쪽에 같은 포인트를 쓰는데, 이 파일에는 쪽마다 따로 있습니다. 헤드폰 보정으로 쓰거나 랙에서 사용하세요.</string>
+    <string name="sound_bit_perfect">비트 퍼펙트 출력을 사용하는 동안에는 여기 설정이 들리지 않습니다.</string>
+</resources>

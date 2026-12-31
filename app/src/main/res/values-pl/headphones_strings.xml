@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">Używane na: %1$s</string>
+    <string name="headphones_boosts">Podnosi o maks. %1$s</string>
+    <string name="headphones_cuts">Obniża o maks. %1$s</string>
+    <string name="headphones_flat">Te słuchawki już pasują do celu, więc nie ma czego korygować.</string>
+    <string name="headphones_sound_off">Efekty dźwiękowe są wyłączone, więc korekcji nie słychać.</string>
+    <string name="headphones_cast">Urządzenie, na które przesyłasz, gra bez korekcji.</string>
+    <string name="headphones_play_first">Aurora nie zna jeszcze twojego wyjścia. Najpierw odtwórz utwór, potem wybierz słuchawki.</string>
+    <string name="headphones_search">Marka lub model</string>
+    <string name="headphones_hint">Wpisz nazwę słuchawek albo głośnika, na przykład:</string>
+    <string name="headphones_kind_all">Wszystkie</string>
+    <string name="headphones_kind_over">Nauszne</string>
+    <string name="headphones_kind_in">Dokanałowe</string>
+    <string name="headphones_kind_earbuds">Douszne</string>
+    <string name="headphones_searching">Szukanie w squig.link…</string>
+    <string name="headphones_web_failed">Nie można połączyć się z squig.link, więc przeszukano tylko zainstalowaną bibliotekę.</string>
+    <string name="headphones_retry">Spróbuj ponownie</string>
+    <string name="headphones_none">Brak wyników dla „%1$s”. Spróbuj podać samą nazwę lub numer modelu.</string>
+    <string name="headphones_none_kind">Nie znaleziono nic tego rodzaju.</string>
+    <string name="headphones_show_all">Pokaż wszystko</string>
+    <string name="headphones_loading">Wczytywanie krzywej…</string>
+    <string name="headphones_load_failed">Nie udało się wczytać tej krzywej. Sprawdź połączenie albo wybierz inny wynik.</string>
+    <string name="headphones_use_equalizer">Wczytaj do korektora</string>
+    <string name="headphones_into_equalizer">Wczytuj wyniki do korektora</string>
+    <string name="headphones_output_changed">Wyjście to teraz %1$s. Przycisk ustawi korekcję właśnie tam.</string>
+    <string name="headphones_in_equalizer">Wczytano do korektora</string>
+    <string name="headphones_both">To działa dodatkowo oprócz korekcji. Jeśli oba są do tych samych słuchawek, zostaw tylko jedno.</string>
+    <string name="headphones_removed">Usunięto</string>
+    <string name="headphones_choices">Cel i baza danych</string>
+    <string name="headphones_choices_note">Oba dotyczą tylko wyników z squig.link. Korekcje z biblioteki są już gotowe.</string>
+    <string name="headphones_harman">Pełniejszy bas. Powstał z testów tego, co lubi większość słuchaczy.</string>
+    <string name="headphones_diffuse">Lżejszy bas. Odwzorowuje, jak dźwięk ze wszystkich stron dociera do ucha.</string>
+    <string name="headphones_site_main">Główny zbiór, głównie modele dokanałowe.</string>
+    <string name="headphones_site_precog">Pomiary recenzenta Precog.</string>
+</resources>

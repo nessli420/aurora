@@ -22,13 +22,12 @@ class SquigEqRepository(
 ) {
     private val targetCache = HashMap<String, FrCurve>()
 
-    suspend fun search(query: String): List<EqProfile> = client.search(baseProvider(), query)
+    // a page that shows a choice passes it, the settings behind the providers can still be on their way
+    suspend fun search(query: String, base: String = baseProvider()): List<EqProfile> = client.search(base, query)
 
-    suspend fun generate(profile: EqProfile): ParsedEq? {
-        val base = baseProvider()
+    suspend fun generate(profile: EqProfile, base: String = baseProvider(), target: String = targetProvider()): ParsedEq? {
         val measured = client.measurement(base, profile.path) ?: return null
-        val target = cachedTarget(base, targetProvider()) ?: return null
-        return AutoEqGenerator.generate(measured, target)
+        return AutoEqGenerator.generate(measured, cachedTarget(base, target) ?: return null)
     }
 
     private suspend fun cachedTarget(base: String, name: String): FrCurve? {

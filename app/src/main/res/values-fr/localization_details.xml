@@ -87,11 +87,6 @@
         <item quantity="other">%1$d groupes</item>
         <item quantity="many">%1$d groupes</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d bande</item>
-        <item quantity="other">%1$d bandes</item>
-        <item quantity="many">%1$d bandes</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d mesure</item>
         <item quantity="other">%1$d mesures</item>

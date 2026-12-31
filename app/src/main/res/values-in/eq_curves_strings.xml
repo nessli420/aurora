@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Datar</string>
+    <string name="eq_curve_more_bass">Bass lebih kuat</string>
+    <string name="eq_curve_less_bass">Bass lebih lemah</string>
+    <string name="eq_curve_more_treble">Treble lebih kuat</string>
+    <string name="eq_curve_less_treble">Treble lebih lemah</string>
+    <string name="eq_curve_warm">Hangat</string>
+    <string name="eq_curve_bright">Cerah</string>
+    <string name="eq_curve_late_night">Larut malam</string>
+    <string name="eq_curve_small_speakers">Speaker kecil</string>
+    <string name="eq_reset">Atur ulang</string>
+    <string name="eq_points">Titik</string>
+    <string name="eq_point">Titik %1$s</string>
+    <string name="eq_add_point">Tambah titik</string>
+    <string name="eq_edit_point">Edit titik %1$s</string>
+    <string name="eq_remove_point">Hapus titik %1$s</string>
+    <string name="eq_points_empty">Belum ada titik. Satu titik menaikkan atau menurunkan suara di sekitar satu frekuensi.</string>
+    <string name="eq_points_hint">Seret titik untuk memindahkannya. Ketuk dua kali tempat kosong untuk menambahkan titik.</string>
+    <string name="eq_points_limit">Equalizer ini menampung hingga %1$s titik.</string>
+    <string name="eq_sliders_too">Penggeser juga membentuk suara ini.</string>
+    <string name="eq_show_sliders">Tampilkan penggeser</string>
+    <string name="eq_show_points">Tampilkan titik</string>
+    <string name="eq_frequency">Frekuensi</string>
+    <string name="eq_filter_type">Jenis filter</string>
+    <string name="eq_tilt">Kemiringan tinggi ke rendah</string>
+    <string name="eq_graph">Kurva equalizer</string>
+    <plurals name="eq_points_too">
+        <item quantity="other">%1$d titik juga membentuk suara ini.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="other">%1$d penggeser</item>
+    </plurals>
+</resources>

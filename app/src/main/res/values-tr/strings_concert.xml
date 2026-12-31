@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"Üst kat"</string>
     <string name="concert_loudness">"Ses düzeyi"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"Kalabalık"</string>
+    <string name="concert_crowd">"Kalabalık sesi"</string>
     <string name="concert_earplugs">"Kulak tıkacı"</string>
     <string name="concert_earplugs_none">"Yok"</string>
     <string name="concert_earplugs_musician">"Müzisyen"</string>

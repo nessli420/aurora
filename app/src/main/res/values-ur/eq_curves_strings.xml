@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">\u2067فلیٹ\u2069</string>
+    <string name="eq_curve_more_bass">\u2067زیادہ بیس\u2069</string>
+    <string name="eq_curve_less_bass">\u2067کم بیس\u2069</string>
+    <string name="eq_curve_more_treble">\u2067زیادہ ٹریبل\u2069</string>
+    <string name="eq_curve_less_treble">\u2067کم ٹریبل\u2069</string>
+    <string name="eq_curve_warm">\u2067گرم\u2069</string>
+    <string name="eq_curve_bright">\u2067روشن\u2069</string>
+    <string name="eq_curve_late_night">\u2067رات گئے\u2069</string>
+    <string name="eq_curve_small_speakers">\u2067چھوٹے اسپیکر\u2069</string>
+    <string name="eq_reset">\u2067ری سیٹ کریں\u2069</string>
+    <string name="eq_points">\u2067نقطے\u2069</string>
+    <string name="eq_point">\u2067نقطہ %1$s\u2069</string>
+    <string name="eq_add_point">\u2067نقطہ شامل کریں\u2069</string>
+    <string name="eq_edit_point">\u2067نقطہ %1$s میں ترمیم کریں\u2069</string>
+    <string name="eq_remove_point">\u2067نقطہ %1$s ہٹائیں\u2069</string>
+    <string name="eq_points_empty">\u2067ابھی کوئی نقطہ نہیں۔ نقطہ ایک فریکوئنسی کے آس پاس کی آواز بڑھاتا یا گھٹاتا ہے۔\u2069</string>
+    <string name="eq_points_hint">\u2067نقطے کو ہلانے کے لیے گھسیٹیں۔ نیا شامل کرنے کے لیے خالی جگہ پر دو بار تھپتھپائیں۔\u2069</string>
+    <string name="eq_points_limit">\u2067یہ ایکولائزر زیادہ سے زیادہ %1$s نقطے رکھ سکتا ہے۔\u2069</string>
+    <string name="eq_sliders_too">\u2067سلائیڈرز بھی اس آواز کو بدلتے ہیں۔\u2069</string>
+    <string name="eq_show_sliders">\u2067سلائیڈرز دکھائیں\u2069</string>
+    <string name="eq_show_points">\u2067نقطے دکھائیں\u2069</string>
+    <string name="eq_frequency">\u2067فریکوئنسی\u2069</string>
+    <string name="eq_filter_type">\u2067فلٹر کی قسم\u2069</string>
+    <string name="eq_tilt">\u2067ہائی سے لو ٹِلٹ\u2069</string>
+    <string name="eq_graph">\u2067ایکولائزر کا خم\u2069</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">\u2067%1$d نقطہ بھی اس آواز کو بدلتا ہے۔\u2069</item>
+        <item quantity="other">\u2067%1$d نقطے بھی اس آواز کو بدلتے ہیں۔\u2069</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">\u2067%1$d سلائیڈر\u2069</item>
+        <item quantity="other">\u2067%1$d سلائیڈرز\u2069</item>
+    </plurals>
+</resources>

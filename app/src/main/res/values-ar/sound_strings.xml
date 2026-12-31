@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">⁧المؤثرات الصوتية⁩</string>
+    <string name="sound_effects_title">⁧المؤثرات⁩</string>
+    <string name="sound_more_tools">⁧أدوات أخرى⁩</string>
+    <string name="sound_home_summary">⁧المعادل وسماعات الرأس والمؤثرات وأدوات أخرى⁩</string>
+    <string name="sound_off_note">⁧متوقفة. تُشغَّل الموسيقى دون مؤثرات.⁩</string>
+    <string name="sound_on_empty">⁧مفعّلة، لكن لم يُضبط شيء بعد.⁩</string>
+    <string name="sound_not_bit_perfect">⁧تغيّر المؤثرات الموسيقى، لذا لم يعد الإخراج مطابقًا للأصل بت ببت.⁩</string>
+    <string name="sound_eq_off">⁧المعادل متوقف.⁩</string>
+    <string name="sound_turn_on">⁧تشغيل⁩</string>
+    <string name="sound_preamp_auto">⁧ضبط التضخيم المسبق تلقائيًا⁩</string>
+    <string name="sound_can_clip">⁧قد يتشوه الصوت بمقدار %1$s⁩</string>
+    <string name="sound_fix">⁧إصلاح⁩</string>
+    <string name="sound_headphones_hint">⁧اختر سماعتك لصوت متوازن ومصحّح⁩</string>
+    <string name="sound_headphones_rack">⁧لا تُستخدم أثناء تشغيل الرف.⁩</string>
+    <string name="sound_edit_rack">⁧تعديل الرف⁩</string>
+    <string name="sound_use_simple">⁧استخدام المعادل البسيط⁩</string>
+    <string name="sound_use_own">⁧استخدام معادل Aurora⁩</string>
+    <string name="sound_warmth">⁧دفء الصمامات⁩</string>
+    <string name="sound_balance">⁧التوازن والقنوات⁩</string>
+    <string name="sound_balance_even">⁧الجانبان متساويان⁩</string>
+    <string name="sound_balance_about">⁧التوازن والتأخير والمستوى لكل جانب.⁩</string>
+    <string name="sound_width_about">⁧يجعل صورة الستيريو أضيق أو أوسع.⁩</string>
+    <string name="sound_compressor_value">⁧العتبة %1$s، النسبة %2$s⁩</string>
+    <string name="sound_impulse_choose">⁧اختيار استجابة نبضية⁩</string>
+    <string name="sound_impulse_remove">⁧إزالة الاستجابة النبضية⁩</string>
+    <string name="sound_mono_about">⁧يشغّل الصوت نفسه في الجانبين.⁩</string>
+    <string name="sound_direct_usb">⁧يشغّل USB المباشر الموسيقى كما هي، لذا لن تسمع شيئًا مما هنا.⁩</string>
+    <string name="sound_virtualizer">⁧المحاكي الافتراضي⁩</string>
+    <string name="sound_bass_about">⁧يقوّي النغمات المنخفضة.⁩</string>
+    <string name="sound_virtualizer_about">⁧يجعل صوت سماعات الرأس أوسع.⁩</string>
+    <string name="sound_loudness_about">⁧يرفع صوت كل شيء.⁩</string>
+    <string name="tuning_rack_on">\u2067الرف قيد التشغيل، لذا يغيّر هذا ما تسمعه.\u2069</string>
+    <string name="tuning_rack_off">\u2067الرف متوقف. ستسمع التصحيح عند تشغيل «%1$s».\u2069</string>
+    <string name="audio_advanced">\u2067متقدم\u2069</string>
+    <string name="eq_import_sides">\u2067يستخدم المعادل النقاط نفسها لليسار واليمين، ولهذا الملف نقاط خاصة بكل جهة. استخدمه كتصحيح للسماعات أو في الرف.\u2069</string>
+    <string name="sound_bit_perfect">⁧أثناء استخدام الإخراج المطابق بت ببت، لن تسمع شيئًا مما هنا.⁩</string>
+</resources>

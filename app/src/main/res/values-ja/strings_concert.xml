@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"上段席"</string>
     <string name="concert_loudness">"音量"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"観客"</string>
+    <string name="concert_crowd">"観客の歓声"</string>
     <string name="concert_earplugs">"耳栓"</string>
     <string name="concert_earplugs_none">"なし"</string>
     <string name="concert_earplugs_musician">"ミュージシャン用"</string>

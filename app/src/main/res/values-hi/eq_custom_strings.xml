@@ -4,6 +4,5 @@
     <string name="eq_slider_count">"स्लाइडर"</string>
     <string name="eq_fewer_sliders">"कम स्लाइडर"</string>
     <string name="eq_more_sliders">"ज़्यादा स्लाइडर"</string>
-    <string name="eq_simple_layers">"यहाँ %1$s स्लाइडर, और उनके ऊपर एडवांस्ड के %2$s बैंड।"</string>
     <string name="eq_waits_for_rack">"रैक चालू है, इसलिए डिवाइस EQ %1$s इंतज़ार कर रहा है। रैक बंद करने पर यह लागू होगा।"</string>
 </resources>

@@ -77,10 +77,6 @@
         <item quantity="one">%1$d 组</item>
         <item quantity="other">%1$d 组</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d 个频段</item>
-        <item quantity="other">%1$d 个频段</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d 小节</item>
         <item quantity="other">%1$d 小节</item>

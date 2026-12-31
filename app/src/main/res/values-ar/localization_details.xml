@@ -117,14 +117,6 @@
         <item quantity="few">\u2067المجموعات: %1$d\u2069</item>
         <item quantity="many">\u2067المجموعات: %1$d\u2069</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">\u2067النطاقات: %1$d\u2069</item>
-        <item quantity="other">\u2067النطاقات: %1$d\u2069</item>
-        <item quantity="zero">\u2067النطاقات: %1$d\u2069</item>
-        <item quantity="two">\u2067النطاقات: %1$d\u2069</item>
-        <item quantity="few">\u2067النطاقات: %1$d\u2069</item>
-        <item quantity="many">\u2067النطاقات: %1$d\u2069</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">\u2067الأشرطة: %1$d\u2069</item>
         <item quantity="other">\u2067الأشرطة: %1$d\u2069</item>

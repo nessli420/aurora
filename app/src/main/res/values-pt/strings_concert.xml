@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"Anel superior"</string>
     <string name="concert_loudness">"Volume"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"Público"</string>
+    <string name="concert_crowd">"Som do público"</string>
     <string name="concert_earplugs">"Protetor auricular"</string>
     <string name="concert_earplugs_none">"Nenhum"</string>
     <string name="concert_earplugs_musician">"De músico"</string>

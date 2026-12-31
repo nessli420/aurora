@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">Cari headphone Anda</string>
+    <string name="headphones_database">Basis data</string>
+    <string name="headphones_use">Gunakan ini</string>
+    <string name="rule_priority">Prioritas</string>
+</resources>

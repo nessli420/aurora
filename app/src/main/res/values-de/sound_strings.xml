@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">Klangeffekte</string>
+    <string name="sound_effects_title">Effekte</string>
+    <string name="sound_more_tools">Weitere Werkzeuge</string>
+    <string name="sound_home_summary">Equalizer, Kopfhörer, Effekte und weitere Werkzeuge</string>
+    <string name="sound_off_note">Aus. Die Musik läuft ohne Effekte.</string>
+    <string name="sound_on_empty">An, aber noch ist nichts eingestellt.</string>
+    <string name="sound_not_bit_perfect">Effekte verändern die Musik, daher ist die Ausgabe nicht mehr bitgenau.</string>
+    <string name="sound_eq_off">Der Equalizer ist aus.</string>
+    <string name="sound_turn_on">Einschalten</string>
+    <string name="sound_preamp_auto">Vorverstärkung automatisch einstellen</string>
+    <string name="sound_can_clip">Kann um %1$s übersteuern</string>
+    <string name="sound_fix">Beheben</string>
+    <string name="sound_headphones_hint">Wähle deine für einen neutralen, korrigierten Klang</string>
+    <string name="sound_headphones_rack">Wird nicht verwendet, solange das Rack an ist.</string>
+    <string name="sound_edit_rack">Rack bearbeiten</string>
+    <string name="sound_use_simple">Einfachen Equalizer verwenden</string>
+    <string name="sound_use_own">Auroras Equalizer verwenden</string>
+    <string name="sound_warmth">Röhrenwärme</string>
+    <string name="sound_balance">Balance &amp; Kanäle</string>
+    <string name="sound_balance_even">Beide Seiten sind gleich</string>
+    <string name="sound_balance_about">Balance, Verzögerung und Pegel jeder Seite.</string>
+    <string name="sound_width_about">Macht das Stereobild schmaler oder breiter.</string>
+    <string name="sound_compressor_value">Schwellenwert %1$s, Verhältnis %2$s</string>
+    <string name="sound_impulse_choose">Impulsantwort wählen</string>
+    <string name="sound_impulse_remove">Impulsantwort entfernen</string>
+    <string name="sound_mono_about">Spielt auf beiden Seiten denselben Klang.</string>
+    <string name="sound_direct_usb">Direktes USB spielt die Musik unverändert, daher ist hier nichts zu hören.</string>
+    <string name="sound_virtualizer">Virtualizer</string>
+    <string name="sound_bass_about">Macht tiefe Töne kräftiger.</string>
+    <string name="sound_virtualizer_about">Lässt Kopfhörer weiter klingen.</string>
+    <string name="sound_loudness_about">Macht alles lauter.</string>
+    <string name="tuning_rack_on">Das Rack ist an, du hörst die Änderung also sofort.</string>
+    <string name="tuning_rack_off">Das Rack ist aus. Du hörst die Korrektur, sobald „%1$s“ an ist.</string>
+    <string name="audio_advanced">Erweitert</string>
+    <string name="eq_import_sides">Der Equalizer nutzt für links und rechts dieselben Punkte, diese Datei hat eigene für jede Seite. Nutze sie als Kopfhörerkorrektur oder im Rack.</string>
+    <string name="sound_bit_perfect">Solange die bitgenaue Ausgabe läuft, ist hier nichts zu hören.</string>
+</resources>

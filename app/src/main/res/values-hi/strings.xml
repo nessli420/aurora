@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">IEM इक्वलाइज़र</string>
     <string name="setup_task_iem_eq_detail">अपने IEM के लिए EQ और ट्यूनिंग विकल्प देखें।</string>
     <string name="setup_task_autoeq">AutoEQ प्रीसेट</string>
-    <string name="setup_task_autoeq_detail">इक्वलाइज़र में अपने हेडफ़ोन या IEM का सटीक मॉडल खोजें।</string>
+    <string name="setup_task_autoeq_detail">अपने हेडफ़ोन या IEM का सटीक मॉडल खोजें।</string>
     <string name="setup_task_advanced">एडवांस ऑडियो</string>
     <string name="setup_task_advanced_detail">प्रोसेसिंग और आउटपुट कंट्रोल देखें।</string>
     <string name="setup_task_merge">मर्ज की गई लाइब्रेरी</string>

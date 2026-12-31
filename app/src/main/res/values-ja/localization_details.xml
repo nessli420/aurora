@@ -77,10 +77,6 @@
         <item quantity="one">%1$d グループ</item>
         <item quantity="other">%1$d グループ</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d バンド</item>
-        <item quantity="other">%1$d バンド</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d 本のバー</item>
         <item quantity="other">%1$d 本のバー</item>

@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">Equalizzatore IEM</string>
     <string name="setup_task_iem_eq_detail">Controlla le opzioni di EQ e taratura per i tuoi IEM.</string>
     <string name="setup_task_autoeq">Preset AutoEQ</string>
-    <string name="setup_task_autoeq_detail">Trova il modello esatto di cuffie o IEM in Equalizzatore.</string>
+    <string name="setup_task_autoeq_detail">Trova il modello esatto di cuffie o IEM.</string>
     <string name="setup_task_advanced">Audio avanzato</string>
     <string name="setup_task_advanced_detail">Controlla i comandi di elaborazione e uscita.</string>
     <string name="setup_task_merge">Libreria unita</string>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">Geluidseffecten</string>
+    <string name="sound_effects_title">Effecten</string>
+    <string name="sound_more_tools">Meer hulpmiddelen</string>
+    <string name="sound_home_summary">Equalizer, koptelefoon, effecten en meer hulpmiddelen</string>
+    <string name="sound_off_note">Uit. De muziek speelt zonder effecten.</string>
+    <string name="sound_on_empty">Aan, maar er is nog niets ingesteld.</string>
+    <string name="sound_not_bit_perfect">Effecten veranderen de muziek, dus de uitvoer is niet meer bit-perfect.</string>
+    <string name="sound_eq_off">De equalizer staat uit.</string>
+    <string name="sound_turn_on">Inschakelen</string>
+    <string name="sound_preamp_auto">Voorversterker automatisch instellen</string>
+    <string name="sound_can_clip">Kan %1$s vervormen</string>
+    <string name="sound_fix">Oplossen</string>
+    <string name="sound_headphones_hint">Kies die van jou voor een vlak, gecorrigeerd geluid</string>
+    <string name="sound_headphones_rack">Wordt niet gebruikt zolang het rack aan staat.</string>
+    <string name="sound_edit_rack">Rack bewerken</string>
+    <string name="sound_use_simple">Eenvoudige equalizer gebruiken</string>
+    <string name="sound_use_own">Equalizer van Aurora gebruiken</string>
+    <string name="sound_warmth">Buizenwarmte</string>
+    <string name="sound_balance">Balans en kanalen</string>
+    <string name="sound_balance_even">Beide kanten zijn gelijk</string>
+    <string name="sound_balance_about">Balans, vertraging en niveau van elke kant.</string>
+    <string name="sound_width_about">Maakt het stereobeeld smaller of breder.</string>
+    <string name="sound_compressor_value">Drempel %1$s, verhouding %2$s</string>
+    <string name="sound_impulse_choose">Impulsrespons kiezen</string>
+    <string name="sound_impulse_remove">Impulsrespons verwijderen</string>
+    <string name="sound_mono_about">Speelt aan beide kanten hetzelfde geluid.</string>
+    <string name="sound_direct_usb">Directe USB speelt de muziek onveranderd, dus hier is niets van te horen.</string>
+    <string name="sound_virtualizer">Virtualizer</string>
+    <string name="sound_bass_about">Maakt lage tonen sterker.</string>
+    <string name="sound_virtualizer_about">Laat een koptelefoon breder klinken.</string>
+    <string name="sound_loudness_about">Maakt alles luider.</string>
+    <string name="tuning_rack_on">Het rack staat aan, dus dit verandert wat je hoort.</string>
+    <string name="tuning_rack_off">Het rack staat uit. Je hoort de correctie zodra ‘%1$s’ aan staat.</string>
+    <string name="audio_advanced">Geavanceerd</string>
+    <string name="eq_import_sides">De equalizer gebruikt dezelfde punten voor links en rechts, en dit bestand heeft eigen punten per kant. Gebruik het als koptelefooncorrectie of in het rack.</string>
+    <string name="sound_bit_perfect">Zolang bit-perfecte uitvoer in gebruik is, is hier niets van te horen.</string>
+</resources>

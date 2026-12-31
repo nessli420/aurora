@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Correzione per cuffie"</string>
     <string name="correction_subtitle" formatted="false">"Resta con questa uscita e suona prima del tuo equalizzatore o rack, che non modifica mai."</string>
     <string name="correction_play" formatted="false">"Applica la correzione"</string>
     <string name="correction_output">"Uscita: %1$s"</string>
     <string name="correction_no_output" formatted="false">"Questa uscita non si può riconoscere di nuovo, quindi non è possibile conservare una correzione per lei."</string>
-    <string name="correction_none" formatted="false">"Questa uscita non ha una correzione."</string>
     <string name="correction_bypassed" formatted="false">"Questa uscita suona senza l\'elaborazione di Aurora, quindi ora la correzione non si sente."</string>
     <string name="correction_note" formatted="false">"Una correzione abbassa il livello per fare spazio alle sue esaltazioni, quindi la musica suona più piano."</string>
-    <string name="correction_without" formatted="false">"L\'uscita bit-perfect, l\'USB diretto e i file originali inviati a un dispositivo di rete suonano senza."</string>
-    <string name="correction_from_equalizer">"Trasforma %1$s dell\'equalizzatore nella correzione di questa uscita"</string>
+    <string name="correction_from_equalizer">"Usalo come correzione di questa uscita"</string>
     <string name="correction_from_equalizer_note" formatted="false">"Le sue bande escono dall\'equalizzatore, così non agiscono due volte."</string>
-    <string name="correction_into" formatted="false">"Usa un preset come"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Sostituisce le bande parametriche e il preamplificatore dell\'equalizzatore."</string>
     <string name="correction_import" formatted="false">"Importa una correzione"</string>
     <string name="correction_name" formatted="false">"Nome della correzione"</string>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">Effetti sonori</string>
+    <string name="sound_effects_title">Effetti</string>
+    <string name="sound_more_tools">Altri strumenti</string>
+    <string name="sound_home_summary">Equalizzatore, cuffie, effetti e altri strumenti</string>
+    <string name="sound_off_note">Disattivati. La musica viene riprodotta senza effetti.</string>
+    <string name="sound_on_empty">Attivi, ma non è ancora impostato nulla.</string>
+    <string name="sound_not_bit_perfect">Gli effetti modificano la musica, quindi l\'uscita non è più bit-perfect.</string>
+    <string name="sound_eq_off">L\'equalizzatore è disattivato.</string>
+    <string name="sound_turn_on">Attiva</string>
+    <string name="sound_preamp_auto">Imposta il preamplificatore automaticamente</string>
+    <string name="sound_can_clip">Può distorcere di %1$s</string>
+    <string name="sound_fix">Correggi</string>
+    <string name="sound_headphones_hint">Scegli le tue per un suono neutro e corretto</string>
+    <string name="sound_headphones_rack">Non usate mentre il rack è attivo.</string>
+    <string name="sound_edit_rack">Modifica rack</string>
+    <string name="sound_use_simple">Usa l\'equalizzatore semplice</string>
+    <string name="sound_use_own">Usa l\'equalizzatore di Aurora</string>
+    <string name="sound_warmth">Calore valvolare</string>
+    <string name="sound_balance">Bilanciamento e canali</string>
+    <string name="sound_balance_even">I due lati sono uguali</string>
+    <string name="sound_balance_about">Bilanciamento, ritardo e livello di ogni lato.</string>
+    <string name="sound_width_about">Rende l\'immagine stereo più stretta o più ampia.</string>
+    <string name="sound_compressor_value">Soglia %1$s, rapporto %2$s</string>
+    <string name="sound_impulse_choose">Scegli risposta all\'impulso</string>
+    <string name="sound_impulse_remove">Rimuovi risposta all\'impulso</string>
+    <string name="sound_mono_about">Riproduce lo stesso suono su entrambi i lati.</string>
+    <string name="sound_direct_usb">L\'USB diretto riproduce la musica senza modifiche, quindi qui nulla si sente.</string>
+    <string name="sound_virtualizer">Virtualizzatore</string>
+    <string name="sound_bass_about">Rinforza le note basse.</string>
+    <string name="sound_virtualizer_about">Rende più ampio il suono in cuffia.</string>
+    <string name="sound_loudness_about">Rende tutto più forte.</string>
+    <string name="tuning_rack_on">Il rack è attivo, quindi questo cambia ciò che senti.</string>
+    <string name="tuning_rack_off">Il rack è disattivato. Sentirai la correzione quando attivi “%1$s”.</string>
+    <string name="audio_advanced">Avanzate</string>
+    <string name="eq_import_sides">L\'equalizzatore usa gli stessi punti per sinistra e destra, mentre questo file ne ha di propri per ogni lato. Usalo come correzione delle cuffie o nel rack.</string>
+    <string name="sound_bit_perfect">Finché si usa l\'uscita bit-perfect, qui nulla si sente.</string>
+</resources>

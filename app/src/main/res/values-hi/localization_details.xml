@@ -77,10 +77,6 @@
         <item quantity="one">%1$d ग्रुप</item>
         <item quantity="other">%1$d ग्रुप</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d बैंड</item>
-        <item quantity="other">%1$d बैंड</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d बार</item>
         <item quantity="other">%1$d बार</item>

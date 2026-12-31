@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">Найдите свои наушники</string>
+    <string name="headphones_database">База данных</string>
+    <string name="headphones_use">Использовать</string>
+    <string name="rule_priority">Приоритет</string>
+</resources>

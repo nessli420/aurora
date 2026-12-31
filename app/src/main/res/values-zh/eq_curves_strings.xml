@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">平直</string>
+    <string name="eq_curve_more_bass">低音更强</string>
+    <string name="eq_curve_less_bass">低音更弱</string>
+    <string name="eq_curve_more_treble">高音更强</string>
+    <string name="eq_curve_less_treble">高音更弱</string>
+    <string name="eq_curve_warm">温暖</string>
+    <string name="eq_curve_bright">明亮</string>
+    <string name="eq_curve_late_night">深夜</string>
+    <string name="eq_curve_small_speakers">小型扬声器</string>
+    <string name="eq_reset">重置</string>
+    <string name="eq_points">点</string>
+    <string name="eq_point">点 %1$s</string>
+    <string name="eq_add_point">添加点</string>
+    <string name="eq_edit_point">编辑点 %1$s</string>
+    <string name="eq_remove_point">移除点 %1$s</string>
+    <string name="eq_points_empty">还没有点。每个点会提高或降低某个频率附近的声音。</string>
+    <string name="eq_points_hint">拖动点可移动它。双击空白处可添加一个点。</string>
+    <string name="eq_points_limit">此均衡器最多支持 %1$s 个点。</string>
+    <string name="eq_sliders_too">滑块也在影响这个声音。</string>
+    <string name="eq_show_sliders">显示滑块</string>
+    <string name="eq_show_points">显示点</string>
+    <string name="eq_frequency">频率</string>
+    <string name="eq_filter_type">滤波器类型</string>
+    <string name="eq_tilt">高频到低频倾斜</string>
+    <string name="eq_graph">均衡器曲线</string>
+    <plurals name="eq_points_too">
+        <item quantity="other">%1$d 个点也在影响这个声音。</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="other">%1$d 个滑块</item>
+    </plurals>
+</resources>

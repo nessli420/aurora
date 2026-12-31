@@ -77,10 +77,6 @@
         <item quantity="one">%1$d groep</item>
         <item quantity="other">%1$d groepen</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d band</item>
-        <item quantity="other">%1$d banden</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d balk</item>
         <item quantity="other">%1$d balken</item>

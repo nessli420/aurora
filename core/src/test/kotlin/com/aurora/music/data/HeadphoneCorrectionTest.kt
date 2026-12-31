@@ -203,6 +203,20 @@ class HeadphoneCorrectionTest {
         assertEquals("bands edited since are the listener's own", 2, store.audioPrefs.first().dspParametric.size)
     }
 
+    @Test fun aCorrectionLoadedIntoTheEqualizerLeavesTheOutput() = runBlocking {
+        store.processingRoutes.publish(phone)
+        store.setHeadphoneCorrection(hd600).getOrThrow()
+        store.processingRoutes.publish(dac)
+        store.setHeadphoneCorrection(hd600).getOrThrow()
+        store.applyLegacyEqProfile("HD 600", hd600.eq).getOrThrow()
+        assertEquals("the same filters never run twice", listOf(phoneKey), store.headphoneCorrections.first().devices.map { it.deviceKey })
+        assertEquals(hd600.eq.bands, store.audioPrefs.first().dspParametric)
+
+        store.setHeadphoneCorrection(hd600.copy(name = "HD 650", eq = ParsedEq(-2f, listOf(band)))).getOrThrow()
+        store.applyLegacyEqProfile("HD 600", hd600.eq).getOrThrow()
+        assertEquals("others stay", "HD 650", store.pinnedCorrection.first().playing?.name)
+    }
+
     @Test fun aCorrectionPickedForAnotherOutputIsRefused() = runBlocking {
         store.processingRoutes.expect(dac)
         store.setHeadphoneCorrection(hd600, dacKey).getOrThrow()
@@ -236,5 +250,16 @@ class HeadphoneCorrectionTest {
         for (invalid in listOf(hd600.copy(name = " "), hd600.copy(eq = ParsedEq(0f, emptyList())), hd600.copy(eq = ParsedEq(0f, List(65) { band }))))
             assertTrue(runCatching { HeadphoneCorrectionCodec.validate(invalid) }.isFailure)
         assertFalse(HeadphoneCorrectionCodec.validate(hd600.copy(name = "A\nB")).name.contains('\n'))
+    }
+
+    @Test fun allOfThemGoBackToWhatTheyWere() = runBlocking {
+        store.processingRoutes.publish(dac)
+        store.setHeadphoneCorrection(hd600, dacKey).getOrThrow()
+        store.setHeadphoneCorrectionsEnabled(false).getOrThrow()
+        val before = store.headphoneCorrections.first()
+        store.setHeadphoneCorrection(hd600.copy(name = "HD 650"), dacKey).getOrThrow()
+        assertTrue(store.headphoneCorrections.first().enabled)
+        store.setHeadphoneCorrections(before).getOrThrow()
+        assertEquals(before, store.headphoneCorrections.first())
     }
 }

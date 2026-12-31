@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"Oberrang"</string>
     <string name="concert_loudness">"Lautstärke"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"Publikum"</string>
+    <string name="concert_crowd">"Publikumsgeräusche"</string>
     <string name="concert_earplugs">"Gehörschutz"</string>
     <string name="concert_earplugs_none">"Keiner"</string>
     <string name="concert_earplugs_musician">"Musiker"</string>

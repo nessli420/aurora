@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">내 헤드폰 찾기</string>
+    <string name="headphones_database">데이터베이스</string>
+    <string name="headphones_use">이것 사용</string>
+    <string name="rule_priority">우선순위</string>
+</resources>

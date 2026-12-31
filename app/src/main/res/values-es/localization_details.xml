@@ -87,11 +87,6 @@
         <item quantity="other">%1$d grupos</item>
         <item quantity="many">%1$d grupos</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d banda</item>
-        <item quantity="other">%1$d bandas</item>
-        <item quantity="many">%1$d bandas</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d compás</item>
         <item quantity="other">%1$d compases</item>

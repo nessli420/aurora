@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">Звуковые эффекты</string>
+    <string name="sound_effects_title">Эффекты</string>
+    <string name="sound_more_tools">Другие инструменты</string>
+    <string name="sound_home_summary">Эквалайзер, наушники, эффекты и другие инструменты</string>
+    <string name="sound_off_note">Выключено. Музыка играет без эффектов.</string>
+    <string name="sound_on_empty">Включено, но пока ничего не настроено.</string>
+    <string name="sound_not_bit_perfect">Эффекты меняют музыку, поэтому вывод больше не bit-perfect.</string>
+    <string name="sound_eq_off">Эквалайзер выключен.</string>
+    <string name="sound_turn_on">Включить</string>
+    <string name="sound_preamp_auto">Настроить предусиление автоматически</string>
+    <string name="sound_can_clip">Возможен перегруз на %1$s</string>
+    <string name="sound_fix">Исправить</string>
+    <string name="sound_headphones_hint">Выберите свои, чтобы звук стал ровным</string>
+    <string name="sound_headphones_rack">Не используется, пока включена цепочка.</string>
+    <string name="sound_edit_rack">Изменить цепочку</string>
+    <string name="sound_use_simple">Включить простой эквалайзер</string>
+    <string name="sound_use_own">Включить эквалайзер Aurora</string>
+    <string name="sound_warmth">Ламповое тепло</string>
+    <string name="sound_balance">Баланс и каналы</string>
+    <string name="sound_balance_even">Обе стороны одинаковы</string>
+    <string name="sound_balance_about">Баланс, задержка и уровень каждой стороны.</string>
+    <string name="sound_width_about">Делает стереокартину уже или шире.</string>
+    <string name="sound_compressor_value">Порог %1$s, степень сжатия %2$s</string>
+    <string name="sound_impulse_choose">Выбрать импульсную характеристику</string>
+    <string name="sound_impulse_remove">Удалить импульсную характеристику</string>
+    <string name="sound_mono_about">Одинаковый звук с обеих сторон.</string>
+    <string name="sound_direct_usb">Прямой USB играет музыку без изменений, поэтому эти настройки не слышны.</string>
+    <string name="sound_virtualizer">Виртуализатор</string>
+    <string name="sound_bass_about">Усиливает низкие частоты.</string>
+    <string name="sound_virtualizer_about">Делает звук в наушниках шире.</string>
+    <string name="sound_loudness_about">Делает всё громче.</string>
+    <string name="tuning_rack_on">Цепочка включена, поэтому звук изменится.</string>
+    <string name="tuning_rack_off">Цепочка выключена. Коррекция будет слышна, когда включено «%1$s».</string>
+    <string name="audio_advanced">Дополнительно</string>
+    <string name="eq_import_sides">Эквалайзер использует одни и те же точки слева и справа, а в этом файле они свои для каждой стороны. Используйте его как коррекцию наушников или в цепочке обработки.</string>
+    <string name="sound_bit_perfect">Пока работает побитовый вывод, эти настройки не слышны.</string>
+</resources>

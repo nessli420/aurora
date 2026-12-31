@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Piatto</string>
+    <string name="eq_curve_more_bass">Più bassi</string>
+    <string name="eq_curve_less_bass">Meno bassi</string>
+    <string name="eq_curve_more_treble">Più alti</string>
+    <string name="eq_curve_less_treble">Meno alti</string>
+    <string name="eq_curve_warm">Caldo</string>
+    <string name="eq_curve_bright">Brillante</string>
+    <string name="eq_curve_late_night">Notte</string>
+    <string name="eq_curve_small_speakers">Piccoli altoparlanti</string>
+    <string name="eq_reset">Reimposta</string>
+    <string name="eq_points">Punti</string>
+    <string name="eq_point">Punto %1$s</string>
+    <string name="eq_add_point">Aggiungi punto</string>
+    <string name="eq_edit_point">Modifica punto %1$s</string>
+    <string name="eq_remove_point">Rimuovi punto %1$s</string>
+    <string name="eq_points_empty">Ancora nessun punto. Un punto alza o abbassa il suono intorno a una frequenza.</string>
+    <string name="eq_points_hint">Trascina un punto per spostarlo. Tocca due volte uno spazio vuoto per aggiungerne uno.</string>
+    <string name="eq_points_limit">Questo equalizzatore contiene fino a %1$s punti.</string>
+    <string name="eq_sliders_too">Anche i cursori modellano questo suono.</string>
+    <string name="eq_show_sliders">Mostra cursori</string>
+    <string name="eq_show_points">Mostra punti</string>
+    <string name="eq_frequency">Frequenza</string>
+    <string name="eq_filter_type">Tipo di filtro</string>
+    <string name="eq_tilt">Inclinazione da alti a bassi</string>
+    <string name="eq_graph">Curva dell’equalizzatore</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">Anche %1$d punto modella questo suono.</item>
+        <item quantity="many">Anche %1$d punti modellano questo suono.</item>
+        <item quantity="other">Anche %1$d punti modellano questo suono.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d cursore</item>
+        <item quantity="many">%1$d cursori</item>
+        <item quantity="other">%1$d cursori</item>
+    </plurals>
+</resources>

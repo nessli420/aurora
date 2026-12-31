@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">IEM-Equalizer</string>
     <string name="setup_task_iem_eq_detail">EQ- und Abstimmungsoptionen für deine IEMs prüfen.</string>
     <string name="setup_task_autoeq">AutoEQ-Preset</string>
-    <string name="setup_task_autoeq_detail">Finde dein genaues Kopfhörer- oder IEM-Modell im Equalizer.</string>
+    <string name="setup_task_autoeq_detail">Finde dein genaues Kopfhörer- oder IEM-Modell.</string>
     <string name="setup_task_advanced">Erweitertes Audio</string>
     <string name="setup_task_advanced_detail">Verarbeitungs- und Ausgaberegler prüfen.</string>
     <string name="setup_task_merge">Zusammengeführte Bibliothek</string>

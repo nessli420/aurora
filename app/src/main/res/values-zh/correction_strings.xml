@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"耳机校正"</string>
     <string name="correction_subtitle" formatted="false">"跟随此输出，在你自己的均衡器或机架之前生效，绝不更改它们。"</string>
     <string name="correction_play" formatted="false">"播放校正"</string>
     <string name="correction_output">"输出：%1$s"</string>
     <string name="correction_no_output" formatted="false">"此输出以后无法再次识别，因此不能为它保存校正。"</string>
-    <string name="correction_none" formatted="false">"此输出没有校正。"</string>
     <string name="correction_bypassed" formatted="false">"此输出不经过 Aurora 的处理，因此现在听不到校正。"</string>
     <string name="correction_note" formatted="false">"校正会降低电平，为其提升留出空间，因此音乐会变小声。"</string>
-    <string name="correction_without" formatted="false">"比特完美输出、直接 USB 以及原样发送到网络设备的文件不会应用校正。"</string>
-    <string name="correction_from_equalizer">"把均衡器中的 %1$s 变成此输出的校正"</string>
+    <string name="correction_from_equalizer">"变成此输出的校正"</string>
     <string name="correction_from_equalizer_note" formatted="false">"它的频段会移出均衡器，避免重复生效。"</string>
-    <string name="correction_into" formatted="false">"将预设用作"</string>
     <string name="correction_into_equalizer_note" formatted="false">"替换均衡器的参量频段和前级增益。"</string>
     <string name="correction_import" formatted="false">"导入校正"</string>
     <string name="correction_name" formatted="false">"校正名称"</string>

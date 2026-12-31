@@ -97,12 +97,6 @@
         <item quantity="other">%1$d grup</item>
         <item quantity="many">%1$d grup</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d pasmo</item>
-        <item quantity="few">%1$d pasma</item>
-        <item quantity="other">%1$d pasm</item>
-        <item quantity="many">%1$d pasm</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d słupek</item>
         <item quantity="few">%1$d słupki</item>

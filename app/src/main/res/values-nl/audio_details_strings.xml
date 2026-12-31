@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">Je koptelefoon zoeken</string>
+    <string name="headphones_database">Database</string>
+    <string name="headphones_use">Deze gebruiken</string>
+    <string name="rule_priority">Prioriteit</string>
+</resources>

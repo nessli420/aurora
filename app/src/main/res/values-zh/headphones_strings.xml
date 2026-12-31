@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">用于 %1$s</string>
+    <string name="headphones_boosts">最多提升 %1$s</string>
+    <string name="headphones_cuts">最多降低 %1$s</string>
+    <string name="headphones_flat">这副耳机已经符合目标，无需校正。</string>
+    <string name="headphones_sound_off">音效已关闭，因此听不到校正。</string>
+    <string name="headphones_cast">你投放到的设备播放时没有校正。</string>
+    <string name="headphones_play_first">Aurora 还不知道你的输出。请先播放一首歌，再选择耳机。</string>
+    <string name="headphones_search">品牌或型号</string>
+    <string name="headphones_hint">输入耳机、耳塞或音箱的名称，例如：</string>
+    <string name="headphones_kind_all">全部</string>
+    <string name="headphones_kind_over">头戴式</string>
+    <string name="headphones_kind_in">入耳式</string>
+    <string name="headphones_kind_earbuds">平头耳塞</string>
+    <string name="headphones_searching">正在搜索 squig.link…</string>
+    <string name="headphones_web_failed">无法连接 squig.link，因此只搜索了已安装的库。</string>
+    <string name="headphones_retry">重试</string>
+    <string name="headphones_none">没有找到“%1$s”。试试只输入型号名称或数字。</string>
+    <string name="headphones_none_kind">没有找到这一类。</string>
+    <string name="headphones_show_all">全部显示</string>
+    <string name="headphones_loading">正在加载曲线…</string>
+    <string name="headphones_load_failed">无法加载这条曲线。请检查网络连接或选择其他结果。</string>
+    <string name="headphones_use_equalizer">载入均衡器</string>
+    <string name="headphones_into_equalizer">改为将结果载入均衡器</string>
+    <string name="headphones_output_changed">输出现在是 %1$s。按下按钮会在那里设置校正。</string>
+    <string name="headphones_in_equalizer">已载入均衡器</string>
+    <string name="headphones_both">它会叠加在校正之上。如果两者针对同一副耳机，请只保留一个。</string>
+    <string name="headphones_removed">已移除</string>
+    <string name="headphones_choices">目标和数据库</string>
+    <string name="headphones_choices_note">两者只影响来自 squig.link 的结果。库中的校正是现成的。</string>
+    <string name="headphones_harman">低音更饱满。来自对多数听众喜好的测试。</string>
+    <string name="headphones_diffuse">低音更轻。遵循来自四面八方的声音到达耳朵的方式。</string>
+    <string name="headphones_site_main">主要合集，大多是入耳式型号。</string>
+    <string name="headphones_site_precog">评测者 Precog 的测量数据。</string>
+</resources>

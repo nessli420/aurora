@@ -9,14 +9,10 @@
     <string name="text_0_combines_the_channels_to_mono_1_keeps_the_stereo_width_unchange_18be43" formatted="false">"0 voegt de kanalen samen tot mono. 1 laat de stereobreedte ongewijzigd."</string>
     <string name="text_0_mb_f921c9" formatted="false">"0 MB"</string>
     <string name="text_0_ms_3faf04" formatted="false">"0 ms"</string>
-    <string name="text_0f_db_fd1f4d" formatted="false">"%.0f dB"</string>
-    <string name="text_0f_hz_1f_db_range_f6e243" formatted="false">"%.0f Hz · bereik %.1f dB"</string>
-    <string name="text_0f_hz_7d94a7" formatted="false">"%.0f Hz"</string>
     <string name="text_10_24_000_hz_70fbdf" formatted="false">"10-24.000 Hz"</string>
     <string name="text_10_24_000_hz_below_the_maximum_921163" formatted="false">"10–24.000 Hz; onder het maximum"</string>
     <string name="text_10_24_000_hz_limited_by_shared_data_and_nyquist_8302ea" formatted="false">"10–24.000 Hz; beperkt door gedeelde gegevens en Nyquist"</string>
     <string name="text_15_min_1028d6" formatted="false">"15 min"</string>
-    <string name="text_16_stages_256_parametric_bands_cc3e87">"%1$s/16 stappen · %2$s/256 parametrische banden"</string>
     <string name="text_1_128_total_up_to_64_per_channel_336445" formatted="false">"1–128 in totaal; tot 64 per kanaal"</string>
     <string name="text_1_hour_f030c3" formatted="false">"1 uur"</string>
     <string name="text_1f_db_02557a" formatted="false">"%.1f dB"</string>
@@ -59,29 +55,24 @@
     <string name="text_accounts_36bae3" formatted="false">"Accounts"</string>
     <string name="text_actions_for_band_c9bc9b">"Acties voor band %1$s"</string>
     <string name="text_actions_for_cf6f1b">"Acties voor %1$s"</string>
-    <string name="text_active_4a0251">"Actief · %1$s"</string>
     <string name="text_active_a733b8" formatted="false">"Actief"</string>
     <string name="text_active_days_340f3c" formatted="false">"Actieve dagen"</string>
     <string name="text_activity_name_09adc3" formatted="false">"Naam van activiteit"</string>
     <string name="text_adaptive_loudness_dbbc9d" formatted="false">"Adaptieve luidheid"</string>
     <string name="text_add_61cc55" formatted="false">"Toevoegen"</string>
-    <string name="text_add_a_stage_to_begin_an_empty_rack_passes_audio_through_5edd41" formatted="false">"Voeg een stap toe om te beginnen. Een leeg rack laat audio ongewijzigd door."</string>
     <string name="text_add_all_to_queue_6cb104" formatted="false">"Alles aan wachtrij toevoegen"</string>
     <string name="text_add_an_application_id_to_show_real_cover_artwork_faca69" formatted="false">"Voeg een applicatie-ID toe om echte hoezen te tonen."</string>
     <string name="text_add_another_account_5dcc79" formatted="false">"Nog een account toevoegen"</string>
     <string name="text_add_artist_replacement_1379e2" formatted="false">"Artiestvervanging toevoegen"</string>
     <string name="text_add_at_least_two_tracks_to_play_a_mix_367edf" formatted="false">"Voeg minstens twee nummers toe om een mix af te spelen."</string>
     <string name="text_add_b61b5a">"%1$s toevoegen"</string>
-    <string name="text_add_band_563c3b" formatted="false">"+ Band toevoegen"</string>
     <string name="text_add_calibration_d9508f" formatted="false">"Kalibratie toevoegen"</string>
     <string name="text_add_condition_42fe69" formatted="false">"Voorwaarde toevoegen"</string>
     <string name="text_add_custom_stream_638147" formatted="false">"Eigen stream toevoegen"</string>
-    <string name="text_add_input_2a21ea" formatted="false">"Invoer toevoegen"</string>
     <string name="text_add_parametric_band_0c91fd" formatted="false">"Parametrische band toevoegen"</string>
     <string name="text_add_preset_rule_ce17da" formatted="false">"Presetregel toevoegen"</string>
     <string name="text_add_radio_stream_48fecc" formatted="false">"Radiostream toevoegen"</string>
     <string name="text_add_rule_11cc2b" formatted="false">"Regel toevoegen"</string>
-    <string name="text_add_selected_ir_to_library_d9c2a9" formatted="false">"Geselecteerde IR aan bibliotheek toevoegen"</string>
     <string name="text_add_separator_230f65" formatted="false">"Scheidingsteken toevoegen"</string>
     <string name="text_add_stage_931c98" formatted="false">"Stap toevoegen"</string>
     <string name="text_add_to_liked_b99f26" formatted="false">"Toevoegen aan vind-ik-leuks"</string>
@@ -93,7 +84,6 @@
     <string name="text_additional_gain_db_b50044" formatted="false">"Extra versterking (dB)"</string>
     <string name="text_adds_gain_equalizer_at_the_end_of_the_rack_5266e9">"Voegt Gain (%1$s) → Equalizer toe aan het einde van het rack."</string>
     <string name="text_adds_one_equalizer_stage_at_the_end_of_the_rack_fdf7b1" formatted="false">"Voegt één Equalizer-stap toe aan het einde van het rack."</string>
-    <string name="text_adjusted_7bba98" formatted="false">"Aangepast"</string>
     <string name="text_advanced_audio_decbca" formatted="false">"Geavanceerde audio"</string>
     <string name="text_after_79ba5e" formatted="false">"Na"</string>
     <string name="text_after_app_processing_2b0263" formatted="false">"Na verwerking door de app"</string>
@@ -122,10 +112,8 @@
     <string name="text_all_6a7208" formatted="false">"Alles"</string>
     <string name="text_all_conditions_771ea0" formatted="false">"Alle voorwaarden"</string>
     <string name="text_all_conditions_must_match_2a5764" formatted="false">"Aan alle voorwaarden moet worden voldaan."</string>
-    <string name="text_all_devices_a8b16c" formatted="false">"Alle apparaten"</string>
     <string name="text_all_rules_f0e38d" formatted="false">"Alle regels"</string>
     <string name="text_all_time_dbad49" formatted="false">"Altijd"</string>
-    <string name="text_all_tone_shaping_bypassed_a7e684" formatted="false">"Alle klankvorming is omzeild."</string>
     <string name="text_all_tracks_d1ccb9">"Alle %1$s nummers"</string>
     <string name="text_allow_access_in_the_browser_then_return_here_4c48b2" formatted="false">"Sta toegang toe in de browser en kom dan hier terug"</string>
     <string name="text_allow_aurora_to_install_updates_then_return_here_38efd8" formatted="false">"Sta Aurora toe updates te installeren en kom dan hier terug."</string>
@@ -173,15 +161,12 @@
     <string name="text_app_updates_16213f" formatted="false">"App-updates"</string>
     <string name="text_appearance_41def7" formatted="false">"Weergave"</string>
     <string name="text_appearance_controls_76f34d" formatted="false">"Weergave en bediening"</string>
-    <string name="text_append_6b3a60" formatted="false">"Toevoegen aan einde"</string>
     <string name="text_append_at_the_end_of_the_rack_989ed5" formatted="false">"Toevoegen aan het einde van het rack."</string>
-    <string name="text_append_correction_58f87b" formatted="false">"Correctie toevoegen"</string>
     <string name="text_append_stages_b1532d" formatted="false">"Stappen toevoegen"</string>
     <string name="text_append_this_correction_b6edc0" formatted="false">"Deze correctie toevoegen?"</string>
     <string name="text_appending_correction_7349e5" formatted="false">"Correctie toevoegen…"</string>
     <string name="text_application_api_key_f3749c" formatted="false">"API-sleutel van applicatie"</string>
     <string name="text_applied_3d3cce">"%1$s toegepast."</string>
-    <string name="text_applied_60aafc">"Toegepast: %1$s"</string>
     <string name="text_applied_bands_db_preamp_cf3937">"%1$s toegepast · %2$s banden, voorversterking %3$s dB"</string>
     <string name="text_applies_aurora_s_effects_before_sending_audio_a462ad" formatted="false">"Past de effecten van Aurora toe voordat audio wordt verzonden."</string>
     <string name="text_applies_to_this_session_check_signal_path_for_the_active_route_81fa8c" formatted="false">"Geldt voor deze sessie. Bekijk het Signaalpad voor de actieve route."</string>
@@ -193,7 +178,6 @@
     <string name="text_apply_profiles_to_confirmed_playback_outputs_038123" formatted="false">"Profielen toepassen op bevestigde afspeeluitvoer"</string>
     <string name="text_approximate_alarm_scheduled_f3c47b" formatted="false">"Wekker bij benadering ingesteld"</string>
     <string name="text_arrange_and_tune_your_audio_processing_stages_67b15f" formatted="false">"Rangschik en stem je audioverwerkingsstappen af"</string>
-    <string name="text_arrange_effects_with_64_bands_per_equalizer_071bbb" formatted="false">"Effecten rangschikken met 64 banden per Equalizer"</string>
     <string name="text_arrange_your_effects_ded878" formatted="false">"Je effecten rangschikken"</string>
     <string name="text_arrangement_48db54" formatted="false">"ARRANGEMENT"</string>
     <string name="text_artist_6c3f3d" formatted="false">"Artiest"</string>
@@ -218,7 +202,6 @@
     <string name="text_aurora_eeee9b" formatted="false">"Aurora"</string>
     <string name="text_aurora_players_373351" formatted="false">"Aurora-spelers"</string>
     <string name="text_aurora_signal_path_b2764e" formatted="false">"Aurora-signaalpad"</string>
-    <string name="text_aurora_software_dsp_works_on_any_device_overrides_bit_perfect_out_c3a42d" formatted="false">"Software-DSP van Aurora: werkt op elk apparaat. Heeft voorrang op bit-perfect uitvoer. Start het afspelen opnieuw na het wisselen van engine."</string>
     <string name="text_aurora_streams_your_spotify_library_through_youtube_so_it_needs_y_23d0ad" formatted="false">"Aurora streamt je Spotify-bibliotheek via YouTube en heeft daarom je eigen gratis Spotify-app nodig:"</string>
     <string name="text_aurora_tuning_5ee0b6" formatted="false">"Aurora-afstemming"</string>
     <string name="text_aurora_uses_youtube_music_s_unofficial_web_interface_and_stores_y_28fcb3" formatted="false">"Aurora gebruikt de onofficiële webinterface van YouTube Music en bewaart je sessie versleuteld op dit apparaat. Streams zijn lossy; geüploade en door het account beperkte nummers spelen mogelijk niet af."</string>
@@ -254,14 +237,11 @@
     <string name="text_balance_90eef6" formatted="false">"Balans"</string>
     <string name="text_balance_loud_tracks_during_overlap_to_prevent_volume_peaks_f14f26" formatted="false">"Luide nummers tijdens overlap in balans brengen om volumepieken te voorkomen"</string>
     <string name="text_balances_overlapping_levels_to_prevent_overload_each_track_also_h_e99ff4" formatted="false">"Brengt overlappende niveaus in balans om overbelasting te voorkomen. Elk nummer heeft ook een veiligheidslimiter."</string>
-    <string name="text_band_56a2c1">"%1$s banden"</string>
     <string name="text_band_895f49" formatted="false">"Band"</string>
     <string name="text_band_a5870f">"%1$s band%2$s"</string>
-    <string name="text_band_c6bf38">"Band %1$s"</string>
     <string name="text_band_graphic_eq_036641">"Grafische EQ met %1$s banden"</string>
     <string name="text_band_reduction_f99df5" formatted="false">"Bandreductie"</string>
     <string name="text_bands_256_across_rack_39ea04">"%1$s/%2$s banden · %3$s/256 in het rack"</string>
-    <string name="text_bands_2bc0aa" formatted="false">"Banden"</string>
     <string name="text_banner_c8af83" formatted="false">"Banner"</string>
     <string name="text_bar_count_faa792" formatted="false">"Aantal balken"</string>
     <string name="text_bar_e496fd" formatted="false">"Balk"</string>
@@ -275,10 +255,7 @@
     <string name="text_before_app_processing_fb479a" formatted="false">"Voor verwerking door de app"</string>
     <string name="text_behaviour_171ca0" formatted="false">"Gedrag"</string>
     <string name="text_best_source_playback_8c92cb" formatted="false">"Afspelen vanaf beste bron"</string>
-    <string name="text_bind_and_apply_d9c71d" formatted="false">"Koppelen en toepassen"</string>
-    <string name="text_bind_saved_preset_ee9b6b" formatted="false">"Opgeslagen preset koppelen"</string>
     <string name="text_bind_to_75e438">"\"%1$s\" koppelen aan %2$s"</string>
-    <string name="text_bind_to_9fa6ec">"Koppelen aan %1$s"</string>
     <string name="text_bit_fd7850">"%1$s-bit"</string>
     <string name="text_bit_pcm_692bdd">"%1$s-bit PCM"</string>
     <string name="text_bitrate_d153e7" formatted="false">"Bitrate"</string>
@@ -301,14 +278,9 @@
     <string name="text_built_with_jetpack_compose_material_3_6a2228" formatted="false">"Gemaakt met Jetpack Compose en Material 3."</string>
     <string name="text_busiest_day_min_per_active_day_8cd6fd">"Drukste dag: %1$s · %2$s min per actieve dag"</string>
     <string name="text_business_d6663d" formatted="false">"Zakelijk"</string>
-    <string name="text_bypass_497852" formatted="false">"Omzeilen"</string>
-    <string name="text_bypass_stage_2c4421" formatted="false">"Stap omzeilen"</string>
-    <string name="text_bypassed_4b6893" formatted="false">" · Omzeild"</string>
-    <string name="text_bypassed_7a944b" formatted="false">"Omzeild"</string>
     <string name="text_bypassed_c5c251" formatted="false">" (omzeild)"</string>
     <string name="text_calculated_eq_response_6dd321">"Berekende EQ-respons. %1$s"</string>
     <string name="text_calculated_response_a4a732" formatted="false">"Berekende respons"</string>
-    <string name="text_calculated_stage_response_afc25a" formatted="false">"Berekende respons van stap"</string>
     <string name="text_calibration_source_50c2e0" formatted="false">"Kalibratiebron"</string>
     <string name="text_can_t_reach_the_server_1371a9" formatted="false">"Kan de server niet bereiken."</string>
     <string name="text_can_t_write_this_file_b1889c" formatted="false">"Kan dit bestand niet schrijven"</string>
@@ -330,8 +302,6 @@
     <string name="text_change_sign_d00c6c" formatted="false">"Teken wijzigen"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"Wijzigingen zijn uitgeschakeld. Herstel een back-up om de bibliotheek terug te halen."</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_saved_librar_ceffca" formatted="false">"Wijzigingen zijn uitgeschakeld. Herstel een back-up om de opgeslagen bibliotheek terug te halen."</string>
-    <string name="text_changes_save_automatically_b3fdb8" formatted="false">"Wijzigingen worden automatisch opgeslagen."</string>
-    <string name="text_channel_alignment_7c33be" formatted="false">"Kanaaluitlijning"</string>
     <string name="text_channel_delay_209025" formatted="false">"Kanaalvertraging"</string>
     <string name="text_channel_intent_e006ec" formatted="false">"Kanaaldoel"</string>
     <string name="text_channel_limits_e045d3" formatted="false">"Kanaallimieten"</string>
@@ -355,8 +325,6 @@
     <string name="text_choose_audio_ea6db7" formatted="false">"Audio kiezen"</string>
     <string name="text_choose_c2c00f">"%1$s kiezen"</string>
     <string name="text_choose_date_e7877f" formatted="false">"Datum kiezen"</string>
-    <string name="text_choose_distinct_inputs_00550b" formatted="false">"Kies verschillende invoeren."</string>
-    <string name="text_choose_engine_dee9e6" formatted="false">"Engine kiezen"</string>
     <string name="text_choose_filter_type_6698bc" formatted="false">"Filtertype kiezen"</string>
     <string name="text_choose_preset_005541" formatted="false">"Preset kiezen"</string>
     <string name="text_choose_saved_or_published_target_d050a2" formatted="false">"Opgeslagen of gepubliceerd doel kiezen"</string>
@@ -378,7 +346,6 @@
     <string name="text_color_1d0c83" formatted="false">"Kleur"</string>
     <string name="text_colour_f28563" formatted="false">"Kleur"</string>
     <string name="text_colour_source_92c52f" formatted="false">"Kleurbron"</string>
-    <string name="text_combine_left_and_right_channels_where_the_active_path_supports_pr_3682b6" formatted="false">"Linker- en rechterkanaal samenvoegen waar het actieve pad verwerking ondersteunt"</string>
     <string name="text_combo_dcae58" formatted="false">"Combi"</string>
     <string name="text_comedy_11381a" formatted="false">"Comedy"</string>
     <string name="text_compact_1df39a" formatted="false">"Compact"</string>
@@ -424,20 +391,15 @@
     <string name="text_controls_bee75c" formatted="false">"Bediening"</string>
     <string name="text_convolution_1c746e" formatted="false">"Convolutie"</string>
     <string name="text_convolution_206000">"Convolutie: %1$s"</string>
-    <string name="text_convolution_ir_d15d63" formatted="false">"Convolutie (IR)"</string>
     <string name="text_copies_0ebf61">"%1$s • %2$s kopieën"</string>
     <string name="text_copies_the_queue_before_playback_up_to_100_tracks_and_512_mb_aae54a" formatted="false">"Kopieert de wachtrij vóór het afspelen. Tot 100 nummers en 512 MB."</string>
     <string name="text_copy_37e469">"Kopie van %1$s"</string>
     <string name="text_copy_code_6c1069" formatted="false">"Code kopiëren"</string>
     <string name="text_copy_diagnostic_report_7c8feb" formatted="false">"Diagnoserapport kopiëren"</string>
     <string name="text_copy_pairing_address_fc506d" formatted="false">"Koppeladres kopiëren"</string>
-    <string name="text_copy_software_dsp_and_current_channel_settings_7c4573" formatted="false">"Software-DSP en huidige kanaalinstellingen kopiëren"</string>
-    <string name="text_copy_standard_settings_d03497" formatted="false">"Standaardinstellingen kopiëren"</string>
     <string name="text_copy_the_app_s_client_id_and_paste_it_below_d4d070" formatted="false">"Kopieer de client-ID van de app en plak die hieronder."</string>
     <string name="text_copy_the_full_address_from_the_other_device_825ae9" formatted="false">"Kopieer het volledige adres van het andere apparaat."</string>
     <string name="text_copy_this_from_your_listenbrainz_profile_458b1a" formatted="false">"Kopieer dit uit je ListenBrainz-profiel"</string>
-    <string name="text_copy_your_standard_software_eq_effects_and_mono_setting_into_an_e_4eccb4" formatted="false">"Kopieer je standaard software-EQ, effecten en mono-instelling naar een bewerkbaar rack met de oorspronkelijke verwerkingsvolgorde."</string>
-    <string name="text_copy_your_standard_sound_settings_into_separate_stages_and_place_61d4ee" formatted="false">"Kopieer je standaard geluidsinstellingen naar aparte stappen en plaats een ingeschakelde limiter als laatste, na de convolutie. Dit wijzigt de verwerkingsvolgorde."</string>
     <string name="text_coral_d27ca6" formatted="false">"Koraal"</string>
     <string name="text_corners_f1fb13" formatted="false">"Hoeken"</string>
     <string name="text_correct_57cbf9">"Goed: %1$s"</string>
@@ -445,7 +407,6 @@
     <string name="text_correction_7f2640" formatted="false">"Correctie"</string>
     <string name="text_correction_added_to_the_rack_66be55" formatted="false">"Correctie aan rack toegevoegd."</string>
     <string name="text_correction_generated_21f0fd" formatted="false">"Correctie gegenereerd."</string>
-    <string name="text_corrections_are_generated_on_device_from_live_squig_link_measurem_eb5940">"Correcties worden op het apparaat gegenereerd uit live squig.link-metingen richting het doel %1$s."</string>
     <string name="text_could_not_append_subchain_b7d429" formatted="false">"Kan subketen niet toevoegen."</string>
     <string name="text_could_not_append_this_correction_the_rack_was_not_changed_9f04fe" formatted="false">"Kan deze correctie niet toevoegen. Het rack is niet gewijzigd."</string>
     <string name="text_could_not_bind_this_output_15b372" formatted="false">"Kan deze uitvoer niet koppelen."</string>
@@ -457,7 +418,6 @@
     <string name="text_could_not_export_the_result_151bea" formatted="false">"Kan het resultaat niet exporteren."</string>
     <string name="text_could_not_generate_a_correction_for_these_inputs_95156d" formatted="false">"Kan geen correctie genereren voor deze invoeren."</string>
     <string name="text_could_not_load_more_recommendations_try_again_552ce1" formatted="false">"Kan geen extra aanbevelingen laden. Probeer het opnieuw."</string>
-    <string name="text_could_not_load_presets_try_another_search_8452dd" formatted="false">"Kan presets niet laden. Probeer een andere zoekopdracht."</string>
     <string name="text_could_not_load_songs_check_your_library_connection_65bfc8" formatted="false">"Kan nummers niet laden. Controleer de verbinding met je bibliotheek."</string>
     <string name="text_could_not_load_the_home_feed_try_again_f756b3" formatted="false">"Kan de startfeed niet laden. Probeer het opnieuw."</string>
     <string name="text_could_not_load_the_ir_library_f5856d" formatted="false">"Kan de IR-bibliotheek niet laden."</string>
@@ -503,7 +463,6 @@
     <string name="text_couldn_t_download_the_update_try_again_5d009e" formatted="false">"Kan de update niet downloaden. Probeer het opnieuw."</string>
     <string name="text_couldn_t_fingerprint_this_file_ccbec4" formatted="false">"Kan geen vingerafdruk van dit bestand maken"</string>
     <string name="text_couldn_t_load_8b7b6b" formatted="false">"Kan niet laden"</string>
-    <string name="text_couldn_t_load_a_supported_correction_check_your_connection_or_try_ee72f6" formatted="false">"Kan geen ondersteunde correctie laden — controleer je verbinding of probeer een andere meting"</string>
     <string name="text_couldn_t_load_this_feed_d1428a" formatted="false">"Kan deze feed niet laden"</string>
     <string name="text_couldn_t_open_the_installer_you_can_also_download_the_update_from_c2a33f" formatted="false">"Kan het installatieprogramma niet openen. Je kunt de update ook downloaden via GitHub."</string>
     <string name="text_couldn_t_play_this_search_a68a3a" formatted="false">"Kan deze zoekopdracht niet afspelen."</string>
@@ -532,7 +491,6 @@
     <string name="text_creator_817b79" formatted="false">"Maker"</string>
     <string name="text_crossfade_00acfc" formatted="false">"Crossfade"</string>
     <string name="text_crossfade_primary_player_only_8e7de0" formatted="false">"Crossfade: alleen hoofdspeler."</string>
-    <string name="text_crossfeed_8f1996">"Crossfeed %1$s%%"</string>
     <string name="text_crossfeed_e6b7b4" formatted="false">"Crossfeed"</string>
     <string name="text_cue_in_52bfaa" formatted="false">"Instappunt"</string>
     <string name="text_cue_out_d4b49c" formatted="false">"Uitstappunt"</string>
@@ -561,7 +519,6 @@
     <string name="text_db_8bb555">"%1$s ±%2$s dB"</string>
     <string name="text_db_e44622" formatted="false">"dB"</string>
     <string name="text_db_oct_29dc5a">"%1$s dB/oct"</string>
-    <string name="text_db_oct_f8e265">" · %1$s dB/oct"</string>
     <string name="text_dc_blocker_d73679" formatted="false">"DC-blokkering"</string>
     <string name="text_de_esser_1fe14b" formatted="false">"De-esser"</string>
     <string name="text_dec_997f59" formatted="false">"Omlaag"</string>
@@ -579,7 +536,6 @@
     <string name="text_delete_f6fdbe" formatted="false">"Verwijderen"</string>
     <string name="text_delete_playlist_b55b18" formatted="false">"Playlist verwijderen"</string>
     <string name="text_delete_preset_f004e2" formatted="false">"Preset verwijderen?"</string>
-    <string name="text_delete_rule_784bef" formatted="false">"Regel verwijderen"</string>
     <string name="text_delete_your_current_audio_settings_will_stay_as_they_are_243d73">"\"%1$s\" verwijderen? Je huidige audio-instellingen blijven zoals ze zijn."</string>
     <string name="text_deleted_c338d3">"%1$s verwijderd."</string>
     <string name="text_deleted_preset_4bf611" formatted="false">"Preset verwijderd"</string>
@@ -596,7 +552,6 @@
     <string name="text_detector_8e9b36" formatted="false">"Detector"</string>
     <string name="text_detector_frequency_7df85c" formatted="false">"Detectorfrequentie"</string>
     <string name="text_detector_q_480b14" formatted="false">"Detector-Q"</string>
-    <string name="text_device_library_887a24" formatted="false">"Apparaatbibliotheek"</string>
     <string name="text_digital_sample_levels_eed86c" formatted="false">"Digitale sampleniveaus"</string>
     <string name="text_direct_bc8152" formatted="false">"Direct"</string>
     <string name="text_direct_usb_bypasses_aurora_s_processing_switch_to_processed_mode_4a9301" formatted="false">"Direct USB slaat de verwerking van Aurora over. Schakel over naar de verwerkte modus om presets aan deze DAC te koppelen."</string>
@@ -623,7 +578,6 @@
     <string name="text_dot_matrix_d4d639" formatted="false">"Dotmatrix"</string>
     <string name="text_double_tap_the_player_artwork_9ef287" formatted="false">"Dubbeltik op de hoes in de speler"</string>
     <string name="text_double_tap_to_play_pause_d5e7e4" formatted="false">"Dubbeltikken voor afspelen / pauzeren"</string>
-    <string name="text_down_bf93e5" formatted="false">"Omlaag"</string>
     <string name="text_download_a479c9" formatted="false">"Downloaden"</string>
     <string name="text_download_complete_95efb3" formatted="false">"Download voltooid"</string>
     <string name="text_download_failed_check_your_connection_and_storage_then_try_again_3e9e00" formatted="false">"Download mislukt. Controleer je verbinding en opslag en probeer het opnieuw."</string>
@@ -644,7 +598,6 @@
     <string name="text_downloads_a862c2" formatted="false">"Downloads"</string>
     <string name="text_downloads_are_stored_privately_inside_the_app_and_removed_when_yo_ffbbf6" formatted="false">"Downloads worden privé in de app opgeslagen en verwijderd wanneer je de app verwijdert."</string>
     <string name="text_downloads_storage_f7c580" formatted="false">"Downloads &amp; opslag"</string>
-    <string name="text_drive_7a34a5">"%1$s%% drive"</string>
     <string name="text_drive_a02bb4" formatted="false">"Drive"</string>
     <string name="text_dsd_files_d4d480" formatted="false">"DSD-bestanden"</string>
     <string name="text_dst_decoder_license_1e3fba" formatted="false">"Licentie van DST-decoder"</string>
@@ -658,12 +611,9 @@
     <string name="text_e_g_4e041c00d85a40d9_b863af" formatted="false">"e.g. 4e041c00d85a40d9…"</string>
     <string name="text_ear_gain_center_hz_213d07" formatted="false">"Midden van oorversterking · Hz"</string>
     <string name="text_ear_gain_db_91d15e" formatted="false">"Oorversterking · dB"</string>
-    <string name="text_earbuds_open_ear_9a037e" formatted="false">"Oordopjes / open-ear"</string>
     <string name="text_earpiece_90fd41" formatted="false">"Oorspeaker"</string>
     <string name="text_edit_530164" formatted="false">"Bewerken"</string>
     <string name="text_edit_artist_replacement_2b228e" formatted="false">"Artiestvervanging bewerken"</string>
-    <string name="text_edit_band_903859">"Band %1$s bewerken"</string>
-    <string name="text_edit_bind_e977d1" formatted="false">"Bewerken / koppelen"</string>
     <string name="text_edit_filter_32d3bd" formatted="false">"Filter bewerken"</string>
     <string name="text_edit_local_profile_6f9d95" formatted="false">"Lokaal profiel bewerken"</string>
     <string name="text_edit_mix_in_studio_5e8df8" formatted="false">"Mix bewerken in Studio"</string>
@@ -672,15 +622,12 @@
     <string name="text_edit_preset_rule_21254a" formatted="false">"Presetregel bewerken"</string>
     <string name="text_edit_profile_15141e" formatted="false">"Profiel bewerken"</string>
     <string name="text_edit_rules_83bf03" formatted="false">"Regels bewerken"</string>
-    <string name="text_edit_settings_aea819" formatted="false">"Instellingen bewerken"</string>
     <string name="text_edit_smart_playlist_5fd608" formatted="false">"Slimme playlist bewerken"</string>
     <string name="text_edit_source_text_f113e8" formatted="false">"Brontekst bewerken"</string>
     <string name="text_edit_tags_d8a5fc" formatted="false">"Tags bewerken"</string>
-    <string name="text_edit_the_active_rack_to_change_your_sound_792bcb" formatted="false">"Bewerk het actieve rack om je geluid te veranderen."</string>
     <string name="text_effect_720b5d" formatted="false">"Effect"</string>
     <string name="text_electrical_estimate_from_headphone_sensitivity_not_an_acoustic_me_1f4d0c" formatted="false">"Elektrische schatting op basis van de gevoeligheid van de koptelefoon. Geen akoestische meting."</string>
     <string name="text_enable_20063a" formatted="false">"Inschakelen"</string>
-    <string name="text_enable_convolution_558c8c" formatted="false">"Convolutie inschakelen"</string>
     <string name="text_enable_convolution_in_equalizer_or_processing_rack_a19cc2" formatted="false">"Schakel convolutie in bij Equalizer of in het verwerkingsrack."</string>
     <string name="text_enable_this_source_in_advanced_audio_extensions_579558" formatted="false">"Schakel deze bron in bij Geavanceerde audio → Extensies."</string>
     <string name="text_enabled_df174a" formatted="false">"Ingeschakeld"</string>
@@ -688,15 +635,12 @@
     <string name="text_encode_m_s_3c88d0" formatted="false">"M/S coderen"</string>
     <string name="text_end_frame_e4064a" formatted="false">"Eindframe"</string>
     <string name="text_end_of_track_9923e9" formatted="false">"Einde van nummer"</string>
-    <string name="text_engine_c1f65d" formatted="false">"Engine"</string>
-    <string name="text_enhancers_465e88" formatted="false">"Verbeteraars"</string>
     <string name="text_enter_3ffccb">"Voer %1$s in."</string>
     <string name="text_enter_a_finite_number_for_every_setting_49042c" formatted="false">"Voer voor elke instelling een eindig getal in."</string>
     <string name="text_enter_a_number_12f340" formatted="false">"Voer een getal in."</string>
     <string name="text_enter_a_range_within_the_original_frames_8c9532" formatted="false">"Voer een bereik binnen de oorspronkelijke frames in."</string>
     <string name="text_enter_a_whole_number_priority_dde963" formatted="false">"Voer een prioriteit in als geheel getal."</string>
     <string name="text_enter_a_whole_number_sample_rate_badff4" formatted="false">"Voer een samplefrequentie in als geheel getal."</string>
-    <string name="text_enter_at_least_two_characters_to_search_squig_link_ca1a71" formatted="false">"Voer minstens twee tekens in om squig.link te doorzoeken."</string>
     <string name="text_enter_five_valid_numbers_17625b" formatted="false">"Voer vijf geldige getallen in."</string>
     <string name="text_enter_the_address_of_your_server_3f01ed">"Voer het adres van je %1$s-server in."</string>
     <string name="text_enter_your_api_key_and_shared_secret_first_651d89" formatted="false">"Vul eerst je API-sleutel en gedeelde geheim in."</string>
@@ -705,10 +649,6 @@
     <string name="text_episodes_49d641" formatted="false">"Afleveringen"</string>
     <string name="text_eps_singles_f6feb2" formatted="false">"EP\'s &amp; singles"</string>
     <string name="text_eq_bands_6b80aa">"EQ · %1$s · %2$s banden"</string>
-    <string name="text_eq_curve_stays_below_0_db_no_preamp_needed_701882" formatted="false">"EQ-curve blijft onder 0 dB — geen voorversterking nodig"</string>
-    <string name="text_eq_device_presets_convolution_and_channels_4e2569" formatted="false">"EQ, apparaatpresets, convolutie en kanalen"</string>
-    <string name="text_eq_peak_1f_db_1f_db_headroom_1db199" formatted="false">"EQ-piek +%.1f dB · %.1f dB headroom"</string>
-    <string name="text_eq_peak_1f_db_clipping_by_1f_db_7e0752" formatted="false">"EQ-piek +%.1f dB · clipping met %.1f dB"</string>
     <string name="text_eq_response_only_preamp_trim_and_delay_are_separate_3441df" formatted="false">"Alleen EQ-respons. Voorversterking, trim en vertraging staan los."</string>
     <string name="text_eq_text_7e59d7" formatted="false">"EQ-tekst"</string>
     <string name="text_eq_text_must_be_256_kib_or_smaller_7631fb" formatted="false">"EQ-tekst mag maximaal 256 KiB zijn."</string>
@@ -717,7 +657,6 @@
     <string name="text_equalizer_effects_e6ad57" formatted="false">"Equalizer &amp; effecten"</string>
     <string name="text_estimated_sound_level_3d1a1a" formatted="false">"Geschat geluidsniveau"</string>
     <string name="text_estimated_uncertainty_db_99228f" formatted="false">"Geschatte onzekerheid (±dB)"</string>
-    <string name="text_even_out_loud_quiet_passages_5f8fe4" formatted="false">"Luide en zachte passages gelijktrekken"</string>
     <string name="text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d" formatted="false">"Elke 30 seconden. Tot 2.880 metingen lokaal opgeslagen."</string>
     <string name="text_exact_alarm_access_is_unavailable_android_may_delay_this_alarm_an_97544e" formatted="false">"Toegang tot exacte wekkers is niet beschikbaar. Android kan deze wekker vertragen en afspelen op de achtergrond kan beperkt zijn."</string>
     <string name="text_exact_alarm_scheduled_afe593" formatted="false">"Exacte wekker ingesteld"</string>
@@ -750,7 +689,6 @@
     <string name="text_extension_f88c4d" formatted="false">"EXTENSIE"</string>
     <string name="text_extension_is_unavailable_ad061c" formatted="false">"Extensie is niet beschikbaar."</string>
     <string name="text_extensions_656bcf" formatted="false">"Extensies"</string>
-    <string name="text_external_inputs_become_the_subchain_input_3057fb" formatted="false">"Externe invoeren worden de invoer van de subketen."</string>
     <string name="text_fade_curve_7089cd" formatted="false">"Fadecurve"</string>
     <string name="text_fade_in_6b46f2" formatted="false">"Infaden"</string>
     <string name="text_fade_in_music_from_your_library_every_day_51b4c6" formatted="false">"Elke dag muziek uit je bibliotheek laten infaden"</string>
@@ -774,7 +712,6 @@
     <string name="text_finish_signing_in_and_wait_for_your_youtube_music_library_then_tr_c7f0dd" formatted="false">"Rond het inloggen af, wacht op je YouTube Music-bibliotheek en probeer het opnieuw."</string>
     <string name="text_fire_the_wake_to_music_alarm_at_the_precise_time_bbac52" formatted="false">"De muziekwekker op het exacte tijdstip laten afgaan"</string>
     <string name="text_first_match_3faa83">"Eerste overeenkomst: %1$s"</string>
-    <string name="text_fit_correction_7446db" formatted="false">"Correctie aanpassen"</string>
     <string name="text_fit_details_generated_filters_e9ff9a" formatted="false">"Aanpassingsdetails &amp; gegenereerde filters"</string>
     <string name="text_fit_limits_ec1134" formatted="false">"Aanpassingslimieten"</string>
     <string name="text_fitted_eq_3bc5ee" formatted="false">"Aangepaste EQ"</string>
@@ -806,7 +743,6 @@
     <string name="text_gain_96dd91" formatted="false">"Gain"</string>
     <string name="text_gain_db_455951" formatted="false">"Gain · dB"</string>
     <string name="text_gain_db_cad396">"Gain: %1$s (%2$s dB)"</string>
-    <string name="text_gain_headroom_5903cd" formatted="false">"Gain &amp; headroom"</string>
     <string name="text_gain_reduction_692931" formatted="false">"Gainreductie"</string>
     <string name="text_gapless_playback_439221" formatted="false">"Naadloos afspelen"</string>
     <string name="text_gaps_mark_undefined_values_below_db_eb6309">"Gaten markeren ongedefinieerde waarden onder %1$s dB."</string>
@@ -816,7 +752,6 @@
     <string name="text_generate_correction_3e0605" formatted="false">"Correctie genereren"</string>
     <string name="text_generated_correction_saved_b3c6de" formatted="false">"Gegenereerde correctie opgeslagen"</string>
     <string name="text_generated_filters_5e5075" formatted="false">"Gegenereerde filters"</string>
-    <string name="text_generated_result_091d15" formatted="false">"Gegenereerd resultaat"</string>
     <string name="text_generating_correction_b3c463" formatted="false">"Correctie genereren…"</string>
     <string name="text_genre_2aa31f" formatted="false">"Genre"</string>
     <string name="text_gestures_behaviour_9d13b8" formatted="false">"Gebaren &amp; gedrag"</string>
@@ -845,30 +780,21 @@
     <string name="text_hardware_attenuation_db_a52110" formatted="false">"Hardwaredemping (dB)"</string>
     <string name="text_hardware_attenuation_db_f75679">"Hardwaredemping: %1$s dB"</string>
     <string name="text_hardware_settings_changed_442104" formatted="false">"Hardware-instellingen gewijzigd"</string>
-    <string name="text_harmonics_17ba48" formatted="false">"Boventonen"</string>
     <string name="text_harmonograph_225500" formatted="false">"Harmonograaf"</string>
     <string name="text_hdmi_output_8346ec" formatted="false">"HDMI-uitvoer"</string>
     <string name="text_headphone_calibration_6fc5b1" formatted="false">"Koptelefoonkalibratie"</string>
     <string name="text_headphone_calibration_and_local_level_history_3c0581" formatted="false">"Koptelefoonkalibratie en lokale niveaugeschiedenis"</string>
     <string name="text_headphone_name_3e45cb" formatted="false">"Naam koptelefoon"</string>
     <string name="text_headphones_453cce" formatted="false">"Koptelefoon"</string>
-    <string name="text_headphones_earbuds_speakers_675d43" formatted="false">"Koptelefoons, oordopjes &amp; speakers"</string>
     <string name="text_headphones_ecc393">"Koptelefoon: %1$s"</string>
     <string name="text_headphones_empty_for_output_default_cff188" formatted="false">"Koptelefoon (leeg voor standaarduitvoer)"</string>
     <string name="text_headphones_optional_995b8e" formatted="false">"Koptelefoon (optioneel)"</string>
-    <string name="text_headphones_studio_1f6f07" formatted="false">"Koptelefoon / studio"</string>
-    <string name="text_headroom_39deaf" formatted="false">"Headroom"</string>
     <string name="text_health_3703cd" formatted="false">"Gezondheid"</string>
     <string name="text_hearing_aid_375267" formatted="false">"Hoortoestel"</string>
     <string name="text_hide_connection_details_64711a" formatted="false">"Verbindingsgegevens verbergen"</string>
-    <string name="text_hide_fit_details_1c2734" formatted="false">"Aanpassingsdetails verbergen"</string>
-    <string name="text_hide_graph_0a1c33" formatted="false">"Grafiek verbergen"</string>
-    <string name="text_hide_measurement_details_a40be4" formatted="false">"Meetdetails verbergen"</string>
     <string name="text_hide_password_e40123" formatted="false">"Wachtwoord verbergen"</string>
-    <string name="text_hide_playback_size_fd99cc" formatted="false">"Afspeelgrootte verbergen"</string>
     <string name="text_hide_saved_accounts_d0e9da" formatted="false">"Opgeslagen accounts verbergen"</string>
     <string name="text_hide_setup_instructions_9a08e8" formatted="false">"Installatie-instructies verbergen"</string>
-    <string name="text_hide_stage_meters_c123cc" formatted="false">"Stapmeters verbergen"</string>
     <string name="text_high_b1a595" formatted="false">"Hoog"</string>
     <string name="text_high_crossover_ade7d1" formatted="false">"Hoog kantelpunt"</string>
     <string name="text_high_cut_609ed9" formatted="false">"Hoog afsnijden"</string>
@@ -886,7 +812,6 @@
     <string name="text_hz_db_text_rew_d34904" formatted="false">"Hz/dB-tekst · REW"</string>
     <string name="text_identify_tracks_from_their_audio_51a42b" formatted="false">"Nummers herkennen aan hun audio"</string>
     <string name="text_identifying_883ba7" formatted="false">"Herkennen…"</string>
-    <string name="text_iems_wireless_buds_d69c4c" formatted="false">"IEM\'s / draadloze oordopjes"</string>
     <string name="text_if_usb_is_unavailable_7d21fd" formatted="false">"Als USB niet beschikbaar is"</string>
     <string name="text_ignore_battery_optimization_77313f" formatted="false">"Batterijoptimalisatie negeren"</string>
     <string name="text_image_could_not_be_imported_d64587" formatted="false">"Afbeelding kon niet worden geïmporteerd."</string>
@@ -894,7 +819,6 @@
     <string name="text_imgur_client_id_f5e499" formatted="false">"Imgur-client-ID"</string>
     <string name="text_impedance_ohms_3727d3" formatted="false">"Impedantie (ohm)"</string>
     <string name="text_import_1219ef">"%1$s importeren"</string>
-    <string name="text_import_as_new_project_d6935b" formatted="false">"Importeren als nieuw project"</string>
     <string name="text_import_at_least_one_measurement_to_generate_a_correction_1ea427" formatted="false">"Importeer minstens één meting om een correctie te genereren."</string>
     <string name="text_import_both_measurements_for_an_explicit_linked_average_aab3d2" formatted="false">"Importeer beide metingen voor een expliciet gekoppeld gemiddelde."</string>
     <string name="text_import_correction_curve_1f6dae" formatted="false">"Correctiecurve importeren"</string>
@@ -915,8 +839,6 @@
     <string name="text_imported_eq_1d62f7" formatted="false">"Geïmporteerde EQ"</string>
     <string name="text_imported_magnitude_269bf4" formatted="false">"Geïmporteerde magnitude"</string>
     <string name="text_imported_playlist_37a186" formatted="false">"Geïmporteerde playlist"</string>
-    <string name="text_imported_presets_stay_inactive_until_applied_cdd01b" formatted="false">"Geïmporteerde presets blijven inactief tot ze worden toegepast."</string>
-    <string name="text_imported_tap_apply_when_you_want_to_use_it_b70105">"%1$s geïmporteerd. Tik op Toepassen wanneer je het wilt gebruiken."</string>
     <string name="text_imported_tracks_45fc79">"%1$s nummers geïmporteerd."</string>
     <string name="text_importing_820599" formatted="false">"Importeren…"</string>
     <string name="text_importing_correction_05d728" formatted="false">"Correctie importeren..."</string>
@@ -927,7 +849,6 @@
     <string name="text_impulse_library_ff955d" formatted="false">"Impulsbibliotheek"</string>
     <string name="text_impulse_responses_b2ac6e" formatted="false">"Impulsresponsen"</string>
     <string name="text_impulse_waveform_frames_112fd2">"Impulsgolfvorm %1$s, %2$s frames"</string>
-    <string name="text_in_ear_monitors_and_sealed_wireless_earbuds_match_the_model_and_a_a24f40" formatted="false">"In-ear monitors en afgesloten draadloze oordopjes. Kies het juiste model en de ANC-modus."</string>
     <string name="text_in_progress_choose_date_0239bc" formatted="false">"Bezig · Datum kiezen"</string>
     <string name="text_in_user_management_add_your_own_spotify_account_email_2a3bd3" formatted="false">"Voeg bij User Management het e-mailadres van je eigen Spotify-account toe."</string>
     <string name="text_include_the_album_and_artwork_caption_1d812f" formatted="false">"Album en hoesbijschrift meenemen"</string>
@@ -935,12 +856,8 @@
     <string name="text_includes_estimated_time_for_older_plays_647a36" formatted="false">"Bevat geschatte tijd voor oudere afspeelbeurten."</string>
     <string name="text_independent_left_right_d80711" formatted="false">"Links / rechts onafhankelijk"</string>
     <string name="text_independent_output_8bb01a" formatted="false">"Onafhankelijke uitvoer"</string>
-    <string name="text_independent_output_off_request_audio_focus_ee8c22" formatted="false">"Onafhankelijke uitvoer uit · audiofocus aanvragen"</string>
     <string name="text_independent_output_on_other_apps_can_keep_playing_b84f60" formatted="false">"Onafhankelijke uitvoer aan · andere apps kunnen blijven spelen"</string>
     <string name="text_ink_bloom_32d8dc" formatted="false">"Inktbloei"</string>
-    <string name="text_input_b568d4" formatted="false">"Invoer"</string>
-    <string name="text_input_gain_39981c">"Gain van invoer %1$s"</string>
-    <string name="text_inputs_43db9d">"%1$s invoeren"</string>
     <string name="text_insert_before_the_rack_s_final_limiter_stage_99ab75" formatted="false">"Invoegen vóór de laatste Limiter-stap van het rack."</string>
     <string name="text_inspect_playback_94b689" formatted="false">"Afspelen inspecteren"</string>
     <string name="text_inspect_the_active_processing_after_applying_a_preset_c9b6f4" formatted="false">"Actieve verwerking inspecteren na het toepassen van een preset"</string>
@@ -957,7 +874,6 @@
     <string name="text_invert_left_2baeba" formatted="false">"Links omkeren"</string>
     <string name="text_invert_right_b4bd7d" formatted="false">"Rechts omkeren"</string>
     <string name="text_ir_imported_08d0ed" formatted="false">"IR geïmporteerd."</string>
-    <string name="text_ir_library_46a40d" formatted="false">"IR-bibliotheek"</string>
     <string name="text_ir_library_unavailable_ba529f" formatted="false">"IR-bibliotheek niet beschikbaar"</string>
     <string name="text_ir_selected_9c0796" formatted="false">"IR geselecteerd."</string>
     <string name="text_is_available_see_github_for_downloads_b3be50">"%1$s is beschikbaar. Zie GitHub voor downloads."</string>
@@ -975,14 +891,12 @@
     <string name="text_keep_manual_settings_after_reconnecting_2f0892" formatted="false">"Handmatige instellingen behouden na opnieuw verbinden."</string>
     <string name="text_keep_playing_similar_tracks_when_the_queue_ends_172967" formatted="false">"Vergelijkbare nummers blijven afspelen als de wachtrij eindigt"</string>
     <string name="text_keep_scanning_playback_running_in_the_background_2e56ee" formatted="false">"Scannen &amp; afspelen op de achtergrond laten doorlopen"</string>
-    <string name="text_keep_the_settings_while_passing_this_stage_unchanged_4d9857" formatted="false">"Instellingen behouden en deze stap ongewijzigd doorlaten"</string>
     <string name="text_keep_your_playlists_and_likes_close_explore_recommendations_along_fc1542" formatted="false">"Houd je playlists en vind-ik-leuks dichtbij. Ontdek aanbevelingen naast je lokale en serverbibliotheken."</string>
     <string name="text_key_saved_163134" formatted="false">"Sleutel opgeslagen"</string>
     <string name="text_khz_32b265">"%1$s kHz · %2$s"</string>
     <string name="text_khz_368e33">"%1$s · %2$s kHz"</string>
     <string name="text_khz_dd177d">"%1$s kHz"</string>
     <string name="text_knee_116ee8" formatted="false">"Knie"</string>
-    <string name="text_l_08eea2">"L %1$s%%"</string>
     <string name="text_l_1f_r_1f_ms_00e48f" formatted="false">"L %.1f · R %.1f ms"</string>
     <string name="text_l_r_db_31102b">"L %1$s · R %2$s · ±%3$s dB"</string>
     <string name="text_last_fm_error_54ddf2">"Last.fm-fout %1$s: %2$s"</string>
@@ -1011,8 +925,6 @@
     <string name="text_left_right_points_a4e1b9">"Links %1$s · Rechts %2$s punten · %3$s"</string>
     <string name="text_left_trim_9ad513" formatted="false">"Trim links"</string>
     <string name="text_left_trim_db_27818d" formatted="false">"Trim links - dB"</string>
-    <string name="text_legacy_dsp_block_cfa47f" formatted="false">"Verouderd DSP-blok"</string>
-    <string name="text_legacy_dsp_settings_9a91d5" formatted="false">"Verouderde DSP-instellingen"</string>
     <string name="text_less_than_6bb2aa" formatted="false">"minder dan"</string>
     <string name="text_level_matched_a_b_and_blind_abx_611108" formatted="false">"Niveaugelijke A/B en blinde ABX"</string>
     <string name="text_level_normalization_31c168" formatted="false">"Niveaunormalisatie"</string>
@@ -1056,7 +968,6 @@
     <string name="text_live_65c821" formatted="false">"Live"</string>
     <string name="text_live_6990f0" formatted="false">"LIVE"</string>
     <string name="text_live_preview_d44c24" formatted="false">"  Live voorbeeld"</string>
-    <string name="text_live_squig_link_308ef5" formatted="false">"Live squig.link"</string>
     <string name="text_live_stations_f40694" formatted="false">"Livezenders"</string>
     <string name="text_load_audio_preset_1be2c8" formatted="false">"Audiopreset laden"</string>
     <string name="text_load_audio_preset_24bd13" formatted="false">"Audiopreset laden?"</string>
@@ -1102,7 +1013,6 @@
     <string name="text_magnitude_f2c18d" formatted="false">"Magnitude"</string>
     <string name="text_magnitude_phase_and_group_delay_for_this_stage_b32404" formatted="false">"Magnitude, fase en groepsvertraging van deze stap"</string>
     <string name="text_make_room_for_your_own_mix_7600ed" formatted="false">"Maak ruimte voor je eigen mix"</string>
-    <string name="text_make_up_gain_5dc858" formatted="false">"Compensatieversterking"</string>
     <string name="text_make_yourself_at_home_3ea2e2" formatted="false">"Voel je thuis."</string>
     <string name="text_makeup_21c25b" formatted="false">"Compensatie"</string>
     <string name="text_makeup_ae8f55">"Compensatie %1$s"</string>
@@ -1113,7 +1023,7 @@
     <string name="text_mark_all_read_8958e2" formatted="false">"Alles als gelezen markeren"</string>
     <string name="text_master_controls_1c46ae" formatted="false">"Hoofdbediening"</string>
     <string name="text_master_level_2293c4" formatted="false">"Hoofdniveau"</string>
-    <string name="text_match_033520" formatted="false">"Matchen"</string>
+    <string name="text_match_033520" formatted="false">"Moet voldoen aan"</string>
     <string name="text_match_close_tempos_up_to_6_8b3c61" formatted="false">"Vergelijkbare tempo\'s gelijktrekken (tot 6%)"</string>
     <string name="text_match_mean_200_2000_hz_b8838a" formatted="false">"Gemiddelde 200–2000 Hz gelijktrekken"</string>
     <string name="text_match_mean_levels_over_200_2000_hz_31a6ab" formatted="false">"Gemiddelde niveaus over 200–2000 Hz gelijktrekken"</string>
@@ -1139,19 +1049,15 @@
     <string name="text_maximum_treble_q_659c12" formatted="false">"Maximale Q hoge tonen"</string>
     <string name="text_may_re_ask_on_reconnect_aurora_re_requests_automatically_when_bit_23facf" formatted="false">"kan de DAC bij opnieuw aansluiten opnieuw vragen — Aurora vraagt automatisch opnieuw aan wanneer bit-perfect aan staat."</string>
     <string name="text_me_b4d362" formatted="false">"IK"</string>
-    <string name="text_measure_loudness_ebu_r128_to_level_playback_volume_30f01c" formatted="false">"Luidheid meten (EBU R128) om het afspeelvolume gelijk te trekken"</string>
     <string name="text_measured_955037" formatted="false">"Gemeten"</string>
     <string name="text_measured_android_volume_points_e77c92" formatted="false">"Gemeten Android-volumepunten"</string>
     <string name="text_measured_attenuation_after_the_dac_gain_use_0_for_a_verified_fixe_5ff94a" formatted="false">"Gemeten demping na de DAC-versterking. Gebruik 0 voor een gecontroleerde vaste uitvoer."</string>
     <string name="text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789" formatted="false">"Gemeten ruimtelijke koptelefoonfilters gebruiken true-stereo WAV-impulsen."</string>
-    <string name="text_measured_presets_for_wired_and_bluetooth_headphones_earbuds_and_s_dbd541" formatted="false">"Gemeten presets voor bedrade en Bluetooth-koptelefoons, oordopjes en speakers."</string>
-    <string name="text_measured_speaker_correction_from_spinorama_including_bluetooth_mo_beaf02" formatted="false">"Gemeten speakercorrectie uit Spinorama, inclusief Bluetooth-modellen. Plaatsing en akoestiek van de ruimte beïnvloeden het resultaat nog steeds."</string>
     <string name="text_measured_target_level_offsets_640c07">"Niveauverschuivingen meting / doel: %1$s / %2$s"</string>
     <string name="text_measurement_details_edeee9" formatted="false">"Meetdetails"</string>
     <string name="text_measurement_name_18f280" formatted="false">"Naam meting"</string>
     <string name="text_measurement_text_must_be_512_kib_or_smaller_36d9de" formatted="false">"Meettekst mag maximaal 512 KiB zijn."</string>
     <string name="text_measurement_tuning_815052" formatted="false">"Meetafstemming"</string>
-    <string name="text_measurements_target_b6da10" formatted="false">"Metingen &amp; doel"</string>
     <string name="text_measurements_targets_and_saved_correction_projects_d6f94e" formatted="false">"Metingen, doelen en opgeslagen correctieprojecten"</string>
     <string name="text_merge_all_sources_004b13" formatted="false">"Alle bronnen samenvoegen"</string>
     <string name="text_metadata_lookups_af4cbd" formatted="false">"Metadata opzoeken"</string>
@@ -1185,7 +1091,6 @@
     <string name="text_mix_tracklist_a8a9ff" formatted="false">"Tracklist van mix"</string>
     <string name="text_mode_a7b93d" formatted="false">"Modus"</string>
     <string name="text_modulation_f3c1a2" formatted="false">"Modulatie"</string>
-    <string name="text_mono_audio_b977b4" formatted="false">"Mono-audio"</string>
     <string name="text_mono_audio_channel_processing_and_tone_6a5bfe" formatted="false">"Mono-audio, kanaalverwerking en klank"</string>
     <string name="text_mono_bass_b1ddea" formatted="false">"Monobas"</string>
     <string name="text_mono_bass_cutoff_605472" formatted="false">"Afsnijfrequentie monobas"</string>
@@ -1199,8 +1104,6 @@
     <string name="text_most_played_14202e" formatted="false">"Meest afgespeeld"</string>
     <string name="text_motion_quality_364852" formatted="false">"Beweging &amp; kwaliteit"</string>
     <string name="text_move_down_260ff8" formatted="false">"Omlaag verplaatsen"</string>
-    <string name="text_move_down_533269">"%1$s omlaag verplaatsen"</string>
-    <string name="text_move_up_a55bd8">"%1$s omhoog verplaatsen"</string>
     <string name="text_move_up_b4f57c" formatted="false">"Omhoog verplaatsen"</string>
     <string name="text_ms_1191ce">"%1$s ms"</string>
     <string name="text_ms_delay_3db8d0">"%1$s ms vertraging"</string>
@@ -1255,17 +1158,15 @@
     <string name="text_no_match_3518df" formatted="false">"Geen overeenkomst"</string>
     <string name="text_no_matches_found_a68d28" formatted="false">"Geen overeenkomsten gevonden"</string>
     <string name="text_no_matching_rule_6426f8" formatted="false">"Geen overeenkomende regel"</string>
-    <string name="text_no_measured_presets_found_try_another_model_name_or_device_catego_06b64c" formatted="false">"Geen gemeten presets gevonden. Probeer een andere modelnaam of apparaatcategorie."</string>
     <string name="text_no_measurement_imported_1dca9a" formatted="false">"Geen meting geïmporteerd"</string>
     <string name="text_no_output_8ffd4d" formatted="false">"Geen uitvoer"</string>
     <string name="text_no_public_release_is_available_yet_54a115" formatted="false">"Er is nog geen openbare release beschikbaar."</string>
     <string name="text_no_receivers_found_ec71c6" formatted="false">"Geen ontvangers gevonden."</string>
     <string name="text_no_replacement_rules_b1f9fb" formatted="false">"Geen vervangingsregels"</string>
     <string name="text_no_results_b993b0" formatted="false">"Geen resultaten"</string>
-    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"Geen opgeslagen impulsresponsen."</string>
+    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"Geen opgeslagen impulsresponsen"</string>
     <string name="text_no_saved_presets_yet_a819ff" formatted="false">"Nog geen opgeslagen presets"</string>
-    <string name="text_no_saved_projects_7102b1" formatted="false">"Geen opgeslagen projecten."</string>
-    <string name="text_no_saved_subchains_27969b" formatted="false">"Geen opgeslagen subketens."</string>
+    <string name="text_no_saved_projects_7102b1" formatted="false">"Geen opgeslagen projecten"</string>
     <string name="text_no_saved_targets_dd2df6" formatted="false">"Geen opgeslagen doelen."</string>
     <string name="text_no_shows_found_2f293b" formatted="false">"Geen programma\'s gevonden"</string>
     <string name="text_no_songs_e6bbe2" formatted="false">"Geen nummers"</string>
@@ -1326,7 +1227,6 @@
     <string name="text_optional_publishes_local_and_private_server_covers_563e93" formatted="false">"Optioneel: publiceert hoezen van lokale en privéservers"</string>
     <string name="text_orb_980143" formatted="false">"Bol"</string>
     <string name="text_original_c0a806" formatted="false">"Origineel"</string>
-    <string name="text_original_effect_order_949d7d" formatted="false">"Oorspronkelijke effectvolgorde"</string>
     <string name="text_original_frames_26e777">"Origineel: %1$s frames · %2$s"</string>
     <string name="text_original_selected_634e39" formatted="false">"Origineel geselecteerd"</string>
     <string name="text_other_branches_align_automatically_at_each_mix_e6de43" formatted="false">"Andere takken worden bij elke mix automatisch uitgelijnd."</string>
@@ -1343,7 +1243,6 @@
     <string name="text_output_presets_8523fd" formatted="false">"Uitvoerpresets"</string>
     <string name="text_output_rules_unavailable_e638bb" formatted="false">"Uitvoerregels niet beschikbaar."</string>
     <string name="text_output_unknown_ef4fdb" formatted="false">"Uitvoer onbekend"</string>
-    <string name="text_over_ear_and_on_ear_headphones_including_studio_and_bluetooth_mod_d79653" formatted="false">"Over-ear- en on-ear-koptelefoons, inclusief studio- en Bluetooth-modellen."</string>
     <string name="text_overlap_headroom_c1a0a1" formatted="false">"Headroom bij overlap"</string>
     <string name="text_overlay_249450" formatted="false">"Overlay"</string>
     <string name="text_oversampling_75358a" formatted="false">"Oversampling"</string>
@@ -1355,7 +1254,6 @@
     <string name="text_pairing_address_0a7563" formatted="false">"Koppeladres"</string>
     <string name="text_pairing_code_309e30" formatted="false">"Koppelcode"</string>
     <string name="text_pan_left_right_ef4fc7" formatted="false">"Panning · links / rechts"</string>
-    <string name="text_parametric_bands_68b3db">"%1$s parametrische banden · %2$s"</string>
     <string name="text_parametric_eq_02ed4c">"Parametrische EQ · %1$s %2$s"</string>
     <string name="text_parametric_eq_6e40f9" formatted="false">"Parametrische EQ"</string>
     <string name="text_parametric_eq_text_exported_257cfa" formatted="false">"Parametrische EQ-tekst geëxporteerd."</string>
@@ -1440,14 +1338,11 @@
     <string name="text_podcasts_fd52b4" formatted="false">"Podcasts"</string>
     <string name="text_points_d46e78">"%1$s punten · %2$s–%3$s"</string>
     <string name="text_points_ee82a2">"%1$s · %2$s punten\n%3$s–%4$s"</string>
-    <string name="text_policy_bb9cf1" formatted="false">"Politiek"</string>
     <string name="text_popular_9bc2c5" formatted="false">"Populair"</string>
     <string name="text_popular_worldwide_b0f24f" formatted="false">"Wereldwijd populair"</string>
     <string name="text_position_calibration_notes_57c1cf" formatted="false">"Positie, kalibratie &amp; notities"</string>
     <string name="text_power_c2b6b5" formatted="false">"VERMOGEN"</string>
     <string name="text_powers_sonic_radio_auto_dj_and_mix_transitions_4e309b" formatted="false">"Drijft Sonic-radio, Auto-DJ en mixovergangen aan"</string>
-    <string name="text_pre_amp_7b79c8" formatted="false">"Voorversterking"</string>
-    <string name="text_pre_amp_db_84974b">"Voorversterking %1$s dB"</string>
     <string name="text_pre_delay_966730" formatted="false">"Pre-delay"</string>
     <string name="text_preamp_covers_this_fit_only_other_stages_may_add_gain_7864ec" formatted="false">"De voorversterking geldt alleen voor deze aanpassing. Andere stappen kunnen gain toevoegen."</string>
     <string name="text_preamp_fa89ca" formatted="false">"Voorversterking"</string>
@@ -1473,31 +1368,25 @@
     <string name="text_preset_rules_c9d4d1" formatted="false">"Presetregels"</string>
     <string name="text_preset_rules_unavailable_2c7cba" formatted="false">"Presetregels niet beschikbaar."</string>
     <string name="text_presets_e709e7" formatted="false">"Presets"</string>
-    <string name="text_presets_showing_72ab09">"%1$s presets · %2$s weergegeven"</string>
     <string name="text_presets_unavailable_d18129" formatted="false">"Presets niet beschikbaar"</string>
     <string name="text_preview_artist_tag_ed9b03" formatted="false">"Voorbeeld van artiesttag"</string>
     <string name="text_preview_f1fbb2" formatted="false">"Voorbeeld"</string>
     <string name="text_previous_50f942" formatted="false">"Vorige"</string>
-    <string name="text_previous_stage_252786" formatted="false">"Vorige stap"</string>
     <string name="text_previously_played_bf618e">"EERDER AFGESPEELD  •  %1$s"</string>
     <string name="text_primary_a9a96e" formatted="false">"Primair"</string>
     <string name="text_primary_player_since_creation_a2795e" formatted="false">"Hoofdspeler, sinds het aanmaken."</string>
     <string name="text_priority_0168ee">"Prioriteit %1$s · %2$s"</string>
-    <string name="text_priority_1000_to_1000_eb6c32" formatted="false">"Prioriteit (-1000 tot 1000)"</string>
     <string name="text_private_session_ec7cef" formatted="false">"Privésessie"</string>
     <string name="text_processed_8291b2" formatted="false">"Verwerkt"</string>
     <string name="text_processed_playback_uses_the_current_effects_when_each_track_start_23b137" formatted="false">"Verwerkt afspelen gebruikt de huidige effecten bij de start van elk nummer. Snelheidswijzigingen en crossfade zijn niet beschikbaar."</string>
     <string name="text_processing_e63451" formatted="false">"Verwerking"</string>
-    <string name="text_processing_mode_7f4d30" formatted="false">"Verwerkingsmodus"</string>
     <string name="text_processing_rack_f7dff1" formatted="false">"Verwerkingsrack"</string>
     <string name="text_processing_tuning_and_extensions_d9a2fc" formatted="false">"Verwerking, afstemming en extensies"</string>
     <string name="text_profile_ff4fc0" formatted="false">"Profiel"</string>
     <string name="text_progress_1b9027" formatted="false">"Voortgang"</string>
     <string name="text_project_exported_4c0502" formatted="false">"Project geëxporteerd."</string>
-    <string name="text_project_files_playback_3c21f3" formatted="false">"Projectbestanden &amp; afspelen"</string>
     <string name="text_project_name_ab9773" formatted="false">"Projectnaam"</string>
     <string name="text_project_notes_7b2dc5" formatted="false">"Projectnotities"</string>
-    <string name="text_project_saved_3a58a0" formatted="false">"Project opgeslagen"</string>
     <string name="text_project_saved_bebad7" formatted="false">"Project opgeslagen."</string>
     <string name="text_projects_keep_their_saved_target_copy_f1d9a0" formatted="false">"Projecten behouden hun opgeslagen kopie van het doel."</string>
     <string name="text_prominent_4b3579" formatted="false">"Opvallend"</string>
@@ -1510,11 +1399,7 @@
     <string name="text_purpose_listening_setup_observations_16e335" formatted="false">"Doel, luisteropstelling &amp; observaties"</string>
     <string name="text_push_notifications_03be2f" formatted="false">"Pushmeldingen"</string>
     <string name="text_queue_d325fc" formatted="false">"Wachtrij"</string>
-    <string name="text_r_6b99ea">"R %1$s%%"</string>
-    <string name="text_r_peak_rms_dbfs_885a75">"R   Piek %1$s · RMS %2$s dBFS"</string>
-    <string name="text_rack_f93caa" formatted="false">"Rack"</string>
     <string name="text_rack_inactive_preview_only_41e71b" formatted="false">"Rack inactief · alleen voorbeeld"</string>
-    <string name="text_rack_mode_stays_active_this_changes_playback_5703ec" formatted="false">"De rackmodus blijft actief; dit wijzigt het afspelen."</string>
     <string name="text_rack_restored_64ad64" formatted="false">"Rack hersteld."</string>
     <string name="text_radial_spectrum_477a35" formatted="false">"Radiaal spectrum"</string>
     <string name="text_radial_wave_03beca" formatted="false">"Radiale golf"</string>
@@ -1548,20 +1433,16 @@
     <string name="text_reflect_the_spectrum_612298" formatted="false">"Spectrum spiegelen"</string>
     <string name="text_refresh_56e3ba" formatted="false">"Vernieuwen"</string>
     <string name="text_related_settings_661f04" formatted="false">"Gerelateerde instellingen"</string>
-    <string name="text_relative_volume_compensation_119ef9" formatted="false">"Relatieve volumecompensatie"</string>
     <string name="text_release_d41f56" formatted="false">"Release"</string>
     <string name="text_release_notes_cd5af7" formatted="false">"Releaseopmerkingen"</string>
     <string name="text_reload_cce715" formatted="false">"Opnieuw laden"</string>
-    <string name="text_remove_436e1a">"%1$s verwijderen?"</string>
     <string name="text_remove_4d28b5">"%1$s verwijderen"</string>
     <string name="text_remove_all_downloads_7bd406" formatted="false">"Alle downloads verwijderen"</string>
-    <string name="text_remove_band_fb769d" formatted="false">"Band verwijderen"</string>
     <string name="text_remove_download_147742" formatted="false">"Download verwijderen"</string>
     <string name="text_remove_downloads_cbe8be" formatted="false">"Downloads verwijderen"</string>
     <string name="text_remove_e96390" formatted="false">"Verwijderen"</string>
     <string name="text_remove_from_liked_9d1568" formatted="false">"Verwijderen uit vind-ik-leuks"</string>
     <string name="text_remove_from_mix_a1651c">"%1$s uit mix verwijderen"</string>
-    <string name="text_remove_input_d3f475" formatted="false">"Invoer verwijderen"</string>
     <string name="text_remove_rule_e0d4ff" formatted="false">"Regel verwijderen"</string>
     <string name="text_remove_separator_8580c6" formatted="false">"Scheidingsteken verwijderen"</string>
     <string name="text_removed_download_8ad8f9" formatted="false">"Download verwijderd"</string>
@@ -1586,11 +1467,9 @@
     <string name="text_replacement_rules_will_be_kept_6ce6ce" formatted="false">"Vervangingsregels blijven behouden"</string>
     <string name="text_replaces_and_clears_the_generated_correction_a7baba">"Vervangt %1$s en wist de gegenereerde correctie."</string>
     <string name="text_replaygain_and_volume_leveling_39af19" formatted="false">"ReplayGain en volumenivellering"</string>
-    <string name="text_replaygain_off_d67cdc" formatted="false">"ReplayGain uit"</string>
     <string name="text_report_plays_to_your_server_262da5" formatted="false">"Geschiedenis en wat er nu speelt synchroniseren met je muziekbron"</string>
     <string name="text_required_for_audio_identification_e2b915" formatted="false">"Vereist voor audioherkenning"</string>
     <string name="text_reset_defaults_7871b3" formatted="false">"Standaardwaarden herstellen"</string>
-    <string name="text_reset_graphic_eq_ace461" formatted="false">"Grafische EQ resetten"</string>
     <string name="text_reset_to_default_39c90e" formatted="false">"Standaard herstellen"</string>
     <string name="text_response_6e617e" formatted="false">"Respons"</string>
     <string name="text_restart_aurora_to_activate_the_changed_output_or_engine_settings_b7046b" formatted="false">" Start Aurora opnieuw om de gewijzigde uitvoer- of engine-instellingen te activeren."</string>
@@ -1602,7 +1481,6 @@
     <string name="text_reverb_052ba8" formatted="false">"Galm"</string>
     <string name="text_reverting_correction_6de6e2" formatted="false">"Correctie terugdraaien..."</string>
     <string name="text_review_append_to_rack_8cbb43" formatted="false">"Controleren &amp; aan rack toevoegen"</string>
-    <string name="text_review_what_the_text_file_includes_before_saving_feb089" formatted="false">"Controleer wat het tekstbestand bevat voordat je opslaat"</string>
     <string name="text_revoke_0be720" formatted="false">"Intrekken"</string>
     <string name="text_rig_404b11">"Opstelling: %1$s"</string>
     <string name="text_rig_microphone_coupler_ccd9a6" formatted="false">"Opstelling / microfoon / koppelstuk"</string>
@@ -1640,18 +1518,14 @@
     <string name="text_save_as_reusable_target_8c3b0f" formatted="false">"Opslaan als herbruikbaar doel"</string>
     <string name="text_save_calibration_a1068b" formatted="false">"Kalibratie opslaan"</string>
     <string name="text_save_changes_179359" formatted="false">"Wijzigingen opslaan"</string>
-    <string name="text_save_current_settings_0eaab9" formatted="false">"Huidige instellingen opslaan"</string>
     <string name="text_save_details_470658" formatted="false">"Details opslaan"</string>
     <string name="text_save_e7ced9">"%1$s opslaan"</string>
     <string name="text_save_efc007" formatted="false">"Opslaan"</string>
-    <string name="text_save_eq_effects_loudness_and_output_settings_cfa9ad" formatted="false">"EQ, effecten, luidheid en uitvoerinstellingen opslaan."</string>
     <string name="text_save_export_project_json_9f2b2c" formatted="false">"Opslaan &amp; project-JSON exporteren"</string>
     <string name="text_save_failed_0a4444" formatted="false">"Opslaan mislukt"</string>
-    <string name="text_save_inspect_3831d9" formatted="false">"Opslaan &amp; inspecteren"</string>
     <string name="text_save_leave_fc9cb3" formatted="false">"Opslaan &amp; verlaten"</string>
     <string name="text_save_level_samples_c79a47" formatted="false">"Niveaumetingen opslaan"</string>
     <string name="text_save_mix_bba953" formatted="false">"Mix opslaan"</string>
-    <string name="text_save_or_append_stages_5f0cc3" formatted="false">"Stappen opslaan of toevoegen"</string>
     <string name="text_save_picture_ccdb19" formatted="false">"Afbeelding opslaan"</string>
     <string name="text_save_project_2dd802" formatted="false">"Project opslaan"</string>
     <string name="text_save_project_changes_026247" formatted="false">"Projectwijzigingen opslaan?"</string>
@@ -1662,20 +1536,18 @@
     <string name="text_save_target_fa5df1" formatted="false">"Doel opslaan"</string>
     <string name="text_save_text_file_5aabc3" formatted="false">"Tekstbestand opslaan"</string>
     <string name="text_save_this_mix_first_if_you_want_to_keep_your_changes_655e48" formatted="false">"Sla deze mix eerst op als je je wijzigingen wilt behouden."</string>
-    <string name="text_save_variant_35fac3" formatted="false">"Variant opslaan"</string>
     <string name="text_save_your_first_mix_to_find_it_here_9d6680" formatted="false">"Sla je eerste mix op om hem hier te vinden."</string>
     <string name="text_saved_290e9d">"%1$s opgeslagen."</string>
     <string name="text_saved_bac2cc">"\"%1$s\" opgeslagen"</string>
     <string name="text_saved_c0ae8f" formatted="false">"Opgeslagen"</string>
     <string name="text_saved_mixes_could_not_be_read_7eab0e" formatted="false">"Opgeslagen mixen konden niet worden gelezen."</string>
     <string name="text_saved_mixes_fe1986" formatted="false">"Opgeslagen mixen"</string>
-    <string name="text_saved_processing_presets_f22d4b" formatted="false">"Opgeslagen verwerkingspresets"</string>
+    <string name="text_saved_processing_presets_f22d4b" formatted="false">"Opgeslagen presets"</string>
     <string name="text_saved_projects_could_not_be_loaded_14d15f" formatted="false">"Opgeslagen projecten konden niet worden geladen"</string>
     <string name="text_saved_subchains_46c948" formatted="false">"Opgeslagen subketens"</string>
     <string name="text_saved_tuning_projects_could_not_be_decoded_a1167f" formatted="false">"Opgeslagen afstemmingsprojecten konden niet worden gedecodeerd."</string>
     <string name="text_saved_wavs_trimming_and_normalization_732c0c" formatted="false">"Opgeslagen WAV\'s, inkorten en normaliseren"</string>
     <string name="text_saving_56a228" formatted="false">"Opslaan…"</string>
-    <string name="text_saving_changes_804053" formatted="false">"Wijzigingen opslaan…"</string>
     <string name="text_saving_project_69e697" formatted="false">"Project opslaan…"</string>
     <string name="text_saving_project_for_export_cf6162" formatted="false">"Project opslaan voor export…"</string>
     <string name="text_saving_selected_ir_1e5b57" formatted="false">"Geselecteerde IR opslaan…"</string>
@@ -1691,10 +1563,8 @@
     <string name="text_scrobbling_772be3" formatted="false">"Scrobbelen"</string>
     <string name="text_scrobbling_presence_lyrics_and_metadata_687ea0" formatted="false">"Scrobbelen, status, songteksten en metadata"</string>
     <string name="text_search_bce064" formatted="false">"Zoeken"</string>
-    <string name="text_search_brand_or_model_673f49" formatted="false">"Merk of model zoeken"</string>
     <string name="text_search_for_a_show_or_pick_a_topic_above_to_get_started_681552" formatted="false">"Zoek een programma of kies hierboven een onderwerp om te beginnen."</string>
     <string name="text_search_in_0dcb13">"Zoeken in %1$s"</string>
-    <string name="text_search_live_iem_measurements_24a92f" formatted="false">"Live IEM-metingen zoeken"</string>
     <string name="text_search_podcasts_758c3a" formatted="false">"Podcasts zoeken"</string>
     <string name="text_search_radio_stations_be278b" formatted="false">"Radiozenders zoeken"</string>
     <string name="text_search_shows_topics_da6b61" formatted="false">"Programma\'s &amp; onderwerpen zoeken"</string>
@@ -1707,9 +1577,6 @@
     <string name="text_secondary_025de5" formatted="false">"Secundair"</string>
     <string name="text_see_all_2941c5" formatted="false">"Alles bekijken"</string>
     <string name="text_seek_bar_0030d0" formatted="false">"Voortgangsbalk"</string>
-    <string name="text_select_0fc8ec">"%1$s selecteren"</string>
-    <string name="text_select_a_wav_779ee2" formatted="false">"Een WAV selecteren"</string>
-    <string name="text_select_rack_to_use_these_stages_e161dd" formatted="false">"Selecteer Rack om deze stappen te gebruiken."</string>
     <string name="text_selected_9a976f" formatted="false">"Geselecteerd"</string>
     <string name="text_selected_audio_file_fd51b5" formatted="false">"Geselecteerd audiobestand"</string>
     <string name="text_selected_device_disconnected_c2d1b1" formatted="false">"Geselecteerd apparaat losgekoppeld"</string>
@@ -1724,10 +1591,8 @@
     <string name="text_sensitivity_unit_e9d12c" formatted="false">"Eenheid van gevoeligheid"</string>
     <string name="text_separate_correction_per_channel_shares_the_band_budget_acace8" formatted="false">"Aparte correctie per kanaal. Deelt het bandbudget."</string>
     <string name="text_separate_limits_require_independent_channels_60e8b3" formatted="false">"Aparte limieten vereisen onafhankelijke kanalen."</string>
-    <string name="text_separate_stages_with_a_final_limiter_after_convolution_32ae6f" formatted="false">"Aparte stappen met een laatste limiter na de convolutie"</string>
     <string name="text_separated_audio_ready_switch_between_vocals_backing_and_original_3658bb" formatted="false">"Gescheiden audio klaar. Wissel tussen zang, begeleiding en origineel."</string>
     <string name="text_separator_b4b289" formatted="false">"Scheidingsteken"</string>
-    <string name="text_serial_83f8c3" formatted="false">"Serieel"</string>
     <string name="text_server_address_b06792" formatted="false">"Serveradres"</string>
     <string name="text_server_cb0cb1" formatted="false">"Server"</string>
     <string name="text_server_error_c28ed6">"Serverfout (%1$s)."</string>
@@ -1804,10 +1669,8 @@
     <string name="text_source_priority_and_unified_library_5d9b2c" formatted="false">"Bronprioriteit en gezamenlijke bibliotheek"</string>
     <string name="text_source_spectrum_5d8903" formatted="false">"Bronspectrum"</string>
     <string name="text_spaced_e2dd97" formatted="false">"Met ruimte"</string>
-    <string name="text_spatial_729ac1" formatted="false">"Ruimtelijk"</string>
     <string name="text_speak_to_search_91f0aa" formatted="false">"Spreek om te zoeken"</string>
     <string name="text_speaker_7c23b0" formatted="false">"Speaker"</string>
-    <string name="text_speakers_bluetooth_6dc246" formatted="false">"Speakers / Bluetooth"</string>
     <string name="text_spectral_river_b18902" formatted="false">"Spectrale rivier"</string>
     <string name="text_spectrum_9620cf" formatted="false">"Spectrum"</string>
     <string name="text_spectrum_bars_6379ce" formatted="false">"Spectrumbalken"</string>
@@ -1822,13 +1685,9 @@
     <string name="text_squig_measurement_text_1ab632" formatted="false">"Squig-meettekst"</string>
     <string name="text_src_delay_ms_165eac">"SRC-vertraging: %1$s ms"</string>
     <string name="text_stage_ca6d0e" formatted="false">"Stap"</string>
-    <string name="text_stage_inputs_c5a9f4" formatted="false">"Invoeren van stap"</string>
     <string name="text_stage_meters_50fb37" formatted="false">"Stapmeters"</string>
     <string name="text_stages_8e34a7">"%1$s · %2$s stappen"</string>
-    <string name="text_stages_b02622">"%1$s stappen"</string>
-    <string name="text_stages_run_from_top_to_bottom_008582" formatted="false">"Stappen lopen van boven naar beneden."</string>
     <string name="text_standard_2dfa66" formatted="false">"Standaard"</string>
-    <string name="text_standard_mode_stays_active_select_rack_mode_later_to_use_the_adde_5a9ebc" formatted="false">"De standaardmodus blijft actief. Kies later de rackmodus om de toegevoegde correctie te gebruiken."</string>
     <string name="text_starred_5f1f99" formatted="false">"MET STER"</string>
     <string name="text_start_a_b_6348cf" formatted="false">"A/B starten"</string>
     <string name="text_start_abx_d3d188" formatted="false">"ABX starten"</string>
@@ -1838,7 +1697,6 @@
     <string name="text_start_included_end_excluded_a1dbff" formatted="false">"Begin inbegrepen. Einde niet."</string>
     <string name="text_start_listening_without_an_account_2e734d" formatted="false">"Begin met luisteren zonder account"</string>
     <string name="text_starting_download_43a6a6" formatted="false">"Download starten…"</string>
-    <string name="text_starting_points_8df66e" formatted="false">"Startpunten"</string>
     <string name="text_starts_in_mix_0762f2" formatted="false">"Begint in mix"</string>
     <string name="text_starts_with_2e2ec9" formatted="false">"begint met"</string>
     <string name="text_stereo_delay_d3073c" formatted="false">"Stereo-delay"</string>
@@ -1912,7 +1770,6 @@
     <string name="text_the_player_is_still_connecting_e52aa9" formatted="false">"De speler maakt nog verbinding."</string>
     <string name="text_the_rack_does_not_have_enough_space_reduce_the_fit_s_band_budget_f8764d" formatted="false">"Het rack heeft niet genoeg ruimte. Verlaag het bandbudget van de aanpassing of verwijder eerst rackstappen."</string>
     <string name="text_the_rack_is_still_loading_0720e5" formatted="false">"Het rack wordt nog geladen."</string>
-    <string name="text_the_rack_stays_inactive_until_you_select_rack_mode_44737b" formatted="false">"Het rack blijft inactief tot je de rackmodus kiest."</string>
     <string name="text_the_receiver_plays_the_source_aurora_s_effects_are_bypassed_e273f5" formatted="false">"De ontvanger speelt de bron af. De effecten van Aurora worden omzeild."</string>
     <string name="text_the_release_apk_is_empty_38a3c2" formatted="false">"De release-APK is leeg."</string>
     <string name="text_the_release_has_no_version_745070" formatted="false">"De release heeft geen versie."</string>
@@ -1925,8 +1782,6 @@
     <string name="text_theme_a797e3" formatted="false">"Thema"</string>
     <string name="text_theme_accent_and_layout_cb0657" formatted="false">"Thema, accent en indeling"</string>
     <string name="text_these_filters_cannot_be_represented_in_the_eq_text_format_025451" formatted="false">"Deze filters kunnen niet worden weergegeven in het EQ-tekstformaat."</string>
-    <string name="text_these_settings_belong_to_this_stage_the_original_eq_gain_saturati_989a35" formatted="false">"Deze instellingen horen bij deze stap. De oorspronkelijke volgorde EQ → gain → verzadiging → stereo → dynamiek → vertraging blijft behouden."</string>
-    <string name="text_these_settings_match_4e8e86" formatted="false">"Deze instellingen komen overeen"</string>
     <string name="text_third_column_is_phase_bf98b7" formatted="false">"Derde kolom is fase"</string>
     <string name="text_this_collection_exceeds_the_10_000_track_mix_limit_b8885f" formatted="false">"Deze collectie overschrijdt de mixlimiet van 10.000 nummers."</string>
     <string name="text_this_collection_needs_at_least_two_tracks_to_mix_142509" formatted="false">"Deze collectie heeft minstens twee nummers nodig om te mixen."</string>
@@ -1940,14 +1795,11 @@
     <string name="text_this_project_940087" formatted="false">"Dit project"</string>
     <string name="text_this_project_is_no_longer_saved_33a1db" formatted="false">"Dit project is niet meer opgeslagen."</string>
     <string name="text_this_rack_is_active_appended_stages_will_affect_playback_92bdc8" formatted="false">"Dit rack is actief; toegevoegde stappen beïnvloeden het afspelen."</string>
-    <string name="text_this_rack_is_currently_inactive_f790d2" formatted="false">"Dit rack is momenteel inactief"</string>
     <string name="text_this_release_s_apk_has_incompatible_version_information_please_ch_71cb07" formatted="false">"De APK van deze release heeft incompatibele versiegegevens. Controleer de GitHub-release."</string>
     <string name="text_this_removes_the_saved_mix_your_songs_stay_in_your_library_1951d2" formatted="false">"Hiermee wordt de opgeslagen mix verwijderd. Je nummers blijven in je bibliotheek."</string>
-    <string name="text_this_removes_the_stage_and_its_settings_from_this_rack_03575f" formatted="false">"Hiermee worden de stap en de instellingen ervan uit dit rack verwijderd."</string>
     <string name="text_this_replaces_the_current_rack_saved_presets_stay_available_19c825" formatted="false">"Hiermee wordt het huidige rack vervangen. Opgeslagen presets blijven beschikbaar."</string>
     <string name="text_this_style_includes_its_own_colors_and_corners_your_aurora_custom_9b4b82" formatted="false">"Deze stijl heeft eigen kleuren en hoeken. Je Aurora-aanpassingen blijven bewaard."</string>
     <string name="text_this_update_doesn_t_match_the_installed_app_s_signing_key_install_5af2e9" formatted="false">"Deze update komt niet overeen met de ondertekeningssleutel van de geïnstalleerde app. Installeer updates uit dezelfde bron."</string>
-    <string name="text_three_linked_stereo_bands_8f36e9" formatted="false">"Drie gekoppelde stereobanden"</string>
     <string name="text_threshold_c51f7b" formatted="false">"Drempel"</string>
     <string name="text_tilt_db_octave_9349c9" formatted="false">"Kanteling · dB/octaaf"</string>
     <string name="text_time_to_wake_up_0b1ade" formatted="false">"Tijd om wakker te worden"</string>
@@ -1959,8 +1811,6 @@
     <string name="text_today_24345a" formatted="false">"Vandaag"</string>
     <string name="text_toggle_layout_6169e7" formatted="false">"Indeling wisselen"</string>
     <string name="text_tone_376990" formatted="false">"Klank"</string>
-    <string name="text_tone_engine_79c7e5" formatted="false">"Klankengine"</string>
-    <string name="text_tone_shaping_is_bypassed_choose_system_or_custom_above_to_enable_1cdd7c" formatted="false">"Klankvorming is omzeild. Kies hierboven Systeem of Aangepast om de EQ in te schakelen."</string>
     <string name="text_tone_shaping_off_37d5aa" formatted="false">"Klankvorming uit"</string>
     <string name="text_too_long_at_khz_trim_first_79c65a">"Te lang bij %1$s kHz. Kort eerst in."</string>
     <string name="text_top_albums_4dfdc0" formatted="false">"Topalbums"</string>
@@ -2002,12 +1852,10 @@
     <string name="text_true_black_surfaces_saves_power_on_oled_screens_2481a8" formatted="false">"Echt zwarte vlakken — bespaart energie op OLED-schermen."</string>
     <string name="text_true_crime_7a3f06" formatted="false">"True crime"</string>
     <string name="text_try_again_042c86" formatted="false">"Opnieuw proberen"</string>
-    <string name="text_tube_419868">"Buis %1$s%%"</string>
     <string name="text_tube_8315d0" formatted="false">"Buis"</string>
     <string name="text_tube_saturation_8c63f8" formatted="false">"Buisverzadiging"</string>
     <string name="text_tuning_listening_b4bf76" formatted="false">"Afstemmen &amp; luisteren"</string>
     <string name="text_tuning_project_fe107d" formatted="false">"Afstemmingsproject"</string>
-    <string name="text_tuning_projects_e28bb7" formatted="false">"Afstemmingsprojecten"</string>
     <string name="text_turn_off_daily_alarm_6c0180" formatted="false">"Dagelijkse wekker uitschakelen"</string>
     <string name="text_unbind_e40303" formatted="false">"Ontkoppelen"</string>
     <string name="text_undefined_0646f4" formatted="false">"Ongedefinieerd"</string>
@@ -2028,10 +1876,8 @@
     <string name="text_unlike_e4fc40" formatted="false">"Niet meer leuk"</string>
     <string name="text_unpin_from_library_5b3f2e" formatted="false">"Losmaken uit bibliotheek"</string>
     <string name="text_unsaved_changes_292672" formatted="false">"Niet-opgeslagen wijzigingen"</string>
-    <string name="text_unsealed_earbuds_and_measured_open_ear_models_including_shokz_c45724" formatted="false">"Niet-afgesloten oordopjes en gemeten open-ear-modellen, inclusief Shokz."</string>
     <string name="text_untitled_621521" formatted="false">"Naamloos"</string>
     <string name="text_unwrapped_phase_degrees_7f6535" formatted="false">"Uitgevouwen fase (graden)"</string>
-    <string name="text_up_2038bd" formatted="false">"Omhoog"</string>
     <string name="text_up_next_tracks_6055c6">"HIERNA  •  %1$s nummers"</string>
     <string name="text_up_to_eight_tracks_can_overlap_at_once_move_this_track_later_in_t_5644e4" formatted="false">"Maximaal acht nummers kunnen tegelijk overlappen. Verplaats dit nummer naar later in de mix."</string>
     <string name="text_update_available_21f186" formatted="false">"Update beschikbaar"</string>
@@ -2057,13 +1903,7 @@
     <string name="text_use_flat_ed2b5f" formatted="false">"Vlak gebruiken"</string>
     <string name="text_use_float32_when_supported_restart_aurora_to_apply_79edcd" formatted="false">"Gebruik float32 wanneer ondersteund. Start Aurora opnieuw om toe te passen."</string>
     <string name="text_use_lrclib_1d1cb5" formatted="false">"LRCLIB gebruiken"</string>
-    <string name="text_use_notes_415641" formatted="false">"Notities gebruiken"</string>
-    <string name="text_use_settings_39966a" formatted="false">"Instellingen gebruiken"</string>
-    <string name="text_use_standard_impulse_289fd1" formatted="false">"Standaardimpuls gebruiken"</string>
-    <string name="text_use_standard_settings_4e6ed9" formatted="false">"Standaardinstellingen gebruiken"</string>
-    <string name="text_use_target_69136c" formatted="false">"Doel gebruiken"</string>
     <string name="text_use_the_replacement_only_for_an_exact_artist_match_da4cc7" formatted="false">"Vervanging alleen gebruiken bij een exacte artiestovereenkomst"</string>
-    <string name="text_use_the_stage_mix_to_blend_with_the_original_audio_ff5a7b" formatted="false">"Gebruik de stapmix om te mengen met de originele audio."</string>
     <string name="text_use_this_library_742704" formatted="false">"Deze bibliotheek gebruiken"</string>
     <string name="text_use_whole_numbers_for_sample_rate_and_band_budget_c979ce" formatted="false">"Gebruik hele getallen voor samplefrequentie en bandbudget."</string>
     <string name="text_use_your_server_account_to_open_your_library_800ff2" formatted="false">"Gebruik je serveraccount om je bibliotheek te openen."</string>
@@ -2089,7 +1929,6 @@
     <string name="text_view_profile_b98795" formatted="false">"Profiel bekijken"</string>
     <string name="text_view_queue_827a90" formatted="false">"Wachtrij bekijken"</string>
     <string name="text_violet_ddcd2f" formatted="false">"Violet"</string>
-    <string name="text_virtualizer_headphone_widening_fc230c" formatted="false">"Virtualizer (verbreding koptelefoon)"</string>
     <string name="text_visualizer_7177c7" formatted="false">"Visualizer"</string>
     <string name="text_vocal_separation_failed_please_retry_d89efc" formatted="false">"Zangscheiding mislukt. Probeer het opnieuw."</string>
     <string name="text_vocals_backing_d8ce42" formatted="false">"Zang &amp; begeleiding"</string>
@@ -2111,12 +1950,8 @@
     <string name="text_waveform_ready_tempo_uncertain_df52c4" formatted="false">"Golfvorm klaar · tempo onzeker"</string>
     <string name="text_wavelet_graphiceq_correction_230cc2" formatted="false">"Wavelet GraphicEQ · correctie"</string>
     <string name="text_weekly_158f3d" formatted="false">"Wekelijks"</string>
-    <string name="text_wet_1df0cd">"%1$s · %2$s%% wet"</string>
-    <string name="text_wet_76d013">"%1$s%% wet"</string>
-    <string name="text_wet_dry_6769a1" formatted="false">"Wet / dry"</string>
     <string name="text_when_a_track_is_available_from_more_than_one_place_aurora_plays_i_99eef3" formatted="false">"Als een nummer op meerdere plekken beschikbaar is, speelt Aurora het af vanaf de eerste "</string>
     <string name="text_whole_word_6171b6" formatted="false">"Heel woord"</string>
-    <string name="text_width_2f_276839" formatted="false">"Breedte %.2f×"</string>
     <string name="text_windows_7_inspired_blue_glass_glossy_panels_27d09a" formatted="false">"Geïnspireerd op Windows 7 · blauw glas · glanzende panelen"</string>
     <string name="text_wired_headphones_56e99c" formatted="false">"Bedrade koptelefoon"</string>
     <string name="text_wormhole_18880e" formatted="false">"Wormgat"</string>
@@ -2134,7 +1969,6 @@
     <string name="text_your_archive_3a5ad5" formatted="false">"Je archief"</string>
     <string name="text_your_collection_and_your_discoveries_together_in_one_player_093361" formatted="false">"Je collectie en je ontdekkingen, samen in één speler."</string>
     <string name="text_your_complete_history_990be7" formatted="false">"Je volledige geschiedenis"</string>
-    <string name="text_your_complete_processing_settings_ready_to_recall_a6fd9f" formatted="false">"Je volledige verwerkingsinstellingen, klaar om terug te halen"</string>
     <string name="text_your_familiar_music_space_fab491" formatted="false">"Je vertrouwde muziekplek"</string>
     <string name="text_your_favourites_mixes_and_new_discoveries_6c2fa1" formatted="false">"Je favorieten, mixen en nieuwe ontdekkingen."</string>
     <string name="text_your_google_account_playlists_and_mixes_120c0f" formatted="false">"Je Google-account, playlists en mixen"</string>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Plano</string>
+    <string name="eq_curve_more_bass">Más graves</string>
+    <string name="eq_curve_less_bass">Menos graves</string>
+    <string name="eq_curve_more_treble">Más agudos</string>
+    <string name="eq_curve_less_treble">Menos agudos</string>
+    <string name="eq_curve_warm">Cálido</string>
+    <string name="eq_curve_bright">Brillante</string>
+    <string name="eq_curve_late_night">De noche</string>
+    <string name="eq_curve_small_speakers">Altavoces pequeños</string>
+    <string name="eq_reset">Restablecer</string>
+    <string name="eq_points">Puntos</string>
+    <string name="eq_point">Punto %1$s</string>
+    <string name="eq_add_point">Añadir punto</string>
+    <string name="eq_edit_point">Editar punto %1$s</string>
+    <string name="eq_remove_point">Quitar punto %1$s</string>
+    <string name="eq_points_empty">Aún no hay puntos. Un punto sube o baja el sonido alrededor de una frecuencia.</string>
+    <string name="eq_points_hint">Arrastra un punto para moverlo. Toca dos veces un hueco para añadir uno.</string>
+    <string name="eq_points_limit">Este ecualizador admite hasta %1$s puntos.</string>
+    <string name="eq_sliders_too">Los deslizadores también dan forma a este sonido.</string>
+    <string name="eq_show_sliders">Ver deslizadores</string>
+    <string name="eq_show_points">Ver puntos</string>
+    <string name="eq_frequency">Frecuencia</string>
+    <string name="eq_filter_type">Tipo de filtro</string>
+    <string name="eq_tilt">Inclinación de agudos a graves</string>
+    <string name="eq_graph">Curva del ecualizador</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d punto también da forma a este sonido.</item>
+        <item quantity="many">%1$d puntos también dan forma a este sonido.</item>
+        <item quantity="other">%1$d puntos también dan forma a este sonido.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d deslizador</item>
+        <item quantity="many">%1$d deslizadores</item>
+        <item quantity="other">%1$d deslizadores</item>
+    </plurals>
+</resources>

@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"Bovenring"</string>
     <string name="concert_loudness">"Volume"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"Publiek"</string>
+    <string name="concert_crowd">"Publieksgeluid"</string>
     <string name="concert_earplugs">"Oordoppen"</string>
     <string name="concert_earplugs_none">"Geen"</string>
     <string name="concert_earplugs_musician">"Muzikant"</string>

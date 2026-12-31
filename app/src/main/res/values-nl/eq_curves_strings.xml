@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Vlak</string>
+    <string name="eq_curve_more_bass">Meer bas</string>
+    <string name="eq_curve_less_bass">Minder bas</string>
+    <string name="eq_curve_more_treble">Meer hoge tonen</string>
+    <string name="eq_curve_less_treble">Minder hoge tonen</string>
+    <string name="eq_curve_warm">Warm</string>
+    <string name="eq_curve_bright">Helder</string>
+    <string name="eq_curve_late_night">Late avond</string>
+    <string name="eq_curve_small_speakers">Kleine luidsprekers</string>
+    <string name="eq_reset">Resetten</string>
+    <string name="eq_points">Punten</string>
+    <string name="eq_point">Punt %1$s</string>
+    <string name="eq_add_point">Punt toevoegen</string>
+    <string name="eq_edit_point">Punt %1$s bewerken</string>
+    <string name="eq_remove_point">Punt %1$s verwijderen</string>
+    <string name="eq_points_empty">Nog geen punten. Een punt maakt het geluid rond één frequentie harder of zachter.</string>
+    <string name="eq_points_hint">Sleep een punt om het te verplaatsen. Tik twee keer op een lege plek om er een toe te voegen.</string>
+    <string name="eq_points_limit">Deze equalizer kan maximaal %1$s punten bevatten.</string>
+    <string name="eq_sliders_too">De schuifregelaars vormen dit geluid ook.</string>
+    <string name="eq_show_sliders">Schuifregelaars tonen</string>
+    <string name="eq_show_points">Punten tonen</string>
+    <string name="eq_frequency">Frequentie</string>
+    <string name="eq_filter_type">Filtertype</string>
+    <string name="eq_tilt">Kanteling hoog naar laag</string>
+    <string name="eq_graph">Equalizercurve</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d punt vormt dit geluid ook.</item>
+        <item quantity="other">%1$d punten vormen dit geluid ook.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d schuifregelaar</item>
+        <item quantity="other">%1$d schuifregelaars</item>
+    </plurals>
+</resources>

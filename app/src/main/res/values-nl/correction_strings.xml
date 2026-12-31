@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Koptelefooncorrectie"</string>
     <string name="correction_subtitle" formatted="false">"Hoort bij deze uitgang en speelt vóór je eigen equalizer of rack, die nooit worden gewijzigd."</string>
     <string name="correction_play" formatted="false">"Correctie afspelen"</string>
     <string name="correction_output">"Uitgang: %1$s"</string>
     <string name="correction_no_output" formatted="false">"Deze uitgang is later niet te herkennen, dus er kan geen correctie voor worden bewaard."</string>
-    <string name="correction_none" formatted="false">"Deze uitgang heeft geen correctie."</string>
     <string name="correction_bypassed" formatted="false">"Deze uitgang speelt zonder de verwerking van Aurora, dus de correctie is nu niet te horen."</string>
     <string name="correction_note" formatted="false">"Een correctie verlaagt het niveau zodat de versterkingen passen, dus muziek klinkt zachter."</string>
-    <string name="correction_without" formatted="false">"Bit-perfecte uitvoer, directe USB en originele bestanden naar een netwerkapparaat spelen zonder."</string>
-    <string name="correction_from_equalizer">"Maak van %1$s in de equalizer de correctie van deze uitgang"</string>
+    <string name="correction_from_equalizer">"Maak er de correctie van deze uitgang van"</string>
     <string name="correction_from_equalizer_note" formatted="false">"De banden verdwijnen uit de equalizer, zodat ze niet dubbel werken."</string>
-    <string name="correction_into" formatted="false">"Gebruik een preset als"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Vervangt de parametrische banden en de voorversterking van de equalizer."</string>
     <string name="correction_import" formatted="false">"Correctie importeren"</string>
     <string name="correction_name" formatted="false">"Naam van de correctie"</string>

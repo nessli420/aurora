@@ -4,6 +4,5 @@
     <string name="eq_slider_count">"Controles"</string>
     <string name="eq_fewer_sliders">"Menos controles"</string>
     <string name="eq_more_sliders">"Mais controles"</string>
-    <string name="eq_simple_layers">"%1$s controles aqui, mais %2$s bandas do Avançado por cima."</string>
     <string name="eq_waits_for_rack">"O rack está ligado, então o EQ do dispositivo %1$s está em espera. Ele é aplicado quando você desliga o rack."</string>
 </resources>

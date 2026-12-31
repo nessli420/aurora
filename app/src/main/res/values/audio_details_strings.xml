@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">Find your headphones</string>
+    <string name="headphones_database">Database</string>
+    <string name="headphones_use">Use this</string>
+    <string name="rule_priority">Priority</string>
+</resources>

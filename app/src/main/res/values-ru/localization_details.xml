@@ -97,12 +97,6 @@
         <item quantity="many">%1$d групп</item>
         <item quantity="other">%1$d групп</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d полоса</item>
-        <item quantity="few">%1$d полосы</item>
-        <item quantity="many">%1$d полос</item>
-        <item quantity="other">%1$d полос</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d такт</item>
         <item quantity="few">%1$d такта</item>

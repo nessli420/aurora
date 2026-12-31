@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">Ses efektleri</string>
+    <string name="sound_effects_title">Efektler</string>
+    <string name="sound_more_tools">Diğer araçlar</string>
+    <string name="sound_home_summary">Ekolayzer, kulaklık, efektler ve diğer araçlar</string>
+    <string name="sound_off_note">Kapalı. Müzik efektsiz çalıyor.</string>
+    <string name="sound_on_empty">Açık, ama henüz bir şey ayarlanmadı.</string>
+    <string name="sound_not_bit_perfect">Efektler müziği değiştirir, bu yüzden çıkış artık bit-perfect değil.</string>
+    <string name="sound_eq_off">Ekolayzer kapalı.</string>
+    <string name="sound_turn_on">Aç</string>
+    <string name="sound_preamp_auto">Ön amfiyi otomatik ayarla</string>
+    <string name="sound_can_clip">%1$s kırpılabilir</string>
+    <string name="sound_fix">Düzelt</string>
+    <string name="sound_headphones_hint">Düz, düzeltilmiş bir ses için seninkini seç</string>
+    <string name="sound_headphones_rack">Raf açıkken kullanılmaz.</string>
+    <string name="sound_edit_rack">Rafı düzenle</string>
+    <string name="sound_use_simple">Basit ekolayzeri kullan</string>
+    <string name="sound_use_own">Aurora\'nın ekolayzerini kullan</string>
+    <string name="sound_warmth">Lamba sıcaklığı</string>
+    <string name="sound_balance">Denge ve kanallar</string>
+    <string name="sound_balance_even">İki taraf eşit</string>
+    <string name="sound_balance_about">Her tarafın dengesi, gecikmesi ve seviyesi.</string>
+    <string name="sound_width_about">Stereo görüntüyü daraltır veya genişletir.</string>
+    <string name="sound_compressor_value">Eşik %1$s, oran %2$s</string>
+    <string name="sound_impulse_choose">Dürtü yanıtı seç</string>
+    <string name="sound_impulse_remove">Dürtü yanıtını kaldır</string>
+    <string name="sound_mono_about">İki tarafta aynı sesi çalar.</string>
+    <string name="sound_direct_usb">Doğrudan USB müziği değiştirmeden çalar, bu yüzden buradakiler duyulmaz.</string>
+    <string name="sound_virtualizer">Sanallaştırıcı</string>
+    <string name="sound_bass_about">Pes sesleri güçlendirir.</string>
+    <string name="sound_virtualizer_about">Kulaklıkta sesi genişletir.</string>
+    <string name="sound_loudness_about">Her şeyi daha yüksek yapar.</string>
+    <string name="tuning_rack_on">Raf açık, bu yüzden duyduğunuz ses değişir.</string>
+    <string name="tuning_rack_off">Raf kapalı. Düzeltmeyi “%1$s” açıkken duyarsınız.</string>
+    <string name="audio_advanced">Gelişmiş</string>
+    <string name="eq_import_sides">Ekolayzer sol ve sağ için aynı noktaları kullanır, bu dosyada ise her tarafın kendi noktaları var. Dosyayı kulaklık düzeltmesi olarak ya da rafta kullanın.</string>
+    <string name="sound_bit_perfect">Bit düzeyinde birebir çıkış kullanılırken buradakiler duyulmaz.</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">Efek suara</string>
+    <string name="sound_effects_title">Efek</string>
+    <string name="sound_more_tools">Alat lainnya</string>
+    <string name="sound_home_summary">Equalizer, headphone, efek, dan alat lainnya</string>
+    <string name="sound_off_note">Nonaktif. Musik diputar tanpa efek.</string>
+    <string name="sound_on_empty">Aktif, tetapi belum ada yang diatur.</string>
+    <string name="sound_not_bit_perfect">Efek mengubah musik, jadi output tidak lagi bit-perfect.</string>
+    <string name="sound_eq_off">Equalizer nonaktif.</string>
+    <string name="sound_turn_on">Aktifkan</string>
+    <string name="sound_preamp_auto">Atur preamp secara otomatis</string>
+    <string name="sound_can_clip">Bisa pecah sebesar %1$s</string>
+    <string name="sound_fix">Perbaiki</string>
+    <string name="sound_headphones_hint">Pilih milikmu untuk suara datar yang terkoreksi</string>
+    <string name="sound_headphones_rack">Tidak dipakai selama rak aktif.</string>
+    <string name="sound_edit_rack">Edit rak</string>
+    <string name="sound_use_simple">Gunakan equalizer sederhana</string>
+    <string name="sound_use_own">Gunakan equalizer Aurora</string>
+    <string name="sound_warmth">Kehangatan tabung</string>
+    <string name="sound_balance">Keseimbangan &amp; kanal</string>
+    <string name="sound_balance_even">Kedua sisi sama</string>
+    <string name="sound_balance_about">Keseimbangan, jeda, dan level tiap sisi.</string>
+    <string name="sound_width_about">Membuat citra stereo lebih sempit atau lebih lebar.</string>
+    <string name="sound_compressor_value">Ambang %1$s, rasio %2$s</string>
+    <string name="sound_impulse_choose">Pilih respons impuls</string>
+    <string name="sound_impulse_remove">Hapus respons impuls</string>
+    <string name="sound_mono_about">Memutar suara yang sama di kedua sisi.</string>
+    <string name="sound_direct_usb">USB langsung memutar musik apa adanya, jadi semua ini tidak terdengar.</string>
+    <string name="sound_virtualizer">Virtualizer</string>
+    <string name="sound_bass_about">Memperkuat nada rendah.</string>
+    <string name="sound_virtualizer_about">Membuat suara headphone lebih luas.</string>
+    <string name="sound_loudness_about">Membuat semuanya lebih keras.</string>
+    <string name="tuning_rack_on">Rak aktif, jadi ini mengubah suara yang Anda dengar.</string>
+    <string name="tuning_rack_off">Rak nonaktif. Koreksi terdengar setelah “%1$s” diaktifkan.</string>
+    <string name="audio_advanced">Lanjutan</string>
+    <string name="eq_import_sides">Equalizer memakai titik yang sama untuk kiri dan kanan, sedangkan file ini punya titik sendiri untuk tiap sisi. Gunakan sebagai koreksi headphone atau di rak.</string>
+    <string name="sound_bit_perfect">Selama output bit-perfect dipakai, semua ini tidak terdengar.</string>
+</resources>

@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Headphone correction"</string>
     <string name="correction_subtitle" formatted="false">"Stays with this output and plays in front of your own equalizer or rack, which it never changes."</string>
     <string name="correction_play" formatted="false">"Play the correction"</string>
     <string name="correction_output">"Output: %1$s"</string>
     <string name="correction_no_output" formatted="false">"This output can\'t be recognised again, so no correction can be kept for it."</string>
-    <string name="correction_none" formatted="false">"This output has no correction."</string>
     <string name="correction_bypassed" formatted="false">"This output plays without Aurora\'s processing, so the correction is not heard now."</string>
     <string name="correction_note" formatted="false">"A correction lowers the level so that its boosts fit, so music plays quieter."</string>
-    <string name="correction_without" formatted="false">"Bit-perfect output, direct USB and original files sent to a network device play without it."</string>
-    <string name="correction_from_equalizer">"Turn %1$s from the equalizer into the correction of this output"</string>
+    <string name="correction_from_equalizer">"Make it the correction of this output"</string>
     <string name="correction_from_equalizer_note" formatted="false">"Its bands leave the equalizer, so they don\'t play twice."</string>
-    <string name="correction_into" formatted="false">"Use a preset as"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Replaces the parametric bands and the preamp of the equalizer."</string>
     <string name="correction_import" formatted="false">"Import a correction"</string>
     <string name="correction_name" formatted="false">"Name of the correction"</string>

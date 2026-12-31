@@ -9,14 +9,10 @@
     <string name="text_0_combines_the_channels_to_mono_1_keeps_the_stereo_width_unchange_18be43" formatted="false">"0 łączy kanały w mono. 1 zachowuje szerokość stereo bez zmian."</string>
     <string name="text_0_mb_f921c9" formatted="false">"0 MB"</string>
     <string name="text_0_ms_3faf04" formatted="false">"0 ms"</string>
-    <string name="text_0f_db_fd1f4d" formatted="false">"%.0f dB"</string>
-    <string name="text_0f_hz_1f_db_range_f6e243" formatted="false">"%.0f Hz · zakres %.1f dB"</string>
-    <string name="text_0f_hz_7d94a7" formatted="false">"%.0f Hz"</string>
     <string name="text_10_24_000_hz_70fbdf" formatted="false">"10-24 000 Hz"</string>
     <string name="text_10_24_000_hz_below_the_maximum_921163" formatted="false">"10–24 000 Hz; poniżej maksimum"</string>
     <string name="text_10_24_000_hz_limited_by_shared_data_and_nyquist_8302ea" formatted="false">"10–24 000 Hz; ograniczone przez wspólne dane i Nyquista"</string>
     <string name="text_15_min_1028d6" formatted="false">"15 min"</string>
-    <string name="text_16_stages_256_parametric_bands_cc3e87">"%1$s/16 etapów · %2$s/256 pasm parametrycznych"</string>
     <string name="text_1_128_total_up_to_64_per_channel_336445" formatted="false">"Łącznie 1–128; do 64 na kanał"</string>
     <string name="text_1_hour_f030c3" formatted="false">"1 godzina"</string>
     <string name="text_1f_db_02557a" formatted="false">"%.1f dB"</string>
@@ -59,29 +55,24 @@
     <string name="text_accounts_36bae3" formatted="false">"Konta"</string>
     <string name="text_actions_for_band_c9bc9b">"Działania dla pasma %1$s"</string>
     <string name="text_actions_for_cf6f1b">"Działania dla %1$s"</string>
-    <string name="text_active_4a0251">"Aktywne · %1$s"</string>
     <string name="text_active_a733b8" formatted="false">"Aktywne"</string>
     <string name="text_active_days_340f3c" formatted="false">"Aktywne dni"</string>
     <string name="text_activity_name_09adc3" formatted="false">"Nazwa aktywności"</string>
     <string name="text_adaptive_loudness_dbbc9d" formatted="false">"Adaptacyjna głośność"</string>
     <string name="text_add_61cc55" formatted="false">"Dodaj"</string>
-    <string name="text_add_a_stage_to_begin_an_empty_rack_passes_audio_through_5edd41" formatted="false">"Dodaj etap, aby zacząć. Pusty rack przepuszcza dźwięk bez zmian."</string>
     <string name="text_add_all_to_queue_6cb104" formatted="false">"Dodaj wszystko do kolejki"</string>
     <string name="text_add_an_application_id_to_show_real_cover_artwork_faca69" formatted="false">"Dodaj identyfikator aplikacji, aby pokazywać prawdziwe okładki."</string>
     <string name="text_add_another_account_5dcc79" formatted="false">"Dodaj kolejne konto"</string>
     <string name="text_add_artist_replacement_1379e2" formatted="false">"Dodaj zamianę wykonawcy"</string>
     <string name="text_add_at_least_two_tracks_to_play_a_mix_367edf" formatted="false">"Dodaj co najmniej dwa utwory, aby odtworzyć miks."</string>
     <string name="text_add_b61b5a">"Dodaj %1$s"</string>
-    <string name="text_add_band_563c3b" formatted="false">"+ Dodaj pasmo"</string>
     <string name="text_add_calibration_d9508f" formatted="false">"Dodaj kalibrację"</string>
     <string name="text_add_condition_42fe69" formatted="false">"Dodaj warunek"</string>
     <string name="text_add_custom_stream_638147" formatted="false">"Dodaj własny strumień"</string>
-    <string name="text_add_input_2a21ea" formatted="false">"Dodaj wejście"</string>
     <string name="text_add_parametric_band_0c91fd" formatted="false">"Dodaj pasmo parametryczne"</string>
     <string name="text_add_preset_rule_ce17da" formatted="false">"Dodaj regułę presetu"</string>
     <string name="text_add_radio_stream_48fecc" formatted="false">"Dodaj strumień radiowy"</string>
     <string name="text_add_rule_11cc2b" formatted="false">"Dodaj regułę"</string>
-    <string name="text_add_selected_ir_to_library_d9c2a9" formatted="false">"Dodaj wybraną IR do biblioteki"</string>
     <string name="text_add_separator_230f65" formatted="false">"Dodaj separator"</string>
     <string name="text_add_stage_931c98" formatted="false">"Dodaj etap"</string>
     <string name="text_add_to_liked_b99f26" formatted="false">"Dodaj do polubionych"</string>
@@ -93,7 +84,6 @@
     <string name="text_additional_gain_db_b50044" formatted="false">"Dodatkowe wzmocnienie (dB)"</string>
     <string name="text_adds_gain_equalizer_at_the_end_of_the_rack_5266e9">"Dodaje Wzmocnienie (%1$s) → Korektor na końcu racka."</string>
     <string name="text_adds_one_equalizer_stage_at_the_end_of_the_rack_fdf7b1" formatted="false">"Dodaje jeden etap Korektora na końcu racka."</string>
-    <string name="text_adjusted_7bba98" formatted="false">"Dostosowane"</string>
     <string name="text_advanced_audio_decbca" formatted="false">"Zaawansowany dźwięk"</string>
     <string name="text_after_79ba5e" formatted="false">"Po"</string>
     <string name="text_after_app_processing_2b0263" formatted="false">"Po przetworzeniu przez aplikację"</string>
@@ -122,10 +112,8 @@
     <string name="text_all_6a7208" formatted="false">"Wszystko"</string>
     <string name="text_all_conditions_771ea0" formatted="false">"Wszystkie warunki"</string>
     <string name="text_all_conditions_must_match_2a5764" formatted="false">"Wszystkie warunki muszą być spełnione."</string>
-    <string name="text_all_devices_a8b16c" formatted="false">"Wszystkie urządzenia"</string>
     <string name="text_all_rules_f0e38d" formatted="false">"Wszystkie reguły"</string>
     <string name="text_all_time_dbad49" formatted="false">"Od początku"</string>
-    <string name="text_all_tone_shaping_bypassed_a7e684" formatted="false">"Całe kształtowanie barwy jest pominięte."</string>
     <string name="text_all_tracks_d1ccb9">"Wszystkie utwory (%1$s)"</string>
     <string name="text_allow_access_in_the_browser_then_return_here_4c48b2" formatted="false">"Zezwól na dostęp w przeglądarce, a potem wróć tutaj"</string>
     <string name="text_allow_aurora_to_install_updates_then_return_here_38efd8" formatted="false">"Zezwól Aurora na instalowanie aktualizacji, a potem wróć tutaj."</string>
@@ -173,15 +161,12 @@
     <string name="text_app_updates_16213f" formatted="false">"Aktualizacje aplikacji"</string>
     <string name="text_appearance_41def7" formatted="false">"Wygląd"</string>
     <string name="text_appearance_controls_76f34d" formatted="false">"Wygląd i sterowanie"</string>
-    <string name="text_append_6b3a60" formatted="false">"Dołącz"</string>
     <string name="text_append_at_the_end_of_the_rack_989ed5" formatted="false">"Dołącz na końcu racka."</string>
-    <string name="text_append_correction_58f87b" formatted="false">"Dołącz korekcję"</string>
     <string name="text_append_stages_b1532d" formatted="false">"Dołącz etapy"</string>
     <string name="text_append_this_correction_b6edc0" formatted="false">"Dołączyć tę korekcję?"</string>
     <string name="text_appending_correction_7349e5" formatted="false">"Dołączanie korekcji…"</string>
     <string name="text_application_api_key_f3749c" formatted="false">"Klucz API aplikacji"</string>
     <string name="text_applied_3d3cce">"Zastosowano %1$s."</string>
-    <string name="text_applied_60aafc">"Zastosowano: %1$s"</string>
     <string name="text_applied_bands_db_preamp_cf3937">"Zastosowano %1$s · pasma: %2$s, przedwzmacniacz %3$s dB"</string>
     <string name="text_applies_aurora_s_effects_before_sending_audio_a462ad" formatted="false">"Stosuje efekty Aurora przed wysłaniem dźwięku."</string>
     <string name="text_applies_to_this_session_check_signal_path_for_the_active_route_81fa8c" formatted="false">"Dotyczy tej sesji. Aktywną trasę sprawdzisz w Ścieżce sygnału."</string>
@@ -193,7 +178,6 @@
     <string name="text_apply_profiles_to_confirmed_playback_outputs_038123" formatted="false">"Stosuj profile do potwierdzonych wyjść odtwarzania"</string>
     <string name="text_approximate_alarm_scheduled_f3c47b" formatted="false">"Ustawiono przybliżony alarm"</string>
     <string name="text_arrange_and_tune_your_audio_processing_stages_67b15f" formatted="false">"Układaj i dostrajaj etapy przetwarzania dźwięku"</string>
-    <string name="text_arrange_effects_with_64_bands_per_equalizer_071bbb" formatted="false">"Układaj efekty z 64 pasmami na Korektor"</string>
     <string name="text_arrange_your_effects_ded878" formatted="false">"Ułóż swoje efekty"</string>
     <string name="text_arrangement_48db54" formatted="false">"ARANŻACJA"</string>
     <string name="text_artist_6c3f3d" formatted="false">"Wykonawca"</string>
@@ -218,7 +202,6 @@
     <string name="text_aurora_eeee9b" formatted="false">"Aurora"</string>
     <string name="text_aurora_players_373351" formatted="false">"Odtwarzacze Aurora"</string>
     <string name="text_aurora_signal_path_b2764e" formatted="false">"Ścieżka sygnału Aurora"</string>
-    <string name="text_aurora_software_dsp_works_on_any_device_overrides_bit_perfect_out_c3a42d" formatted="false">"Programowy DSP Aurora – działa na każdym urządzeniu. Zastępuje wyjście bit-perfect. Po zmianie silnika uruchom odtwarzanie ponownie."</string>
     <string name="text_aurora_streams_your_spotify_library_through_youtube_so_it_needs_y_23d0ad" formatted="false">"Aurora odtwarza twoją bibliotekę Spotify przez YouTube, więc potrzebuje twojej własnej, darmowej aplikacji Spotify:"</string>
     <string name="text_aurora_tuning_5ee0b6" formatted="false">"Strojenie Aurora"</string>
     <string name="text_aurora_uses_youtube_music_s_unofficial_web_interface_and_stores_y_28fcb3" formatted="false">"Aurora korzysta z nieoficjalnego interfejsu webowego YouTube Music i przechowuje twoją sesję zaszyfrowaną na tym urządzeniu. Strumienie są stratne; przesłane utwory i utwory z ograniczeniami konta mogą się nie odtwarzać."</string>
@@ -254,14 +237,11 @@
     <string name="text_balance_90eef6" formatted="false">"Balans"</string>
     <string name="text_balance_loud_tracks_during_overlap_to_prevent_volume_peaks_f14f26" formatted="false">"Równoważ głośne utwory podczas nakładania, aby uniknąć skoków głośności"</string>
     <string name="text_balances_overlapping_levels_to_prevent_overload_each_track_also_h_e99ff4" formatted="false">"Równoważy nakładające się poziomy, aby zapobiec przesterowaniu. Każdy utwór ma też ogranicznik bezpieczeństwa."</string>
-    <string name="text_band_56a2c1">"%1$s pasm"</string>
     <string name="text_band_895f49" formatted="false">"Pasmo"</string>
     <string name="text_band_a5870f">"%1$s pasm%2$s"</string>
-    <string name="text_band_c6bf38">"Pasmo %1$s"</string>
     <string name="text_band_graphic_eq_036641">"Graficzny korektor, pasma: %1$s"</string>
     <string name="text_band_reduction_f99df5" formatted="false">"Redukcja pasm"</string>
     <string name="text_bands_256_across_rack_39ea04">"%1$s/%2$s pasm · %3$s/256 w racku"</string>
-    <string name="text_bands_2bc0aa" formatted="false">"Pasma"</string>
     <string name="text_banner_c8af83" formatted="false">"Baner"</string>
     <string name="text_bar_count_faa792" formatted="false">"Liczba słupków"</string>
     <string name="text_bar_e496fd" formatted="false">"Słupek"</string>
@@ -275,10 +255,7 @@
     <string name="text_before_app_processing_fb479a" formatted="false">"Przed przetwarzaniem w aplikacji"</string>
     <string name="text_behaviour_171ca0" formatted="false">"Zachowanie"</string>
     <string name="text_best_source_playback_8c92cb" formatted="false">"Odtwarzanie z najlepszego źródła"</string>
-    <string name="text_bind_and_apply_d9c71d" formatted="false">"Powiąż i zastosuj"</string>
-    <string name="text_bind_saved_preset_ee9b6b" formatted="false">"Powiąż zapisany preset"</string>
     <string name="text_bind_to_75e438">"Powiąż „%1$s” z %2$s"</string>
-    <string name="text_bind_to_9fa6ec">"Powiąż z %1$s"</string>
     <string name="text_bit_fd7850">"%1$s bitów"</string>
     <string name="text_bit_pcm_692bdd">"PCM %1$s-bitowy"</string>
     <string name="text_bitrate_d153e7" formatted="false">"Przepływność"</string>
@@ -301,14 +278,9 @@
     <string name="text_built_with_jetpack_compose_material_3_6a2228" formatted="false">"Zbudowano z Jetpack Compose i Material 3."</string>
     <string name="text_busiest_day_min_per_active_day_8cd6fd">"Najaktywniejszy dzień: %1$s · %2$s min na aktywny dzień"</string>
     <string name="text_business_d6663d" formatted="false">"Biznes"</string>
-    <string name="text_bypass_497852" formatted="false">"Pomiń"</string>
-    <string name="text_bypass_stage_2c4421" formatted="false">"Pomiń etap"</string>
-    <string name="text_bypassed_4b6893" formatted="false">" · Pominięty"</string>
-    <string name="text_bypassed_7a944b" formatted="false">"Pominięty"</string>
     <string name="text_bypassed_c5c251" formatted="false">" (pominięty)"</string>
     <string name="text_calculated_eq_response_6dd321">"Obliczona odpowiedź korektora. %1$s"</string>
     <string name="text_calculated_response_a4a732" formatted="false">"Obliczona odpowiedź"</string>
-    <string name="text_calculated_stage_response_afc25a" formatted="false">"Obliczona odpowiedź etapu"</string>
     <string name="text_calibration_source_50c2e0" formatted="false">"Źródło kalibracji"</string>
     <string name="text_can_t_reach_the_server_1371a9" formatted="false">"Nie można połączyć się z serwerem."</string>
     <string name="text_can_t_write_this_file_b1889c" formatted="false">"Nie można zapisać tego pliku"</string>
@@ -330,8 +302,6 @@
     <string name="text_change_sign_d00c6c" formatted="false">"Zmień znak"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"Zmiany są wyłączone. Przywróć kopię zapasową, aby odzyskać bibliotekę."</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_saved_librar_ceffca" formatted="false">"Zmiany są wyłączone. Przywróć kopię zapasową, aby odzyskać zapisaną bibliotekę."</string>
-    <string name="text_changes_save_automatically_b3fdb8" formatted="false">"Zmiany zapisują się automatycznie."</string>
-    <string name="text_channel_alignment_7c33be" formatted="false">"Wyrównanie kanałów"</string>
     <string name="text_channel_delay_209025" formatted="false">"Opóźnienie kanału"</string>
     <string name="text_channel_intent_e006ec" formatted="false">"Przeznaczenie kanału"</string>
     <string name="text_channel_limits_e045d3" formatted="false">"Limity kanałów"</string>
@@ -355,8 +325,6 @@
     <string name="text_choose_audio_ea6db7" formatted="false">"Wybierz dźwięk"</string>
     <string name="text_choose_c2c00f">"Wybierz %1$s"</string>
     <string name="text_choose_date_e7877f" formatted="false">"Wybierz datę"</string>
-    <string name="text_choose_distinct_inputs_00550b" formatted="false">"Wybierz różne wejścia."</string>
-    <string name="text_choose_engine_dee9e6" formatted="false">"Wybierz silnik"</string>
     <string name="text_choose_filter_type_6698bc" formatted="false">"Wybierz typ filtra"</string>
     <string name="text_choose_preset_005541" formatted="false">"Wybierz preset"</string>
     <string name="text_choose_saved_or_published_target_d050a2" formatted="false">"Wybierz zapisany lub opublikowany cel"</string>
@@ -378,7 +346,6 @@
     <string name="text_color_1d0c83" formatted="false">"Kolor"</string>
     <string name="text_colour_f28563" formatted="false">"Kolor"</string>
     <string name="text_colour_source_92c52f" formatted="false">"Źródło koloru"</string>
-    <string name="text_combine_left_and_right_channels_where_the_active_path_supports_pr_3682b6" formatted="false">"Łącz lewy i prawy kanał tam, gdzie aktywna ścieżka obsługuje przetwarzanie"</string>
     <string name="text_combo_dcae58" formatted="false">"Kombo"</string>
     <string name="text_comedy_11381a" formatted="false">"Komedia"</string>
     <string name="text_compact_1df39a" formatted="false">"Kompaktowy"</string>
@@ -424,20 +391,15 @@
     <string name="text_controls_bee75c" formatted="false">"Sterowanie"</string>
     <string name="text_convolution_1c746e" formatted="false">"Splot"</string>
     <string name="text_convolution_206000">"Splot: %1$s"</string>
-    <string name="text_convolution_ir_d15d63" formatted="false">"Splot (IR)"</string>
     <string name="text_copies_0ebf61">"%1$s • kopie: %2$s"</string>
     <string name="text_copies_the_queue_before_playback_up_to_100_tracks_and_512_mb_aae54a" formatted="false">"Kopiuje kolejkę przed odtwarzaniem. Do 100 utworów i 512 MB."</string>
     <string name="text_copy_37e469">"Kopia %1$s"</string>
     <string name="text_copy_code_6c1069" formatted="false">"Kopiuj kod"</string>
     <string name="text_copy_diagnostic_report_7c8feb" formatted="false">"Kopiuj raport diagnostyczny"</string>
     <string name="text_copy_pairing_address_fc506d" formatted="false">"Kopiuj adres parowania"</string>
-    <string name="text_copy_software_dsp_and_current_channel_settings_7c4573" formatted="false">"Kopiuj programowy DSP i bieżące ustawienia kanałów"</string>
-    <string name="text_copy_standard_settings_d03497" formatted="false">"Kopiuj ustawienia standardowe"</string>
     <string name="text_copy_the_app_s_client_id_and_paste_it_below_d4d070" formatted="false">"Skopiuj identyfikator klienta aplikacji i wklej go poniżej."</string>
     <string name="text_copy_the_full_address_from_the_other_device_825ae9" formatted="false">"Skopiuj pełny adres z drugiego urządzenia."</string>
     <string name="text_copy_this_from_your_listenbrainz_profile_458b1a" formatted="false">"Skopiuj to ze swojego profilu ListenBrainz"</string>
-    <string name="text_copy_your_standard_software_eq_effects_and_mono_setting_into_an_e_4eccb4" formatted="false">"Kopiuje twój standardowy korektor programowy, efekty i ustawienie mono do edytowalnego racka z pierwotną kolejnością przetwarzania."</string>
-    <string name="text_copy_your_standard_sound_settings_into_separate_stages_and_place_61d4ee" formatted="false">"Kopiuje twoje standardowe ustawienia dźwięku do osobnych etapów i umieszcza włączony ogranicznik na końcu, po splocie. Zmienia to kolejność przetwarzania."</string>
     <string name="text_coral_d27ca6" formatted="false">"Koralowy"</string>
     <string name="text_corners_f1fb13" formatted="false">"Narożniki"</string>
     <string name="text_correct_57cbf9">"Poprawne: %1$s"</string>
@@ -445,7 +407,6 @@
     <string name="text_correction_7f2640" formatted="false">"Korekcja"</string>
     <string name="text_correction_added_to_the_rack_66be55" formatted="false">"Dodano korekcję do racka."</string>
     <string name="text_correction_generated_21f0fd" formatted="false">"Wygenerowano korekcję."</string>
-    <string name="text_corrections_are_generated_on_device_from_live_squig_link_measurem_eb5940">"Korekcje są generowane na urządzeniu z bieżących pomiarów squig.link w kierunku celu %1$s."</string>
     <string name="text_could_not_append_subchain_b7d429" formatted="false">"Nie udało się dołączyć podłańcucha."</string>
     <string name="text_could_not_append_this_correction_the_rack_was_not_changed_9f04fe" formatted="false">"Nie udało się dołączyć tej korekcji. Rack nie został zmieniony."</string>
     <string name="text_could_not_bind_this_output_15b372" formatted="false">"Nie udało się powiązać tego wyjścia."</string>
@@ -457,7 +418,6 @@
     <string name="text_could_not_export_the_result_151bea" formatted="false">"Nie udało się wyeksportować wyniku."</string>
     <string name="text_could_not_generate_a_correction_for_these_inputs_95156d" formatted="false">"Nie udało się wygenerować korekcji dla tych wejść."</string>
     <string name="text_could_not_load_more_recommendations_try_again_552ce1" formatted="false">"Nie udało się wczytać kolejnych rekomendacji. Spróbuj ponownie."</string>
-    <string name="text_could_not_load_presets_try_another_search_8452dd" formatted="false">"Nie udało się wczytać presetów. Spróbuj innego wyszukiwania."</string>
     <string name="text_could_not_load_songs_check_your_library_connection_65bfc8" formatted="false">"Nie udało się wczytać utworów. Sprawdź połączenie z biblioteką."</string>
     <string name="text_could_not_load_the_home_feed_try_again_f756b3" formatted="false">"Nie udało się wczytać strony głównej. Spróbuj ponownie."</string>
     <string name="text_could_not_load_the_ir_library_f5856d" formatted="false">"Nie udało się wczytać biblioteki IR."</string>
@@ -503,7 +463,6 @@
     <string name="text_couldn_t_download_the_update_try_again_5d009e" formatted="false">"Nie udało się pobrać aktualizacji. Spróbuj ponownie."</string>
     <string name="text_couldn_t_fingerprint_this_file_ccbec4" formatted="false">"Nie udało się utworzyć odcisku tego pliku"</string>
     <string name="text_couldn_t_load_8b7b6b" formatted="false">"Nie udało się wczytać"</string>
-    <string name="text_couldn_t_load_a_supported_correction_check_your_connection_or_try_ee72f6" formatted="false">"Nie udało się wczytać obsługiwanej korekcji — sprawdź połączenie lub spróbuj innego pomiaru"</string>
     <string name="text_couldn_t_load_this_feed_d1428a" formatted="false">"Nie udało się wczytać tego kanału"</string>
     <string name="text_couldn_t_open_the_installer_you_can_also_download_the_update_from_c2a33f" formatted="false">"Nie udało się otworzyć instalatora. Aktualizację możesz też pobrać z GitHuba."</string>
     <string name="text_couldn_t_play_this_search_a68a3a" formatted="false">"Nie udało się odtworzyć tego wyszukiwania."</string>
@@ -532,7 +491,6 @@
     <string name="text_creator_817b79" formatted="false">"Twórca"</string>
     <string name="text_crossfade_00acfc" formatted="false">"Przenikanie"</string>
     <string name="text_crossfade_primary_player_only_8e7de0" formatted="false">"Przenikanie: tylko główny odtwarzacz."</string>
-    <string name="text_crossfeed_8f1996">"Crossfeed %1$s%%"</string>
     <string name="text_crossfeed_e6b7b4" formatted="false">"Crossfeed"</string>
     <string name="text_cue_in_52bfaa" formatted="false">"Punkt wejścia"</string>
     <string name="text_cue_out_d4b49c" formatted="false">"Punkt wyjścia"</string>
@@ -561,7 +519,6 @@
     <string name="text_db_8bb555">"%1$s ±%2$s dB"</string>
     <string name="text_db_e44622" formatted="false">"dB"</string>
     <string name="text_db_oct_29dc5a">"%1$s dB/okt."</string>
-    <string name="text_db_oct_f8e265">" · %1$s dB/okt."</string>
     <string name="text_dc_blocker_d73679" formatted="false">"Bloker DC"</string>
     <string name="text_de_esser_1fe14b" formatted="false">"De-esser"</string>
     <string name="text_dec_997f59" formatted="false">"Zmniejsz"</string>
@@ -579,7 +536,6 @@
     <string name="text_delete_f6fdbe" formatted="false">"Usuń"</string>
     <string name="text_delete_playlist_b55b18" formatted="false">"Usuń playlistę"</string>
     <string name="text_delete_preset_f004e2" formatted="false">"Usunąć preset?"</string>
-    <string name="text_delete_rule_784bef" formatted="false">"Usuń regułę"</string>
     <string name="text_delete_your_current_audio_settings_will_stay_as_they_are_243d73">"Usunąć „%1$s”? Twoje bieżące ustawienia dźwięku pozostaną bez zmian."</string>
     <string name="text_deleted_c338d3">"Usunięto %1$s."</string>
     <string name="text_deleted_preset_4bf611" formatted="false">"Usunięto preset"</string>
@@ -596,7 +552,6 @@
     <string name="text_detector_8e9b36" formatted="false">"Detektor"</string>
     <string name="text_detector_frequency_7df85c" formatted="false">"Częstotliwość detektora"</string>
     <string name="text_detector_q_480b14" formatted="false">"Q detektora"</string>
-    <string name="text_device_library_887a24" formatted="false">"Biblioteka urządzenia"</string>
     <string name="text_digital_sample_levels_eed86c" formatted="false">"Cyfrowe poziomy próbek"</string>
     <string name="text_direct_bc8152" formatted="false">"Bezpośrednio"</string>
     <string name="text_direct_usb_bypasses_aurora_s_processing_switch_to_processed_mode_4a9301" formatted="false">"Bezpośrednie USB pomija przetwarzanie Aurora. Przełącz na tryb przetwarzany, aby przypisać presety do tego DAC."</string>
@@ -623,7 +578,6 @@
     <string name="text_dot_matrix_d4d639" formatted="false">"Matryca punktowa"</string>
     <string name="text_double_tap_the_player_artwork_9ef287" formatted="false">"Dotknij dwukrotnie okładki w odtwarzaczu"</string>
     <string name="text_double_tap_to_play_pause_d5e7e4" formatted="false">"Dotknij dwukrotnie, aby odtworzyć / wstrzymać"</string>
-    <string name="text_down_bf93e5" formatted="false">"W dół"</string>
     <string name="text_download_a479c9" formatted="false">"Pobierz"</string>
     <string name="text_download_complete_95efb3" formatted="false">"Pobieranie zakończone"</string>
     <string name="text_download_failed_check_your_connection_and_storage_then_try_again_3e9e00" formatted="false">"Pobieranie nie powiodło się. Sprawdź połączenie i miejsce na dane, a potem spróbuj ponownie."</string>
@@ -644,7 +598,6 @@
     <string name="text_downloads_a862c2" formatted="false">"Pobrane"</string>
     <string name="text_downloads_are_stored_privately_inside_the_app_and_removed_when_yo_ffbbf6" formatted="false">"Pobrane pliki są przechowywane prywatnie w aplikacji i usuwane po jej odinstalowaniu."</string>
     <string name="text_downloads_storage_f7c580" formatted="false">"Pobieranie i pamięć"</string>
-    <string name="text_drive_7a34a5">"Przester %1$s%%"</string>
     <string name="text_drive_a02bb4" formatted="false">"Przester"</string>
     <string name="text_dsd_files_d4d480" formatted="false">"Pliki DSD"</string>
     <string name="text_dst_decoder_license_1e3fba" formatted="false">"Licencja dekodera DST"</string>
@@ -658,12 +611,9 @@
     <string name="text_e_g_4e041c00d85a40d9_b863af" formatted="false">"e.g. 4e041c00d85a40d9…"</string>
     <string name="text_ear_gain_center_hz_213d07" formatted="false">"Środek wzmocnienia ucha · Hz"</string>
     <string name="text_ear_gain_db_91d15e" formatted="false">"Wzmocnienie ucha · dB"</string>
-    <string name="text_earbuds_open_ear_9a037e" formatted="false">"Słuchawki douszne / otwarte"</string>
     <string name="text_earpiece_90fd41" formatted="false">"Głośnik do rozmów"</string>
     <string name="text_edit_530164" formatted="false">"Edytuj"</string>
     <string name="text_edit_artist_replacement_2b228e" formatted="false">"Edytuj zamianę wykonawcy"</string>
-    <string name="text_edit_band_903859">"Edytuj pasmo %1$s"</string>
-    <string name="text_edit_bind_e977d1" formatted="false">"Edytuj / powiąż"</string>
     <string name="text_edit_filter_32d3bd" formatted="false">"Edytuj filtr"</string>
     <string name="text_edit_local_profile_6f9d95" formatted="false">"Edytuj profil lokalny"</string>
     <string name="text_edit_mix_in_studio_5e8df8" formatted="false">"Edytuj miks w Studio"</string>
@@ -672,15 +622,12 @@
     <string name="text_edit_preset_rule_21254a" formatted="false">"Edytuj regułę presetu"</string>
     <string name="text_edit_profile_15141e" formatted="false">"Edytuj profil"</string>
     <string name="text_edit_rules_83bf03" formatted="false">"Edytuj reguły"</string>
-    <string name="text_edit_settings_aea819" formatted="false">"Edytuj ustawienia"</string>
     <string name="text_edit_smart_playlist_5fd608" formatted="false">"Edytuj inteligentną playlistę"</string>
     <string name="text_edit_source_text_f113e8" formatted="false">"Edytuj tekst źródłowy"</string>
     <string name="text_edit_tags_d8a5fc" formatted="false">"Edytuj tagi"</string>
-    <string name="text_edit_the_active_rack_to_change_your_sound_792bcb" formatted="false">"Edytuj aktywny rack, aby zmienić brzmienie."</string>
     <string name="text_effect_720b5d" formatted="false">"Efekt"</string>
     <string name="text_electrical_estimate_from_headphone_sensitivity_not_an_acoustic_me_1f4d0c" formatted="false">"Szacunek elektryczny na podstawie czułości słuchawek. To nie jest pomiar akustyczny."</string>
     <string name="text_enable_20063a" formatted="false">"Włącz"</string>
-    <string name="text_enable_convolution_558c8c" formatted="false">"Włącz splot"</string>
     <string name="text_enable_convolution_in_equalizer_or_processing_rack_a19cc2" formatted="false">"Włącz splot w Korektorze lub racku przetwarzania."</string>
     <string name="text_enable_this_source_in_advanced_audio_extensions_579558" formatted="false">"Włącz to źródło w Zaawansowany dźwięk → Rozszerzenia."</string>
     <string name="text_enabled_df174a" formatted="false">"Włączone"</string>
@@ -688,15 +635,12 @@
     <string name="text_encode_m_s_3c88d0" formatted="false">"Koduj M/S"</string>
     <string name="text_end_frame_e4064a" formatted="false">"Ramka końcowa"</string>
     <string name="text_end_of_track_9923e9" formatted="false">"Koniec utworu"</string>
-    <string name="text_engine_c1f65d" formatted="false">"Silnik"</string>
-    <string name="text_enhancers_465e88" formatted="false">"Ulepszacze"</string>
     <string name="text_enter_3ffccb">"Wpisz %1$s."</string>
     <string name="text_enter_a_finite_number_for_every_setting_49042c" formatted="false">"Wpisz skończoną liczbę dla każdego ustawienia."</string>
     <string name="text_enter_a_number_12f340" formatted="false">"Wpisz liczbę."</string>
     <string name="text_enter_a_range_within_the_original_frames_8c9532" formatted="false">"Wpisz zakres mieszczący się w oryginalnych ramkach."</string>
     <string name="text_enter_a_whole_number_priority_dde963" formatted="false">"Wpisz priorytet jako liczbę całkowitą."</string>
     <string name="text_enter_a_whole_number_sample_rate_badff4" formatted="false">"Wpisz częstotliwość próbkowania jako liczbę całkowitą."</string>
-    <string name="text_enter_at_least_two_characters_to_search_squig_link_ca1a71" formatted="false">"Wpisz co najmniej dwa znaki, aby przeszukać squig.link."</string>
     <string name="text_enter_five_valid_numbers_17625b" formatted="false">"Wpisz pięć prawidłowych liczb."</string>
     <string name="text_enter_the_address_of_your_server_3f01ed">"Wpisz adres swojego serwera %1$s."</string>
     <string name="text_enter_your_api_key_and_shared_secret_first_651d89" formatted="false">"Najpierw wpisz klucz API i wspólny sekret."</string>
@@ -705,10 +649,6 @@
     <string name="text_episodes_49d641" formatted="false">"Odcinki"</string>
     <string name="text_eps_singles_f6feb2" formatted="false">"EP i single"</string>
     <string name="text_eq_bands_6b80aa">"Korektor · %1$s · pasma: %2$s"</string>
-    <string name="text_eq_curve_stays_below_0_db_no_preamp_needed_701882" formatted="false">"Krzywa korektora pozostaje poniżej 0 dB — przedwzmacniacz nie jest potrzebny"</string>
-    <string name="text_eq_device_presets_convolution_and_channels_4e2569" formatted="false">"Korektor, presety urządzeń, splot i kanały"</string>
-    <string name="text_eq_peak_1f_db_1f_db_headroom_1db199" formatted="false">"Szczyt korektora +%.1f dB · zapas %.1f dB"</string>
-    <string name="text_eq_peak_1f_db_clipping_by_1f_db_7e0752" formatted="false">"Szczyt korektora +%.1f dB · przesterowanie o %.1f dB"</string>
     <string name="text_eq_response_only_preamp_trim_and_delay_are_separate_3441df" formatted="false">"Tylko odpowiedź korektora. Przedwzmacniacz, korekta poziomu i opóźnienie są osobno."</string>
     <string name="text_eq_text_7e59d7" formatted="false">"Tekst korektora"</string>
     <string name="text_eq_text_must_be_256_kib_or_smaller_7631fb" formatted="false">"Tekst korektora może mieć maksymalnie 256 KiB."</string>
@@ -717,7 +657,6 @@
     <string name="text_equalizer_effects_e6ad57" formatted="false">"Korektor i efekty"</string>
     <string name="text_estimated_sound_level_3d1a1a" formatted="false">"Szacowany poziom dźwięku"</string>
     <string name="text_estimated_uncertainty_db_99228f" formatted="false">"Szacowana niepewność (±dB)"</string>
-    <string name="text_even_out_loud_quiet_passages_5f8fe4" formatted="false">"Wyrównuj głośne i ciche fragmenty"</string>
     <string name="text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d" formatted="false">"Co 30 sekund. Do 2880 próbek przechowywanych lokalnie."</string>
     <string name="text_exact_alarm_access_is_unavailable_android_may_delay_this_alarm_an_97544e" formatted="false">"Dostęp do dokładnych alarmów jest niedostępny. Android może opóźnić ten alarm, a odtwarzanie w tle może być ograniczone."</string>
     <string name="text_exact_alarm_scheduled_afe593" formatted="false">"Ustawiono dokładny alarm"</string>
@@ -750,7 +689,6 @@
     <string name="text_extension_f88c4d" formatted="false">"ROZSZERZENIE"</string>
     <string name="text_extension_is_unavailable_ad061c" formatted="false">"Rozszerzenie jest niedostępne."</string>
     <string name="text_extensions_656bcf" formatted="false">"Rozszerzenia"</string>
-    <string name="text_external_inputs_become_the_subchain_input_3057fb" formatted="false">"Wejścia zewnętrzne stają się wejściem podłańcucha."</string>
     <string name="text_fade_curve_7089cd" formatted="false">"Krzywa przenikania"</string>
     <string name="text_fade_in_6b46f2" formatted="false">"Pojawianie się"</string>
     <string name="text_fade_in_music_from_your_library_every_day_51b4c6" formatted="false">"Codziennie płynnie włączaj muzykę z biblioteki"</string>
@@ -774,7 +712,6 @@
     <string name="text_finish_signing_in_and_wait_for_your_youtube_music_library_then_tr_c7f0dd" formatted="false">"Dokończ logowanie i poczekaj na bibliotekę YouTube Music, a potem spróbuj ponownie."</string>
     <string name="text_fire_the_wake_to_music_alarm_at_the_precise_time_bbac52" formatted="false">"Uruchamiaj muzyczny alarm o dokładnej godzinie"</string>
     <string name="text_first_match_3faa83">"Pierwsze dopasowanie: %1$s"</string>
-    <string name="text_fit_correction_7446db" formatted="false">"Dopasuj korekcję"</string>
     <string name="text_fit_details_generated_filters_e9ff9a" formatted="false">"Szczegóły dopasowania i wygenerowane filtry"</string>
     <string name="text_fit_limits_ec1134" formatted="false">"Limity dopasowania"</string>
     <string name="text_fitted_eq_3bc5ee" formatted="false">"Dopasowany korektor"</string>
@@ -806,7 +743,6 @@
     <string name="text_gain_96dd91" formatted="false">"Wzmocnienie"</string>
     <string name="text_gain_db_455951" formatted="false">"Wzmocnienie · dB"</string>
     <string name="text_gain_db_cad396">"Wzmocnienie: %1$s (%2$s dB)"</string>
-    <string name="text_gain_headroom_5903cd" formatted="false">"Wzmocnienie i zapas"</string>
     <string name="text_gain_reduction_692931" formatted="false">"Redukcja wzmocnienia"</string>
     <string name="text_gapless_playback_439221" formatted="false">"Odtwarzanie bez przerw"</string>
     <string name="text_gaps_mark_undefined_values_below_db_eb6309">"Przerwy oznaczają niezdefiniowane wartości poniżej %1$s dB."</string>
@@ -816,7 +752,6 @@
     <string name="text_generate_correction_3e0605" formatted="false">"Wygeneruj korekcję"</string>
     <string name="text_generated_correction_saved_b3c6de" formatted="false">"Zapisano wygenerowaną korekcję"</string>
     <string name="text_generated_filters_5e5075" formatted="false">"Wygenerowane filtry"</string>
-    <string name="text_generated_result_091d15" formatted="false">"Wygenerowany wynik"</string>
     <string name="text_generating_correction_b3c463" formatted="false">"Generowanie korekcji…"</string>
     <string name="text_genre_2aa31f" formatted="false">"Gatunek"</string>
     <string name="text_gestures_behaviour_9d13b8" formatted="false">"Gesty i zachowanie"</string>
@@ -845,30 +780,21 @@
     <string name="text_hardware_attenuation_db_a52110" formatted="false">"Tłumienie sprzętowe (dB)"</string>
     <string name="text_hardware_attenuation_db_f75679">"Tłumienie sprzętowe: %1$s dB"</string>
     <string name="text_hardware_settings_changed_442104" formatted="false">"Zmieniono ustawienia sprzętu"</string>
-    <string name="text_harmonics_17ba48" formatted="false">"Harmoniczne"</string>
     <string name="text_harmonograph_225500" formatted="false">"Harmonograf"</string>
     <string name="text_hdmi_output_8346ec" formatted="false">"Wyjście HDMI"</string>
     <string name="text_headphone_calibration_6fc5b1" formatted="false">"Kalibracja słuchawek"</string>
     <string name="text_headphone_calibration_and_local_level_history_3c0581" formatted="false">"Kalibracja słuchawek i lokalna historia poziomów"</string>
     <string name="text_headphone_name_3e45cb" formatted="false">"Nazwa słuchawek"</string>
     <string name="text_headphones_453cce" formatted="false">"Słuchawki"</string>
-    <string name="text_headphones_earbuds_speakers_675d43" formatted="false">"Słuchawki, douszne i głośniki"</string>
     <string name="text_headphones_ecc393">"Słuchawki: %1$s"</string>
     <string name="text_headphones_empty_for_output_default_cff188" formatted="false">"Słuchawki (puste dla domyślnego wyjścia)"</string>
     <string name="text_headphones_optional_995b8e" formatted="false">"Słuchawki (opcjonalnie)"</string>
-    <string name="text_headphones_studio_1f6f07" formatted="false">"Słuchawki / studio"</string>
-    <string name="text_headroom_39deaf" formatted="false">"Zapas głośności"</string>
     <string name="text_health_3703cd" formatted="false">"Zdrowie"</string>
     <string name="text_hearing_aid_375267" formatted="false">"Aparat słuchowy"</string>
     <string name="text_hide_connection_details_64711a" formatted="false">"Ukryj szczegóły połączenia"</string>
-    <string name="text_hide_fit_details_1c2734" formatted="false">"Ukryj szczegóły dopasowania"</string>
-    <string name="text_hide_graph_0a1c33" formatted="false">"Ukryj wykres"</string>
-    <string name="text_hide_measurement_details_a40be4" formatted="false">"Ukryj szczegóły pomiaru"</string>
     <string name="text_hide_password_e40123" formatted="false">"Ukryj hasło"</string>
-    <string name="text_hide_playback_size_fd99cc" formatted="false">"Ukryj rozmiar odtwarzania"</string>
     <string name="text_hide_saved_accounts_d0e9da" formatted="false">"Ukryj zapisane konta"</string>
     <string name="text_hide_setup_instructions_9a08e8" formatted="false">"Ukryj instrukcje konfiguracji"</string>
-    <string name="text_hide_stage_meters_c123cc" formatted="false">"Ukryj wskaźniki etapów"</string>
     <string name="text_high_b1a595" formatted="false">"Wysokie"</string>
     <string name="text_high_crossover_ade7d1" formatted="false">"Górna częstotliwość podziału"</string>
     <string name="text_high_cut_609ed9" formatted="false">"Obcięcie wysokich"</string>
@@ -886,7 +812,6 @@
     <string name="text_hz_db_text_rew_d34904" formatted="false">"Tekst Hz/dB · REW"</string>
     <string name="text_identify_tracks_from_their_audio_51a42b" formatted="false">"Rozpoznawaj utwory po ich dźwięku"</string>
     <string name="text_identifying_883ba7" formatted="false">"Rozpoznawanie…"</string>
-    <string name="text_iems_wireless_buds_d69c4c" formatted="false">"IEM / słuchawki bezprzewodowe"</string>
     <string name="text_if_usb_is_unavailable_7d21fd" formatted="false">"Jeśli USB jest niedostępne"</string>
     <string name="text_ignore_battery_optimization_77313f" formatted="false">"Ignoruj optymalizację baterii"</string>
     <string name="text_image_could_not_be_imported_d64587" formatted="false">"Nie udało się zaimportować obrazu."</string>
@@ -894,7 +819,6 @@
     <string name="text_imgur_client_id_f5e499" formatted="false">"Identyfikator klienta Imgur"</string>
     <string name="text_impedance_ohms_3727d3" formatted="false">"Impedancja (omy)"</string>
     <string name="text_import_1219ef">"Importuj %1$s"</string>
-    <string name="text_import_as_new_project_d6935b" formatted="false">"Importuj jako nowy projekt"</string>
     <string name="text_import_at_least_one_measurement_to_generate_a_correction_1ea427" formatted="false">"Zaimportuj co najmniej jeden pomiar, aby wygenerować korekcję."</string>
     <string name="text_import_both_measurements_for_an_explicit_linked_average_aab3d2" formatted="false">"Zaimportuj oba pomiary, aby uzyskać jawną średnią połączoną."</string>
     <string name="text_import_correction_curve_1f6dae" formatted="false">"Importuj krzywą korekcji"</string>
@@ -915,8 +839,6 @@
     <string name="text_imported_eq_1d62f7" formatted="false">"Zaimportowany korektor"</string>
     <string name="text_imported_magnitude_269bf4" formatted="false">"Zaimportowana amplituda"</string>
     <string name="text_imported_playlist_37a186" formatted="false">"Zaimportowana playlista"</string>
-    <string name="text_imported_presets_stay_inactive_until_applied_cdd01b" formatted="false">"Zaimportowane presety pozostają nieaktywne, dopóki ich nie zastosujesz."</string>
-    <string name="text_imported_tap_apply_when_you_want_to_use_it_b70105">"Zaimportowano %1$s. Dotknij Zastosuj, gdy zechcesz go użyć."</string>
     <string name="text_imported_tracks_45fc79">"Zaimportowano utwory: %1$s."</string>
     <string name="text_importing_820599" formatted="false">"Importowanie…"</string>
     <string name="text_importing_correction_05d728" formatted="false">"Importowanie korekcji..."</string>
@@ -927,7 +849,6 @@
     <string name="text_impulse_library_ff955d" formatted="false">"Biblioteka impulsów"</string>
     <string name="text_impulse_responses_b2ac6e" formatted="false">"Odpowiedzi impulsowe"</string>
     <string name="text_impulse_waveform_frames_112fd2">"Przebieg impulsu %1$s, ramki: %2$s"</string>
-    <string name="text_in_ear_monitors_and_sealed_wireless_earbuds_match_the_model_and_a_a24f40" formatted="false">"Monitory douszne i zamknięte słuchawki bezprzewodowe. Wybierz pasujący model i tryb ANC."</string>
     <string name="text_in_progress_choose_date_0239bc" formatted="false">"W toku · Wybierz datę"</string>
     <string name="text_in_user_management_add_your_own_spotify_account_email_2a3bd3" formatted="false">"W User Management dodaj adres e-mail swojego konta Spotify."</string>
     <string name="text_include_the_album_and_artwork_caption_1d812f" formatted="false">"Dołącz album i podpis okładki"</string>
@@ -935,12 +856,8 @@
     <string name="text_includes_estimated_time_for_older_plays_647a36" formatted="false">"Zawiera szacowany czas dla starszych odtworzeń."</string>
     <string name="text_independent_left_right_d80711" formatted="false">"Niezależnie lewy / prawy"</string>
     <string name="text_independent_output_8bb01a" formatted="false">"Niezależne wyjście"</string>
-    <string name="text_independent_output_off_request_audio_focus_ee8c22" formatted="false">"Niezależne wyjście wyłączone · żądaj fokusu audio"</string>
     <string name="text_independent_output_on_other_apps_can_keep_playing_b84f60" formatted="false">"Niezależne wyjście włączone · inne aplikacje mogą grać dalej"</string>
     <string name="text_ink_bloom_32d8dc" formatted="false">"Rozkwit atramentu"</string>
-    <string name="text_input_b568d4" formatted="false">"Wejście"</string>
-    <string name="text_input_gain_39981c">"Wzmocnienie wejścia %1$s"</string>
-    <string name="text_inputs_43db9d">"Wejścia: %1$s"</string>
     <string name="text_insert_before_the_rack_s_final_limiter_stage_99ab75" formatted="false">"Wstaw przed końcowym etapem Ogranicznika w racku."</string>
     <string name="text_inspect_playback_94b689" formatted="false">"Sprawdź odtwarzanie"</string>
     <string name="text_inspect_the_active_processing_after_applying_a_preset_c9b6f4" formatted="false">"Sprawdź aktywne przetwarzanie po zastosowaniu presetu"</string>
@@ -957,7 +874,6 @@
     <string name="text_invert_left_2baeba" formatted="false">"Odwróć lewy"</string>
     <string name="text_invert_right_b4bd7d" formatted="false">"Odwróć prawy"</string>
     <string name="text_ir_imported_08d0ed" formatted="false">"Zaimportowano IR."</string>
-    <string name="text_ir_library_46a40d" formatted="false">"Biblioteka IR"</string>
     <string name="text_ir_library_unavailable_ba529f" formatted="false">"Biblioteka IR niedostępna"</string>
     <string name="text_ir_selected_9c0796" formatted="false">"Wybrano IR."</string>
     <string name="text_is_available_see_github_for_downloads_b3be50">"Dostępna jest wersja %1$s. Pliki znajdziesz na GitHubie."</string>
@@ -975,14 +891,12 @@
     <string name="text_keep_manual_settings_after_reconnecting_2f0892" formatted="false">"Zachowaj ręczne ustawienia po ponownym połączeniu."</string>
     <string name="text_keep_playing_similar_tracks_when_the_queue_ends_172967" formatted="false">"Odtwarzaj podobne utwory po zakończeniu kolejki"</string>
     <string name="text_keep_scanning_playback_running_in_the_background_2e56ee" formatted="false">"Utrzymuj skanowanie i odtwarzanie w tle"</string>
-    <string name="text_keep_the_settings_while_passing_this_stage_unchanged_4d9857" formatted="false">"Zachowaj ustawienia, przepuszczając ten etap bez zmian"</string>
     <string name="text_keep_your_playlists_and_likes_close_explore_recommendations_along_fc1542" formatted="false">"Miej playlisty i polubienia pod ręką. Odkrywaj rekomendacje obok bibliotek lokalnych i serwerowych."</string>
     <string name="text_key_saved_163134" formatted="false">"Zapisano klucz"</string>
     <string name="text_khz_32b265">"%1$s kHz · %2$s"</string>
     <string name="text_khz_368e33">"%1$s · %2$s kHz"</string>
     <string name="text_khz_dd177d">"%1$s kHz"</string>
     <string name="text_knee_116ee8" formatted="false">"Kolano"</string>
-    <string name="text_l_08eea2">"L %1$s%%"</string>
     <string name="text_l_1f_r_1f_ms_00e48f" formatted="false">"L %.1f · P %.1f ms"</string>
     <string name="text_l_r_db_31102b">"L %1$s · P %2$s · ±%3$s dB"</string>
     <string name="text_last_fm_error_54ddf2">"Błąd Last.fm %1$s: %2$s"</string>
@@ -1011,8 +925,6 @@
     <string name="text_left_right_points_a4e1b9">"Lewy %1$s · Prawy %2$s punktów · %3$s"</string>
     <string name="text_left_trim_9ad513" formatted="false">"Korekta poziomu lewego"</string>
     <string name="text_left_trim_db_27818d" formatted="false">"Korekta poziomu lewego - dB"</string>
-    <string name="text_legacy_dsp_block_cfa47f" formatted="false">"Starszy blok DSP"</string>
-    <string name="text_legacy_dsp_settings_9a91d5" formatted="false">"Starsze ustawienia DSP"</string>
     <string name="text_less_than_6bb2aa" formatted="false">"mniej niż"</string>
     <string name="text_level_matched_a_b_and_blind_abx_611108" formatted="false">"A/B z wyrównanym poziomem i ślepy ABX"</string>
     <string name="text_level_normalization_31c168" formatted="false">"Normalizacja poziomu"</string>
@@ -1056,7 +968,6 @@
     <string name="text_live_65c821" formatted="false">"Na żywo"</string>
     <string name="text_live_6990f0" formatted="false">"NA ŻYWO"</string>
     <string name="text_live_preview_d44c24" formatted="false">"  Podgląd na żywo"</string>
-    <string name="text_live_squig_link_308ef5" formatted="false">"squig.link na żywo"</string>
     <string name="text_live_stations_f40694" formatted="false">"Stacje na żywo"</string>
     <string name="text_load_audio_preset_1be2c8" formatted="false">"Wczytaj preset audio"</string>
     <string name="text_load_audio_preset_24bd13" formatted="false">"Wczytać preset audio?"</string>
@@ -1102,7 +1013,6 @@
     <string name="text_magnitude_f2c18d" formatted="false">"Amplituda"</string>
     <string name="text_magnitude_phase_and_group_delay_for_this_stage_b32404" formatted="false">"Amplituda, faza i opóźnienie grupowe tego etapu"</string>
     <string name="text_make_room_for_your_own_mix_7600ed" formatted="false">"Zrób miejsce na własny miks"</string>
-    <string name="text_make_up_gain_5dc858" formatted="false">"Wzmocnienie wyrównujące"</string>
     <string name="text_make_yourself_at_home_3ea2e2" formatted="false">"Czuj się jak u siebie."</string>
     <string name="text_makeup_21c25b" formatted="false">"Wyrównanie"</string>
     <string name="text_makeup_ae8f55">"Wyrównanie %1$s"</string>
@@ -1113,7 +1023,7 @@
     <string name="text_mark_all_read_8958e2" formatted="false">"Oznacz wszystkie jako przeczytane"</string>
     <string name="text_master_controls_1c46ae" formatted="false">"Sterowanie główne"</string>
     <string name="text_master_level_2293c4" formatted="false">"Poziom główny"</string>
-    <string name="text_match_033520" formatted="false">"Dopasuj"</string>
+    <string name="text_match_033520" formatted="false">"Musi spełniać"</string>
     <string name="text_match_close_tempos_up_to_6_8b3c61" formatted="false">"Dopasuj zbliżone tempa (do 6%)"</string>
     <string name="text_match_mean_200_2000_hz_b8838a" formatted="false">"Wyrównaj średnią 200–2000 Hz"</string>
     <string name="text_match_mean_levels_over_200_2000_hz_31a6ab" formatted="false">"Wyrównaj średnie poziomy w zakresie 200–2000 Hz"</string>
@@ -1139,19 +1049,15 @@
     <string name="text_maximum_treble_q_659c12" formatted="false">"Maksymalne Q wysokich"</string>
     <string name="text_may_re_ask_on_reconnect_aurora_re_requests_automatically_when_bit_23facf" formatted="false">"może pytać ponownie po ponownym podłączeniu — Aurora automatycznie ponawia prośbę, gdy włączony jest tryb bit-perfect."</string>
     <string name="text_me_b4d362" formatted="false">"JA"</string>
-    <string name="text_measure_loudness_ebu_r128_to_level_playback_volume_30f01c" formatted="false">"Mierz głośność (EBU R128), aby wyrównać poziom odtwarzania"</string>
     <string name="text_measured_955037" formatted="false">"Zmierzone"</string>
     <string name="text_measured_android_volume_points_e77c92" formatted="false">"Zmierzone punkty głośności Androida"</string>
     <string name="text_measured_attenuation_after_the_dac_gain_use_0_for_a_verified_fixe_5ff94a" formatted="false">"Zmierzone tłumienie po wzmocnieniu DAC. Użyj 0 dla zweryfikowanego stałego wyjścia."</string>
     <string name="text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789" formatted="false">"Zmierzone filtry przestrzenne słuchawek używają impulsów WAV true-stereo."</string>
-    <string name="text_measured_presets_for_wired_and_bluetooth_headphones_earbuds_and_s_dbd541" formatted="false">"Zmierzone presety dla słuchawek przewodowych i Bluetooth, dousznych oraz głośników."</string>
-    <string name="text_measured_speaker_correction_from_spinorama_including_bluetooth_mo_beaf02" formatted="false">"Zmierzona korekcja głośników ze Spinoramy, w tym modeli Bluetooth. Ustawienie i akustyka pomieszczenia nadal wpływają na wynik."</string>
     <string name="text_measured_target_level_offsets_640c07">"Przesunięcia poziomu pomiar / cel: %1$s / %2$s"</string>
     <string name="text_measurement_details_edeee9" formatted="false">"Szczegóły pomiaru"</string>
     <string name="text_measurement_name_18f280" formatted="false">"Nazwa pomiaru"</string>
     <string name="text_measurement_text_must_be_512_kib_or_smaller_36d9de" formatted="false">"Tekst pomiaru może mieć maksymalnie 512 KiB."</string>
     <string name="text_measurement_tuning_815052" formatted="false">"Strojenie pomiarowe"</string>
-    <string name="text_measurements_target_b6da10" formatted="false">"Pomiary i cel"</string>
     <string name="text_measurements_targets_and_saved_correction_projects_d6f94e" formatted="false">"Pomiary, cele i zapisane projekty korekcji"</string>
     <string name="text_merge_all_sources_004b13" formatted="false">"Połącz wszystkie źródła"</string>
     <string name="text_metadata_lookups_af4cbd" formatted="false">"Wyszukiwanie metadanych"</string>
@@ -1185,7 +1091,6 @@
     <string name="text_mix_tracklist_a8a9ff" formatted="false">"Lista utworów miksu"</string>
     <string name="text_mode_a7b93d" formatted="false">"Tryb"</string>
     <string name="text_modulation_f3c1a2" formatted="false">"Modulacja"</string>
-    <string name="text_mono_audio_b977b4" formatted="false">"Dźwięk mono"</string>
     <string name="text_mono_audio_channel_processing_and_tone_6a5bfe" formatted="false">"Dźwięk mono, przetwarzanie kanałów i barwa"</string>
     <string name="text_mono_bass_b1ddea" formatted="false">"Bas mono"</string>
     <string name="text_mono_bass_cutoff_605472" formatted="false">"Odcięcie basu mono"</string>
@@ -1199,8 +1104,6 @@
     <string name="text_most_played_14202e" formatted="false">"Najczęściej odtwarzane"</string>
     <string name="text_motion_quality_364852" formatted="false">"Ruch i jakość"</string>
     <string name="text_move_down_260ff8" formatted="false">"Przenieś w dół"</string>
-    <string name="text_move_down_533269">"Przenieś %1$s w dół"</string>
-    <string name="text_move_up_a55bd8">"Przenieś %1$s w górę"</string>
     <string name="text_move_up_b4f57c" formatted="false">"Przenieś w górę"</string>
     <string name="text_ms_1191ce">"%1$s ms"</string>
     <string name="text_ms_delay_3db8d0">"Opóźnienie %1$s ms"</string>
@@ -1255,17 +1158,15 @@
     <string name="text_no_match_3518df" formatted="false">"Brak dopasowania"</string>
     <string name="text_no_matches_found_a68d28" formatted="false">"Nie znaleziono dopasowań"</string>
     <string name="text_no_matching_rule_6426f8" formatted="false">"Brak pasującej reguły"</string>
-    <string name="text_no_measured_presets_found_try_another_model_name_or_device_catego_06b64c" formatted="false">"Nie znaleziono zmierzonych presetów. Spróbuj innej nazwy modelu lub kategorii urządzenia."</string>
     <string name="text_no_measurement_imported_1dca9a" formatted="false">"Nie zaimportowano pomiaru"</string>
     <string name="text_no_output_8ffd4d" formatted="false">"Brak wyjścia"</string>
     <string name="text_no_public_release_is_available_yet_54a115" formatted="false">"Nie ma jeszcze publicznego wydania."</string>
     <string name="text_no_receivers_found_ec71c6" formatted="false">"Nie znaleziono odbiorników."</string>
     <string name="text_no_replacement_rules_b1f9fb" formatted="false">"Brak reguł zamiany"</string>
     <string name="text_no_results_b993b0" formatted="false">"Brak wyników"</string>
-    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"Brak zapisanych odpowiedzi impulsowych."</string>
+    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"Brak zapisanych odpowiedzi impulsowych"</string>
     <string name="text_no_saved_presets_yet_a819ff" formatted="false">"Brak zapisanych presetów"</string>
-    <string name="text_no_saved_projects_7102b1" formatted="false">"Brak zapisanych projektów."</string>
-    <string name="text_no_saved_subchains_27969b" formatted="false">"Brak zapisanych podłańcuchów."</string>
+    <string name="text_no_saved_projects_7102b1" formatted="false">"Brak zapisanych projektów"</string>
     <string name="text_no_saved_targets_dd2df6" formatted="false">"Brak zapisanych celów."</string>
     <string name="text_no_shows_found_2f293b" formatted="false">"Nie znaleziono audycji"</string>
     <string name="text_no_songs_e6bbe2" formatted="false">"Brak utworów"</string>
@@ -1326,7 +1227,6 @@
     <string name="text_optional_publishes_local_and_private_server_covers_563e93" formatted="false">"Opcjonalnie: publikuje okładki z serwerów lokalnych i prywatnych"</string>
     <string name="text_orb_980143" formatted="false">"Kula"</string>
     <string name="text_original_c0a806" formatted="false">"Oryginał"</string>
-    <string name="text_original_effect_order_949d7d" formatted="false">"Oryginalna kolejność efektów"</string>
     <string name="text_original_frames_26e777">"Oryginał: ramki: %1$s · %2$s"</string>
     <string name="text_original_selected_634e39" formatted="false">"Wybrano oryginał"</string>
     <string name="text_other_branches_align_automatically_at_each_mix_e6de43" formatted="false">"Pozostałe gałęzie wyrównują się automatycznie w każdym miksie."</string>
@@ -1343,7 +1243,6 @@
     <string name="text_output_presets_8523fd" formatted="false">"Presety wyjścia"</string>
     <string name="text_output_rules_unavailable_e638bb" formatted="false">"Reguły wyjścia niedostępne."</string>
     <string name="text_output_unknown_ef4fdb" formatted="false">"Nieznane wyjście"</string>
-    <string name="text_over_ear_and_on_ear_headphones_including_studio_and_bluetooth_mod_d79653" formatted="false">"Słuchawki wokółuszne i nauszne, w tym modele studyjne i Bluetooth."</string>
     <string name="text_overlap_headroom_c1a0a1" formatted="false">"Zapas przy nakładaniu"</string>
     <string name="text_overlay_249450" formatted="false">"Nakładka"</string>
     <string name="text_oversampling_75358a" formatted="false">"Nadpróbkowanie"</string>
@@ -1355,7 +1254,6 @@
     <string name="text_pairing_address_0a7563" formatted="false">"Adres parowania"</string>
     <string name="text_pairing_code_309e30" formatted="false">"Kod parowania"</string>
     <string name="text_pan_left_right_ef4fc7" formatted="false">"Panorama · lewo / prawo"</string>
-    <string name="text_parametric_bands_68b3db">"Pasma parametryczne: %1$s · %2$s"</string>
     <string name="text_parametric_eq_02ed4c">"Korektor parametryczny · %1$s %2$s"</string>
     <string name="text_parametric_eq_6e40f9" formatted="false">"Korektor parametryczny"</string>
     <string name="text_parametric_eq_text_exported_257cfa" formatted="false">"Wyeksportowano tekst korektora parametrycznego."</string>
@@ -1440,14 +1338,11 @@
     <string name="text_podcasts_fd52b4" formatted="false">"Podcasty"</string>
     <string name="text_points_d46e78">"Punkty: %1$s · %2$s–%3$s"</string>
     <string name="text_points_ee82a2">"%1$s · punkty: %2$s\n%3$s–%4$s"</string>
-    <string name="text_policy_bb9cf1" formatted="false">"Polityka"</string>
     <string name="text_popular_9bc2c5" formatted="false">"Popularne"</string>
     <string name="text_popular_worldwide_b0f24f" formatted="false">"Popularne na świecie"</string>
     <string name="text_position_calibration_notes_57c1cf" formatted="false">"Pozycja, kalibracja i notatki"</string>
     <string name="text_power_c2b6b5" formatted="false">"MOC"</string>
     <string name="text_powers_sonic_radio_auto_dj_and_mix_transitions_4e309b" formatted="false">"Napędza radio Sonic, Auto-DJ i przejścia w miksach"</string>
-    <string name="text_pre_amp_7b79c8" formatted="false">"Przedwzmacniacz"</string>
-    <string name="text_pre_amp_db_84974b">"Przedwzmacniacz %1$s dB"</string>
     <string name="text_pre_delay_966730" formatted="false">"Opóźnienie wstępne"</string>
     <string name="text_preamp_covers_this_fit_only_other_stages_may_add_gain_7864ec" formatted="false">"Przedwzmacniacz obejmuje tylko to dopasowanie. Inne etapy mogą dodać wzmocnienie."</string>
     <string name="text_preamp_fa89ca" formatted="false">"Przedwzmacniacz"</string>
@@ -1473,31 +1368,25 @@
     <string name="text_preset_rules_c9d4d1" formatted="false">"Reguły presetów"</string>
     <string name="text_preset_rules_unavailable_2c7cba" formatted="false">"Reguły presetów niedostępne."</string>
     <string name="text_presets_e709e7" formatted="false">"Presety"</string>
-    <string name="text_presets_showing_72ab09">"Presety: %1$s · wyświetlane: %2$s"</string>
     <string name="text_presets_unavailable_d18129" formatted="false">"Presety niedostępne"</string>
     <string name="text_preview_artist_tag_ed9b03" formatted="false">"Podgląd tagu wykonawcy"</string>
     <string name="text_preview_f1fbb2" formatted="false">"Podgląd"</string>
     <string name="text_previous_50f942" formatted="false">"Poprzedni"</string>
-    <string name="text_previous_stage_252786" formatted="false">"Poprzedni etap"</string>
     <string name="text_previously_played_bf618e">"WCZEŚNIEJ ODTWARZANE  •  %1$s"</string>
     <string name="text_primary_a9a96e" formatted="false">"Główny"</string>
     <string name="text_primary_player_since_creation_a2795e" formatted="false">"Główny odtwarzacz, od utworzenia."</string>
     <string name="text_priority_0168ee">"Priorytet %1$s · %2$s"</string>
-    <string name="text_priority_1000_to_1000_eb6c32" formatted="false">"Priorytet (od -1000 do 1000)"</string>
     <string name="text_private_session_ec7cef" formatted="false">"Sesja prywatna"</string>
     <string name="text_processed_8291b2" formatted="false">"Przetworzone"</string>
     <string name="text_processed_playback_uses_the_current_effects_when_each_track_start_23b137" formatted="false">"Przetwarzane odtwarzanie używa bieżących efektów w chwili rozpoczęcia każdego utworu. Zmiany prędkości i przenikanie są niedostępne."</string>
     <string name="text_processing_e63451" formatted="false">"Przetwarzanie"</string>
-    <string name="text_processing_mode_7f4d30" formatted="false">"Tryb przetwarzania"</string>
     <string name="text_processing_rack_f7dff1" formatted="false">"Rack przetwarzania"</string>
     <string name="text_processing_tuning_and_extensions_d9a2fc" formatted="false">"Przetwarzanie, strojenie i rozszerzenia"</string>
     <string name="text_profile_ff4fc0" formatted="false">"Profil"</string>
     <string name="text_progress_1b9027" formatted="false">"Postęp"</string>
     <string name="text_project_exported_4c0502" formatted="false">"Wyeksportowano projekt."</string>
-    <string name="text_project_files_playback_3c21f3" formatted="false">"Pliki projektu i odtwarzanie"</string>
     <string name="text_project_name_ab9773" formatted="false">"Nazwa projektu"</string>
     <string name="text_project_notes_7b2dc5" formatted="false">"Notatki projektu"</string>
-    <string name="text_project_saved_3a58a0" formatted="false">"Zapisano projekt"</string>
     <string name="text_project_saved_bebad7" formatted="false">"Zapisano projekt."</string>
     <string name="text_projects_keep_their_saved_target_copy_f1d9a0" formatted="false">"Projekty zachowują swoją zapisaną kopię celu."</string>
     <string name="text_prominent_4b3579" formatted="false">"Wyróżniony"</string>
@@ -1510,11 +1399,7 @@
     <string name="text_purpose_listening_setup_observations_16e335" formatted="false">"Cel, konfiguracja odsłuchu i obserwacje"</string>
     <string name="text_push_notifications_03be2f" formatted="false">"Powiadomienia push"</string>
     <string name="text_queue_d325fc" formatted="false">"Kolejka"</string>
-    <string name="text_r_6b99ea">"R %1$s%%"</string>
-    <string name="text_r_peak_rms_dbfs_885a75">"P   Szczyt %1$s · RMS %2$s dBFS"</string>
-    <string name="text_rack_f93caa" formatted="false">"Rack"</string>
     <string name="text_rack_inactive_preview_only_41e71b" formatted="false">"Rack nieaktywny · tylko podgląd"</string>
-    <string name="text_rack_mode_stays_active_this_changes_playback_5703ec" formatted="false">"Tryb racka pozostaje aktywny; to zmienia odtwarzanie."</string>
     <string name="text_rack_restored_64ad64" formatted="false">"Przywrócono rack."</string>
     <string name="text_radial_spectrum_477a35" formatted="false">"Widmo promieniste"</string>
     <string name="text_radial_wave_03beca" formatted="false">"Fala promienista"</string>
@@ -1548,20 +1433,16 @@
     <string name="text_reflect_the_spectrum_612298" formatted="false">"Odbij widmo"</string>
     <string name="text_refresh_56e3ba" formatted="false">"Odśwież"</string>
     <string name="text_related_settings_661f04" formatted="false">"Powiązane ustawienia"</string>
-    <string name="text_relative_volume_compensation_119ef9" formatted="false">"Względna kompensacja głośności"</string>
     <string name="text_release_d41f56" formatted="false">"Zwolnienie"</string>
     <string name="text_release_notes_cd5af7" formatted="false">"Informacje o wydaniu"</string>
     <string name="text_reload_cce715" formatted="false">"Wczytaj ponownie"</string>
-    <string name="text_remove_436e1a">"Usunąć %1$s?"</string>
     <string name="text_remove_4d28b5">"Usuń %1$s"</string>
     <string name="text_remove_all_downloads_7bd406" formatted="false">"Usuń wszystkie pobrane"</string>
-    <string name="text_remove_band_fb769d" formatted="false">"Usuń pasmo"</string>
     <string name="text_remove_download_147742" formatted="false">"Usuń pobrany plik"</string>
     <string name="text_remove_downloads_cbe8be" formatted="false">"Usuń pobrane"</string>
     <string name="text_remove_e96390" formatted="false">"Usuń"</string>
     <string name="text_remove_from_liked_9d1568" formatted="false">"Usuń z polubionych"</string>
     <string name="text_remove_from_mix_a1651c">"Usuń %1$s z miksu"</string>
-    <string name="text_remove_input_d3f475" formatted="false">"Usuń wejście"</string>
     <string name="text_remove_rule_e0d4ff" formatted="false">"Usuń regułę"</string>
     <string name="text_remove_separator_8580c6" formatted="false">"Usuń separator"</string>
     <string name="text_removed_download_8ad8f9" formatted="false">"Usunięto pobrany plik"</string>
@@ -1586,11 +1467,9 @@
     <string name="text_replacement_rules_will_be_kept_6ce6ce" formatted="false">"Reguły zamiany zostaną zachowane"</string>
     <string name="text_replaces_and_clears_the_generated_correction_a7baba">"Zastępuje %1$s i czyści wygenerowaną korekcję."</string>
     <string name="text_replaygain_and_volume_leveling_39af19" formatted="false">"ReplayGain i wyrównywanie głośności"</string>
-    <string name="text_replaygain_off_d67cdc" formatted="false">"ReplayGain wyłączony"</string>
     <string name="text_report_plays_to_your_server_262da5" formatted="false">"Synchronizuj historię i bieżące odtwarzanie ze źródłem muzyki"</string>
     <string name="text_required_for_audio_identification_e2b915" formatted="false">"Wymagane do rozpoznawania dźwięku"</string>
     <string name="text_reset_defaults_7871b3" formatted="false">"Przywróć domyślne"</string>
-    <string name="text_reset_graphic_eq_ace461" formatted="false">"Resetuj korektor graficzny"</string>
     <string name="text_reset_to_default_39c90e" formatted="false">"Przywróć domyślne"</string>
     <string name="text_response_6e617e" formatted="false">"Odpowiedź"</string>
     <string name="text_restart_aurora_to_activate_the_changed_output_or_engine_settings_b7046b" formatted="false">" Uruchom Aurora ponownie, aby aktywować zmienione ustawienia wyjścia lub silnika."</string>
@@ -1602,7 +1481,6 @@
     <string name="text_reverb_052ba8" formatted="false">"Pogłos"</string>
     <string name="text_reverting_correction_6de6e2" formatted="false">"Cofanie korekcji..."</string>
     <string name="text_review_append_to_rack_8cbb43" formatted="false">"Przejrzyj i dołącz do racka"</string>
-    <string name="text_review_what_the_text_file_includes_before_saving_feb089" formatted="false">"Przed zapisaniem sprawdź, co zawiera plik tekstowy"</string>
     <string name="text_revoke_0be720" formatted="false">"Cofnij dostęp"</string>
     <string name="text_rig_404b11">"Stanowisko: %1$s"</string>
     <string name="text_rig_microphone_coupler_ccd9a6" formatted="false">"Stanowisko / mikrofon / sprzęgacz"</string>
@@ -1640,18 +1518,14 @@
     <string name="text_save_as_reusable_target_8c3b0f" formatted="false">"Zapisz jako cel wielokrotnego użytku"</string>
     <string name="text_save_calibration_a1068b" formatted="false">"Zapisz kalibrację"</string>
     <string name="text_save_changes_179359" formatted="false">"Zapisz zmiany"</string>
-    <string name="text_save_current_settings_0eaab9" formatted="false">"Zapisz bieżące ustawienia"</string>
     <string name="text_save_details_470658" formatted="false">"Zapisz szczegóły"</string>
     <string name="text_save_e7ced9">"Zapisz %1$s"</string>
     <string name="text_save_efc007" formatted="false">"Zapisz"</string>
-    <string name="text_save_eq_effects_loudness_and_output_settings_cfa9ad" formatted="false">"Zapisz korektor, efekty, głośność i ustawienia wyjścia."</string>
     <string name="text_save_export_project_json_9f2b2c" formatted="false">"Zapisz i eksportuj JSON projektu"</string>
     <string name="text_save_failed_0a4444" formatted="false">"Zapis nie powiódł się"</string>
-    <string name="text_save_inspect_3831d9" formatted="false">"Zapisz i sprawdź"</string>
     <string name="text_save_leave_fc9cb3" formatted="false">"Zapisz i wyjdź"</string>
     <string name="text_save_level_samples_c79a47" formatted="false">"Zapisuj próbki poziomu"</string>
     <string name="text_save_mix_bba953" formatted="false">"Zapisz miks"</string>
-    <string name="text_save_or_append_stages_5f0cc3" formatted="false">"Zapisz lub dołącz etapy"</string>
     <string name="text_save_picture_ccdb19" formatted="false">"Zapisz obraz"</string>
     <string name="text_save_project_2dd802" formatted="false">"Zapisz projekt"</string>
     <string name="text_save_project_changes_026247" formatted="false">"Zapisać zmiany w projekcie?"</string>
@@ -1662,20 +1536,18 @@
     <string name="text_save_target_fa5df1" formatted="false">"Zapisz cel"</string>
     <string name="text_save_text_file_5aabc3" formatted="false">"Zapisz plik tekstowy"</string>
     <string name="text_save_this_mix_first_if_you_want_to_keep_your_changes_655e48" formatted="false">"Najpierw zapisz ten miks, jeśli chcesz zachować zmiany."</string>
-    <string name="text_save_variant_35fac3" formatted="false">"Zapisz wariant"</string>
     <string name="text_save_your_first_mix_to_find_it_here_9d6680" formatted="false">"Zapisz swój pierwszy miks, aby go tu znaleźć."</string>
     <string name="text_saved_290e9d">"Zapisano %1$s."</string>
     <string name="text_saved_bac2cc">"Zapisano „%1$s”"</string>
     <string name="text_saved_c0ae8f" formatted="false">"Zapisano"</string>
     <string name="text_saved_mixes_could_not_be_read_7eab0e" formatted="false">"Nie udało się odczytać zapisanych miksów."</string>
     <string name="text_saved_mixes_fe1986" formatted="false">"Zapisane miksy"</string>
-    <string name="text_saved_processing_presets_f22d4b" formatted="false">"Zapisane presety przetwarzania"</string>
+    <string name="text_saved_processing_presets_f22d4b" formatted="false">"Zapisane presety"</string>
     <string name="text_saved_projects_could_not_be_loaded_14d15f" formatted="false">"Nie udało się wczytać zapisanych projektów"</string>
     <string name="text_saved_subchains_46c948" formatted="false">"Zapisane podłańcuchy"</string>
     <string name="text_saved_tuning_projects_could_not_be_decoded_a1167f" formatted="false">"Nie udało się zdekodować zapisanych projektów strojenia."</string>
     <string name="text_saved_wavs_trimming_and_normalization_732c0c" formatted="false">"Zapisane pliki WAV, przycinanie i normalizacja"</string>
     <string name="text_saving_56a228" formatted="false">"Zapisywanie…"</string>
-    <string name="text_saving_changes_804053" formatted="false">"Zapisywanie zmian…"</string>
     <string name="text_saving_project_69e697" formatted="false">"Zapisywanie projektu…"</string>
     <string name="text_saving_project_for_export_cf6162" formatted="false">"Zapisywanie projektu do eksportu…"</string>
     <string name="text_saving_selected_ir_1e5b57" formatted="false">"Zapisywanie wybranej IR…"</string>
@@ -1691,10 +1563,8 @@
     <string name="text_scrobbling_772be3" formatted="false">"Scrobblowanie"</string>
     <string name="text_scrobbling_presence_lyrics_and_metadata_687ea0" formatted="false">"Scrobblowanie, status, teksty i metadane"</string>
     <string name="text_search_bce064" formatted="false">"Szukaj"</string>
-    <string name="text_search_brand_or_model_673f49" formatted="false">"Szukaj marki lub modelu"</string>
     <string name="text_search_for_a_show_or_pick_a_topic_above_to_get_started_681552" formatted="false">"Wyszukaj audycję lub wybierz temat powyżej, aby zacząć."</string>
     <string name="text_search_in_0dcb13">"Szukaj w %1$s"</string>
-    <string name="text_search_live_iem_measurements_24a92f" formatted="false">"Szukaj bieżących pomiarów IEM"</string>
     <string name="text_search_podcasts_758c3a" formatted="false">"Szukaj podcastów"</string>
     <string name="text_search_radio_stations_be278b" formatted="false">"Szukaj stacji radiowych"</string>
     <string name="text_search_shows_topics_da6b61" formatted="false">"Szukaj audycji i tematów"</string>
@@ -1707,9 +1577,6 @@
     <string name="text_secondary_025de5" formatted="false">"Drugorzędny"</string>
     <string name="text_see_all_2941c5" formatted="false">"Zobacz wszystko"</string>
     <string name="text_seek_bar_0030d0" formatted="false">"Pasek przewijania"</string>
-    <string name="text_select_0fc8ec">"Wybierz %1$s"</string>
-    <string name="text_select_a_wav_779ee2" formatted="false">"Wybierz plik WAV"</string>
-    <string name="text_select_rack_to_use_these_stages_e161dd" formatted="false">"Wybierz Rack, aby użyć tych etapów."</string>
     <string name="text_selected_9a976f" formatted="false">"Wybrane"</string>
     <string name="text_selected_audio_file_fd51b5" formatted="false">"Wybrany plik audio"</string>
     <string name="text_selected_device_disconnected_c2d1b1" formatted="false">"Wybrane urządzenie zostało odłączone"</string>
@@ -1724,10 +1591,8 @@
     <string name="text_sensitivity_unit_e9d12c" formatted="false">"Jednostka czułości"</string>
     <string name="text_separate_correction_per_channel_shares_the_band_budget_acace8" formatted="false">"Osobna korekcja dla każdego kanału. Dzieli budżet pasm."</string>
     <string name="text_separate_limits_require_independent_channels_60e8b3" formatted="false">"Osobne limity wymagają niezależnych kanałów."</string>
-    <string name="text_separate_stages_with_a_final_limiter_after_convolution_32ae6f" formatted="false">"Osobne etapy z końcowym ogranicznikiem po splocie"</string>
     <string name="text_separated_audio_ready_switch_between_vocals_backing_and_original_3658bb" formatted="false">"Rozdzielony dźwięk gotowy. Przełączaj między wokalem, podkładem i oryginałem."</string>
     <string name="text_separator_b4b289" formatted="false">"Separator"</string>
-    <string name="text_serial_83f8c3" formatted="false">"Szeregowo"</string>
     <string name="text_server_address_b06792" formatted="false">"Adres serwera"</string>
     <string name="text_server_cb0cb1" formatted="false">"Serwer"</string>
     <string name="text_server_error_c28ed6">"Błąd serwera (%1$s)."</string>
@@ -1804,10 +1669,8 @@
     <string name="text_source_priority_and_unified_library_5d9b2c" formatted="false">"Priorytet źródeł i ujednolicona biblioteka"</string>
     <string name="text_source_spectrum_5d8903" formatted="false">"Widmo źródła"</string>
     <string name="text_spaced_e2dd97" formatted="false">"Rozstrzelony"</string>
-    <string name="text_spatial_729ac1" formatted="false">"Przestrzenny"</string>
     <string name="text_speak_to_search_91f0aa" formatted="false">"Powiedz, aby wyszukać"</string>
     <string name="text_speaker_7c23b0" formatted="false">"Głośnik"</string>
-    <string name="text_speakers_bluetooth_6dc246" formatted="false">"Głośniki / Bluetooth"</string>
     <string name="text_spectral_river_b18902" formatted="false">"Rzeka widma"</string>
     <string name="text_spectrum_9620cf" formatted="false">"Widmo"</string>
     <string name="text_spectrum_bars_6379ce" formatted="false">"Słupki widma"</string>
@@ -1822,13 +1685,9 @@
     <string name="text_squig_measurement_text_1ab632" formatted="false">"Tekst pomiaru Squig"</string>
     <string name="text_src_delay_ms_165eac">"Opóźnienie SRC: %1$s ms"</string>
     <string name="text_stage_ca6d0e" formatted="false">"Etap"</string>
-    <string name="text_stage_inputs_c5a9f4" formatted="false">"Wejścia etapu"</string>
     <string name="text_stage_meters_50fb37" formatted="false">"Wskaźniki etapów"</string>
     <string name="text_stages_8e34a7">"%1$s · etapy: %2$s"</string>
-    <string name="text_stages_b02622">"Etapy: %1$s"</string>
-    <string name="text_stages_run_from_top_to_bottom_008582" formatted="false">"Etapy działają od góry do dołu."</string>
     <string name="text_standard_2dfa66" formatted="false">"Standardowy"</string>
-    <string name="text_standard_mode_stays_active_select_rack_mode_later_to_use_the_adde_5a9ebc" formatted="false">"Tryb standardowy pozostaje aktywny. Wybierz później tryb racka, aby użyć dodanej korekcji."</string>
     <string name="text_starred_5f1f99" formatted="false">"OZNACZONE GWIAZDKĄ"</string>
     <string name="text_start_a_b_6348cf" formatted="false">"Rozpocznij A/B"</string>
     <string name="text_start_abx_d3d188" formatted="false">"Rozpocznij ABX"</string>
@@ -1838,7 +1697,6 @@
     <string name="text_start_included_end_excluded_a1dbff" formatted="false">"Początek wliczony. Koniec wyłączony."</string>
     <string name="text_start_listening_without_an_account_2e734d" formatted="false">"Zacznij słuchać bez konta"</string>
     <string name="text_starting_download_43a6a6" formatted="false">"Rozpoczynanie pobierania…"</string>
-    <string name="text_starting_points_8df66e" formatted="false">"Punkty wyjścia"</string>
     <string name="text_starts_in_mix_0762f2" formatted="false">"Zaczyna się w miksie"</string>
     <string name="text_starts_with_2e2ec9" formatted="false">"zaczyna się od"</string>
     <string name="text_stereo_delay_d3073c" formatted="false">"Opóźnienie stereo"</string>
@@ -1912,7 +1770,6 @@
     <string name="text_the_player_is_still_connecting_e52aa9" formatted="false">"Odtwarzacz wciąż się łączy."</string>
     <string name="text_the_rack_does_not_have_enough_space_reduce_the_fit_s_band_budget_f8764d" formatted="false">"W racku brakuje miejsca. Zmniejsz budżet pasm dopasowania lub najpierw usuń etapy racka."</string>
     <string name="text_the_rack_is_still_loading_0720e5" formatted="false">"Rack wciąż się wczytuje."</string>
-    <string name="text_the_rack_stays_inactive_until_you_select_rack_mode_44737b" formatted="false">"Rack pozostaje nieaktywny, dopóki nie wybierzesz trybu racka."</string>
     <string name="text_the_receiver_plays_the_source_aurora_s_effects_are_bypassed_e273f5" formatted="false">"Odbiornik odtwarza źródło. Efekty Aurora są pomijane."</string>
     <string name="text_the_release_apk_is_empty_38a3c2" formatted="false">"Plik APK wydania jest pusty."</string>
     <string name="text_the_release_has_no_version_745070" formatted="false">"Wydanie nie ma wersji."</string>
@@ -1925,8 +1782,6 @@
     <string name="text_theme_a797e3" formatted="false">"Motyw"</string>
     <string name="text_theme_accent_and_layout_cb0657" formatted="false">"Motyw, akcent i układ"</string>
     <string name="text_these_filters_cannot_be_represented_in_the_eq_text_format_025451" formatted="false">"Tych filtrów nie da się zapisać w formacie tekstowym korektora."</string>
-    <string name="text_these_settings_belong_to_this_stage_the_original_eq_gain_saturati_989a35" formatted="false">"Te ustawienia należą do tego etapu. Zachowana zostaje oryginalna kolejność korektor → wzmocnienie → nasycenie → stereo → dynamika → opóźnienie."</string>
-    <string name="text_these_settings_match_4e8e86" formatted="false">"Te ustawienia są zgodne"</string>
     <string name="text_third_column_is_phase_bf98b7" formatted="false">"Trzecia kolumna to faza"</string>
     <string name="text_this_collection_exceeds_the_10_000_track_mix_limit_b8885f" formatted="false">"Ta kolekcja przekracza limit miksu wynoszący 10 000 utworów."</string>
     <string name="text_this_collection_needs_at_least_two_tracks_to_mix_142509" formatted="false">"Ta kolekcja potrzebuje co najmniej dwóch utworów do miksu."</string>
@@ -1940,14 +1795,11 @@
     <string name="text_this_project_940087" formatted="false">"Ten projekt"</string>
     <string name="text_this_project_is_no_longer_saved_33a1db" formatted="false">"Ten projekt nie jest już zapisany."</string>
     <string name="text_this_rack_is_active_appended_stages_will_affect_playback_92bdc8" formatted="false">"Ten rack jest aktywny; dołączone etapy wpłyną na odtwarzanie."</string>
-    <string name="text_this_rack_is_currently_inactive_f790d2" formatted="false">"Ten rack jest obecnie nieaktywny"</string>
     <string name="text_this_release_s_apk_has_incompatible_version_information_please_ch_71cb07" formatted="false">"Plik APK tego wydania ma niezgodne informacje o wersji. Sprawdź wydanie na GitHubie."</string>
     <string name="text_this_removes_the_saved_mix_your_songs_stay_in_your_library_1951d2" formatted="false">"To usunie zapisany miks. Twoje utwory pozostaną w bibliotece."</string>
-    <string name="text_this_removes_the_stage_and_its_settings_from_this_rack_03575f" formatted="false">"To usunie etap i jego ustawienia z tego racka."</string>
     <string name="text_this_replaces_the_current_rack_saved_presets_stay_available_19c825" formatted="false">"To zastąpi bieżący rack. Zapisane presety pozostaną dostępne."</string>
     <string name="text_this_style_includes_its_own_colors_and_corners_your_aurora_custom_9b4b82" formatted="false">"Ten styl ma własne kolory i narożniki. Twoje dostosowania Aurora pozostają zapisane."</string>
     <string name="text_this_update_doesn_t_match_the_installed_app_s_signing_key_install_5af2e9" formatted="false">"Ta aktualizacja nie pasuje do klucza podpisu zainstalowanej aplikacji. Instaluj aktualizacje z tego samego źródła."</string>
-    <string name="text_three_linked_stereo_bands_8f36e9" formatted="false">"Trzy połączone pasma stereo"</string>
     <string name="text_threshold_c51f7b" formatted="false">"Próg"</string>
     <string name="text_tilt_db_octave_9349c9" formatted="false">"Nachylenie · dB/oktawę"</string>
     <string name="text_time_to_wake_up_0b1ade" formatted="false">"Czas wstawać"</string>
@@ -1959,8 +1811,6 @@
     <string name="text_today_24345a" formatted="false">"Dziś"</string>
     <string name="text_toggle_layout_6169e7" formatted="false">"Przełącz układ"</string>
     <string name="text_tone_376990" formatted="false">"Barwa"</string>
-    <string name="text_tone_engine_79c7e5" formatted="false">"Silnik barwy"</string>
-    <string name="text_tone_shaping_is_bypassed_choose_system_or_custom_above_to_enable_1cdd7c" formatted="false">"Kształtowanie barwy jest pominięte. Wybierz powyżej Systemowy lub Niestandardowy, aby włączyć korektor."</string>
     <string name="text_tone_shaping_off_37d5aa" formatted="false">"Kształtowanie barwy wyłączone"</string>
     <string name="text_too_long_at_khz_trim_first_79c65a">"Za długie przy %1$s kHz. Najpierw przytnij."</string>
     <string name="text_top_albums_4dfdc0" formatted="false">"Najlepsze albumy"</string>
@@ -2002,12 +1852,10 @@
     <string name="text_true_black_surfaces_saves_power_on_oled_screens_2481a8" formatted="false">"Głęboka czerń — oszczędza energię na ekranach OLED."</string>
     <string name="text_true_crime_7a3f06" formatted="false">"Kryminalne historie"</string>
     <string name="text_try_again_042c86" formatted="false">"Spróbuj ponownie"</string>
-    <string name="text_tube_419868">"Lampa %1$s%%"</string>
     <string name="text_tube_8315d0" formatted="false">"Lampa"</string>
     <string name="text_tube_saturation_8c63f8" formatted="false">"Nasycenie lampowe"</string>
     <string name="text_tuning_listening_b4bf76" formatted="false">"Strojenie i słuchanie"</string>
     <string name="text_tuning_project_fe107d" formatted="false">"Projekt strojenia"</string>
-    <string name="text_tuning_projects_e28bb7" formatted="false">"Projekty strojenia"</string>
     <string name="text_turn_off_daily_alarm_6c0180" formatted="false">"Wyłącz codzienny alarm"</string>
     <string name="text_unbind_e40303" formatted="false">"Odłącz powiązanie"</string>
     <string name="text_undefined_0646f4" formatted="false">"Niezdefiniowane"</string>
@@ -2028,10 +1876,8 @@
     <string name="text_unlike_e4fc40" formatted="false">"Cofnij polubienie"</string>
     <string name="text_unpin_from_library_5b3f2e" formatted="false">"Odepnij od biblioteki"</string>
     <string name="text_unsaved_changes_292672" formatted="false">"Niezapisane zmiany"</string>
-    <string name="text_unsealed_earbuds_and_measured_open_ear_models_including_shokz_c45724" formatted="false">"Niezamknięte słuchawki douszne i zmierzone modele otwarte, w tym Shokz."</string>
     <string name="text_untitled_621521" formatted="false">"Bez tytułu"</string>
     <string name="text_unwrapped_phase_degrees_7f6535" formatted="false">"Faza rozwinięta (stopnie)"</string>
-    <string name="text_up_2038bd" formatted="false">"W górę"</string>
     <string name="text_up_next_tracks_6055c6">"NASTĘPNE  •  utwory: %1$s"</string>
     <string name="text_up_to_eight_tracks_can_overlap_at_once_move_this_track_later_in_t_5644e4" formatted="false">"Jednocześnie może nakładać się maksymalnie osiem utworów. Przesuń ten utwór dalej w miksie."</string>
     <string name="text_update_available_21f186" formatted="false">"Dostępna aktualizacja"</string>
@@ -2057,13 +1903,7 @@
     <string name="text_use_flat_ed2b5f" formatted="false">"Użyj płaskiego"</string>
     <string name="text_use_float32_when_supported_restart_aurora_to_apply_79edcd" formatted="false">"Używaj float32, gdy jest obsługiwany. Uruchom Aurora ponownie, aby zastosować."</string>
     <string name="text_use_lrclib_1d1cb5" formatted="false">"Używaj LRCLIB"</string>
-    <string name="text_use_notes_415641" formatted="false">"Użyj notatek"</string>
-    <string name="text_use_settings_39966a" formatted="false">"Użyj ustawień"</string>
-    <string name="text_use_standard_impulse_289fd1" formatted="false">"Użyj standardowego impulsu"</string>
-    <string name="text_use_standard_settings_4e6ed9" formatted="false">"Użyj ustawień standardowych"</string>
-    <string name="text_use_target_69136c" formatted="false">"Użyj celu"</string>
     <string name="text_use_the_replacement_only_for_an_exact_artist_match_da4cc7" formatted="false">"Stosuj zamianę tylko przy dokładnym dopasowaniu wykonawcy"</string>
-    <string name="text_use_the_stage_mix_to_blend_with_the_original_audio_ff5a7b" formatted="false">"Użyj miksu etapu, aby połączyć z oryginalnym dźwiękiem."</string>
     <string name="text_use_this_library_742704" formatted="false">"Użyj tej biblioteki"</string>
     <string name="text_use_whole_numbers_for_sample_rate_and_band_budget_c979ce" formatted="false">"Użyj liczb całkowitych dla częstotliwości próbkowania i budżetu pasm."</string>
     <string name="text_use_your_server_account_to_open_your_library_800ff2" formatted="false">"Użyj konta na serwerze, aby otworzyć bibliotekę."</string>
@@ -2089,7 +1929,6 @@
     <string name="text_view_profile_b98795" formatted="false">"Zobacz profil"</string>
     <string name="text_view_queue_827a90" formatted="false">"Zobacz kolejkę"</string>
     <string name="text_violet_ddcd2f" formatted="false">"Fioletowy"</string>
-    <string name="text_virtualizer_headphone_widening_fc230c" formatted="false">"Wirtualizer (poszerzenie w słuchawkach)"</string>
     <string name="text_visualizer_7177c7" formatted="false">"Wizualizacja"</string>
     <string name="text_vocal_separation_failed_please_retry_d89efc" formatted="false">"Separacja wokalu nie powiodła się. Spróbuj ponownie."</string>
     <string name="text_vocals_backing_d8ce42" formatted="false">"Wokal i podkład"</string>
@@ -2111,12 +1950,8 @@
     <string name="text_waveform_ready_tempo_uncertain_df52c4" formatted="false">"Przebieg gotowy · tempo niepewne"</string>
     <string name="text_wavelet_graphiceq_correction_230cc2" formatted="false">"Wavelet GraphicEQ · korekcja"</string>
     <string name="text_weekly_158f3d" formatted="false">"Co tydzień"</string>
-    <string name="text_wet_1df0cd">"%1$s · %2$s%% wet"</string>
-    <string name="text_wet_76d013">"%1$s%% wet"</string>
-    <string name="text_wet_dry_6769a1" formatted="false">"Wet / Dry"</string>
     <string name="text_when_a_track_is_available_from_more_than_one_place_aurora_plays_i_99eef3" formatted="false">"Gdy utwór jest dostępny w kilku miejscach, Aurora odtwarza go z pierwszego "</string>
     <string name="text_whole_word_6171b6" formatted="false">"Całe słowo"</string>
-    <string name="text_width_2f_276839" formatted="false">"Szerokość %.2f×"</string>
     <string name="text_windows_7_inspired_blue_glass_glossy_panels_27d09a" formatted="false">"Inspirowany Windows 7 · niebieskie szkło · błyszczące panele"</string>
     <string name="text_wired_headphones_56e99c" formatted="false">"Słuchawki przewodowe"</string>
     <string name="text_wormhole_18880e" formatted="false">"Tunel czasoprzestrzenny"</string>
@@ -2134,7 +1969,6 @@
     <string name="text_your_archive_3a5ad5" formatted="false">"Twoje archiwum"</string>
     <string name="text_your_collection_and_your_discoveries_together_in_one_player_093361" formatted="false">"Twoja kolekcja i twoje odkrycia razem w jednym odtwarzaczu."</string>
     <string name="text_your_complete_history_990be7" formatted="false">"Twoja pełna historia"</string>
-    <string name="text_your_complete_processing_settings_ready_to_recall_a6fd9f" formatted="false">"Twoje pełne ustawienia przetwarzania, gotowe do przywołania"</string>
     <string name="text_your_familiar_music_space_fab491" formatted="false">"Twoja znajoma przestrzeń muzyczna"</string>
     <string name="text_your_favourites_mixes_and_new_discoveries_6c2fa1" formatted="false">"Twoje ulubione, miksy i nowe odkrycia."</string>
     <string name="text_your_google_account_playlists_and_mixes_120c0f" formatted="false">"Twoje konto Google, playlisty i miksy"</string>

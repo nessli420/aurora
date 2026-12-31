@@ -87,11 +87,6 @@
         <item quantity="other">%1$d gruppi</item>
         <item quantity="many">%1$d gruppi</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d banda</item>
-        <item quantity="other">%1$d bande</item>
-        <item quantity="many">%1$d bande</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d barra</item>
         <item quantity="other">%1$d barre</item>

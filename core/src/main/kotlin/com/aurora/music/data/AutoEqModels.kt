@@ -16,6 +16,8 @@ data class EqProfile(
     val path: String,
     val provider: EqProvider = EqProvider.AUTOEQ,
 ) {
+    val id: String get() = "$provider|$path|$name"
+
     // AutoEQ records the actual measurement form factor in the directory, including the rig name.
     val kind: EqDeviceKind get() = when {
         provider == EqProvider.SPINORAMA -> EqDeviceKind.SPEAKERS

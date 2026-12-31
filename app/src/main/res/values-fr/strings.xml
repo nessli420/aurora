@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">Égaliseur pour IEM</string>
     <string name="setup_task_iem_eq_detail">Vérifiez les options d\'égaliseur et de réglage pour vos IEM.</string>
     <string name="setup_task_autoeq">Préréglage AutoEQ</string>
-    <string name="setup_task_autoeq_detail">Trouvez le modèle exact de votre casque ou de vos IEM dans Égaliseur.</string>
+    <string name="setup_task_autoeq_detail">Trouvez le modèle exact de votre casque ou de vos IEM.</string>
     <string name="setup_task_advanced">Audio avancé</string>
     <string name="setup_task_advanced_detail">Vérifiez les commandes de traitement et de sortie.</string>
     <string name="setup_task_merge">Bibliothèque fusionnée</string>

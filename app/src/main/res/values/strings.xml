@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">IEM Equalizer</string>
     <string name="setup_task_iem_eq_detail">Review EQ and tuning options for your IEMs.</string>
     <string name="setup_task_autoeq">AutoEQ Preset</string>
-    <string name="setup_task_autoeq_detail">Find your exact headphone or IEM model in Equalizer.</string>
+    <string name="setup_task_autoeq_detail">Find your exact headphone or IEM model.</string>
     <string name="setup_task_advanced">Advanced Audio</string>
     <string name="setup_task_advanced_detail">Review processing and output controls.</string>
     <string name="setup_task_merge">Merged Library</string>

@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"हेडफ़ोन सुधार"</string>
     <string name="correction_subtitle" formatted="false">"इसी आउटपुट के साथ रहता है और आपके अपने इक्वलाइज़र या रैक से पहले चलता है, उन्हें कभी नहीं बदलता।"</string>
     <string name="correction_play" formatted="false">"सुधार चलाएँ"</string>
     <string name="correction_output">"आउटपुट: %1$s"</string>
     <string name="correction_no_output" formatted="false">"इस आउटपुट को दोबारा पहचाना नहीं जा सकता, इसलिए इसके लिए कोई सुधार सहेजा नहीं जा सकता।"</string>
-    <string name="correction_none" formatted="false">"इस आउटपुट का कोई सुधार नहीं है।"</string>
     <string name="correction_bypassed" formatted="false">"यह आउटपुट Aurora की प्रोसेसिंग के बिना चलता है, इसलिए सुधार अभी सुनाई नहीं देता।"</string>
     <string name="correction_note" formatted="false">"सुधार स्तर को घटाता है ताकि उसके बूस्ट समा सकें, इसलिए संगीत धीमा बजता है।"</string>
-    <string name="correction_without" formatted="false">"बिट-परफ़ेक्ट आउटपुट, डायरेक्ट USB और नेटवर्क डिवाइस को भेजी गई मूल फ़ाइलें इसके बिना चलती हैं।"</string>
-    <string name="correction_from_equalizer">"इक्वलाइज़र के %1$s को इस आउटपुट का सुधार बनाएँ"</string>
+    <string name="correction_from_equalizer">"इसे इस आउटपुट का सुधार बनाएँ"</string>
     <string name="correction_from_equalizer_note" formatted="false">"इसके बैंड इक्वलाइज़र से हट जाते हैं, ताकि वे दो बार न चलें।"</string>
-    <string name="correction_into" formatted="false">"प्रीसेट का उपयोग इस रूप में करें"</string>
     <string name="correction_into_equalizer_note" formatted="false">"इक्वलाइज़र के पैरामीट्रिक बैंड और प्रीएम्प को बदल देता है।"</string>
     <string name="correction_import" formatted="false">"सुधार आयात करें"</string>
     <string name="correction_name" formatted="false">"सुधार का नाम"</string>

@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"Górna trybuna"</string>
     <string name="concert_loudness">"Głośność"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"Publiczność"</string>
+    <string name="concert_crowd">"Odgłosy publiczności"</string>
     <string name="concert_earplugs">"Zatyczki do uszu"</string>
     <string name="concert_earplugs_none">"Brak"</string>
     <string name="concert_earplugs_musician">"Muzyczne"</string>

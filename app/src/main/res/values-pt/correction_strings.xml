@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Correção de fones"</string>
     <string name="correction_subtitle" formatted="false">"Fica com esta saída e toca antes do seu equalizador ou rack, que nunca são alterados."</string>
     <string name="correction_play" formatted="false">"Tocar a correção"</string>
     <string name="correction_output">"Saída: %1$s"</string>
     <string name="correction_no_output" formatted="false">"Esta saída não pode ser reconhecida de novo, então não dá para guardar uma correção para ela."</string>
-    <string name="correction_none" formatted="false">"Esta saída não tem correção."</string>
     <string name="correction_bypassed" formatted="false">"Esta saída toca sem o processamento do Aurora, então a correção não é ouvida agora."</string>
     <string name="correction_note" formatted="false">"Uma correção baixa o nível para que os reforços caibam, então a música toca mais baixo."</string>
-    <string name="correction_without" formatted="false">"A saída bit-perfect, o USB direto e os arquivos originais enviados a um dispositivo de rede tocam sem ela."</string>
-    <string name="correction_from_equalizer">"Transformar %1$s do equalizador na correção desta saída"</string>
+    <string name="correction_from_equalizer">"Transformar na correção desta saída"</string>
     <string name="correction_from_equalizer_note" formatted="false">"As bandas saem do equalizador para não agirem duas vezes."</string>
-    <string name="correction_into" formatted="false">"Usar uma predefinição como"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Substitui as bandas paramétricas e o pré-amplificador do equalizador."</string>
     <string name="correction_import" formatted="false">"Importar uma correção"</string>
     <string name="correction_name" formatted="false">"Nome da correção"</string>

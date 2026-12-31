@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">IEM ekolayzeri</string>
     <string name="setup_task_iem_eq_detail">IEM\'leriniz için EQ ve ayarlama seçeneklerini gözden geçirin.</string>
     <string name="setup_task_autoeq">AutoEQ ön ayarı</string>
-    <string name="setup_task_autoeq_detail">Ekolayzer\'de kulaklık veya IEM modelinizi tam olarak bulun.</string>
+    <string name="setup_task_autoeq_detail">Kulaklık veya IEM modelinizi tam olarak bulun.</string>
     <string name="setup_task_advanced">Gelişmiş ses</string>
     <string name="setup_task_advanced_detail">İşleme ve çıkış denetimlerini gözden geçirin.</string>
     <string name="setup_task_merge">Birleştirilmiş kitaplık</string>

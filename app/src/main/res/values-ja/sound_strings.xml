@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">サウンドエフェクト</string>
+    <string name="sound_effects_title">エフェクト</string>
+    <string name="sound_more_tools">その他のツール</string>
+    <string name="sound_home_summary">イコライザー、ヘッドホン、エフェクト、その他のツール</string>
+    <string name="sound_off_note">オフ。エフェクトなしで再生します。</string>
+    <string name="sound_on_empty">オンですが、まだ何も設定されていません。</string>
+    <string name="sound_not_bit_perfect">エフェクトは音楽を変えるため、出力はビットパーフェクトではなくなります。</string>
+    <string name="sound_eq_off">イコライザーはオフです。</string>
+    <string name="sound_turn_on">オンにする</string>
+    <string name="sound_preamp_auto">プリアンプを自動で設定</string>
+    <string name="sound_can_clip">%1$s クリップする可能性があります</string>
+    <string name="sound_fix">修正</string>
+    <string name="sound_headphones_hint">お使いの機種を選ぶと、補正されたフラットな音になります</string>
+    <string name="sound_headphones_rack">ラックがオンの間は使われません。</string>
+    <string name="sound_edit_rack">ラックを編集</string>
+    <string name="sound_use_simple">シンプルなイコライザーを使う</string>
+    <string name="sound_use_own">Auroraのイコライザーを使う</string>
+    <string name="sound_warmth">真空管の温かみ</string>
+    <string name="sound_balance">バランスとチャンネル</string>
+    <string name="sound_balance_even">左右は同じです</string>
+    <string name="sound_balance_about">左右それぞれのバランス、遅延、レベル。</string>
+    <string name="sound_width_about">ステレオの広がりを狭く、または広くします。</string>
+    <string name="sound_compressor_value">しきい値 %1$s、レシオ %2$s</string>
+    <string name="sound_impulse_choose">インパルス応答を選ぶ</string>
+    <string name="sound_impulse_remove">インパルス応答を削除</string>
+    <string name="sound_mono_about">左右で同じ音を再生します。</string>
+    <string name="sound_direct_usb">ダイレクトUSBは音楽をそのまま再生するため、ここの設定は聞こえません。</string>
+    <string name="sound_virtualizer">バーチャライザー</string>
+    <string name="sound_bass_about">低音を強くします。</string>
+    <string name="sound_virtualizer_about">ヘッドホンの音を広げます。</string>
+    <string name="sound_loudness_about">全体の音量を上げます。</string>
+    <string name="tuning_rack_on">ラックがオンなので、聞こえる音が変わります。</string>
+    <string name="tuning_rack_off">ラックはオフです。「%1$s」をオンにすると補正が聞こえます。</string>
+    <string name="audio_advanced">詳細</string>
+    <string name="eq_import_sides">イコライザーは左右で同じポイントを使いますが、このファイルには左右別々のポイントがあります。ヘッドホン補正として、またはラックで使ってください。</string>
+    <string name="sound_bit_perfect">ビットパーフェクト出力の使用中は、ここの設定は聞こえません。</string>
+</resources>

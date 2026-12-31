@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">IEM 이퀄라이저</string>
     <string name="setup_task_iem_eq_detail">IEM용 EQ 및 튜닝 옵션을 검토하세요.</string>
     <string name="setup_task_autoeq">AutoEQ 프리셋</string>
-    <string name="setup_task_autoeq_detail">이퀄라이저에서 정확한 헤드폰 또는 IEM 모델을 찾으세요.</string>
+    <string name="setup_task_autoeq_detail">정확한 헤드폰 또는 IEM 모델을 찾으세요.</string>
     <string name="setup_task_advanced">고급 오디오</string>
     <string name="setup_task_advanced_detail">처리 및 출력 컨트롤을 검토하세요.</string>
     <string name="setup_task_merge">병합된 보관함</string>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">%1$s で使用</string>
+    <string name="headphones_boosts">最大 %1$s 上げます</string>
+    <string name="headphones_cuts">最大 %1$s 下げます</string>
+    <string name="headphones_flat">このヘッドホンはすでにターゲットに合っているため、補正は不要です。</string>
+    <string name="headphones_sound_off">サウンドエフェクトがオフのため、補正は聞こえません。</string>
+    <string name="headphones_cast">キャスト先のデバイスは補正なしで再生します。</string>
+    <string name="headphones_play_first">出力がまだ分かりません。先に曲を再生してから、ヘッドホンを選んでください。</string>
+    <string name="headphones_search">ブランドまたは機種</string>
+    <string name="headphones_hint">ヘッドホン、イヤホン、スピーカーの名前を入力してください。例：</string>
+    <string name="headphones_kind_all">すべて</string>
+    <string name="headphones_kind_over">オーバーイヤー</string>
+    <string name="headphones_kind_in">カナル型</string>
+    <string name="headphones_kind_earbuds">イヤーバッド</string>
+    <string name="headphones_searching">squig.link を検索中…</string>
+    <string name="headphones_web_failed">squig.link に接続できないため、インストール済みのライブラリだけを検索しました。</string>
+    <string name="headphones_retry">もう一度試す</string>
+    <string name="headphones_none">「%1$s」は見つかりませんでした。機種名か型番だけで試してください。</string>
+    <string name="headphones_none_kind">この種類は見つかりませんでした。</string>
+    <string name="headphones_show_all">すべて表示</string>
+    <string name="headphones_loading">カーブを読み込み中…</string>
+    <string name="headphones_load_failed">このカーブを読み込めませんでした。接続を確認するか、別の結果を選んでください。</string>
+    <string name="headphones_use_equalizer">イコライザーに読み込む</string>
+    <string name="headphones_into_equalizer">結果を代わりにイコライザーに読み込む</string>
+    <string name="headphones_output_changed">出力は %1$s に変わりました。ボタンを押すとそこに補正を設定します。</string>
+    <string name="headphones_in_equalizer">イコライザーに読み込み済み</string>
+    <string name="headphones_both">これは補正に重ねて適用されます。どちらも同じヘッドホン用なら、片方だけ残してください。</string>
+    <string name="headphones_removed">削除しました</string>
+    <string name="headphones_choices">ターゲットとデータベース</string>
+    <string name="headphones_choices_note">どちらも squig.link の結果にだけ使われます。ライブラリの補正は作成済みです。</string>
+    <string name="headphones_harman">豊かな低音。多くの人が好む音を調べたテストに基づきます。</string>
+    <string name="headphones_diffuse">控えめな低音。あらゆる方向からの音が耳に届く様子に沿います。</string>
+    <string name="headphones_site_main">メインのコレクション。主にカナル型です。</string>
+    <string name="headphones_site_precog">レビュアー Precog の測定です。</string>
+</resources>

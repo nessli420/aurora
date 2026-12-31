@@ -30,21 +30,13 @@ class AutoEqRepository(private val http: OkHttpClient, private val headphoneBase
     }
 
     suspend fun search(query: String, kind: EqDeviceKind = EqDeviceKind.ALL, limit: Int = Int.MAX_VALUE): List<EqProfile> = withContext(Dispatchers.IO) {
-        val q = query.trim().lowercase(Locale.ROOT)
-        val terms = q.split(Regex("\\s+")).filter { it.isNotBlank() }
-        val matches = ensureIndex().asSequence()
-            .filter { kind == EqDeviceKind.ALL || it.kind == kind }
-            .filter { p -> terms.all { term -> p.name.lowercase(Locale.ROOT).contains(term) } }
-            .sortedWith(compareByDescending<EqProfile> { p ->
-                if (q.isBlank()) kind.examples.any { p.name.contains(it, ignoreCase = true) }
-                else p.name.startsWith(q, ignoreCase = true)
-            }.thenBy { if (q.isBlank()) it.name.lowercase(Locale.ROOT) else "" }.thenBy { it.name.length })
-            .distinctBy { it.name.lowercase(Locale.ROOT) + "|" + it.source.lowercase(Locale.ROOT) }
-            .toList()
+        val all = ensureIndex().filter { kind == EqDeviceKind.ALL || it.kind == kind }
+        fun List<EqProfile>.once() = distinctBy { it.name.lowercase(Locale.ROOT) + "|" + it.source.lowercase(Locale.ROOT) }
+        if (query.isNotBlank()) return@withContext HeadphoneSearch.ranked(all.filter { HeadphoneSearch.matches(it.name, query) }, query).once().distinctBy { it.path }.take(limit)
+        val matches = all.sortedWith(compareByDescending<EqProfile> { p -> kind.examples.any { p.name.contains(it, ignoreCase = true) } }
+            .thenBy { it.name.lowercase(Locale.ROOT) }).once()
         // Give each example a visible starting point instead of filling the first page with one model's rigs.
-        val featured = if (q.isBlank()) kind.examples.mapNotNull { example ->
-            matches.filter { it.name.contains(example, ignoreCase = true) }.minByOrNull { it.name.length }
-        } else emptyList()
+        val featured = kind.examples.mapNotNull { example -> matches.filter { it.name.contains(example, ignoreCase = true) }.minByOrNull { it.name.length } }
         (featured + matches).distinctBy { it.path }.take(limit)
     }
 
