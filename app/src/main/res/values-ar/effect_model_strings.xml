@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"\u2067نوع التغذية المتقاطعة\u2069"</string>
+    <string name="crossfeed_model_standard">"\u2067قياسي\u2069"</string>
+    <string name="crossfeed_model_chu_moy">"\u2067بأسلوب Chu Moy\u2069"</string>
+    <string name="crossfeed_model_meier">"\u2067بأسلوب Jan Meier\u2069"</string>
+    <string name="crossfeed_model_classic">"\u2067كلاسيكي\u2069"</string>
+    <string name="crossfeed_model_about">"\u2067عند أقصى قوة، يصل الصوت الأدنى من نحو %1$d هرتز إلى الأذن الأخرى أيضًا، أخفض بمقدار %2$s ديسيبل ومتأخرًا قليلًا. لا يتغير الصوت في الوسط.\u2069"</string>
+    <string name="crossfeed_model_classic_about">"\u2067التغذية المتقاطعة السابقة. عند أقصى قوة، ترفع جهير الصوت في الوسط بما يصل إلى 3.5 ديسيبل وتخفضه بنحو 2.5 ديسيبل حول 1 كيلوهرتز.\u2069"</string>
+    <string name="loudness_curve_title">"\u2067المنحنى\u2069"</string>
+    <string name="loudness_curve_shelves">"\u2067مرشّحا رف\u2069"</string>
+    <string name="loudness_curve_iso_about">"\u2067عند مستوى صوت منخفض تسمع الأذن قدرًا أقل من الجهير والترددات العالية. يضيف هذا المنحنى ضمن الحدود ما ينقص بحسب منحنيات تساوي الجهارة في ISO 226:2003. إذا كانت معايرة هذا المخرج مؤكدة، يُستخدم مستوى الاستماع بوحدة dB SPL، وإلا يُستخدم مقدار انخفاض مستوى الصوت عن المستوى المرجعي.\u2069"</string>
+    <string name="loudness_curve_shelves_about">"\u2067يرفع الجهير والترددات العالية بمرشّح بسيط لكل منهما، ويزيد الرفع كلما انخفض مستوى الصوت عن المستوى المرجعي.\u2069"</string>
+    <string name="tone_oversampling_about">"\u2067الإعدادات الأعلى تترك نغمات زائفة أقل من التشويه وتستخدم المعالج أكثر. يبلغ التأخير نحو 2 مللي ثانية عند 44.1 كيلوهرتز. الشريط والصمام مؤثرات لونية للصوت.\u2069"</string>
+</resources>

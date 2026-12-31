@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"क्रॉसफ़ीड का प्रकार"</string>
+    <string name="crossfeed_model_standard">"मानक"</string>
+    <string name="crossfeed_model_chu_moy">"Chu Moy शैली"</string>
+    <string name="crossfeed_model_meier">"Jan Meier शैली"</string>
+    <string name="crossfeed_model_classic">"क्लासिक"</string>
+    <string name="crossfeed_model_about">"पूरी तीव्रता पर लगभग %1$d Hz से नीचे की ध्वनि दूसरे कान तक भी पहुँचती है, %2$s dB धीमी और थोड़ी देर से। बीच की ध्वनि नहीं बदलती।"</string>
+    <string name="crossfeed_model_classic_about">"पहले वाला क्रॉसफ़ीड। पूरी तीव्रता पर यह बीच की ध्वनि का बेस 3.5 dB तक बढ़ाता है और 1 kHz के आसपास उसे लगभग 2.5 dB घटाता है।"</string>
+    <string name="loudness_curve_title">"कर्व"</string>
+    <string name="loudness_curve_shelves">"दो शेल्फ़ फ़िल्टर"</string>
+    <string name="loudness_curve_iso_about">"कम वॉल्यूम पर कान को बेस और ट्रेबल कम सुनाई देते हैं। ISO 226:2003 के समान-लाउडनेस कर्व के हिसाब से जो कमी रहती है, यह उसे तय सीमाओं के भीतर जोड़ता है। इस आउटपुट का कैलिब्रेशन पक्का किया गया हो, तो dB SPL में सुनने का स्तर इस्तेमाल होता है, नहीं तो यह कि वॉल्यूम संदर्भ वॉल्यूम से कितना नीचे है।"</string>
+    <string name="loudness_curve_shelves_about">"बेस और ट्रेबल को एक-एक सरल फ़िल्टर से बढ़ाता है। वॉल्यूम संदर्भ वॉल्यूम से जितना नीचे हो, बढ़ोतरी उतनी ज़्यादा होती है।"</string>
+    <string name="tone_oversampling_about">"ऊँची सेटिंग में डिस्टॉर्शन के नकली स्वर कम बचते हैं और प्रोसेसर ज़्यादा इस्तेमाल होता है। 44.1 kHz पर देरी लगभग 2 ms है। टेप और ट्यूब टोन इफ़ेक्ट हैं।"</string>
+</resources>

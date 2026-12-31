@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"Poziom"</string>
+    <string name="impulse_level_keep">"Bez zmian"</string>
+    <string name="impulse_level_tone">"Najgłośniejszy ton 0 dB"</string>
+    <string name="impulse_level_keep_about">"Zachowuje poziom pliku. Głośna odpowiedź może powodować przesterowanie muzyki."</string>
+    <string name="impulse_level_peak_about">"Ustawia najwyższą próbkę na −1 dB. Niewiele to mówi o głośności muzyki, niektóre częstotliwości nadal mogą być mocno podbite."</string>
+    <string name="impulse_level_tone_about">"Ustawia najbardziej podbitą częstotliwość na 0 dB, więc żaden stały ton nie staje się głośniejszy. Krótkie szczyty w muzyce mogą nadal być nieco wyższe."</string>
+    <string name="impulse_edges_about">"W miejscu cięcia odpowiedź dostaje krótkie wyciszenie, do 1 ms na początku i 10 ms na końcu."</string>
+    <string name="impulse_paths_timing_about">"Przekształca każdą ścieżkę osobno i zachowuje opóźnienie między ścieżkami, z dokładnością do próbki."</string>
+</resources>

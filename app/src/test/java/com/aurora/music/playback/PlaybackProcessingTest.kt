@@ -45,6 +45,12 @@ class PlaybackProcessingTest {
         assertEquals(listOf("pushMix", "refresh"), calls)
     }
 
+    @Test fun everyChainHearsBothScalesOfTheVolume() {
+        val chains = listOf(PrecisionBlockProcessor().also { processing.addPrecision(it) }, PrecisionBlockProcessor().also { processing.addCompatibility(it) })
+        processing.setRelativeVolume(.056, .5)
+        for (chain in chains) { assertEquals(.056, chain.relativeVolume, 0.0); assertEquals(.5, chain.volumeFraction, 0.0) }
+    }
+
     @Test fun aMixHearsTheReverbAndEveryChangeToIt() {
         val hall = ReverbPrefs(enabled = true, mix = 0.4f)
         processing.setReverb(hall)
@@ -57,8 +63,10 @@ class PlaybackProcessingTest {
         val rack = ProcessingRack.legacy(prefs).copy(enabled = true)
         processing.lastAudioPrefs = prefs
         processing.lastRack = rack
-        val config = processing.mixAudioConfig(0.25, replayGain = GainPolicy(2), audioSessionId = 7)
+        val config = processing.mixAudioConfig(0.25, replayGain = GainPolicy(2), audioSessionId = 7, volumeFraction = 0.7, fullScaleDb = 90.0)
         assertEquals(0.25, config.relativeVolume, 0.0)
+        assertEquals(0.7, config.volumeFraction, 0.0)
+        assertEquals(90.0, config.fullScaleDb, 0.0)
         assertEquals(GainPolicy(2), config.replayGain)
         assertEquals(7, config.audioSessionId)
         assertSame(rack, config.rack)

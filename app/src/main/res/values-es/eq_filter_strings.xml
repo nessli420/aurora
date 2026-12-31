@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Forma del filtro"</string>
+    <string name="eq_curve_matched">"Ajustada"</string>
+    <string name="eq_curve_classic">"Clásica"</string>
+    <string name="eq_curve_matched_about">"Las bandas cercanas al extremo superior conservan la forma de un filtro analógico. No usa más procesador al reproducir."</string>
+    <string name="eq_curve_classic_about">"La fórmula digital habitual, que se estrecha cerca del extremo superior. Los perfiles de AutoEq y Equalizer APO están hechos para ella."</string>
+    <string name="eq_phase_minimum">"Mínima"</string>
+    <string name="eq_phase_mixed">"Mixta"</string>
+    <string name="eq_phase_linear">"Lineal"</string>
+    <string name="eq_phase_minimum_about">"Sin retardo añadido. Cada banda también desplaza la fase a su alrededor, como un ecualizador analógico."</string>
+    <string name="eq_phase_mixed_about">"Añade %1$d ms de retardo y usa más procesador. La fase no cambia por encima de 600 Hz y es mínima en los graves, para que las bandas graves no suenen antes de tiempo."</string>
+    <string name="eq_phase_linear_about">"Añade %1$d ms de retardo y usa más procesador. La fase no cambia en ninguna frecuencia, pero las bandas graves fuertes y estrechas pueden oírse débilmente antes del propio sonido."</string>
+    <string name="eq_phase_all_pass">"Los filtros pasatodo solo cambian la fase, así que no hacen nada donde esta no cambia."</string>
+    <string name="eq_response_delay">"El retardo constante de %1$d ms no se incluye en la fase ni en el retardo de grupo."</string>
+</resources>

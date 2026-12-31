@@ -40,6 +40,7 @@ data class ProcessingFacts(
     val resampling: Boolean = false,
     val gainApplied: Boolean = false,
     val level: GainPolicy.Level? = null,
+    val quantized: Boolean = false,
     val ditherLabel: String? = null,
     val bitPerfect: Boolean = false,
     val rateFallbackReason: String? = null,

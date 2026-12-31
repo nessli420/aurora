@@ -21,8 +21,15 @@ data class RackDynamicEq(val frequencyHz: Double = 1000.0, val q: Double = 1.0,
     val upward: Boolean = false, val dynamics: RackDynamics = RackDynamics())
 data class RackMultiband(val lowHz: Double = 200.0, val highHz: Double = 2500.0,
     val bands: List<RackDynamics> = List(3) { RackDynamics() })
+/** SHELVES grows in a straight line down to -40 dB, ISO_226 follows the equal-loudness contours of the standard. */
+enum class RackLoudnessCurve { SHELVES, ISO_226 }
 data class RackLoudness(val referenceVolume: Double = 0.8, val bassCapDb: Double = 8.0,
-    val trebleCapDb: Double = 3.0, val strength: Double = 1.0)
+    val trebleCapDb: Double = 3.0, val strength: Double = 1.0, val curve: RackLoudnessCurve = RackLoudnessCurve.ISO_226) {
+    companion object { val STORED = RackLoudness(curve = RackLoudnessCurve.SHELVES) }
+}
+
+/** MIXED is minimum phase in the bass and linear above it. */
+enum class RackEqPhase { MINIMUM, MIXED, LINEAR }
 
 enum class RackDynamicsMode { EXPANDER, GATE, DEESSER }
 data class RackDynamicsEffect(val mode: RackDynamicsMode = RackDynamicsMode.EXPANDER,
@@ -30,7 +37,10 @@ data class RackDynamicsEffect(val mode: RackDynamicsMode = RackDynamicsMode.EXPA
     val frequencyHz: Double = 6000.0, val holdMs: Double = 30.0)
 enum class RackToneMode { EXCITER, TAPE, TUBE, BASS }
 data class RackTone(val mode: RackToneMode = RackToneMode.TAPE, val driveDb: Double = 6.0,
-    val amount: Double = 0.3, val frequencyHz: Double = 3000.0)
+    val amount: Double = 0.3, val frequencyHz: Double = 3000.0, val oversampling: Int = 4) {
+    val bends: Boolean get() = mode != RackToneMode.BASS && amount > 0 && driveDb > 0
+    companion object { val STORED = RackTone(oversampling = 2) }
+}
 enum class RackSpaceMode { DELAY, PING_PONG, REVERB }
 data class RackSpace(val mode: RackSpaceMode = RackSpaceMode.DELAY, val timeMs: Double = 250.0,
     val feedback: Double = 0.35, val dampingHz: Double = 6000.0, val decaySeconds: Double = 1.5)
@@ -40,7 +50,9 @@ data class RackModulation(val mode: RackModulationMode = RackModulationMode.CHOR
     val feedback: Double = 0.2)
 
 object RackAdvancedCodec {
-    val nodeKeys = setOf("inputs", "utility", "dynamic", "multiband", "loudness", "impulseId", "oversampling", "dynamics", "tone", "space", "modulation")
+    val nodeKeys = setOf("inputs", "utility", "dynamic", "multiband", "loudness", "impulseId", "oversampling", "dynamics", "tone", "space", "modulation", "eqPhase")
+    /** each one is a long convolution. */
+    const val MAX_PHASED_EQS = 4
     private val gson = Gson()
     private fun Double.bound(min: Double, max: Double, name: String) {
         require(isFinite() && this in min..max) { "Invalid $name." }
@@ -49,9 +61,11 @@ object RackAdvancedCodec {
         require(rack.nodes.filter { it.kind == RackNodeKind.SATURATION && !it.bypass && it.wet > 0f && (it.oversampling ?: 1) > 1 }
             .sumOf { it.oversampling ?: 1 } <= 16) { "The rack supports up to 16× combined saturation oversampling." }
         require(rack.nodes.count { it.kind == RackNodeKind.SPACE } <= 4) { "Use up to four space stages." }
+        require(rack.nodes.count { (it.eqPhase ?: RackEqPhase.MINIMUM) != RackEqPhase.MINIMUM } <= MAX_PHASED_EQS) { "Use up to four linear or mixed phase equalizers." }
         val preceding = mutableSetOf(RackInput.INPUT)
         rack.nodes.forEach { node ->
             node.oversampling?.let { require(node.kind == RackNodeKind.SATURATION && it in listOf(1, 2, 4, 8)) { "Invalid saturation oversampling." } }
+            node.eqPhase?.let { require(node.kind == RackNodeKind.EQ) { "Only dedicated Equalizer nodes have a phase choice." } }
             node.inputs?.let { validateInputs(it, preceding) }
             node.impulseId?.let { require(node.kind == RackNodeKind.CONVOLUTION && UUID.fromString(it).toString() == it) { "Invalid impulse reference." } }
             node.utility?.let { u ->
@@ -87,6 +101,7 @@ object RackAdvancedCodec {
                 require(node.kind == RackNodeKind.TONE) { "Unexpected tone settings." }
                 t.driveDb.bound(0.0, 24.0, "tone drive"); t.amount.bound(0.0, 1.0, "tone amount")
                 t.frequencyHz.bound(30.0, 16000.0, "tone frequency")
+                require(t.oversampling in listOf(2, 4, 8)) { "Invalid tone oversampling." }
             }
             node.space?.let { s ->
                 require(node.kind == RackNodeKind.SPACE) { "Unexpected space settings." }
@@ -125,8 +140,9 @@ object RackAdvancedCodec {
             RackDynamicsEffect(RackDynamicsMode.valueOf(string(d,"mode")), readDynamics(d.get("dynamics")), number(d,"frequencyHz"), number(d,"holdMs"))
         },
         tone = o.get("tone")?.let { v ->
-            val t = objectFields(v, setOf("mode", "driveDb", "amount", "frequencyHz"))
-            RackTone(RackToneMode.valueOf(string(t,"mode")), number(t,"driveDb"), number(t,"amount"), number(t,"frequencyHz"))
+            val t = objectFields(v, setOf("mode", "driveDb", "amount", "frequencyHz"), "oversampling")
+            RackTone(RackToneMode.valueOf(string(t,"mode")), number(t,"driveDb"), number(t,"amount"), number(t,"frequencyHz"),
+                if (t.has("oversampling")) whole(t, "oversampling") else RackTone.STORED.oversampling)
         },
         space = o.get("space")?.let { v ->
             val s = objectFields(v, setOf("mode", "timeMs", "feedback", "dampingHz", "decaySeconds"))
@@ -136,8 +152,9 @@ object RackAdvancedCodec {
             val m = objectFields(v, setOf("mode", "rateHz", "depth", "stereoPhase", "feedback"))
             RackModulation(RackModulationMode.valueOf(string(m,"mode")), number(m,"rateHz"), number(m,"depth"), number(m,"stereoPhase"), number(m,"feedback"))
         },
+        eqPhase = if (o.has("eqPhase")) RackEqPhase.valueOf(string(o, "eqPhase")) else null,
         inputs = o.get("inputs")?.let(::readInputs),
-        oversampling = if (o.has("oversampling")) number(o, "oversampling").also { require(it == it.toInt().toDouble()) }.toInt() else null,
+        oversampling = if (o.has("oversampling")) whole(o, "oversampling") else null,
         impulseId = if (o.has("impulseId")) string(o, "impulseId") else null,
         utility = o.get("utility")?.let { v ->
             val u = objectFields(v, setOf("ll", "lr", "rl", "rr", "dcBlock", "monoBassHz", "delayMs"))
@@ -153,20 +170,23 @@ object RackAdvancedCodec {
             RackMultiband(number(m,"lowHz"), number(m,"highHz"), m.getAsJsonArray("bands").map(::readDynamics))
         },
         loudness = o.get("loudness")?.let { v ->
-            val l = objectFields(v, setOf("referenceVolume", "bassCapDb", "trebleCapDb", "strength"))
-            RackLoudness(number(l,"referenceVolume"), number(l,"bassCapDb"), number(l,"trebleCapDb"), number(l,"strength"))
+            val l = objectFields(v, setOf("referenceVolume", "bassCapDb", "trebleCapDb", "strength"), "curve")
+            RackLoudness(number(l,"referenceVolume"), number(l,"bassCapDb"), number(l,"trebleCapDb"), number(l,"strength"),
+                if (l.has("curve")) RackLoudnessCurve.valueOf(string(l, "curve")) else RackLoudness.STORED.curve)
         },
     )
     private fun readDynamics(v: JsonElement): RackDynamics {
         val d = objectFields(v, setOf("thresholdDb", "ratio", "attackMs", "releaseMs", "kneeDb", "makeupDb", "rangeDb", "detector", "solo", "mute"))
         return RackDynamics(number(d,"thresholdDb"), number(d,"ratio"), number(d,"attackMs"), number(d,"releaseMs"), number(d,"kneeDb"), number(d,"makeupDb"), number(d,"rangeDb"), RackDetector.valueOf(string(d,"detector")), bool(d,"solo"), bool(d,"mute"))
     }
-    private fun objectFields(v: JsonElement, keys: Set<String>): JsonObject {
-        require(v.isJsonObject && v.asJsonObject.keySet() == keys) { "Incomplete or unsupported stage settings." }
+    /** [newer] is a field that settings from before it lack. */
+    private fun objectFields(v: JsonElement, keys: Set<String>, newer: String? = null): JsonObject {
+        require(v.isJsonObject && v.asJsonObject.keySet() - setOfNotNull(newer) == keys) { "Incomplete or unsupported stage settings." }
         return v.asJsonObject
     }
     private fun string(o: JsonObject, k: String): String = o.get(k).let { require(it.isJsonPrimitive && it.asJsonPrimitive.isString); it.asString }
     private fun bool(o: JsonObject, k: String): Boolean = o.get(k).let { require(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean); it.asBoolean }
+    private fun whole(o: JsonObject, k: String): Int = number(o, k).also { require(it == it.toInt().toDouble()) }.toInt()
     private fun number(o: JsonObject, k: String): Double = o.get(k).let { require(it.isJsonPrimitive && it.asJsonPrimitive.isNumber && it.asDouble.isFinite()); it.asDouble }
 }
 

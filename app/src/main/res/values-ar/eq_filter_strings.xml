@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"\u2067شكل المرشّح\u2069"</string>
+    <string name="eq_curve_matched">"\u2067مطابق\u2069"</string>
+    <string name="eq_curve_classic">"\u2067كلاسيكي\u2069"</string>
+    <string name="eq_curve_matched_about">"\u2067تحتفظ النطاقات القريبة من أعلى المدى بشكل المرشّح التناظري. لا يزيد استخدام المعالج أثناء التشغيل.\u2069"</string>
+    <string name="eq_curve_classic_about">"\u2067الصيغة الرقمية المعتادة، وتضيق قرب أعلى المدى. ملفات AutoEq وEqualizer APO معدّة لها.\u2069"</string>
+    <string name="eq_phase_minimum">"\u2067أدنى\u2069"</string>
+    <string name="eq_phase_mixed">"\u2067مختلط\u2069"</string>
+    <string name="eq_phase_linear">"\u2067خطي\u2069"</string>
+    <string name="eq_phase_minimum_about">"\u2067من دون تأخير إضافي. كل نطاق يزيح أيضًا الطور من حوله، كما يفعل المعادل التناظري.\u2069"</string>
+    <string name="eq_phase_mixed_about">"\u2067يضيف تأخيرًا قدره %1$d مللي ثانية ويستخدم المعالج أكثر. لا يتغير الطور فوق 600 هرتز، ويكون أدنى طور في الجهير، فلا تُسمع نطاقات الجهير قبل أوانها.\u2069"</string>
+    <string name="eq_phase_linear_about">"\u2067يضيف تأخيرًا قدره %1$d مللي ثانية ويستخدم المعالج أكثر. لا يتغير الطور عند أي تردد، لكن نطاقات الجهير القوية والضيقة قد تُسمع خافتة قبل الصوت نفسه.\u2069"</string>
+    <string name="eq_phase_all_pass">"\u2067مرشّحات تمرير الكل تغيّر الطور فقط، لذلك لا تفعل شيئًا حيث لا يتغير الطور.\u2069"</string>
+    <string name="eq_response_delay">"\u2067لا يشمل الطور وتأخير المجموعة التأخير الثابت البالغ %1$d مللي ثانية.\u2069"</string>
+</resources>

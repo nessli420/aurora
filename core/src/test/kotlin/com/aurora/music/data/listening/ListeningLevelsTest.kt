@@ -99,6 +99,18 @@ class ListeningLevelsTest {
             .forEach { assertTrue(runCatching { ListeningMath.validate(it) }.isFailure) }
     }
 
+    @Test fun fullScaleLevelFollowsTheVolumeOnlyWhileTheCalibrationHolds() {
+        val p = profile().copy(volumeCurve = listOf(VolumeCalibration(5, -20.0), VolumeCalibration(10, 0.0)))
+        val o = observation()
+        assertEquals(100.0, ListeningMath.fullScaleDb(p, o, 1L)!!, 1e-10)
+        assertEquals(88.0, ListeningMath.fullScaleDb(p, o.copy(volumeIndex = 7), 1L)!!, 1e-10)
+        for (step in listOf(null, 4, 11)) assertNull(ListeningMath.fullScaleDb(p, o.copy(volumeIndex = step), 1L))
+        assertNull(ListeningMath.fullScaleDb(p, o, 2L))
+        assertNull(ListeningMath.fullScaleDb(p, o, null))
+        assertNull(ListeningMath.fullScaleDb(p, o.copy(volumeMuted = true), 1L))
+        assertNull(ListeningMath.fullScaleDb(p.copy(volumeMaximum = 30), o, 1L))
+    }
+
     @Test fun volumeCurveParserAcceptsSeparateMeasuredPoints() {
         assertEquals(listOf(VolumeCalibration(1, -40.0), VolumeCalibration(3, -20.0), VolumeCalibration(10, 0.0)),
             ListeningMath.parseVolumeCurve("1=-40\n3=-20; 10=0"))

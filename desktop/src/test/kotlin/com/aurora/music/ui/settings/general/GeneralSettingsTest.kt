@@ -33,12 +33,14 @@ import com.aurora.music.data.UiPrefs
 import com.aurora.music.data.accountKey
 import com.aurora.music.desktop.auth.AccountAuthenticator
 import com.aurora.music.desktop.platform.VolumeKeys
+import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.navigation.Routes
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.desktop.ui.LocalTrayAvailable
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appString
+import com.aurora.music.playback.engine.ResamplerQuality
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.settings.AboutSettingsScreen
 import com.aurora.music.ui.screens.settings.AcoustIdIntegrationScreen
@@ -397,6 +399,26 @@ class GeneralSettingsTest {
         GeneralSettingsScene("output-light", prefs = UiPrefs(themeMode = ThemeMode.LIGHT)) {
             AudioOutputSettingsScreen(padding, onBack = {}, onOpenSignalPath = {})
         }.use { assertTrue(it.shot().distinctColors() > 20) }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun theConverterCanBeChosenWithoutExclusiveMode() {
+        val player = object : PlayerController by FakePlayer() { override val exclusiveAvailable = false }
+        AccountEnvironment().use { environment ->
+            runSkikoComposeUiTest(size = Size(840f, 1800f)) {
+                setContent {
+                    environment.Content {
+                        CompositionLocalProvider(LocalPlayer provides player) { AudioOutputSettingsScreen(padding, onBack = {}, onOpenSignalPath = {}) }
+                    }
+                }
+                listOf(R.string.text_policy_bb9cf1, R.string.text_integer_dither_bca696).forEach { onNodeWithText(appString(it)).assertDoesNotExist() }
+                onNodeWithText(appString(R.string.resampler_title)).performClick()
+                onNodeWithText(appString(R.string.resampler_minimum)).performClick()
+                waitUntil(timeoutMillis = 5_000) {
+                    runBlocking { environment.container.settingsStore.outputRatePolicy.first() }.resampler == ResamplerQuality.MINIMUM_PHASE
+                }
+            }
+        }
     }
 
     @Test fun backupRenders() {

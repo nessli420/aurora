@@ -14,7 +14,7 @@ import java.util.UUID
 
 // disabled racks preserve standard processing.
 data class ProcessingRack(
-    val schemaVersion: Int = 4,
+    val schemaVersion: Int = 5,
     val enabled: Boolean = false,
     val name: String = "Legacy Chain",
     val nodes: List<ProcessingRackNode> = emptyList(),
@@ -44,11 +44,11 @@ data class ProcessingRack(
             name = "Ordered Processing", nodes = listOf(
                 node("gain", "Input Gain", RackNodeKind.GAIN, AudioPrefs(dspPreampDb = audio.dspPreampDb)),
                 node("eq", "Equalizer", RackNodeKind.EQ, AudioPrefs(dspGraphicLayout = audio.dspGraphicLayout,
-                    dspGraphicBands = audio.dspGraphicBands.take(31), dspParametric = audio.dspParametric.take(64))),
+                    dspGraphicBands = audio.dspGraphicBands.take(31), dspParametric = audio.dspParametric.take(64), dspEqCurve = audio.dspEqCurve)),
                 node("saturation", "Saturation", RackNodeKind.SATURATION, AudioPrefs(dspSaturation = audio.dspSaturation), audio.dspSaturation == 0f).copy(oversampling = 4),
                 node("stereo", "Stereo And Trim", RackNodeKind.STEREO, AudioPrefs(dspBalance = audio.dspBalance,
                     dspWidth = if (mono) 0f else audio.dspWidth, dspTrimLeftDb = audio.dspTrimLeftDb, dspTrimRightDb = audio.dspTrimRightDb)),
-                node("crossfeed", "Crossfeed", RackNodeKind.CROSSFEED, AudioPrefs(dspCrossfeed = audio.dspCrossfeed), audio.dspCrossfeed == 0f),
+                node("crossfeed", "Crossfeed", RackNodeKind.CROSSFEED, AudioPrefs(dspCrossfeed = audio.dspCrossfeed, dspCrossfeedModel = audio.dspCrossfeedModel), audio.dspCrossfeed == 0f),
                 node("compressor", "Compressor", RackNodeKind.COMPRESSOR,
                     AudioPrefs(dspCompThreshDb = audio.dspCompThreshDb, dspCompRatio = audio.dspCompRatio), !audio.dspCompEnabled),
                 node("delay", "Channel Delay", RackNodeKind.DELAY,
@@ -90,6 +90,7 @@ data class ProcessingRackNode(
     val tone: RackTone? = null,
     val space: RackSpace? = null,
     val modulation: RackModulation? = null,
+    val eqPhase: RackEqPhase? = null,
 )
 
 private data class ProcessingRackDto(
@@ -116,7 +117,7 @@ object ProcessingRackCodec {
     private val nodeKeys = legacyNodeKeys + "eqChannel"
 
     fun validate(rack: ProcessingRack): ProcessingRack {
-        require(rack.schemaVersion == 4) { "Unsupported processing rack version." }
+        require(rack.schemaVersion == 5) { "Unsupported processing rack version." }
         val title = ProcessingPresetCodec.name(rack.name)
         require(rack.nodes.size <= MAX_NODES) { "A rack supports up to $MAX_NODES nodes." }
         require(rack.nodes.map { it.id }.distinct().size == rack.nodes.size) { "Duplicate rack node identifiers." }
@@ -159,7 +160,7 @@ object ProcessingRackCodec {
         RackNodeKind.EQ -> node.audio.dspGraphicBands.size + node.audio.dspParametric.sumOf { it.filterType.sectionCount(it.filterOrder) }
         RackNodeKind.DYNAMIC_EQ -> 2
         RackNodeKind.MULTIBAND -> 10
-        RackNodeKind.LOUDNESS -> 2
+        RackNodeKind.LOUDNESS -> if (node.loudness?.curve == RackLoudnessCurve.ISO_226) 6 else 2
         RackNodeKind.UTILITY -> 4
         RackNodeKind.DYNAMICS -> 2
         RackNodeKind.TONE -> 4
@@ -173,7 +174,7 @@ object ProcessingRackCodec {
         val root = element.asJsonObject
         val version = number(root, "schemaVersion")
         require(root.keySet() == (if (version < 3.0) legacyRackKeys else rackKeys) + (if (version >= 4.0 && root.has("output")) setOf("output") else emptySet())) { "Processing rack fields are incomplete or unsupported." }
-        require(version in setOf(1.0, 2.0, 3.0, 4.0)) { "Unsupported processing rack version." }
+        require(version in setOf(1.0, 2.0, 3.0, 4.0, 5.0)) { "Unsupported processing rack version." }
         boolean(root, "enabled"); string(root, "name")
         if (version >= 3.0) boolean(root, "autoHeadroom")
         require(root.get("nodes").isJsonArray && root.getAsJsonArray("nodes").size() <= MAX_NODES) { "Invalid rack nodes." }
@@ -181,7 +182,7 @@ object ProcessingRackCodec {
         val nodes = requireNotNull(dto.nodes).map { elementNode ->
             require(elementNode.isJsonObject) { "Rack node must be an object." }
             val o = elementNode.asJsonObject
-            require(o.keySet() == (if (version == 1.0) legacyNodeKeys else nodeKeys) + (if (version >= 4.0) o.keySet().intersect(RackAdvancedCodec.nodeKeys) else emptySet())) { "Rack node fields are incomplete or unsupported." }
+            require(o.keySet() == (if (version == 1.0) legacyNodeKeys else nodeKeys) + (if (version >= 4.0) o.keySet().intersect(if (version >= 5.0) RackAdvancedCodec.nodeKeys else RackAdvancedCodec.nodeKeys - "eqPhase") else emptySet())) { "Rack node fields are incomplete or unsupported." }
             string(o, "id"); string(o, "name"); val kindName = string(o, "kind")
             val kind = RackNodeKind.entries.firstOrNull { it.name == kindName } ?: error("Unsupported rack node kind.")
             require(version >= 4.0 || kind.ordinal < 10) { "This stage requires rack version 4." }
@@ -193,9 +194,9 @@ object ProcessingRackCodec {
             require(wet in 0.0..1.0) { "Invalid node wet mix." }
             val n = gson.fromJson(o, ProcessingRackNodeDto::class.java)
             ProcessingRackNode(requireNotNull(n.id), requireNotNull(n.name), kind, requireNotNull(n.bypass),
-                requireNotNull(n.wet), ProcessingPresetCodec.readAudio(requireNotNull(n.audio)), channel).let { if (version >= 4.0) RackAdvancedCodec.readNode(it, o) else it }
+                requireNotNull(n.wet), ProcessingPresetCodec.readAudio(requireNotNull(n.audio), hasCurve = version >= 5.0), channel).let { if (version >= 4.0) RackAdvancedCodec.readNode(it, o) else it }
         }
-        return validate(ProcessingRack(4, requireNotNull(dto.enabled), requireNotNull(dto.name), nodes, dto.autoHeadroom ?: false,
+        return validate(ProcessingRack(5, requireNotNull(dto.enabled), requireNotNull(dto.name), nodes, dto.autoHeadroom ?: false,
             if (version >= 4.0 && root.has("output")) RackAdvancedCodec.readInputs(root.get("output")) else null))
     }
 

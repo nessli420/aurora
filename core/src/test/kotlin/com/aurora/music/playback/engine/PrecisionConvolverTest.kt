@@ -93,7 +93,8 @@ class PrecisionConvolverTest {
         val right = DoubleArray(123) { kotlin.math.cos(it * .21) * .04 }
         val lr = DoubleArray(137) { kotlin.math.sin(it * .29) * -.02 }
         val rl = DoubleArray(101) { kotlin.math.cos(it * .13) * .01 }
-        fun kernel() = PrecisionConvolver(left, right, 16, lr, rl)
+        val spectra = ConvolutionSpectra(left, right, 16, lr, rl)
+        fun kernel() = PrecisionConvolver(spectra)
         fun warm(kernel: PrecisionConvolver, frames: Int) {
             val input = DoubleArray(frames * 2) { sinForTest(it) }
             val output = DoubleArray(32)
@@ -115,8 +116,8 @@ class PrecisionConvolverTest {
     }
 
     @Test fun stateMigrationRejectsPendingFramesEosAndDifferentCoefficients() {
-        val previous = PrecisionConvolver(doubleArrayOf(1.0, .25), doubleArrayOf(.5), 16)
-        val replacement = PrecisionConvolver(doubleArrayOf(1.0, .25), doubleArrayOf(.5), 16)
+        val spectra = ConvolutionSpectra(doubleArrayOf(1.0, .25), doubleArrayOf(.5), 16)
+        val previous = PrecisionConvolver(spectra); val replacement = PrecisionConvolver(spectra)
         previous.queueInput(DoubleArray(32) { .25 }, 0, 16)
         assertFalse(replacement.copyStateFrom(previous))
         previous.readOutput(DoubleArray(32), 0, 16)
@@ -130,6 +131,113 @@ class PrecisionConvolverTest {
         assertFalse(replacement.copyStateFrom(previous))
         previous.queueEndOfInput(ConvolutionTailMode.FULL)
         assertFalse(replacement.copyStateFrom(previous))
+    }
+
+    // short enough blocks to have parts of many sizes
+    private fun long(frames: Int, seed: Int) = Random(seed).let { random -> DoubleArray(frames) { random.nextDouble(-.1, .1) * kotlin.math.exp(-3.0 * it / frames) } }
+    private val room = ConvolutionSpectra(long(60_000, 1), long(41_111, 2), 32, long(50_003, 3), long(60_000, 4))
+
+    // few enough samples to work it out directly
+    private fun sparse(frames: Int, seed: Int) = Random(seed).let { random ->
+        DoubleArray(frames * 2).also { x -> repeat(80) { x[random.nextInt(x.size)] = random.nextDouble(-1.0, 1.0) } }
+    }
+
+    private fun directly(input: DoubleArray, paths: List<DoubleArray>, frames: Int): DoubleArray {
+        val result = DoubleArray(frames * 2)
+        for (at in input.indices) if (input[at] != 0.0) for (output in 0..1) {
+            val path = paths[(at and 1) + output * 2]
+            for (tap in 0 until minOf(path.size, frames - at / 2)) result[(at / 2 + tap) * 2 + output] += input[at] * path[tap]
+        }
+        return result
+    }
+
+    @Test fun longMatrixIsExactAcrossPartsOfEverySize() {
+        assertTrue("sizes ${room.levels.map { it.size }}", room.levels.size >= 3)
+        val paths = listOf(long(60_000, 1), long(60_000, 4), long(50_003, 3), long(41_111, 2))
+        val input = sparse(90_017, 6)
+        val expected = directly(input, paths, 90_017 + 59_999)
+        for (split in intArrayOf(32, 777)) {
+            val actual = stream(PrecisionConvolver(room), input, split, ConvolutionTailMode.FULL)
+            assertEquals(expected.size, actual.size)
+            val error = expected.indices.maxOf { abs(expected[it] - actual[it]) } / expected.maxOf(::abs)
+            assertTrue("error ${20 * kotlin.math.log10(error)} dB", error < 1e-13)
+        }
+    }
+
+    @Test fun aSeekOrAnEditInTheMiddleOfABigPartLeavesNothingBehind() {
+        val warm = DoubleArray(130_000) { sinForTest(it) }
+        val next = sparse(70_000, 9)
+        val fresh = stream(PrecisionConvolver(room), next, 32)
+        for (blocks in listOf(1, 77, 300, 1_021, 2_000)) {
+            val kernel = PrecisionConvolver(room)
+            stream(kernel, warm.copyOf(blocks * 64), 32)
+            kernel.reset()
+            assertArrayEquals("seek after $blocks blocks", fresh, stream(kernel, next, 32), 0.0)
+        }
+        for (blocks in listOf(1, 77, 300, 1_021, 2_000)) {
+            // three edits in a row, and every one of them goes on playing for a crossfade
+            val whole = PrecisionConvolver(room); val chain = List(4) { PrecisionConvolver(room) }
+            val scratch = DoubleArray(64); val expected = DoubleArray(64)
+            fun step(kernel: PrecisionConvolver, at: Int, into: DoubleArray) { assertEquals(32, kernel.queueInput(warm, at * 32 % 60_000, 32)); assertEquals(32, kernel.readOutput(into, 0, 32)) }
+            repeat(blocks) { step(whole, it, scratch); step(chain[0], it, scratch) }
+            for (edit in 1..3) {
+                assertTrue(chain[edit].copyStateFrom(chain[edit - 1]))
+                assertFalse("one that is read from has to stay as it is", chain[edit - 1].copyStateFrom(whole))
+                repeat(500) { n ->
+                    val at = blocks + (edit - 1) * 500 + n
+                    step(whole, at, expected)
+                    step(chain[edit], at, scratch); assertArrayEquals(expected, scratch, 0.0)
+                    if (n < 90) { step(chain[edit - 1], at, scratch); assertArrayEquals(expected, scratch, 0.0) }
+                }
+            }
+        }
+    }
+
+    @Test fun editsOfARackNeverTransformAnImpulseAgain() {
+        val taps = FloatArray(90_000) { (kotlin.math.sin(it * .7) * .01 / (1 + it)).toFloat() }
+        val impulse = com.aurora.music.playback.ImpulseResponse(taps, taps.reversedArray(), 48_000)
+        val playing = List(3) { impulse.createConvolver(listOf(48_000, 96_000, 44_100)[it], 1024) }
+        System.gc()
+        for (round in 0 until 3) for ((i, rate) in listOf(48_000, 96_000, 44_100).withIndex())
+            assertTrue("$rate Hz", impulse.createConvolver(rate, 1024).copyStateFrom(playing[i]))
+        assertFalse("another block size", impulse.createConvolver(48_000, 128).copyStateFrom(playing[0]))
+    }
+
+    @Test fun workIsHalvedAndSpreadEvenlyOverTheBlocks() {
+        val taps = long(262_144, 5)
+        for (paths in listOf(ConvolutionSpectra(taps, taps.reversedArray()), room)) {
+            var perBlock = 0.0
+            for (level in paths.levels) {
+                // sums and products
+                fun work(from: Int, until: Int) = (from until until).sumOf { step ->
+                    val at = step * ConvolutionSpectra.STEP; val bins = (level.steps[at + 4] - level.steps[at + 3]).toDouble()
+                    when (level.steps[at]) {
+                        ConvolutionSpectra.CLEAR -> 0.0
+                        ConvolutionSpectra.MULTIPLY -> bins * minOf(2, level.paths[level.steps[at + 1]]!!.partitions - level.steps[at + 2]) * 8
+                        ConvolutionSpectra.SEPARATE, ConvolutionSpectra.JOIN -> bins * 14
+                        else -> bins * if (level.steps[at + 2] == level.fft.passes - 1) 16 else 34
+                    }
+                }
+                val shares = List(level.blocks) { work(level.shares[it], level.shares[it + 1]) }
+                assertEquals("every step is done once", level.steps.size / ConvolutionSpectra.STEP, level.shares.last())
+                assertTrue("size ${level.size}: $shares", shares.max() < shares.average() * 1.7)
+                perBlock += shares.average()
+            }
+            // what equal parts of one block take
+            val block = paths.blockSize
+            val uniform = paths.levels.sumOf { level -> level.paths.sumOf { it?.partitions ?: 0 } * level.blocks }.toDouble() * block * 8
+            assertTrue("$perBlock against $uniform", perBlock < uniform / 2)
+        }
+    }
+
+    @Test fun secondsAtTheHighestRateAreTaken() {
+        val taps = DoubleArray(PrecisionConvolver.MAX_IR_FRAMES).also { it[0] = .5; it[it.lastIndex] = .25 }
+        val input = DoubleArray(40).also { it[6] = 1.0; it[31] = -1.0 }
+        val out = stream(PrecisionConvolver(taps, taps), input, 20, ConvolutionTailMode.FULL)
+        assertEquals((20 + taps.size - 1) * 2, out.size)
+        val heard = out.indices.filter { abs(out[it]) > 1e-13 }
+        assertEquals(listOf(6, 31, 6 + taps.lastIndex * 2, 31 + taps.lastIndex * 2), heard)
+        assertEquals(.25, out[heard[2]], 1e-14)
     }
 
     @Test fun binary64RetainsQuietSamplesAndSubFloat32CoefficientDetail() {

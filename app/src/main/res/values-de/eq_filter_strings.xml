@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Filterform"</string>
+    <string name="eq_curve_matched">"Angepasst"</string>
+    <string name="eq_curve_classic">"Klassisch"</string>
+    <string name="eq_curve_matched_about">"Bänder am oberen Ende des Bereichs behalten die Form eines analogen Filters. Bei der Wiedergabe wird der Prozessor nicht stärker belastet."</string>
+    <string name="eq_curve_classic_about">"Die übliche digitale Formel, die am oberen Ende des Bereichs schmaler wird. Profile von AutoEq und Equalizer APO sind dafür gemacht."</string>
+    <string name="eq_phase_minimum">"Minimal"</string>
+    <string name="eq_phase_mixed">"Gemischt"</string>
+    <string name="eq_phase_linear">"Linear"</string>
+    <string name="eq_phase_minimum_about">"Keine zusätzliche Verzögerung. Jedes Band verschiebt auch die Phase um sich herum, wie ein analoger Equalizer."</string>
+    <string name="eq_phase_mixed_about">"Fügt %1$d ms Verzögerung hinzu und belastet den Prozessor stärker. Über 600 Hz bleibt die Phase unverändert, im Bass ist sie minimal, damit Bassbänder nicht zu früh klingen."</string>
+    <string name="eq_phase_linear_about">"Fügt %1$d ms Verzögerung hinzu und belastet den Prozessor stärker. Die Phase bleibt überall unverändert, aber starke, schmale Bassbänder können leise schon vor dem eigentlichen Ton hörbar sein."</string>
+    <string name="eq_phase_all_pass">"Allpassfilter ändern nur die Phase und bewirken daher nichts, wo sie unverändert bleibt."</string>
+    <string name="eq_response_delay">"Die konstante Verzögerung von %1$d ms ist in Phase und Gruppenlaufzeit nicht enthalten."</string>
+</resources>

@@ -7,9 +7,9 @@ import com.aurora.music.playback.DspParams
 import com.aurora.music.playback.ImpulseResponse
 import java.util.concurrent.Executors
 
-private class RackOutputDelay(private val format: AudioStreamFormat) {
-    // nearly every delay is short, a longer one makes room when it comes
-    private var capacity = format.sampleRate / 5 + 1
+private class RackOutputDelay(private val format: AudioStreamFormat, longest: Int) {
+    // a fifth of a second is always kept, to play on from when a delay comes in
+    private var capacity = roomFor(format, longest)
     private var history = DoubleArray(capacity * 2)
     private val tail = AudioBlock(format, ProductionSerialRack.OUTPUT_FRAMES)
     private var position = 0
@@ -25,22 +25,40 @@ private class RackOutputDelay(private val format: AudioStreamFormat) {
     val isEnded get() = remainingTail == 0
     // once it stands still, it only gives the same samples later
     val changing get() = changeFrames > 0 && changePosition < changeFrames && frames != previousFrames
-    fun setFrames(value: Int, fadeFrames: Int = 0) {
+    fun setFrames(value: Int, fadeFrames: Int = 0, spare: DoubleArray? = null) {
         require(value in 0..format.sampleRate * 2)
-        if (value >= capacity) grow(value + 1)
+        if (value >= capacity) moveTo(spare?.takeIf { it.size > value * 2 } ?: DoubleArray((value + 1) * 2))
         previousFrames = frames; frames = value; changeFrames = fadeFrames
         // the fade waits until there is something that old
         changePosition = if (fadeFrames == 0) 0 else -(value - stored).coerceAtLeast(0)
     }
+    fun reaches(value: Int) = value <= maxOf(frames, stored)
     fun undoChange(value: Int) { frames = value; previousFrames = value; changeFrames = 0 }
-    private fun grow(size: Int) {
-        val grown = DoubleArray(size * 2)
-        for (i in 0 until capacity) for (channel in 0..1) grown[i * 2 + channel] = history[(position + i) % capacity * 2 + channel]
-        position = capacity; history = grown; capacity = size
+    private fun moveTo(larger: DoubleArray) {
+        unroll(history, position, larger)
+        position = capacity; history = larger; capacity = larger.size / 2
+    }
+    // the oldest frame comes first
+    private fun unroll(from: DoubleArray, start: Int, to: DoubleArray) {
+        System.arraycopy(from, start * 2, to, 0, from.size - start * 2)
+        System.arraycopy(from, 0, to, from.size - start * 2, start * 2)
+    }
+    private fun steady(block: AudioBlock) {
+        val count = block.frameCount
+        val end = minOf(count, capacity - position)
+        System.arraycopy(block.samples, 0, history, position * 2, end * 2)
+        System.arraycopy(block.samples, end * 2, history, 0, (count - end) * 2)
+        if (frames > 0) {
+            val read = (position - frames).let { if (it < 0) it + capacity else it }
+            val first = minOf(count, capacity - read)
+            System.arraycopy(history, read * 2, block.samples, 0, first * 2)
+            System.arraycopy(history, 0, block.samples, first * 2, (count - first) * 2)
+        }
+        position = (position + count).let { if (it >= capacity) it - capacity else it }
     }
     fun process(block: AudioBlock) {
         seenInput = seenInput || block.frameCount > 0
-        for (i in 0 until block.frameCount) {
+        if (!changing && frames + block.frameCount <= capacity) steady(block) else for (i in 0 until block.frameCount) {
             val blend = if (changeFrames == 0 || changePosition >= changeFrames) 1.0 else (++changePosition).toDouble().div(changeFrames).coerceIn(0.0, 1.0)
             val read = (position - frames + capacity) % capacity
             val oldRead = (position - previousFrames + capacity) % capacity
@@ -66,13 +84,17 @@ private class RackOutputDelay(private val format: AudioStreamFormat) {
         history.fill(0.0); position = 0; previousFrames = frames; changeFrames = 0; changePosition = 0; stored = 0
         seenInput = false; remainingTail = -1; time = AUDIO_TIME_UNSET; frame = AUDIO_TIME_UNSET
     }
-    fun copyStateFrom(previous: RackOutputDelay) {
-        if (frames != previous.frames || format != previous.format) return
+    fun copyStateFrom(previous: RackOutputDelay): Boolean {
+        if (frames != previous.frames || format != previous.format) return false
         if (capacity < previous.capacity) { capacity = previous.capacity; history = DoubleArray(capacity * 2) }
-        history.fill(0.0)
-        for (i in 0 until previous.capacity * 2) history[i] = previous.history[(previous.position * 2 + i) % previous.history.size]
+        java.util.Arrays.fill(history, previous.capacity * 2, history.size, 0.0)
+        unroll(previous.history, previous.position, history)
         position = previous.capacity % capacity; previousFrames = frames; changeFrames = 0
         stored = previous.stored; seenInput = previous.seenInput; time = previous.time; frame = previous.frame
+        return true
+    }
+    companion object {
+        fun roomFor(format: AudioStreamFormat, frames: Int) = maxOf(format.sampleRate / 5, frames) + ProductionSerialRack.OUTPUT_FRAMES
     }
 }
 
@@ -82,12 +104,15 @@ class ProductionRackProcessor {
     private data class Request(val rate: Int, val rack: ProcessingRack?, val legacy: DspParams,
         val effects: Boolean, val convolution: Boolean, val makeupDb: Float, val impulse: ImpulseResponse?, val legacyKey: List<Any>, val impulseMap: Map<String, ImpulseResponse>,
         val correction: HeadphoneCorrection?)
-    private data class Prepared(val request: Request, val graph: ProductionSerialRack?, val failure: String?, val replaces: Boolean = true,
+    private data class Prepared(val request: Request, val graph: ProductionSerialRack?, val failure: String?, val replaces: Boolean = true, val longest: Int = 0,
         val mixOutput: AudioBlock? = graph?.let { AudioBlock(it.format, ProductionSerialRack.OUTPUT_FRAMES) },
         val input: AudioBlock? = graph?.let { AudioBlock(it.format, ProductionSerialRack.INPUT_FRAMES) },
         val inputSlice: AudioBlock? = graph?.let { AudioBlock(it.format, ProductionSerialRack.INPUT_FRAMES) },
         val fadingSlice: AudioBlock? = graph?.let { AudioBlock(it.format, ProductionSerialRack.INPUT_FRAMES) },
-        val outputDelay: RackOutputDelay? = graph?.let { RackOutputDelay(it.format) })
+        val outputDelay: RackOutputDelay? = graph?.let { RackOutputDelay(it.format, longest) },
+        // the delay of the graph before this one may have to grow to match it
+        val spareDelay: DoubleArray? = graph?.takeIf { it.latencyFrames >= it.format.sampleRate / 5 }
+            ?.let { DoubleArray(RackOutputDelay.roomFor(it.format, it.latencyFrames) * 2) })
     private val lock = Any()
     private var rate = 0
     private var desiredRack: ProcessingRack? = null
@@ -101,6 +126,8 @@ class ProductionRackProcessor {
     @Volatile private var requested: Request? = null
     @Volatile private var completed: Prepared? = null
     private var workerRunning = false
+    // the most that any graph so far has looked ahead
+    private var longestLatency = 0
     private var active: Prepared? = null
     private var fading: ProductionSerialRack? = null
     private var fadingPrepared: Prepared? = null
@@ -135,6 +162,8 @@ class ProductionRackProcessor {
     private var fed = false
     private var fadingDelay = 0
     @Volatile var relativeVolume: Double = 1.0
+    @Volatile var volumeFraction: Double = Double.NaN
+    @Volatile var fullScaleDb: Double = Double.NaN
     val latencyFrames: Int get() = (active?.graph?.latencyFrames ?: 0) + (active?.outputDelay?.frames ?: 0)
     val tailFrames: Int get() = (active?.graph?.tailFrames ?: 0) + (active?.outputDelay?.frames ?: 0)
     val processingChangesSamples: Boolean get() = active?.graph?.processingChangesSamples == true || fading != null ||
@@ -193,6 +222,8 @@ class ProductionRackProcessor {
         applyPrepared()
         val graph = active?.graph ?: return false
         graph.relativeVolume = relativeVolume; fading?.relativeVolume = relativeVolume
+        graph.volumeFraction = volumeFraction; fading?.volumeFraction = volumeFraction
+        graph.fullScaleDb = fullScaleDb; fading?.fullScaleDb = fullScaleDb
         require(block.format == graph.format && block.frameCount <= ProductionSerialRack.INPUT_FRAMES)
         val owned = checkNotNull(input)
         owned.begin(block.frameCount, block.presentationTimeUs, block.firstFramePosition)
@@ -325,8 +356,11 @@ class ProductionRackProcessor {
         val oldPrepared = active?.takeIf { fed }
         val old = oldPrepared?.graph
         if (old?.hasPendingData == true) return
+        val commonLatency = maxOf((old?.latencyFrames ?: 0) + (oldPrepared?.outputDelay?.frames ?: 0), candidate.graph.latencyFrames)
+        // a delay longer than what has played so far needs the old graph at full level until it is filled
         val inputTailHandover = old != null && old.supportsInputTailHandover && candidate.graph.supportsInputTailHandover &&
-            (old.tailFrames > 0 || candidate.graph.tailFrames > 0 || (oldPrepared?.outputDelay?.frames ?: 0) > 0)
+            (old.tailFrames > 0 || candidate.graph.tailFrames > 0 || (oldPrepared.outputDelay?.frames ?: 0) > 0) &&
+            oldPrepared.outputDelay?.reaches(commonLatency - old.latencyFrames) == true
         candidate.graph.reset()
         if (old != null && !inputTailHandover) candidate.graph.copyNodeHistoriesFrom(old)
         else initialLegacyHistory?.let { candidate.graph.copyLegacyHistoryFrom(it) }
@@ -347,17 +381,16 @@ class ProductionRackProcessor {
             fading = old; blendPosition = 0; blendFrames = (candidate.graph.format.sampleRate / 50).coerceAtLeast(1).toLong()
             val oldDelay = checkNotNull(oldPrepared?.outputDelay)
             val newDelay = checkNotNull(candidate.outputDelay)
-            val commonLatency = maxOf(old.latencyFrames + oldDelay.frames, candidate.graph.latencyFrames)
             fadingDelay = oldDelay.frames
-            oldDelay.setFrames(commonLatency - old.latencyFrames, blendFrames.toInt())
+            oldDelay.setFrames(commonLatency - old.latencyFrames, blendFrames.toInt(), candidate.spareDelay)
             newDelay.setFrames(commonLatency - candidate.graph.latencyFrames)
             // - feed full level input to nonlinear stages
             preserveTail = inputTailHandover
-            if (!preserveTail) newDelay.copyStateFrom(oldDelay)
+            val delayFilled = !preserveTail && newDelay.copyStateFrom(oldDelay)
             fadeInputPosition = 0
-            // a graph that looks ahead has nothing to give at first
-            blendWait = if (preserveTail) 0 else minOf(commonLatency, blendFrames.toInt())
-            handoverFrames = blendFrames + if (preserveTail) old.tailFrames + oldDelay.frames else blendWait
+            // an empty delay and a graph that looks ahead have nothing to give at first, and a long filter that starts cold has little
+            blendWait = if (preserveTail) 0 else (if (delayFilled) minOf(commonLatency, blendFrames.toInt()) else commonLatency) + candidate.graph.warmupFrames
+            handoverFrames = blendFrames + if (preserveTail) old.tailFrames + old.ringFrames + oldDelay.frames else blendWait
             directFrames = blendFrames + commonLatency
             releaseFrame = -1; releaseFrames = (candidate.graph.format.sampleRate / 20).coerceAtLeast(1).toLong()
             outputFrames = 0; anchorTimeUs = AUDIO_TIME_UNSET; anchorFrame = AUDIO_TIME_UNSET
@@ -400,7 +433,7 @@ class ProductionRackProcessor {
     fun reset() {
         flush(); active = null; output = null; input = null; inputSlice = null; rackActive = false
         convolutionUnavailableReason = null; correction = null
-        synchronized(lock) { rate = 0; requested = null; completed = null; direct = null; bridge = null }
+        synchronized(lock) { rate = 0; longestLatency = 0; requested = null; completed = null; direct = null; bridge = null }
     }
 
     private fun requestLocked() {
@@ -409,7 +442,7 @@ class ProductionRackProcessor {
         val key = listOf<Any>(p.graphic.toList(), p.graphicFreqs.toList(), p.parametric,
             p.graphicQ, p.preampDb, p.balance, p.width, p.crossfeed, p.saturation,
             p.delayLeftMs, p.delayRightMs, p.trimLeftDb, p.trimRightDb, p.limiterEnabled, p.limiterCeilingDb,
-            p.compEnabled, p.compThreshDb, p.compRatio, effects, convolution, makeupDb)
+            p.compEnabled, p.compThreshDb, p.compRatio, p.curve, p.crossfeedModel, effects, convolution, makeupDb)
         val previous = requested
         if (previous != null && previous.rate == rate && previous.rack == desiredRack && previous.impulse === impulse && previous.impulseMap == impulseMap &&
             previous.correction == desiredCorrection &&
@@ -418,6 +451,9 @@ class ProductionRackProcessor {
         completed = null
         if (!workerRunning) { workerRunning = true; PREPARATION.execute { prepare() } }
     }
+
+    private fun prepared(request: Request, graph: ProductionSerialRack, failure: String?, replaces: Boolean = true): Prepared = Prepared(request, graph, failure, replaces,
+        synchronized(lock) { longestLatency = maxOf(longestLatency, graph.latencyFrames); longestLatency })
 
     private fun prepare() {
         while (true) {
@@ -428,7 +464,7 @@ class ProductionRackProcessor {
                 synchronized(lock) { if (direct === it && rate == request.rate) { bridge = first; direct = null } }
             }
             val result = try {
-                Prepared(request, if (request.rack != null) ProductionSerialRack.compile(request.rack, request.rate, request.impulse, request.impulseMap, correction = request.correction)
+                prepared(request, if (request.rack != null) ProductionSerialRack.compile(request.rack, request.rate, request.impulse, request.impulseMap, correction = request.correction)
                     else ProductionSerialRack.compileLegacy(request.rate, request.legacy, request.effects, request.convolution,
                         request.makeupDb, request.impulse, request.correction), null)
             } catch (failure: Exception) {
@@ -443,7 +479,7 @@ class ProductionRackProcessor {
                     replaces = false
                     ProductionSerialRack.compileLegacy(request.rate, DspParams(limiterEnabled = false), false, false, 0f, null)
                 }
-                Prepared(request, fallback, failure.message ?: "Processing rack could not be prepared", replaces)
+                prepared(request, fallback, failure.message ?: "Processing rack could not be prepared", replaces)
             }
             synchronized(lock) {
                 if (requested === request) { completed = result; workerRunning = false; return }

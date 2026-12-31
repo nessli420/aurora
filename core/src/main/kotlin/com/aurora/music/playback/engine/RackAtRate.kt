@@ -12,20 +12,28 @@ internal class RackAtRate(saved: ProcessingRack, private val rate: Int, private 
     private val nodes = saved.nodes.toMutableList()
     private val skipped = HashMap<String, String>()
     private val oversampling = HashMap<String, Int>()
+    private val minimumPhase = HashSet<String>()
     val rack: ProcessingRack
     val impulseSkipped: Boolean get() = nodes.any { it.kind == RackNodeKind.CONVOLUTION && it.id in skipped }
 
     init {
         for (i in nodes.indices) if (nodes[i].runs && highestFrequency(nodes[i]) >= rate * .5) skip(i, "above half the sample rate")
         while (nodes.sumOf(::oversampledFrames) > OVERSAMPLED_FRAMES) {
-            val i = nodes.indices.filter { nodes[it].kind == RackNodeKind.SATURATION && oversampledFrames(nodes[it]) > 0 }
-                .maxByOrNull { nodes[it].oversampling ?: 1 } ?: break
-            val factor = (nodes[i].oversampling ?: 1) / 2
-            nodes[i] = nodes[i].copy(oversampling = factor); oversampling[nodes[i].id] = factor
+            // a tone stage has no version without oversampling
+            val i = nodes.indices.filter { factor(nodes[it]) > if (nodes[it].kind == RackNodeKind.TONE) 2 else 1 }.maxByOrNull { factor(nodes[it]) } ?: break
+            val factor = factor(nodes[i]) / 2
+            nodes[i] = if (nodes[i].kind == RackNodeKind.TONE) nodes[i].copy(tone = nodes[i].tone?.copy(oversampling = factor)) else nodes[i].copy(oversampling = factor)
+            oversampling[nodes[i].id] = factor
         }
         keepWithin(OVERSAMPLED_FRAMES, "too much oversampling at this sample rate", ::oversampledFrames)
         keepWithin(DELAY_SAMPLES, "too much delay memory at this sample rate", ::delaySamples)
         keepWithin(PrecisionConvolver.MAX_IR_FRAMES * 2L, "impulse response too long at this sample rate", ::impulseSamples)
+        var left = PrecisionConvolver.MAX_IR_FRAMES * 2L - nodes.sumOf(::impulseSamples)
+        for (i in nodes.indices) if (nodes[i].runs && nodes[i].phase != RackEqPhase.MINIMUM) {
+            left -= PhasedEq.frames(rate) * 2L
+            // the curve matters more than the phase
+            if (left < 0) { minimumPhase += nodes[i].id; nodes[i] = nodes[i].copy(eqPhase = null) }
+        }
         rack = saved.copy(nodes = nodes)
     }
 
@@ -37,7 +45,13 @@ internal class RackAtRate(saved: ProcessingRack, private val rate: Int, private 
         node.kind == RackNodeKind.CONVOLUTION && impulseOf(node) == null -> " (unavailable: no impulse response)"
         node.wet < 1f -> " (${(node.wet * 100).toInt()}% wet)"
         else -> ""
-    } + (oversampling[node.id]?.let { " ($it× oversampling at this sample rate)" } ?: "")
+    } + phaseNote(node) + (if (node.runs && node.loudness?.curve == RackLoudnessCurve.ISO_226) " (ISO 226)" else "") + (oversampling[node.id]?.let { " ($it× oversampling at this sample rate)" } ?: "")
+
+    private fun phaseNote(node: ProcessingRackNode): String = when {
+        node.id in minimumPhase -> " (minimum phase: too much convolution at this sample rate)"
+        !node.runs || node.phase == RackEqPhase.MINIMUM -> ""
+        else -> " (${node.phase.name.lowercase()} phase, ${Math.round(PhasedEq.latencyMs(node.phase, rate))} ms)"
+    }
 
     private fun skip(index: Int, reason: String) {
         skipped[nodes[index].id] = reason
@@ -59,11 +73,13 @@ internal class RackAtRate(saved: ProcessingRack, private val rate: Int, private 
         else -> 0.0
     }
 
-    private fun oversampledFrames(node: ProcessingRackNode): Long = if (!node.runs) 0L else when (node.kind) {
-        RackNodeKind.SATURATION -> (node.oversampling ?: 1).let { if (it > 1) it.toLong() * rate else 0L }
-        RackNodeKind.TONE -> (node.tone ?: RackTone()).let { if (it.mode != RackToneMode.BASS && it.amount > 0 && it.driveDb > 0) 2L * rate else 0L }
-        else -> 0L
+    private fun factor(node: ProcessingRackNode): Int = if (!node.runs) 1 else when (node.kind) {
+        RackNodeKind.SATURATION -> node.oversampling ?: 1
+        RackNodeKind.TONE -> (node.tone ?: RackTone.STORED).let { if (it.bends) it.oversampling else 1 }
+        else -> 1
     }
+
+    private fun oversampledFrames(node: ProcessingRackNode): Long = factor(node).let { if (it > 1) it.toLong() * rate else 0L }
 
     private fun delaySamples(node: ProcessingRackNode): Long = if (!node.runs) 0L else when (node.kind) {
         RackNodeKind.SPACE -> (node.space ?: RackSpace()).let {

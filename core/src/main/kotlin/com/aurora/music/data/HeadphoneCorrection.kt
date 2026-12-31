@@ -5,7 +5,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 
 /** Filters that even out a pair of headphones or a speaker. [source] says where they come from. */
-data class HeadphoneCorrection(val name: String, val eq: ParsedEq, val source: String = "") {
+data class HeadphoneCorrection(val name: String, val eq: ParsedEq, val source: String = "", val curve: EqCurve = EqCurve.COMPATIBLE) {
     /** how the signal path calls it. */
     val title: String get() = "Headphone correction: $name"
 }
@@ -40,7 +40,7 @@ object HeadphoneCorrectionCodec {
         require(name.isNotEmpty()) { "Name the correction first." }
         val eq = RackEqTextCodec.validate(correction.eq)
         require(eq.preampDb != 0f || eq.filterCount > 0) { "This correction has no filters." }
-        return HeadphoneCorrection(name, eq, text(correction.source))
+        return correction.copy(name = name, eq = eq, source = text(correction.source))
     }
 
     fun encode(value: HeadphoneCorrections): String {
@@ -55,6 +55,7 @@ object HeadphoneCorrectionCodec {
                     addProperty("key", device.deviceKey); addProperty("label", text(device.deviceLabel))
                     addProperty("name", correction.name); addProperty("source", correction.source)
                     addProperty("preampDb", correction.eq.preampDb)
+                    if (correction.curve != EqCurve.COMPATIBLE) addProperty("curve", correction.curve.name)
                     add("bands", bands(correction.eq.bands)); add("left", bands(correction.eq.left)); add("right", bands(correction.eq.right))
                 })
             } })
@@ -69,7 +70,7 @@ object HeadphoneCorrectionCodec {
         require(o["version"].isJsonPrimitive && o["version"].asJsonPrimitive.isNumber && o["version"].asDouble == 1.0) { "Unsupported headphone correction version." }
         require(o["enabled"].isJsonPrimitive && o["enabled"].asJsonPrimitive.isBoolean && o["devices"].isJsonArray) { "Invalid headphone corrections." }
         val devices = o["devices"].asJsonArray.map { element ->
-            require(element.isJsonObject && element.asJsonObject.keySet() == deviceFields) { "Invalid headphone correction." }
+            require(element.isJsonObject && element.asJsonObject.keySet() - "curve" == deviceFields) { "Invalid headphone correction." }
             val device = element.asJsonObject
             fun string(key: String): String { val v = device[key]; require(v.isJsonPrimitive && v.asJsonPrimitive.isString) { "Invalid correction $key." }; return v.asString }
             fun filters(key: String): List<ParamBand> { require(device[key].isJsonArray) { "Invalid correction $key." }
@@ -81,7 +82,8 @@ object HeadphoneCorrectionCodec {
             val key = string("key")
             require(key.isNotBlank() && key.length <= MAX_KEY) { "Invalid output identity." }
             DeviceCorrection(key, text(string("label")), validate(HeadphoneCorrection(string("name"),
-                ParsedEq(device["preampDb"].asFloat, filters("bands"), filters("left"), filters("right")), string("source"))))
+                ParsedEq(device["preampDb"].asFloat, filters("bands"), filters("left"), filters("right")), string("source"),
+                if (device.has("curve")) EqCurve.valueOf(string("curve")) else EqCurve.COMPATIBLE)))
         }
         require(devices.size <= MAX_DEVICES && devices.map { it.deviceKey }.distinct().size == devices.size) { "Invalid headphone corrections." }
         HeadphoneCorrections(o["enabled"].asBoolean, devices)

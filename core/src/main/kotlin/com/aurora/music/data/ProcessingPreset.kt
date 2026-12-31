@@ -77,7 +77,7 @@ private data class ProcessingPresetDto(
 )
 
 object ProcessingPresetCodec {
-    const val SCHEMA_VERSION = 6
+    const val SCHEMA_VERSION = 7
     const val MAX_PRESETS = 100
     private const val MAX_JSON_CHARS = 2_000_000
     private val gson = Gson()
@@ -122,7 +122,7 @@ object ProcessingPresetCodec {
         require(element.isJsonObject) { "A saved preset is not an object." }
         val o = element.asJsonObject
         val version = number(o, "schemaVersion")
-        require(version in setOf(1.0, 2.0, 3.0, 4.0, 5.0, SCHEMA_VERSION.toDouble())) { "Unsupported preset schema version." }
+        require(version in setOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, SCHEMA_VERSION.toDouble())) { "Unsupported preset schema version." }
         val keys = setOf("id", "name", "schemaVersion", "createdAtMs", "audio", "playback", "activeEqProfile", "irSha256")
         require(o.keySet() == when { version == 1.0 -> keys; version >= 4.0 -> keys + setOf("rack", "rackImpulseAssets"); else -> keys + "rack" }) { "Preset fields are incomplete or unsupported." }
         string(o, "id"); string(o, "name"); number(o, "createdAtMs")
@@ -137,25 +137,33 @@ object ProcessingPresetCodec {
         val playback = requireNotNull(dto.playback) { "Missing playback settings." }
         if (version < 4.0) {
             require(!playback.has("outputRatePolicy")) { "Output policy requires preset version 4." }
-            playback.add("outputRatePolicy", gson.toJsonTree(OutputRatePolicy()))
+            playback.add("outputRatePolicy", gson.toJsonTree(OutputRatePolicyCodec.LEGACY))
         }
         if (version < 5.0) {
             require(!playback.has("usbOutputMode") && !playback.has("usbFallbackPolicy")) { "USB policy requires preset version 5." }
             playback.addProperty("usbOutputMode", UsbOutputMode.DIRECT.name)
             playback.addProperty("usbFallbackPolicy", UsbFallbackPolicy.PAUSE.name)
         }
-        val savedOutputPolicy = playback.getAsJsonObject("outputRatePolicy")
-        if (version < 6.0 && !savedOutputPolicy.has("noiseShaping")) savedOutputPolicy.addProperty("noiseShaping", false)
+        if (version in 4.0..6.0) {
+            // dither was two switches, and the resampler had no choice
+            val old = playback.getAsJsonObject("outputRatePolicy").deepCopy().apply { addProperty("schemaVersion", 2) }
+            if (version < 6.0 && !old.has("noiseShaping")) old.addProperty("noiseShaping", false)
+            playback.add("outputRatePolicy", gson.toJsonTree(OutputRatePolicyCodec.decode(old.toString()).getOrThrow()))
+        }
         validateShape(playback, playbackShape)
-        val a = readAudio(audio)
-        val outputJson = savedOutputPolicy.deepCopy().apply { addProperty("schemaVersion", 2) }
+        val hasCurve = version >= 7.0 || audio.has("dspEqCurve"); val hasModel = version >= 7.0 || audio.has("dspCrossfeedModel")
+        val stored = readAudio(audio, hasCurve = version >= 7.0)
+        // the same choices as for preferences without them, or a preset in use would look changed
+        val a = stored.copy(dspEqCurve = if (hasCurve) stored.dspEqCurve else curveFromBefore(stored.dspParametric.isEmpty() && stored.dspGraphicBands.all { it == 0f }),
+            dspCrossfeedModel = if (hasModel) stored.dspCrossfeedModel else crossfeedFromBefore(stored.dspCrossfeed))
+        val outputJson = playback.getAsJsonObject("outputRatePolicy").deepCopy().apply { addProperty("schemaVersion", 3) }
         val outputPolicy = OutputRatePolicyCodec.decode(outputJson.toString()).getOrThrow()
         val mode = UsbOutputPolicy.decodeMode(string(playback, "usbOutputMode")).getOrThrow()
         val fallback = UsbOutputPolicy.decodeFallback(string(playback, "usbFallbackPolicy")).getOrThrow()
         val p = gson.fromJson(playback, ProcessingPlaybackPrefs::class.java).copy(
             outputRatePolicy = outputPolicy, usbOutputMode = mode, usbFallbackPolicy = fallback)
         validatePlayback(p)
-        val rack = if (version == 1.0) ProcessingRack.legacy(a, p.monoAudio)
+        val rack = if (version == 1.0) ProcessingRack.legacy(stored, p.monoAudio)
             else ProcessingRackCodec.read(requireNotNull(dto.rack) { "Missing processing rack." })
         val hash = requireNotNull(dto.irSha256)
         require(hash.isEmpty() || hash.matches(Regex("[0-9a-f]{64}"))) { "Invalid impulse response checksum." }
@@ -210,8 +218,13 @@ object ProcessingPresetCodec {
         return v.asDouble.also { require(it.isFinite()) { "Invalid $key number." } }
     }
 
-    internal fun readAudio(audio: JsonObject): AudioPrefs {
+    // settings from before the choices were made with the older curve and crossfeed
+    internal fun readAudio(audio: JsonObject, hasCurve: Boolean): AudioPrefs {
+        if (!hasCurve && !audio.has("dspEqCurve")) audio.addProperty("dspEqCurve", EqCurve.COMPATIBLE.name)
+        if (!hasCurve && !audio.has("dspCrossfeedModel")) audio.addProperty("dspCrossfeedModel", CrossfeedModel.CLASSIC.name)
         validateShape(audio, audioShape)
+        require(EqCurve.entries.any { it.name == audio.get("dspEqCurve").asString }) { "Unsupported equalizer curve." }
+        require(CrossfeedModel.entries.any { it.name == audio.get("dspCrossfeedModel").asString }) { "Unsupported crossfeed model." }
         return validateAudio(gson.fromJson(audio, AudioPrefs::class.java).copy(
             dspParametric = audio.getAsJsonArray("dspParametric").map { ParamBandCodec.read(it.asJsonObject) }))
     }

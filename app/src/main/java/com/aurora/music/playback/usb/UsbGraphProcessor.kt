@@ -43,6 +43,7 @@ class UsbGraphProcessor(
     var rateFallbackReason: String? = null; private set
     var outputTimeUs: Long = C.TIME_UNSET; private set
     val resamplingLatencyFrames: Int get() = resampler?.lookaheadFrames ?: 0
+    val resamplerQuality: ResamplerQuality? get() = resampler?.quality
     val inputDurationUs: Long get() = if (source.sampleRate > 0) submitted * 1_000_000L / source.sampleRate else 0
     val isEnded: Boolean get() = ended && engineEnded && engine.isEnded && pendingEngineOutput == null &&
         (resampler?.isEnded != false) && !bytes.hasRemaining()
@@ -74,7 +75,7 @@ class UsbGraphProcessor(
         decoded = AudioBlock(AudioStreamFormat(format.sampleRate, if (format.channelCount == 1) ChannelLayout.MONO else ChannelLayout.STEREO), 256)
         input = AudioBlock(AudioStreamFormat(format.sampleRate, ChannelLayout.STEREO), 256)
         converted = AudioBlock(AudioStreamFormat(chosen.sampleRate, ChannelLayout.STEREO), 8192)
-        resampler = if (chosen.sampleRate != format.sampleRate) BandlimitedResampler(format.sampleRate, chosen.sampleRate) else null
+        resampler = if (chosen.sampleRate != format.sampleRate) BandlimitedResampler(format.sampleRate, chosen.sampleRate, quality = policy().resampler) else null
         endFrames = format.encoderPadding
         held = DoubleArray((endFrames + 256) * 2)
         engine.configure(format.sampleRate)
@@ -173,7 +174,7 @@ class UsbGraphProcessor(
         val needsQuantization = inputEncoding == PcmEncoding.FLOAT_32_LE ||
             inputEncoding.integerBits > outputEncoding.integerBits || engine.processingChangesSamples || resampler != null || gain != 1.0
         PcmBoundary.encode(block, outputEncoding, bytes,
-            dither.select(if (needsQuantization) policy().ditherMode else OutputDitherMode.OFF))
+            dither.select(if (needsQuantization) policy().ditherMode(outputEncoding) else OutputDitherMode.OFF))
         bytes.flip()
         after?.observe(bytes, bytes.position(), bytes.limit(), outputTimeUs)
         produced += block.frameCount
@@ -190,6 +191,8 @@ class UsbGraphProcessor(
         ended = false; engineEnded = false; resamplerEnded = false
         pendingEngineOutput = null; pendingEngineOffset = 0
         resampler?.reset()
+        // a new choice of filter starts with the next seek
+        resampler = resampler?.let { if (it.quality == policy().resampler) it else BandlimitedResampler(it.sourceRate, it.targetRate, quality = policy().resampler) }
         dither.reset()
     }
 

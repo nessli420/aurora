@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"Convertisseur de fréquence d\'échantillonnage"</string>
+    <string name="resampler_standard" formatted="false">"Standard"</string>
+    <string name="resampler_high" formatted="false">"Haute qualité"</string>
+    <string name="resampler_minimum" formatted="false">"Haute qualité, phase minimale"</string>
+    <string name="resampler_about_standard" formatted="false">"Le moins de temps processeur, moins de 1 ms de retard. La musique à 44,1 kHz perd environ 1 dB à 20 kHz."</string>
+    <string name="resampler_about_high" formatted="false">"Garde la musique à 44,1 kHz linéaire jusqu\'à 20 kHz. Demande plus de temps processeur que Standard et ajoute environ 2,5 ms de retard."</string>
+    <string name="resampler_about_minimum" formatted="false">"Même plage que Haute qualité, presque sans oscillation avant un son. L\'oscillation dure plus longtemps après, et les notes les plus aiguës sont légèrement décalées dans le temps. Moins de 0,5 ms de retard."</string>
+    <string name="dither_automatic" formatted="false">"Automatique"</string>
+    <string name="dither_about_automatic" formatted="false">"Ajoute un dither TPDF quand l\'audio modifié sort en 16 bits. Les résolutions supérieures n\'en reçoivent pas."</string>
+    <string name="dither_about_off" formatted="false">"L\'audio modifié est arrondi sans bruit. En 16 bits, cela peut déformer les sons très faibles."</string>
+    <string name="dither_about_tpdf" formatted="false">"Ajoute un peu de bruit uniforme pour que l\'arrondi ne laisse pas de distorsion."</string>
+    <string name="dither_about_shaped" formatted="false">"Déplace le bruit là où l\'oreille est la moins sensible, et au-dessus de 20 kHz pour les sorties à partir de 88,2 kHz. Il y a plus de bruit au total. Sous 44,1 kHz, c\'est un simple TPDF."</string>
+</resources>

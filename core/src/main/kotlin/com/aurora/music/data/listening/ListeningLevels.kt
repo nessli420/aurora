@@ -103,8 +103,7 @@ object ListeningMath {
         fun unavailable(reason: String) = ListeningEstimate.Unavailable(reason)
         if (runCatching { validate(profile) }.isFailure) return unavailable("Calibration data is incomplete.")
         val route = observation.route
-        if (route.route.kind != ProcessingRouteKind.ANDROID || route.route.key == null || route.route.key != profile.routeKey)
-            return unavailable("This output has no matching calibration.")
+        if (!matches(profile, route)) return unavailable("This output has no matching calibration.")
         if (route.route.category !in setOf(OutputDeviceCategory.HEADPHONES, OutputDeviceCategory.USB, OutputDeviceCategory.BLUETOOTH))
             return unavailable("Headphone calibration requires a confirmed headphone output.")
         if (confirmedGeneration != route.generation) return unavailable("Confirm the headphones, gain and hardware volume.")
@@ -125,17 +124,32 @@ object ListeningMath {
         if (peak > 1.0 || peak * gain > 1.0) return unavailable("Output may be clipped.")
         val volume = profile.volumeCurve.singleOrNull { it.index == observation.volumeIndex }
             ?: return unavailable("This volume step has no measured calibration.")
-        val sensitivityPerVolt = when (profile.sensitivityUnit) {
-            SensitivityUnit.DB_PER_VOLT -> profile.sensitivityDb
-            SensitivityUnit.DB_PER_MILLIWATT -> profile.sensitivityDb + 10.0 * log10(1000.0 / profile.impedanceOhms)
-        }
         // dac voltage is specified for a full-scale sine, whose digital rms is 1/sqrt(2).
-        val commonDb = sensitivityPerVolt + 20.0 * log10(profile.fullScaleVrms * sqrt(2.0) * gain) +
-            profile.gainDb + profile.hardwareAttenuationDb + volume.attenuationDb
+        val commonDb = fullScaleDb(profile) + 20.0 * log10(sqrt(2.0) * gain) + volume.attenuationDb
         fun level(rms: Double): Double? = if (rms == 0.0) null else commonDb + 20.0 * log10(rms)
         return ListeningEstimate.Available(profile.id, profile.name, level(levels.leftRms), level(levels.rightRms),
             profile.uncertaintyDb, observation.timestampMillis)
     }
+
+    /** what a full scale sine is at the current volume step, or null when the calibration says nothing about it. */
+    fun fullScaleDb(profile: ListeningProfile, observation: ListeningObservation, confirmedGeneration: Long?): Double? {
+        val step = observation.volumeIndex ?: return null
+        if (runCatching { validate(profile) }.isFailure || !matches(profile, observation.route) || observation.volumeMuted ||
+            confirmedGeneration != observation.route.generation || observation.volumeMaximum != profile.volumeMaximum) return null
+        val points = profile.volumeCurve.sortedBy { it.index }
+        val above = points.firstOrNull { it.index >= step } ?: return null
+        val below = points.lastOrNull { it.index <= step } ?: return null
+        val between = if (above.index == below.index) 0.0 else (step - below.index).toDouble() / (above.index - below.index)
+        return fullScaleDb(profile) + below.attenuationDb + between * (above.attenuationDb - below.attenuationDb)
+    }
+
+    private fun matches(profile: ListeningProfile, route: RouteObservation) =
+        route.route.kind == ProcessingRouteKind.ANDROID && route.route.key != null && route.route.key == profile.routeKey
+
+    /** at full volume. */
+    private fun fullScaleDb(profile: ListeningProfile): Double = profile.sensitivityDb +
+        (if (profile.sensitivityUnit == SensitivityUnit.DB_PER_MILLIWATT) 10.0 * log10(1000.0 / profile.impedanceOhms) else 0.0) +
+        20.0 * log10(profile.fullScaleVrms) + profile.gainDb + profile.hardwareAttenuationDb
 
     fun parseVolumeCurve(text: String): List<VolumeCalibration> = text.split(pointSeparator).filter { it.isNotBlank() }.map { token ->
         val pair = token.trim().split('=')

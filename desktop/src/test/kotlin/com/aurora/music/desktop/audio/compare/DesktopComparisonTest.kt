@@ -12,6 +12,8 @@ import com.aurora.music.desktop.audio.decode.wavBytes
 import com.aurora.music.desktop.audio.eventually
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.platform.desktopFileUri
+import com.aurora.music.playback.engine.OutputRatePolicy
+import com.aurora.music.playback.engine.ResamplerQuality
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,6 +48,17 @@ class DesktopComparisonTest {
         assertTrue("frames ${audio.frames}", audio.frames in 48_000 * 14..48_000 * 16)
         assertTrue("residual ${audio.levels}", abs(audio.levels.residualDb) < 0.2)
         assertFalse("identical renders", audio.a.contentEquals(audio.b))
+    }
+
+    @Test fun eachPresetIsConvertedWithItsOwnFilter() = runBlocking {
+        val source = source()
+        fun filtered(quality: ResamplerQuality) = preset("plain", RackNodeKind.GAIN)
+            .copy(playback = ProcessingPlaybackPrefs(outputRatePolicy = OutputRatePolicy(resampler = quality)))
+        val same = ComparisonRenderer.prepare(source, 0, filtered(ResamplerQuality.STANDARD), filtered(ResamplerQuality.STANDARD), 48_000)
+        assertTrue(same.a.contentEquals(same.b))
+        val audio = ComparisonRenderer.prepare(source, 0, filtered(ResamplerQuality.STANDARD), filtered(ResamplerQuality.MINIMUM_PHASE), 48_000)
+        assertFalse("both have the same filter", audio.a.contentEquals(audio.b))
+        assertTrue("the first one is not standard", audio.a.indices.all { abs(audio.a[it] - same.a[it]) < 0.001f })
     }
 
     @Test fun thePlayersVolumeAppliesFromTheFirstSampleOn() = runBlocking {

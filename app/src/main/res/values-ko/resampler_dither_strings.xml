@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"샘플레이트 변환기"</string>
+    <string name="resampler_standard" formatted="false">"표준"</string>
+    <string name="resampler_high" formatted="false">"고품질"</string>
+    <string name="resampler_minimum" formatted="false">"고품질, 최소 위상"</string>
+    <string name="resampler_about_standard" formatted="false">"프로세서 사용이 가장 적고 지연은 1 ms 미만입니다. 44.1 kHz 음악은 20 kHz에서 약 1 dB 줄어듭니다."</string>
+    <string name="resampler_about_high" formatted="false">"44.1 kHz 음악을 20 kHz까지 평탄하게 유지합니다. 표준보다 프로세서 시간을 더 쓰고 약 2.5 ms의 지연이 생깁니다."</string>
+    <string name="resampler_about_minimum" formatted="false">"고품질과 대역이 같고 소리 앞의 울림이 거의 없습니다. 대신 소리 뒤의 울림이 길어지고 가장 높은 음의 시간이 조금 어긋납니다. 지연은 0.5 ms 미만입니다."</string>
+    <string name="dither_automatic" formatted="false">"자동"</string>
+    <string name="dither_about_automatic" formatted="false">"변경된 오디오를 16비트로 내보낼 때 TPDF 디더를 추가합니다. 더 높은 비트 심도에는 추가하지 않습니다."</string>
+    <string name="dither_about_off" formatted="false">"변경된 오디오를 노이즈 없이 반올림합니다. 16비트에서는 아주 작은 소리가 왜곡될 수 있습니다."</string>
+    <string name="dither_about_tpdf" formatted="false">"반올림으로 왜곡이 남지 않도록 고른 노이즈를 조금 추가합니다."</string>
+    <string name="dither_about_shaped" formatted="false">"노이즈를 청각이 가장 둔한 곳으로, 88.2 kHz 이상 출력에서는 20 kHz 위로 옮깁니다. 전체 노이즈는 늘어납니다. 44.1 kHz 미만에서는 일반 TPDF입니다."</string>
+</resources>

@@ -77,15 +77,21 @@ internal fun RackAdvancedControls(node: ProcessingRackNode, onEdit: ((Processing
             }
         }
         RackNodeKind.LOUDNESS -> {
-            val l = node.loudness ?: RackLoudness()
+            val l = node.loudness ?: RackLoudness.STORED
+            val iso = l.curve == RackLoudnessCurve.ISO_226
             fun edit(next: RackLoudness) = onEdit { it.copy(loudness = next) }
             SettingsGroup {
                 DynamicGainMeter(meter?.changeDb, appString(R.string.text_current_bass_compensation_15bc46))
-                AdvancedSlider(appString(R.string.text_reference_volume_38aeb3), l.referenceVolume * 100, 5.0..100.0, "%") { edit(l.copy(referenceVolume = it / 100)) }
+                SegmentedRow(appString(R.string.loudness_curve_title), listOf("ISO 226", appString(R.string.loudness_curve_shelves)), if (iso) 0 else 1) {
+                    edit(l.copy(curve = if (it == 0) RackLoudnessCurve.ISO_226 else RackLoudnessCurve.SHELVES))
+                }
+                AdvancedSlider(appString(R.string.text_reference_volume_38aeb3), 20 * kotlin.math.log10(l.referenceVolume), -26.0..0.0, appString(R.string.text_db_e44622)) {
+                    edit(l.copy(referenceVolume = Math.pow(10.0, it / 20).coerceIn(.05, 1.0)))
+                }
                 AdvancedSlider(appString(R.string.text_bass_limit_956ae9), l.bassCapDb, 0.0..12.0, appString(R.string.text_db_e44622)) { edit(l.copy(bassCapDb = it)) }
                 AdvancedSlider(appString(R.string.text_treble_limit_abf8ab), l.trebleCapDb, 0.0..6.0, appString(R.string.text_db_e44622)) { edit(l.copy(trebleCapDb = it)) }
                 AdvancedSlider(appString(R.string.text_strength_24d3e4), l.strength * 100, 0.0..100.0, "%") { edit(l.copy(strength = it / 100)) }
-                Text(appString(R.string.text_relative_to_media_volume_this_is_not_an_spl_estimate_8959bd), Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall)
+                Text(appString(if (iso) R.string.loudness_curve_iso_about else R.string.loudness_curve_shelves_about), Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
         RackNodeKind.DYNAMICS -> {
@@ -100,7 +106,7 @@ internal fun RackAdvancedControls(node: ProcessingRackNode, onEdit: ((Processing
             }
         }
         RackNodeKind.TONE -> {
-            val t = node.tone ?: RackTone()
+            val t = node.tone ?: RackTone.STORED
             fun edit(value: RackTone) = onEdit { it.copy(tone = value) }
             SettingsGroup {
                 RackModePicker(appString(R.string.text_color_1d0c83), listOf(appString(R.string.text_exciter_298dd8), appString(R.string.text_tape_c51c55), appString(R.string.text_tube_8315d0), appString(R.string.text_bass_99cb7d)), t.mode.ordinal) { index ->
@@ -112,7 +118,10 @@ internal fun RackAdvancedControls(node: ProcessingRackNode, onEdit: ((Processing
                 AdvancedSlider(appString(R.string.text_amount_43dc85), t.amount * 100, 0.0..100.0, "%") { edit(t.copy(amount = it / 100)) }
                 if (t.mode in listOf(RackToneMode.BASS, RackToneMode.EXCITER)) AdvancedSlider(appString(R.string.text_cutoff_118de3), t.frequencyHz,
                     if (t.mode == RackToneMode.BASS) 30.0..300.0 else 1000.0..16000.0, appString(R.string.text_hz_97aaf5)) { edit(t.copy(frequencyHz = it)) }
-                if (t.mode != RackToneMode.BASS) Text(appString(R.string.text_2u00d7_oversampling_tape_and_tube_are_tone_effects_7297b7), Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall)
+                if (t.mode != RackToneMode.BASS) {
+                    SegmentedRow(appString(R.string.text_oversampling_75358a), listOf("2×", "4×", "8×"), listOf(2, 4, 8).indexOf(t.oversampling)) { edit(t.copy(oversampling = listOf(2, 4, 8)[it])) }
+                    Text(appString(R.string.tone_oversampling_about), Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
         RackNodeKind.SPACE -> {
@@ -194,6 +203,19 @@ private fun DynamicsControls(d: RackDynamics, detectorSolo: Boolean, gate: Boole
     SettingsSwitchRow(title = if (detectorSolo) appString(R.string.text_listen_to_detector_ea443f) else appString(R.string.text_solo_band_3fb8b7), checked = d.solo, onCheckedChange = { onChange(d.copy(solo = it)) })
     SettingsSwitchRow(title = appString(R.string.text_mute_0f0973), checked = d.mute, onCheckedChange = { onChange(d.copy(mute = it)) })
     Text(appString(R.string.text_stereo_linked_6e3759), Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), style = MaterialTheme.typography.labelSmall)
+}
+
+@Composable
+internal fun CrossfeedModelPicker(model: CrossfeedModel, onSelect: (CrossfeedModel) -> Unit) {
+    val models = listOf(CrossfeedModel.NATURAL, CrossfeedModel.CHU_MOY, CrossfeedModel.MEIER, CrossfeedModel.CLASSIC)
+    RackModePicker(appString(R.string.crossfeed_model_title), listOf(appString(R.string.crossfeed_model_standard), appString(R.string.crossfeed_model_chu_moy),
+        appString(R.string.crossfeed_model_meier), appString(R.string.crossfeed_model_classic)), models.indexOf(model)) { onSelect(models[it]) }
+    Text(when (model) {
+        CrossfeedModel.NATURAL -> appString(R.string.crossfeed_model_about, 700, "4.5")
+        CrossfeedModel.CHU_MOY -> appString(R.string.crossfeed_model_about, 700, "6")
+        CrossfeedModel.MEIER -> appString(R.string.crossfeed_model_about, 650, "9.5")
+        CrossfeedModel.CLASSIC -> appString(R.string.crossfeed_model_classic_about)
+    }, Modifier.padding(horizontal = settingsSide(), vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

@@ -35,8 +35,16 @@ class ProductionSerialRack private constructor(
     private var convolutionFrame = AUDIO_TIME_UNSET
     var relativeVolume: Double = 1.0
         set(value) { field = value.coerceIn(0.0, 1.0); graph?.relativeVolume = field }
+    var volumeFraction: Double = Double.NaN
+        set(value) { field = value.coerceIn(0.0, 1.0); graph?.volumeFraction = field }
+    var fullScaleDb: Double = Double.NaN
+        set(value) { field = value; graph?.fullScaleDb = value }
     val latencyFrames: Int get() = graph?.latencyFrames ?: 0
     val tailFrames: Int get() = graph?.tailFrames ?: convolution?.tailFrames ?: 0
+    /** how long the recursive filters may ring on, which no tail counts. */
+    val ringFrames: Int get() = nodes.maxOfOrNull { if (it.bypass || it.wet == 0.0) 0 else it.ringFrames } ?: 0
+    /** what a stage without a history needs before its output is worth hearing. */
+    val warmupFrames: Int get() = nodes.sumOf { if (it.bypass || it.wet == 0.0) 0 else it.warmupFrames }
     val supportsInputTailHandover: Boolean get() = graph?.supportsInputTailHandover ?:
         nodes.all { it.bypass || it.wet == 0.0 || it.supportsInputTailHandover }
     val processingChangesSamples: Boolean get() = front != null || graph?.processingChangesSamples ?:
@@ -135,7 +143,7 @@ class ProductionSerialRack private constructor(
             val node = nodes[index++]
             if (node.bypass || node.wet == 0.0) { node.measure(block); continue }
             if (node.blends) System.arraycopy(block.samples, 0, wetScratch, 0, block.sampleCount)
-            node.volume = relativeVolume
+            node.volume = relativeVolume; node.volumeFraction = volumeFraction; node.fullScaleDb = fullScaleDb
             node.process(block)
             if (node.blends) {
                 var sample = 0
@@ -197,12 +205,13 @@ class ProductionSerialRack private constructor(
         // - prepare on the worker thread
         fun compile(rack: ProcessingRack, sampleRate: Int, impulse: ImpulseResponse?,
             impulseMap: Map<String, ImpulseResponse> = emptyMap(), relativeVolume: Double = 1.0,
-            correction: HeadphoneCorrection? = null): ProductionSerialRack {
+            correction: HeadphoneCorrection? = null, fullScaleDb: Double = Double.NaN,
+            volumeFraction: Double = Double.NaN): ProductionSerialRack {
             ProcessingRackCodec.validate(rack)
             val playable = RackAtRate(rack, sampleRate, impulse, impulseMap)
             val stages = playable.rack.nodes
             val routed = rack.usesGraph() || stages.any { it.runs && (it.kind == RackNodeKind.CONVOLUTION && playable.impulseOf(it) != null ||
-                it.kind == RackNodeKind.LIMITER || it.kind == RackNodeKind.LEGACY_DSP && it.audio.dspLimiterEnabled ||
+                it.kind == RackNodeKind.LIMITER || it.phase != RackEqPhase.MINIMUM || it.kind == RackNodeKind.LEGACY_DSP && it.audio.dspLimiterEnabled ||
                 it.kind in listOf(RackNodeKind.DELAY, RackNodeKind.LEGACY_DSP) && (it.audio.dspDelayLeftMs > 0f || it.audio.dspDelayRightMs > 0f)) }
             require(rack.nodes.size <= 16 && rack.nodes.map { it.id }.distinct().size == rack.nodes.size)
             require(rack.nodes.count { it.kind == RackNodeKind.CONVOLUTION } <= 4)
@@ -215,7 +224,7 @@ class ProductionSerialRack private constructor(
             require(rack.nodes.all { it.kind == RackNodeKind.EQ || it.eqChannel == RackEqChannel.BOTH })
             val format = AudioStreamFormat(sampleRate, ChannelLayout.STEREO)
             val nodes = stages.map { spec -> when (spec.kind) {
-                RackNodeKind.EQ -> EqNode(spec, sampleRate)
+                RackNodeKind.EQ -> if (spec.runs && spec.phase != RackEqPhase.MINIMUM) PhasedEqNode(spec, sampleRate) else EqNode(spec, sampleRate)
                 RackNodeKind.CONVOLUTION -> {
                     val ir = playable.impulseOf(spec)
                     if (routed && ir != null && spec.runs) SyncConvolutionNode(spec, ir, sampleRate) else PassiveNode(spec)
@@ -243,7 +252,7 @@ class ProductionSerialRack private constructor(
                     playable.impulseSkipped -> "An impulse response is too long at this sample rate; its stage is bypassed"
                     else -> null
                 }, headroom,
-                if (routed) ParallelSchedule(playable.rack, format, nodes, headroom?.gain ?: 1.0) else null, front).also { it.relativeVolume = relativeVolume }
+                if (routed) ParallelSchedule(playable.rack, format, nodes, headroom?.gain ?: 1.0) else null, front).also { it.relativeVolume = relativeVolume; it.volumeFraction = volumeFraction; it.fullScaleDb = fullScaleDb }
         }
 
         fun compileLegacy(sampleRate: Int, params: DspParams, enabled: Boolean,
@@ -281,12 +290,13 @@ class ProductionSerialRack private constructor(
                         delayLeftMs = a.dspDelayLeftMs, delayRightMs = a.dspDelayRightMs,
                         trimLeftDb = a.dspTrimLeftDb, trimRightDb = a.dspTrimRightDb,
                         limiterEnabled = a.dspLimiterEnabled, limiterCeilingDb = a.dspLimiterCeilingDb,
-                        compEnabled = a.dspCompEnabled, compThreshDb = a.dspCompThreshDb, compRatio = a.dspCompRatio)
+                        compEnabled = a.dspCompEnabled, compThreshDb = a.dspCompThreshDb, compRatio = a.dspCompRatio, curve = a.dspEqCurve,
+                        crossfeedModel = a.dspCrossfeedModel)
                 }
                 RackNodeKind.GAIN -> neutral.copy(preampDb = a.dspPreampDb)
                 RackNodeKind.SATURATION -> neutral.copy(saturation = a.dspSaturation)
                 RackNodeKind.STEREO -> neutral.copy(balance = a.dspBalance, width = a.dspWidth, trimLeftDb = a.dspTrimLeftDb, trimRightDb = a.dspTrimRightDb)
-                RackNodeKind.CROSSFEED -> neutral.copy(crossfeed = a.dspCrossfeed)
+                RackNodeKind.CROSSFEED -> neutral.copy(crossfeed = a.dspCrossfeed, crossfeedModel = a.dspCrossfeedModel)
                 RackNodeKind.COMPRESSOR -> neutral.copy(compEnabled = true, compThreshDb = a.dspCompThreshDb, compRatio = a.dspCompRatio)
                 RackNodeKind.DELAY -> neutral.copy(delayLeftMs = a.dspDelayLeftMs, delayRightMs = a.dspDelayRightMs)
                 else -> neutral

@@ -219,11 +219,14 @@ class ProcessingPresetBundleTest {
             it.addProperty("version", 4)
             it.getAsJsonObject("preset").apply {
                 addProperty("schemaVersion", 4)
-                getAsJsonObject("playback").apply { remove("usbOutputMode"); remove("usbFallbackPolicy") }
+                getAsJsonObject("playback").apply {
+                    remove("usbOutputMode"); remove("usbFallbackPolicy")
+                    getAsJsonObject("outputRatePolicy").apply { remove("dither"); remove("resampler"); addProperty("tpdfDither", false) }
+                }
             }
         }
         ProcessingPresetBundle.read(ByteArrayInputStream(old), temporary.root).use { read ->
-            assertEquals(original.playback, read.preset.playback)
+            assertEquals(original.playback.copy(outputRatePolicy = OutputRatePolicyCodec.LEGACY), read.preset.playback)
             val next = export(read.preset)
             ProcessingPresetBundle.read(ByteArrayInputStream(next), temporary.root).use { current ->
                 assertEquals(read.preset.playback, current.preset.playback)
@@ -232,7 +235,7 @@ class ProcessingPresetBundleTest {
         }
     }
 
-    @Test fun versionFiveBundleKeepsTpdfAndExportsAsVersionSix() {
+    @Test fun versionFiveBundleKeepsTpdfAndExportsAsTheNewestVersion() {
         val old = changedManifest {
             it.addProperty("version", 5)
             it.getAsJsonObject("preset").apply {
@@ -241,19 +244,19 @@ class ProcessingPresetBundleTest {
                     addProperty("usbOutputMode", UsbOutputMode.PROCESSED.name)
                     getAsJsonObject("outputRatePolicy").apply {
                         addProperty("tpdfDither", true)
-                        remove("noiseShaping")
+                        remove("dither"); remove("resampler")
                     }
                 }
             }
         }
         ProcessingPresetBundle.read(ByteArrayInputStream(old), temporary.root).use { read ->
-            assertEquals(6, read.preset.schemaVersion)
+            assertEquals(ProcessingPresetCodec.SCHEMA_VERSION, read.preset.schemaVersion)
             assertEquals(UsbOutputMode.PROCESSED, read.preset.playback.usbOutputMode)
-            assertEquals(com.aurora.music.playback.engine.OutputRatePolicy(tpdfDither = true), read.preset.playback.outputRatePolicy)
+            assertEquals(OutputRatePolicyCodec.LEGACY.copy(dither = com.aurora.music.playback.engine.DitherChoice.TPDF), read.preset.playback.outputRatePolicy)
             val next = export(read.preset)
             val manifest = JsonParser.parseString(entries(next).getValue("manifest.json").toString(Charsets.UTF_8)).asJsonObject
-            assertEquals(6, manifest.get("version").asInt)
-            assertEquals(6, manifest.getAsJsonObject("preset").get("schemaVersion").asInt)
+            assertEquals(ProcessingPresetBundle.VERSION, manifest.get("version").asInt)
+            assertEquals(ProcessingPresetCodec.SCHEMA_VERSION, manifest.getAsJsonObject("preset").get("schemaVersion").asInt)
             ProcessingPresetBundle.read(ByteArrayInputStream(next), temporary.root).use { current ->
                 assertEquals(read.preset.playback, current.preset.playback)
                 assertEquals(read.preset.rack, current.preset.rack)
@@ -261,15 +264,29 @@ class ProcessingPresetBundleTest {
         }
     }
 
-    @Test fun versionSixBundleKeepsNoiseShapingAndRejectsMissingMode() {
+    @Test fun versionSixBundleKeepsNoiseShapingAndNewOnesKeepTheirChoices() {
         val original = fixture()
-        val policy = com.aurora.music.playback.engine.OutputRatePolicy(tpdfDither = true, noiseShaping = true)
+        val old = changedManifest {
+            it.addProperty("version", 6)
+            it.getAsJsonObject("preset").apply {
+                addProperty("schemaVersion", 6)
+                getAsJsonObject("playback").getAsJsonObject("outputRatePolicy").apply {
+                    remove("dither"); remove("resampler")
+                    addProperty("tpdfDither", true); addProperty("noiseShaping", true)
+                }
+            }
+        }
+        ProcessingPresetBundle.read(ByteArrayInputStream(old), temporary.root).use {
+            assertEquals(OutputRatePolicyCodec.LEGACY.copy(dither = com.aurora.music.playback.engine.DitherChoice.NOISE_SHAPED), it.preset.playback.outputRatePolicy)
+        }
+        val policy = com.aurora.music.playback.engine.OutputRatePolicy(dither = com.aurora.music.playback.engine.DitherChoice.NOISE_SHAPED,
+            resampler = com.aurora.music.playback.engine.ResamplerQuality.MINIMUM_PHASE)
         val bytes = export(original.copy(playback = original.playback.copy(outputRatePolicy = policy)))
         ProcessingPresetBundle.read(ByteArrayInputStream(bytes), temporary.root).use {
             assertEquals(policy, it.preset.playback.outputRatePolicy)
         }
         rejects(changedManifest {
-            it.getAsJsonObject("preset").getAsJsonObject("playback").getAsJsonObject("outputRatePolicy").remove("noiseShaping")
+            it.getAsJsonObject("preset").getAsJsonObject("playback").getAsJsonObject("outputRatePolicy").remove("resampler")
         })
         rejects(changedManifest { it.addProperty("version", 5) })
     }

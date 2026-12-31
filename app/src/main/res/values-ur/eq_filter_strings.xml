@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"\u2067فلٹر کی شکل\u2069"</string>
+    <string name="eq_curve_matched">"\u2067مماثل\u2069"</string>
+    <string name="eq_curve_classic">"\u2067کلاسک\u2069"</string>
+    <string name="eq_curve_matched_about">"\u2067حد کے اوپری سرے کے قریب والے بینڈ اینالاگ فلٹر کی شکل برقرار رکھتے ہیں۔ چلاتے وقت پروسیسر کا استعمال نہیں بڑھتا۔\u2069"</string>
+    <string name="eq_curve_classic_about">"\u2067عام ڈیجیٹل فارمولا، جو حد کے اوپری سرے کے قریب تنگ ہو جاتا ہے۔ AutoEq اور Equalizer APO کی پروفائلیں اسی کے لیے بنی ہیں۔\u2069"</string>
+    <string name="eq_phase_minimum">"\u2067کم سے کم\u2069"</string>
+    <string name="eq_phase_mixed">"\u2067ملا جلا\u2069"</string>
+    <string name="eq_phase_linear">"\u2067خطی\u2069"</string>
+    <string name="eq_phase_minimum_about">"\u2067کوئی اضافی تاخیر نہیں۔ ہر بینڈ اپنے اردگرد کا فیز بھی بدلتا ہے، جیسے اینالاگ ایکویلائزر کرتا ہے۔\u2069"</string>
+    <string name="eq_phase_mixed_about">"\u2067%1$d ملی سیکنڈ کی تاخیر شامل کرتا ہے اور پروسیسر زیادہ استعمال کرتا ہے۔ 600 Hz سے اوپر فیز نہیں بدلتا اور بیس میں کم سے کم فیز رہتا ہے، تاکہ بیس بینڈ وقت سے پہلے سنائی نہ دیں۔\u2069"</string>
+    <string name="eq_phase_linear_about">"\u2067%1$d ملی سیکنڈ کی تاخیر شامل کرتا ہے اور پروسیسر زیادہ استعمال کرتا ہے۔ فیز کہیں نہیں بدلتا، لیکن طاقتور اور تنگ بیس بینڈ اصل آواز سے پہلے ہلکے سنائی دے سکتے ہیں۔\u2069"</string>
+    <string name="eq_phase_all_pass">"\u2067آل پاس فلٹر صرف فیز بدلتے ہیں، اس لیے جہاں فیز نہیں بدلتا وہاں یہ کچھ نہیں کرتے۔\u2069"</string>
+    <string name="eq_response_delay">"\u2067%1$d ملی سیکنڈ کی مستقل تاخیر فیز اور گروپ تاخیر میں شامل نہیں۔\u2069"</string>
+</resources>

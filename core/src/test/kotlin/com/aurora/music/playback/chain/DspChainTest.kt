@@ -3,7 +3,9 @@ package com.aurora.music.playback.chain
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
 import com.aurora.music.playback.engine.BandlimitedResampler
+import com.aurora.music.playback.engine.DitherChoice
 import com.aurora.music.playback.engine.OutputRatePolicy
+import com.aurora.music.playback.engine.ResamplerQuality
 import com.aurora.music.playback.engine.PcmEncoding
 import com.aurora.music.playback.engine.SamplePrecision
 import org.junit.Assert.*
@@ -34,7 +36,7 @@ class DspChainTest {
     @Test fun resamplingMatchesOfflineConversionPerChannel() {
         val chain = DspChain()
         chain.configure(ChainFormat(44_100, 48_000, PcmEncoding.SIGNED_16_LE, SamplePrecision.PCM_SIGNED_16,
-            OutputRatePolicy(tpdfDither = true)))
+            OutputRatePolicy()))
         val output = stream(chain, signal, 256, 1024)
         val left = DoubleArray(signal.size / 2) { signal[it * 2] }
         val expected = BandlimitedResampler.resample(left, 44_100, 48_000)
@@ -42,9 +44,25 @@ class DspChainTest {
         assertArrayEquals(expected, DoubleArray(output.size / 2) { output[it * 2] }, 0.0)
         val report = chain.report()
         assertTrue(report.resampling)
+        assertEquals(ResamplerQuality.HIGH, report.resamplerQuality)
         assertFalse(report.bitExact)
         assertEquals("TPDF dither", report.ditherLabel)
         assertTrue(chain.needsQuantization())
+    }
+
+    @Test fun theChosenFilterIsUsedAndOnlyChangesWithANewStart() {
+        val chain = DspChain()
+        val format = ChainFormat(44_100, 48_000)
+        chain.configure(format)
+        val high = chain.report().resamplerLookaheadFrames
+        val short = format.copy(policy = OutputRatePolicy(resampler = ResamplerQuality.MINIMUM_PHASE))
+        assertThrows(IllegalArgumentException::class.java) { chain.continueWith(short) }
+        chain.configure(short)
+        assertEquals(ResamplerQuality.MINIMUM_PHASE, chain.report().resamplerQuality)
+        assertTrue(chain.report().resamplerLookaheadFrames < high / 4)
+        val output = stream(chain, signal, 256, 1024)
+        assertArrayEquals(BandlimitedResampler.resample(DoubleArray(signal.size / 2) { signal[it * 2] }, 44_100, 48_000, ResamplerQuality.MINIMUM_PHASE),
+            DoubleArray(output.size / 2) { output[it * 2] }, 0.0)
     }
 
     @Test fun speedResamplesFromTheScaledRate() {
@@ -106,14 +124,14 @@ class DspChainTest {
         val chain = DspChain()
         chain.engine.applySettings(DspChainSettings(AudioPrefs(dspMode = DspMode.CUSTOM, dspPreampDb = -6f, dspLimiterEnabled = false)))
         chain.configure(ChainFormat(48_000, 48_000, PcmEncoding.SIGNED_24_LE, SamplePrecision.PCM_SIGNED_24,
-            OutputRatePolicy(tpdfDither = true, noiseShaping = true)))
+            OutputRatePolicy(dither = DitherChoice.NOISE_SHAPED)))
         val output = stream(chain, signal, 256, 1024)
         assertEquals(signal.size, output.size)
         assertEquals(signal[4_000] * 10.0.pow(-6.0 / 20.0), output[4_000], 1e-9)
         val report = chain.report()
         assertTrue(report.processingChangesSamples)
         assertFalse(report.bitExact)
-        assertEquals("First-order noise-shaped dither", report.ditherLabel)
+        assertEquals("9th-order noise-shaped dither (hearing-weighted)", report.ditherLabel)
     }
 
     @Test fun floatOutputHoldsSixteenAndTwentyFourBitSourcesOnly() {

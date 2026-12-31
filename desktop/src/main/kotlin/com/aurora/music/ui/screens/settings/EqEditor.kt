@@ -57,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -87,13 +88,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aurora.music.R
+import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.EqCurve
 import com.aurora.music.data.FilterType
 import com.aurora.music.data.ParamBand
+import com.aurora.music.data.RackEqPhase
 import com.aurora.music.localization.appString
 import com.aurora.music.playback.DspBand
 import com.aurora.music.playback.DspCoeffBuilder
 import com.aurora.music.playback.GraphicLayout
+import com.aurora.music.playback.engine.EqResponseCalculator
 import com.aurora.music.playback.engine.PrecisionDspCoeffBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -124,11 +132,15 @@ internal fun EqEditor(
     bands: List<ParamBand>,
     maxBands: Int,
     sampleRate: Int,
+    curve: EqCurve,
+    onCurve: (EqCurve) -> Unit,
     onGraphic: (Int, List<Float>) -> Unit,
     onBands: (List<ParamBand>) -> Unit,
     footer: String? = null,
     limitHint: String? = null,
     limitAction: Pair<String, () -> Unit>? = null,
+    phase: RackEqPhase = RackEqPhase.MINIMUM,
+    onPhase: ((RackEqPhase) -> Unit)? = null,
 ) {
     val layout = DspCoeffBuilder.graphicLayout(layoutIndex, graphicGains)
     val gains = List(layout.freqs.size) { graphicGains.getOrElse(it) { 0f } }
@@ -148,7 +160,7 @@ internal fun EqEditor(
     }
     Column(Modifier.fillMaxWidth()) {
         SegmentedRow(appString(R.string.text_mode_a7b93d), listOf(appString(R.string.eq_simple), appString(R.string.eq_advanced)), mode) { mode = it }
-        EqCurve(layout, gains, bands, sampleRate, mode == ADVANCED, current,
+        EqPlot(layout, layoutIndex, gains, bands, sampleRate, curve, phase, mode == ADVANCED, current,
             onSelect = { selected = it }, onBand = ::setBand, onGain = ::setGain, onAdd = ::addBand)
         if (mode == SIMPLE) SimpleControls(layout, layoutIndex, gains, onGraphic, ::setGain)
         else AdvancedControls(bands, current, maxBands, onSelect = { selected = it }, onBand = ::setBand,
@@ -161,6 +173,20 @@ internal fun EqEditor(
         // each mode counts its own layer: the band footer belongs to advanced, simple says what stacks on its sliders
         if (mode == ADVANCED) footer?.let { Hint(it) }
         else if (bands.isNotEmpty()) Hint(appString(R.string.eq_simple_layers, gains.size, bands.size))
+        SegmentedRow(appString(R.string.eq_curve_title), listOf(appString(R.string.eq_curve_matched), appString(R.string.eq_curve_classic)),
+            if (curve == EqCurve.MATCHED) 0 else 1) { onCurve(if (it == 0) EqCurve.MATCHED else EqCurve.COMPATIBLE) }
+        Hint(appString(if (curve == EqCurve.MATCHED) R.string.eq_curve_matched_about else R.string.eq_curve_classic_about))
+        if (onPhase != null) {
+            SegmentedRow(appString(R.string.text_phase_f6371a), listOf(appString(R.string.eq_phase_minimum), appString(R.string.eq_phase_mixed),
+                appString(R.string.eq_phase_linear)), phase.ordinal) { onPhase(RackEqPhase.entries[it]) }
+            val delayMs = EqResponseCalculator.delayMs(phase, sampleRate.coerceIn(8_000, 768_000)).roundToInt()
+            Hint(when (phase) {
+                RackEqPhase.MINIMUM -> appString(R.string.eq_phase_minimum_about)
+                RackEqPhase.MIXED -> appString(R.string.eq_phase_mixed_about, delayMs)
+                RackEqPhase.LINEAR -> appString(R.string.eq_phase_linear_about, delayMs)
+            })
+            if (phase != RackEqPhase.MINIMUM && bands.any { it.isEnabled && it.filterType == FilterType.ALL_PASS }) Hint(appString(R.string.eq_phase_all_pass))
+        }
     }
     if (editing) bands.getOrNull(current)?.let { band ->
         RackBandDialog(band, appString(R.string.text_band_c6bf38, current + 1), onDismiss = { editing = false }) {
@@ -180,16 +206,27 @@ private class Plot(val width: Float, val height: Float, val left: Float, val top
 }
 
 @Composable
-private fun EqCurve(layout: GraphicLayout, gains: List<Float>, bands: List<ParamBand>, sampleRate: Int, advanced: Boolean,
+private fun EqPlot(layout: GraphicLayout, layoutIndex: Int, gains: List<Float>, bands: List<ParamBand>, sampleRate: Int, shape: EqCurve,
+    phase: RackEqPhase, advanced: Boolean,
     selected: Int, onSelect: (Int) -> Unit, onBand: (Int, ParamBand) -> Unit, onGain: (Int, Float) -> Unit, onAdd: (Float, Float) -> Unit) {
     val rate = sampleRate.coerceIn(8_000, 768_000)
-    val cache = remember { HashMap<Pair<DspBand, Int>, FloatArray>() }
+    val cache = remember { HashMap<Triple<DspBand, Int, EqCurve>, FloatArray>() }
     if (cache.size > 256) cache.clear()
-    fun curve(band: DspBand) = cache.getOrPut(band to rate) { response(band, rate) }
+    fun curve(band: DspBand) = cache.getOrPut(Triple(band, rate, shape)) { response(band, rate, shape) }
     val graphicCurves = gains.mapIndexed { i, g -> if (g == 0f) null else curve(DspBand(layout.freqs[i], g, layout.q)) }
     val bandCurves = bands.map { curve(DspBand.from(it)) }
-    val total = FloatArray(POINTS)
-    (graphicCurves.filterNotNull() + bandCurves).forEach { c -> for (i in total.indices) total[i] += c[i] }
+    val sum = FloatArray(POINTS)
+    (graphicCurves.filterNotNull() + bandCurves).forEach { c -> for (i in sum.indices) sum[i] += c[i] }
+    // a long filter takes a moment to work out, until then the sum of the bands stands in
+    val phased by produceState<FloatArray?>(null, layoutIndex, gains, bands, rate, shape, phase) {
+        value = null
+        if (phase != RackEqPhase.MINIMUM) value = withContext(Dispatchers.Default) {
+            delay(60)
+            runCatching { EqResponseCalculator.phasedMagnitude(AudioPrefs(dspGraphicLayout = layoutIndex, dspGraphicBands = gains,
+                dspParametric = bands, dspEqCurve = shape), phase, rate, CURVE_HZ) }.getOrNull()?.let { db -> FloatArray(POINTS) { db[it].toFloat() } }
+        }
+    }
+    val total = phased ?: sum
     val peak = maxOf(total.maxOf { abs(it) }, gains.maxOfOrNull { abs(it) } ?: 0f,
         bands.maxOfOrNull { if (it.filterType.hasGain) abs(it.gainDb) else 0f } ?: 0f)
     val range = when { peak <= 12f -> 12f; peak <= 18f -> 18f; else -> 24f }
@@ -510,8 +547,8 @@ private fun NumberField(text: String, onText: (String) -> Unit, value: Float, al
 private fun Hint(text: String) = Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 6.dp),
     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-private fun response(band: DspBand, sampleRate: Int): FloatArray {
-    val sections = runCatching { PrecisionDspCoeffBuilder.cascade(band, sampleRate) }.getOrNull() ?: return FloatArray(POINTS)
+private fun response(band: DspBand, sampleRate: Int, curve: EqCurve): FloatArray {
+    val sections = runCatching { PrecisionDspCoeffBuilder.cascade(band, sampleRate, curve) }.getOrNull() ?: return FloatArray(POINTS)
     return FloatArray(POINTS) { i ->
         val w = 2.0 * PI * CURVE_HZ[i] / sampleRate
         val cw = cos(w); val c2w = cos(2.0 * w); val sw = sin(w); val s2w = sin(2.0 * w)

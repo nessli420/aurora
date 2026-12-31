@@ -3,14 +3,24 @@ package com.aurora.music.playback.engine
 import com.aurora.music.data.*
 import com.aurora.music.playback.DspParams
 import com.aurora.music.playback.ImpulseResponse
+import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 private const val OUTPUT_FRAMES = ProductionSerialRack.OUTPUT_FRAMES
 
 internal abstract class Node(val id: String, val kind: RackNodeKind, val bypass: Boolean, val wet: Double) {
     var volume = 1.0
+    /** the volume as step / maximum where the phone turns that into another gain, otherwise not a number. */
+    var volumeFraction = Double.NaN
+    /** the level in dB SPL that a full scale sine is known to have now, otherwise not a number. */
+    var fullScaleDb = Double.NaN
     open val latencyFrames = 0
     open val tailFrames = 0
+    open val ringFrames = 0
+    open val warmupFrames: Int get() = 0
     open val supportsInputTailHandover = true
     /** the graph mixes the dry sound in, unless a stage does that itself. */
     open val blends: Boolean get() = wet < 1.0
@@ -35,6 +45,7 @@ internal class EffectsNode(id: String, kind: RackNodeKind, bypass: Boolean, wet:
     @Volatile private var reduction = 0.0
     override val latencyFrames = limiter?.latencyFrames ?: 0
     override val tailFrames = latencyFrames + if (bypass || wet == 0.0 || keepsLength) 0 else maxOf(coefficients.delayL, coefficients.delayR)
+    override val ringFrames = ringFrames(coefficients.used.map(coefficients::filter), format.sampleRate)
     override val supportsInputTailHandover = coefficients.satDrive == 0.0 && !coefficients.compEnabled && limiter == null
     override fun process(block: AudioBlock) {
         kernel.process(block, coefficients, kind == RackNodeKind.LEGACY_DSP)
@@ -68,6 +79,7 @@ internal class EqNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id, spec.
     override fun affectsChannel(channel: Int): Boolean = this.channel == RackEqChannel.BOTH ||
         channel == if (this.channel == RackEqChannel.LEFT) 0 else 1
     private val bands: Array<BiquadCoefficients>
+    private val kinds = ProductionEqCoefficients.kinds(spec.audio, rate)
     private val x1: DoubleArray; private val x2: DoubleArray
     private val y1: DoubleArray; private val y2: DoubleArray
     init {
@@ -75,6 +87,7 @@ internal class EqNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id, spec.
         x1 = DoubleArray(bands.size * 2); x2 = DoubleArray(bands.size * 2)
         y1 = DoubleArray(bands.size * 2); y2 = DoubleArray(bands.size * 2)
     }
+    override val ringFrames = ringFrames(bands.asList(), rate)
     override fun process(block: AudioBlock) {
         var sample = 0
         while (sample < block.sampleCount) {
@@ -93,12 +106,41 @@ internal class EqNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id, spec.
     }
     override fun reset() { x1.fill(0.0); x2.fill(0.0); y1.fill(0.0); y2.fill(0.0) }
     override fun copyState(previous: Node) {
-        if (previous is EqNode && previous.channel == channel && previous.bands.contentEquals(bands)) {
-            val count = minOf(x1.size, previous.x1.size)
-            previous.x1.copyInto(x1, endIndex = count); previous.x2.copyInto(x2, endIndex = count)
-            previous.y1.copyInto(y1, endIndex = count); previous.y2.copyInto(y2, endIndex = count)
+        if (previous !is EqNode || previous.channel != channel) return
+        val shared = minOf(bands.size, previous.bands.size)
+        val behind = previous.bands.size - bands.size
+        var first = 0; var last = 0
+        // what stayed the same finds itself first, then what was only turned
+        while (first < shared && bands[first] == previous.bands[first]) first++
+        while (last < shared - first && bands[bands.size - 1 - last] == previous.bands[previous.bands.size - 1 - last]) last++
+        while (first < shared - last && kinds[first] == previous.kinds[first]) first++
+        while (last < shared - first && kinds[bands.size - 1 - last] == previous.kinds[previous.bands.size - 1 - last]) last++
+        for (band in bands.indices) when {
+            band < first -> take(previous, band, band)
+            band >= bands.size - last -> take(previous, band + behind, band)
+            // a band that just came starts from what plays instead of from silence
+            else -> for (state in band * 2..band * 2 + 1) {
+                x1[state] = if (band == 0) previous.x1.getOrElse(state) { 0.0 } else y1[state - 2]
+                x2[state] = if (band == 0) previous.x2.getOrElse(state) { 0.0 } else y2[state - 2]
+                y1[state] = x1[state]; y2[state] = x2[state]
+            }
         }
     }
+    private fun take(previous: EqNode, from: Int, to: Int) {
+        for (channel in 0..1) {
+            val old = from * 2 + channel; val new = to * 2 + channel
+            x1[new] = previous.x1[old]; x2[new] = previous.x2[old]; y1[new] = previous.y1[old]; y2[new] = previous.y2[old]
+        }
+    }
+}
+
+/** until the slowest pole is 80 db down, at most a second. */
+private fun ringFrames(filters: List<BiquadCoefficients>, rate: Int): Int {
+    val radius = filters.maxOfOrNull { c ->
+        val root = c.a1 * c.a1 / 4 - c.a2
+        if (root < 0) sqrt(c.a2) else abs(c.a1) / 2 + sqrt(root)
+    } ?: 0.0
+    return if (radius <= 0.0) 0 else min(rate.toDouble(), ln(1e-4) / ln(min(radius, 1 - 1e-12))).toInt()
 }
 
 internal class PassiveNode(spec: ProcessingRackNode) : Node(spec.id, spec.kind, true, 0.0) {
@@ -111,20 +153,23 @@ internal class AdvancedNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id,
     private val kernel: AdvancedRackKernel = when (spec.kind) {
         RackNodeKind.DYNAMIC_EQ -> DynamicEqKernel(spec.dynamic ?: RackDynamicEq(), rate)
         RackNodeKind.MULTIBAND -> MultibandKernel(spec.multiband ?: RackMultiband(), rate, wet)
-        RackNodeKind.LOUDNESS -> RelativeLoudnessKernel(spec.loudness ?: RackLoudness(), rate)
+        RackNodeKind.LOUDNESS -> (spec.loudness ?: RackLoudness.STORED).let { if (it.curve == RackLoudnessCurve.ISO_226) EqualLoudnessKernel(it, rate) else RelativeLoudnessKernel(it, rate) }
         RackNodeKind.DYNAMICS -> DynamicsEffectKernel(spec.dynamics ?: RackDynamicsEffect(), rate)
-        RackNodeKind.TONE -> ToneKernel(spec.tone ?: RackTone(), rate)
+        RackNodeKind.TONE -> ToneKernel(spec.tone ?: RackTone.STORED, rate)
         RackNodeKind.SPACE -> SpaceKernel(spec.space ?: RackSpace(), rate)
         RackNodeKind.MODULATION -> ModulationKernel(spec.modulation ?: RackModulation(), rate)
         else -> UtilityKernel(spec.utility ?: RackUtility(), rate)
     }
+    // the two shelves were always tuned to step / maximum, stored ones keep their sound with it
+    private val byFraction = kernel is RelativeLoudnessKernel
     override val latencyFrames = if (bypass || wet == 0.0) 0 else kernel.latencyFrames
     override val tailFrames = if (bypass || wet == 0.0) 0 else kernel.tailFrames
     @Volatile private var reduction = 0.0
     private val bandChanges = DoubleArray(3)
     override val blends: Boolean get() = wet < 1.0 && kind != RackNodeKind.MULTIBAND
     override fun process(block: AudioBlock) {
-        kernel.process(block, volume); reduction = kernel.reductionDb
+        kernel.fullScaleDb = fullScaleDb
+        kernel.process(block, if (byFraction && volumeFraction.isFinite()) volumeFraction else volume); reduction = kernel.reductionDb
         if (kind == RackNodeKind.MULTIBAND) for (i in 0..2) bandChanges[i] = kernel.bandReductionDb(i)
     }
     override fun meter() = RackNodeMeter(id, peak, reduction, if (kind == RackNodeKind.MULTIBAND) bandChanges.toList() else emptyList())

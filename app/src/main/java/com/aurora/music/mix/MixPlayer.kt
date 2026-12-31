@@ -33,8 +33,8 @@ data class MixAudioConfig(val params: DspParams = DspParams(), val mode: Int = D
     val mono: Boolean = false, val impulse: ImpulseResponse? = null, val convolution: Boolean = false,
     val convolutionGain: Float = 0f, val audioSessionId: Int = 0, val replayGain: com.aurora.music.playback.loudness.GainPolicy = com.aurora.music.playback.loudness.GainPolicy(),
     val rack: com.aurora.music.data.ProcessingRack? = null,
-    val rackImpulses: Map<String, ImpulseResponse> = emptyMap(), val tpdfDither: Boolean = false,
-    val relativeVolume: Double = 1.0, val noiseShaping: Boolean = false, val reverb: ReverbPrefs = ReverbPrefs(),
+    val rackImpulses: Map<String, ImpulseResponse> = emptyMap(), val dither: com.aurora.music.playback.engine.DitherChoice = com.aurora.music.playback.engine.DitherChoice.OFF,
+    val relativeVolume: Double = 1.0, val volumeFraction: Double = Double.NaN, val fullScaleDb: Double = Double.NaN, val reverb: ReverbPrefs = ReverbPrefs(),
     val floatOutput: Boolean = true, val correction: com.aurora.music.data.HeadphoneCorrection? = null)
 
 /** Whether playback comes back after another app has had its say. A second interruption takes nothing away from that. */
@@ -68,7 +68,7 @@ class MixPlayer(
         override val playingSec: Double? get() = sink.firstSec?.let { from + sink.playedSec / clip.speed }
         val engine: PrecisionBlockProcessor get() = if (precision.precisionActive) precisionEngine else globalProcessor.engine
     }
-    @Volatile private var conversion = OutputRatePolicy(tpdfDither = audioConfig.tpdfDither, noiseShaping = audioConfig.noiseShaping)
+    @Volatile private var conversion = OutputRatePolicy(dither = audioConfig.dither)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var timeline = MixTimeline(initial.normalized())
     private val project: MixProject get() = timeline.project
@@ -138,7 +138,7 @@ class MixPlayer(
                 .setAudioTrackBufferSizeProvider(ConfirmedAudioRoute.trackBuffer)
                 .setAudioProcessors(arrayOf(MixStereoProcessor(), globalProcessor)).build()) { routedOutput.track }
             val precisionEngine = PrecisionBlockProcessor()
-            val precision = PrecisionAudioSink(sink, precisionEngine, PcmLevelMeter(), { conversion }, floatOutput = floats)
+            val precision = PrecisionAudioSink(sink, precisionEngine, PcmLevelMeter(), { conversion }, floatOutput = floats, compatibility = globalProcessor.engine)
             val dsp = MixEffectsSink(precision)
             val entry = GaplessAudioSink(dsp, { 0 })
             val factory = object : DefaultRenderersFactory(context) {
@@ -238,18 +238,19 @@ class MixPlayer(
     fun applyAudioConfig(config: MixAudioConfig) {
         val changedImpulse = config.impulse !== globalConfig.impulse
         globalConfig = config
-        conversion = OutputRatePolicy(tpdfDither = config.tpdfDither, noiseShaping = config.noiseShaping)
+        conversion = OutputRatePolicy(dither = config.dither)
         decks.forEach { configureGlobal(it, config, changedImpulse) }
     }
 
     private fun configureGlobal(deck: Deck, config: MixAudioConfig, changedImpulse: Boolean) {
-        deck.globalProcessor.tpdfDither = config.tpdfDither
-        deck.globalProcessor.noiseShaping = config.noiseShaping
+        deck.globalProcessor.ditherMode = conversion.ditherMode(com.aurora.music.playback.engine.PcmEncoding.SIGNED_16_LE)
         for (engine in arrayOf(deck.precisionEngine, deck.globalProcessor.engine)) {
             engine.applyDsp(config.params, config.mode, config.mono, config.convolution, config.convolutionGain)
             engine.setRackImpulses(config.rackImpulses)
             engine.reverbSettings = config.reverb
             engine.relativeVolume = config.relativeVolume
+            engine.volumeFraction = config.volumeFraction
+            engine.fullScaleDb = config.fullScaleDb
             engine.correction = config.correction
             if (changedImpulse) engine.setImpulse(config.impulse, config.convolutionGain)
             engine.updateRack(config.rack.activeFor(config.mode))

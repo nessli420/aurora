@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"सैंपल-रेट कन्वर्टर"</string>
+    <string name="resampler_standard" formatted="false">"स्टैंडर्ड"</string>
+    <string name="resampler_high" formatted="false">"उच्च गुणवत्ता"</string>
+    <string name="resampler_minimum" formatted="false">"उच्च गुणवत्ता, न्यूनतम फ़ेज़"</string>
+    <string name="resampler_about_standard" formatted="false">"सबसे कम प्रोसेसर समय, 1 ms से कम देरी। 44.1 kHz का संगीत 20 kHz पर लगभग 1 dB घटता है।"</string>
+    <string name="resampler_about_high" formatted="false">"44.1 kHz के संगीत को 20 kHz तक समतल रखता है। स्टैंडर्ड से ज़्यादा प्रोसेसर समय लेता है और लगभग 2.5 ms की देरी जोड़ता है।"</string>
+    <string name="resampler_about_minimum" formatted="false">"रेंज उच्च गुणवत्ता जितनी ही, ध्वनि से पहले लगभग कोई रिंगिंग नहीं। ध्वनि के बाद रिंगिंग लंबी होती है और सबसे ऊँचे सुर समय में थोड़ा खिसकते हैं। 0.5 ms से कम देरी।"</string>
+    <string name="dither_automatic" formatted="false">"अपने आप"</string>
+    <string name="dither_about_automatic" formatted="false">"बदला हुआ ऑडियो 16 बिट में निकलने पर TPDF डिदर जोड़ता है। ज़्यादा बिट डेप्थ पर नहीं जोड़ता।"</string>
+    <string name="dither_about_off" formatted="false">"बदला हुआ ऑडियो बिना नॉइज़ के राउंड किया जाता है। 16 बिट पर इससे बहुत धीमी ध्वनियाँ विकृत हो सकती हैं।"</string>
+    <string name="dither_about_tpdf" formatted="false">"थोड़ा समान नॉइज़ जोड़ता है, ताकि राउंडिंग से विकृति न बचे।"</string>
+    <string name="dither_about_shaped" formatted="false">"नॉइज़ को वहाँ ले जाता है जहाँ कान सबसे कम संवेदनशील हैं, और 88.2 kHz या उससे ऊपर के आउटपुट पर 20 kHz से ऊपर। कुल नॉइज़ बढ़ता है। 44.1 kHz से नीचे यह सादा TPDF है।"</string>
+</resources>

@@ -224,6 +224,12 @@ data class VisualizerPrefs(
 
 object DspMode { const val SYSTEM = 0; const val CUSTOM = 1; const val OFF = 2 }
 
+/** COMPATIBLE is what autoeq and equalizer apo profiles are made with, MATCHED follows the analogue curve in the treble too. */
+enum class EqCurve { COMPATIBLE, MATCHED }
+
+/** CLASSIC only adds the other side, which lifts the bass of the middle by up to 3.5 dB, the others leave the middle as it is. */
+enum class CrossfeedModel { CLASSIC, NATURAL, CHU_MOY, MEIER }
+
 data class AudioPrefs(
     val eqEnabled: Boolean = false,
     val eqPreset: Int = -1,                 // -1 means custom
@@ -254,6 +260,8 @@ data class AudioPrefs(
     val dspDelayRightMs: Float = 0f,
     val dspTrimLeftDb: Float = 0f,
     val dspTrimRightDb: Float = 0f,
+    val dspEqCurve: EqCurve = EqCurve.COMPATIBLE,
+    val dspCrossfeedModel: CrossfeedModel = CrossfeedModel.CLASSIC,
 )
 
 object ThemeMode { const val SYSTEM = 0; const val LIGHT = 1; const val DARK = 2; const val AMOLED = 3 }
@@ -419,6 +427,8 @@ data class EqBinding(
     val profileName: String = "",
     val preampDb: Float = 0f,
     val bands: List<ParamBand> = emptyList(),
+    // null when a newer version wrote one that is unknown here
+    val curve: EqCurve? = EqCurve.COMPATIBLE,
 )
 
 data class AlarmPrefs(

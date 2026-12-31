@@ -11,7 +11,7 @@ data class ImpulseMetadata(
     val peak: Double
 )
 
-enum class ImpulseNormalization { NONE, PEAK_MINUS_1_DB }
+enum class ImpulseNormalization { NONE, PEAK_MINUS_1_DB, LOUDEST_TONE_0_DB }
 
 data class ImpulsePreparation(
     val startFrame: Int,
@@ -19,6 +19,9 @@ data class ImpulsePreparation(
     val normalization: ImpulseNormalization = ImpulseNormalization.NONE,
     val minimumPhase: Boolean = false,
     val delayFrames: Int = 0,
+    // copies from before these two came were cut hard, and their paths lost the time between them
+    val softEdges: Boolean = false,
+    val keepTiming: Boolean = false,
 )
 
 data class ImpulsePreparedAsset(
@@ -54,7 +57,6 @@ data class ImpulseResourceEstimate(
     val targetFrames: Long,
     val supported: Boolean,
     val decodedBytes: Long,
-    val partitionCount: Int,
     val partitionBytes: Long,
     val resamplingDelayFrames: Int = 0,
 )

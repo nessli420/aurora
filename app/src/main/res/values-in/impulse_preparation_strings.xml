@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"Level"</string>
+    <string name="impulse_level_keep">"Tidak diubah"</string>
+    <string name="impulse_level_tone">"Nada terkeras 0 dB"</string>
+    <string name="impulse_level_keep_about">"Mempertahankan level file. Respons yang keras dapat membuat musik terpotong (clipping)."</string>
+    <string name="impulse_level_peak_about">"Mengatur sampel tertinggi ke −1 dB. Ini tidak banyak menunjukkan seberapa keras musik nanti, beberapa frekuensi masih bisa sangat dinaikkan."</string>
+    <string name="impulse_level_tone_about">"Mengatur frekuensi yang paling dinaikkan ke 0 dB, jadi tidak ada nada tetap yang menjadi lebih keras. Puncak singkat dalam musik masih bisa sedikit lebih tinggi."</string>
+    <string name="impulse_edges_about">"Di tempat respons dipotong, ditambahkan fade singkat, hingga 1 md di awal dan 10 md di akhir."</string>
+    <string name="impulse_paths_timing_about">"Mengonversi setiap jalur secara terpisah dan mempertahankan jeda antarjalur, hingga sampel terdekat."</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Bentuk filter"</string>
+    <string name="eq_curve_matched">"Disesuaikan"</string>
+    <string name="eq_curve_classic">"Klasik"</string>
+    <string name="eq_curve_matched_about">"Pita di dekat ujung atas rentang mempertahankan bentuk filter analog. Penggunaan prosesor saat memutar tidak bertambah."</string>
+    <string name="eq_curve_classic_about">"Rumus digital yang umum, yang menyempit di dekat ujung atas rentang. Profil dari AutoEq dan Equalizer APO dibuat untuk rumus ini."</string>
+    <string name="eq_phase_minimum">"Minimum"</string>
+    <string name="eq_phase_mixed">"Campuran"</string>
+    <string name="eq_phase_linear">"Linear"</string>
+    <string name="eq_phase_minimum_about">"Tanpa jeda tambahan. Setiap pita juga menggeser fase di sekitarnya, seperti ekualiser analog."</string>
+    <string name="eq_phase_mixed_about">"Menambah jeda %1$d ms dan memakai lebih banyak prosesor. Fase tidak berubah di atas 600 Hz dan minimum di bas, sehingga pita bas tidak terdengar terlalu awal."</string>
+    <string name="eq_phase_linear_about">"Menambah jeda %1$d ms dan memakai lebih banyak prosesor. Fase tidak berubah di semua frekuensi, tetapi pita bas yang kuat dan sempit dapat terdengar samar sebelum suaranya sendiri."</string>
+    <string name="eq_phase_all_pass">"Filter all-pass hanya mengubah fase, jadi tidak berpengaruh di bagian yang fasenya tidak berubah."</string>
+    <string name="eq_response_delay">"Jeda tetap %1$d ms tidak disertakan dalam fase dan jeda grup."</string>
+</resources>

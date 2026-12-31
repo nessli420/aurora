@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"Samplefrequentie-omzetter"</string>
+    <string name="resampler_standard" formatted="false">"Standaard"</string>
+    <string name="resampler_high" formatted="false">"Hoge kwaliteit"</string>
+    <string name="resampler_minimum" formatted="false">"Hoge kwaliteit, minimumfase"</string>
+    <string name="resampler_about_standard" formatted="false">"Minste processortijd, minder dan 1 ms vertraging. Muziek op 44,1 kHz verliest ongeveer 1 dB bij 20 kHz."</string>
+    <string name="resampler_about_high" formatted="false">"Houdt muziek op 44,1 kHz vlak tot 20 kHz. Kost meer processortijd dan Standaard en geeft ongeveer 2,5 ms vertraging."</string>
+    <string name="resampler_about_minimum" formatted="false">"Hetzelfde bereik als Hoge kwaliteit, met bijna geen uitslingering vóór een geluid. Erna slingert het langer uit en de hoogste tonen verschuiven iets in de tijd. Minder dan 0,5 ms vertraging."</string>
+    <string name="dither_automatic" formatted="false">"Automatisch"</string>
+    <string name="dither_about_automatic" formatted="false">"Voegt TPDF-dither toe als gewijzigde audio in 16 bits naar buiten gaat. Hogere bitdieptes krijgen geen dither."</string>
+    <string name="dither_about_off" formatted="false">"Gewijzigde audio wordt zonder ruis afgerond. Bij 16 bits kan dat heel zachte geluiden vervormen."</string>
+    <string name="dither_about_tpdf" formatted="false">"Voegt een beetje gelijkmatige ruis toe, zodat afronden geen vervorming achterlaat."</string>
+    <string name="dither_about_shaped" formatted="false">"Verplaatst de ruis naar waar het gehoor het minst gevoelig is, en boven 20 kHz bij uitvoer vanaf 88,2 kHz. In totaal is er meer ruis. Onder 44,1 kHz is het gewone TPDF."</string>
+</resources>

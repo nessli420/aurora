@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import com.aurora.music.data.routes.ProcessingRouteRules
 import com.aurora.music.data.rules.PresetRuleInput
 import com.aurora.music.data.rules.PresetRuleSet
+import com.aurora.music.playback.engine.DitherChoice
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,12 +61,12 @@ class SettingsStoreFlowsTest {
 
     @Test fun hiResAndDitherAreOnUntilSomebodySwitchesThemOff() = runBlocking {
         val fresh = store.playbackPrefs.first()
-        assertEquals(listOf(true, true, false), listOf(fresh.preferHighRes, fresh.outputRatePolicy.tpdfDither, fresh.androidBitPerfect))
+        assertEquals(listOf(true, DitherChoice.AUTOMATIC, false), listOf(fresh.preferHighRes, fresh.outputRatePolicy.dither, fresh.androidBitPerfect))
         store.setPreferHighRes(false)
-        store.updateOutputRatePolicy { it.copy(tpdfDither = false) }.getOrThrow()
+        store.updateOutputRatePolicy { it.copy(dither = DitherChoice.OFF) }.getOrThrow()
         store.setAndroidBitPerfect(true)
         val chosen = store.playbackPrefs.first()
-        assertEquals(listOf(false, false, true), listOf(chosen.preferHighRes, chosen.outputRatePolicy.tpdfDither, chosen.androidBitPerfect))
+        assertEquals(listOf(false, DitherChoice.OFF, true), listOf(chosen.preferHighRes, chosen.outputRatePolicy.dither, chosen.androidBitPerfect))
     }
 
     @Test fun pageLayoutDefaultsToClassicAndClampsUnknownValues() = runBlocking {

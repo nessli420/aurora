@@ -4,6 +4,10 @@ import com.aurora.music.R
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.Preservation
+import com.aurora.music.data.ProcessingRack
+import com.aurora.music.data.ProcessingRackNode
+import com.aurora.music.data.RackEqPhase
+import com.aurora.music.data.RackNodeKind
 import com.aurora.music.desktop.audio.decode.RawServer
 import com.aurora.music.desktop.audio.decode.loudThenQuiet
 import com.aurora.music.desktop.audio.decode.sendFile
@@ -18,6 +22,7 @@ import com.aurora.music.model.SpokenPart
 import com.aurora.music.playback.VisualizerController
 import com.aurora.music.playback.chain.DspChainSettings
 import com.aurora.music.playback.engine.BandlimitedResampler
+import com.aurora.music.playback.engine.DitherChoice
 import com.aurora.music.playback.engine.OutputRatePolicy
 import com.aurora.music.playback.engine.ProductionRackProcessor
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +40,7 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import kotlin.math.abs
@@ -127,7 +133,7 @@ class DesktopPlaybackEngineTest {
     @Test fun twentyFourBitSourceIsBitPerfectIntoExclusiveTwentyFourInThirtyTwo() {
         val (file, samples) = hiResTone()
         val backend = FakeBackend(exclusive = hiRes)
-        val engine = engine(backend, EngineConfig(outputRatePolicy = OutputRatePolicy(tpdfDither = true)))
+        val engine = engine(backend, EngineConfig(outputRatePolicy = OutputRatePolicy(dither = DitherChoice.TPDF)))
         engine.setOutput(null, exclusive = true)
         EventLog(engine).use { log ->
             engine.setQueue(listOf(tracks.song(file)))
@@ -259,7 +265,7 @@ class DesktopPlaybackEngineTest {
     @Test fun activeDspChangesSamplesAndDithersTheIntegerOutput() {
         val (file, samples) = hiResTone()
         val backend = FakeBackend(exclusive = hiRes)
-        val engine = engine(backend, EngineConfig(outputRatePolicy = OutputRatePolicy(tpdfDither = true)))
+        val engine = engine(backend, EngineConfig(outputRatePolicy = OutputRatePolicy(dither = DitherChoice.TPDF)))
         engine.applyDsp(DspChainSettings(AudioPrefs(dspMode = DspMode.CUSTOM, dspPreampDb = -6f, dspLimiterEnabled = false)))
         engine.setOutput(null, exclusive = true)
         EventLog(engine).use { log ->
@@ -294,6 +300,24 @@ class DesktopPlaybackEngineTest {
             } finally { ready.countDown() }
             engine.await { it.isPlaying }
             log.await { EngineEvent.Ended in it }
+        }
+    }
+
+    @Test fun sixteenBitOutputIsDitheredByItselfOnlyWhenSamplesChange() {
+        val (file, samples) = tone("cd", 48_000, 16, 9_600) { frame, channel -> (frame * 31 + channel) % 30_000 - 15_000 }
+        for (gain in listOf(0f, -6f)) {
+            val backend = FakeBackend(exclusive = setOf(48_000 to OutputEncoding.S16))
+            val engine = engine(backend, EngineConfig(replayGain = GainPolicy(GainPolicy.TRACK)))
+            engine.setOutput(null, exclusive = true)
+            EventLog(engine).use { log ->
+                engine.setQueue(listOf(tracks.song(file, "cd", rgTrack = gain)))
+                log.await { EngineEvent.Ended in it }
+            }
+            val state = engine.await { it.phase == EnginePhase.ENDED }
+            assertEquals(if (gain == 0f) null else "TPDF dither", state.processing.ditherLabel)
+            assertEquals(gain == 0f, state.processing.bitPerfect)
+            assertEquals(gain != 0f, state.processing.quantized)
+            assertEquals(samples.size, backend.last.heardFrames().toInt() * 2)
         }
     }
 
@@ -440,6 +464,37 @@ class DesktopPlaybackEngineTest {
         val paused = engine.state.value.positionMs
         Thread.sleep(200)
         assertTrue(abs(engine.state.value.positionMs - paused) <= 30)
+    }
+
+    @Test fun aLinearPhaseEqualizerTakesThePositionAndTheCrossfadeAlong() {
+        // every frame says at which millisecond it belongs
+        val (a, _) = tone("marks", 48_000, 16, 48 * 8_000) { frame, _ -> frame / 48 }
+        val (b, _) = tone("silent", 48_000, 16, 96_000) { _, _ -> 0 }
+        val backend = FakeBackend(speed = 1.0, ringFrames = 4_800)
+        val engine = engine(backend, EngineConfig(crossfadeMs = 1_000, crossfadeCurve = "LINEAR", crossfadeHeadroom = false))
+        val equalizer = ProcessingRackNode(UUID(0, 1).toString(), "EQ", RackNodeKind.EQ, eqPhase = RackEqPhase.LINEAR)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(tracks.song(a), tracks.song(b)))
+            engine.await { it.positionMs >= 500 }
+            engine.applyDsp(DspChainSettings(AudioPrefs(dspMode = DspMode.CUSTOM), rack = ProcessingRack(enabled = true, nodes = listOf(equalizer))))
+            var last = 0L
+            var enough = Long.MAX_VALUE
+            eventually {
+                val now = engine.state.value.positionMs
+                assertTrue("went back from $last to $now", now >= last)
+                last = now
+                if (enough == Long.MAX_VALUE && engine.dspReport()!!.latencyFrames >= 8_192) enough = now + 800
+                now >= enough
+            }
+            engine.pause()
+            val shown = engine.await { !it.playWhenReady }.positionMs
+            val heard = backend.last.heardFloats().let { it[it.size - 2] * 32_768.0 }
+            assertEquals(heard, shown.toDouble(), 60.0)
+            engine.play()
+            log.await { EngineEvent.Ended in it }
+        }
+        // the next song is silent, so the loudest frame is the one the crossfade starts at
+        assertEquals(7_000.0, backend.last.heardFloats().max() * 32_768.0, 60.0)
     }
 
     @Test fun repeatOneLoopsOnAutoAdvanceAndNextLeavesTheLoop() {

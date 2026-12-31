@@ -104,7 +104,8 @@ class StudioRackTest {
         for (mode in listOf(RackToneMode.TAPE, RackToneMode.TUBE)) {
             val settings = RackTone(mode = mode, amount = 1.0, driveDb = 18.0)
             val kernel = ToneKernel(settings, rate)
-            assertEquals(32, kernel.latencyFrames)
+            val latency = kernel.latencyFrames
+            assertEquals(85, latency)
             val input = signal(level = .8)
             val output = render(kernel, input)
             assertTrue(rms(output) < rms(input) * .5)
@@ -112,8 +113,8 @@ class StudioRackTest {
             assertEquals(0.0, mean, .0001)
             var fundamental = 0.0; var harmonic = 0.0
             for (frame in rate / 2 until rate) {
-                fundamental += output[frame * 2] * sin(2 * PI * 1000 * (frame - 32) / rate)
-                harmonic += output[frame * 2] * sin(2 * PI * 3000 * (frame - 32) / rate)
+                fundamental += output[frame * 2] * sin(2 * PI * 1000 * (frame - latency) / rate)
+                harmonic += output[frame * 2] * sin(2 * PI * 3000 * (frame - latency) / rate)
             }
             assertTrue(abs(harmonic) > abs(fundamental) * .05)
             for (i in output.indices step 2) assertEquals(output[i], output[i + 1], 0.0)
@@ -179,27 +180,23 @@ class StudioRackTest {
             if (kernel !is SpaceKernel) assertTrue(output.indices.filter { it % 2 == 1 }.all { output[it] == 0.0 })
         }
     }
-    @Test fun everyToneSampleIsThePlainSumOverBothFilters() {
+    @Test fun amountMixesTheBentSoundWithTheDelayedOriginal() {
         val input = DoubleArray(700 * 2) { .7 * sin(it * .31) }
         val settings = RackTone(RackToneMode.TAPE, driveDb = 9.0, amount = .6)
         val drive = 10.0.pow(settings.driveDb / 20)
-        val filter = DoubleArray(65) { i ->
-            val x = i - 32
-            (if (x == 0) .47 else sin(PI * .47 * x) / (PI * x)) * (.42 + .5 * cos(PI * x / 32) + .08 * cos(2 * PI * x / 32))
-        }.also { val sum = it.sum(); for (i in it.indices) it[i] /= sum }
-        val output = render(ToneKernel(settings, rate), input)
+        val kernel = ToneKernel(settings, rate); val latency = kernel.latencyFrames
+        val output = render(kernel, input)
         for (channel in 0..1) {
-            val raised = DoubleArray(input.size) { if (it % 2 == 0) input[it + channel] * 2 else 0.0 }
-            val shaped = DoubleArray(raised.size) { i ->
-                var sum = 0.0
-                for (tap in i % 2 until 65 step 2) sum += filter[tap] * raised.getOrElse(i - tap) { 0.0 }
-                tanh(sum * drive) / drive
-            }
-            for (frame in 0 until input.size / 2) {
-                var sum = 0.0
-                for (tap in filter.indices) sum += filter[tap] * shaped.getOrElse(frame * 2 - tap) { 0.0 }
-                val dry = if (frame < 32) 0.0 else input[(frame - 32) * 2 + channel]
-                assertEquals(dry * (1 - settings.amount) + sum * settings.amount, output[frame * 2 + channel], 1e-15)
+            val oversampler = Oversampler(settings.oversampling); val wet = DoubleArray(256)
+            for (start in 0 until 512 step 256) {
+                for (i in 0 until 256) wet[i] = input[(start + i) * 2 + channel]
+                val raised = oversampler.raise(wet, 256)
+                for (i in 0 until 256 * settings.oversampling) raised[i] = tanh(raised[i] * drive) / drive
+                oversampler.lower(wet, 256)
+                for (i in 0 until 256) {
+                    val dry = if (start + i < latency) 0.0 else input[(start + i - latency) * 2 + channel]
+                    assertEquals(dry * (1 - settings.amount) + wet[i] * settings.amount, output[(start + i) * 2 + channel], 1e-15)
+                }
             }
         }
     }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"Pegel"</string>
+    <string name="impulse_level_keep">"Unverändert"</string>
+    <string name="impulse_level_tone">"Lautester Ton 0 dB"</string>
+    <string name="impulse_level_keep_about">"Behält den Pegel der Datei. Eine laute Antwort kann Musik übersteuern lassen."</string>
+    <string name="impulse_level_peak_about">"Setzt das höchste Sample auf −1 dB. Das sagt wenig darüber, wie laut Musik wird, einzelne Frequenzen können trotzdem stark angehoben sein."</string>
+    <string name="impulse_level_tone_about">"Setzt die am stärksten angehobene Frequenz auf 0 dB, sodass kein gleichmäßiger Ton lauter wird. Kurze Spitzen in der Musik können trotzdem etwas höher ausfallen."</string>
+    <string name="impulse_edges_about">"Wo die Antwort geschnitten ist, wird sie kurz ein- oder ausgeblendet, bis 1 ms am Anfang und 10 ms am Ende."</string>
+    <string name="impulse_paths_timing_about">"Wandelt jeden Pfad einzeln um und behält die Verzögerung zwischen den Pfaden, auf das nächste Sample genau."</string>
+</resources>

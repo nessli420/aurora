@@ -31,14 +31,14 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ImpulsePreparationDialog(entry: ImpulseLibraryEntry, onDismiss: () -> Unit,
     onSave: suspend (ImpulsePreparation) -> Unit) {
-    val initial = entry.prepared?.preparation ?: ImpulsePreparation(0, entry.sourceMetadata.frames)
+    val initial = (entry.prepared?.preparation ?: ImpulsePreparation(0, entry.sourceMetadata.frames)).copy(softEdges = true, keepTiming = true)
     var start by remember { mutableStateOf(initial.startFrame.toString()) }
     var end by remember { mutableStateOf(initial.endFrameExclusive.toString()) }
-    var normalize by remember { mutableStateOf(initial.normalization == ImpulseNormalization.PEAK_MINUS_1_DB) }
+    var normalization by remember { mutableStateOf(initial.normalization) }
     var minimumPhase by remember { mutableStateOf(initial.minimumPhase) }
     var delay by remember { mutableStateOf(String.format(java.util.Locale.ROOT, "%.6f",
         initial.delayFrames * 1000.0 / entry.sourceMetadata.sampleRate).trimEnd('0').trimEnd('.')) }
@@ -52,8 +52,8 @@ internal fun ImpulsePreparationDialog(entry: ImpulseLibraryEntry, onDismiss: () 
     val endFrame = end.toIntOrNull()
     val delayMs = parseDecimal(delay)?.takeIf { it in 0.0..1000.0 }
     val options = if (startFrame != null && endFrame != null && delayMs != null && startFrame in 0 until frames && endFrame in startFrame + 1..frames) {
-        ImpulsePreparation(startFrame, endFrame, if (normalize) ImpulseNormalization.PEAK_MINUS_1_DB else ImpulseNormalization.NONE,
-            minimumPhase, (delayMs * entry.sourceMetadata.sampleRate / 1000.0).roundToInt())
+        ImpulsePreparation(startFrame, endFrame, normalization, minimumPhase,
+            (delayMs * entry.sourceMetadata.sampleRate / 1000.0).roundToInt(), softEdges = true, keepTiming = true)
     } else null
     fun changed() { preview = null; reviewed = null; error = null }
     fun loadPreview(submitted: ImpulsePreparation) {
@@ -89,18 +89,27 @@ internal fun ImpulsePreparationDialog(entry: ImpulseLibraryEntry, onDismiss: () 
                 changed()
             }, valueRange = 0f..frames.toFloat(), enabled = !busy,
                 modifier = Modifier.semantics { contentDescription = appString(R.string.text_trim_range_in_source_frames_d2159a) })
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(appString(R.string.text_normalize_peak_to_1_db_06fc92), style = MaterialTheme.typography.titleSmall)
-                    if (entry.sourceMetadata.channels > 1) Text(appString(R.string.text_one_gain_for_all_paths_f4bd76), style = MaterialTheme.typography.bodySmall)
+            if (startFrame != null && startFrame > 0 || endFrame != null && endFrame < frames)
+                Text(appString(R.string.impulse_edges_about), style = MaterialTheme.typography.bodySmall)
+            Text(appString(R.string.impulse_level_title), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ImpulseNormalization.entries.forEach { choice ->
+                    FilterChip(selected = normalization == choice, enabled = !busy, onClick = { normalization = choice; changed() },
+                        label = { Text(choice.label()) })
                 }
-                Switch(normalize, onCheckedChange = { normalize = it; changed() }, enabled = !busy)
             }
+            Text(appString(when (normalization) {
+                ImpulseNormalization.NONE -> R.string.impulse_level_keep_about
+                ImpulseNormalization.PEAK_MINUS_1_DB -> R.string.impulse_level_peak_about
+                ImpulseNormalization.LOUDEST_TONE_0_DB -> R.string.impulse_level_tone_about
+            }), style = MaterialTheme.typography.bodySmall)
+            if (entry.sourceMetadata.channels > 1 && normalization != ImpulseNormalization.NONE)
+                Text(appString(R.string.text_one_gain_for_all_paths_f4bd76), style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(appString(R.string.text_minimum_phase_500a84), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 Switch(minimumPhase, onCheckedChange = { minimumPhase = it; changed() }, enabled = !busy)
             }
-            if (entry.sourceMetadata.channels == 4 && minimumPhase) Text(appString(R.string.text_converts_each_matrix_path_independently_be282e), style = MaterialTheme.typography.bodySmall)
+            if (entry.sourceMetadata.channels == 4 && minimumPhase) Text(appString(R.string.impulse_paths_timing_about), style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(delay, { delay = it; changed() }, label = { Text(appString(R.string.text_delay_ms_3f4bc4)) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), enabled = !busy, modifier = Modifier.fillMaxWidth())
             if (options != null) Text(appString(R.string.text_frames_ms_753397, (options.endFrameExclusive - options.startFrame + options.delayFrames), (impulseNumber((options.endFrameExclusive - options.startFrame + options.delayFrames) * 1000.0 / entry.sourceMetadata.sampleRate))),
@@ -125,6 +134,12 @@ internal fun ImpulsePreparationDialog(entry: ImpulseLibraryEntry, onDismiss: () 
         }
     }) { Text(appString(R.string.text_save_variant_35fac3)) } }, dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } })
 }
+
+internal fun ImpulseNormalization.label() = appString(when (this) {
+    ImpulseNormalization.NONE -> R.string.impulse_level_keep
+    ImpulseNormalization.PEAK_MINUS_1_DB -> R.string.text_peak_1_db_472a8a
+    ImpulseNormalization.LOUDEST_TONE_0_DB -> R.string.impulse_level_tone
+})
 
 @Composable
 internal fun ImpulseWaveform(preview: ImpulsePreview) {

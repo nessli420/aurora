@@ -159,7 +159,7 @@ class AdvancedRackTest {
         assertEquals(1.0, rms(render(ProcessingRack(nodes = listOf(offDetector)), input), 48000) / rms(input, 48000), .001)
     }
     @Test fun relativeLoudnessIsUnityAtReferenceAndBoostsWithinCapsBelowIt() {
-        val n = node(RackNodeKind.LOUDNESS).copy(loudness = RackLoudness(referenceVolume = .8, bassCapDb = 8.0, trebleCapDb = 3.0))
+        val n = node(RackNodeKind.LOUDNESS).copy(loudness = RackLoudness(referenceVolume = .8, bassCapDb = 8.0, trebleCapDb = 3.0, curve = RackLoudnessCurve.SHELVES))
         val input = tone(48000, 30.0, frames = 96000)
         assertArrayEquals(input, render(ProcessingRack(nodes = listOf(n)), input, volume = .8), 1e-13)
         val low = render(ProcessingRack(nodes = listOf(n)), input, volume = .008)

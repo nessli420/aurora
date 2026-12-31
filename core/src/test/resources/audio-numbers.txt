@@ -5,6 +5,7 @@
 0.00	44.1k flat chain, worst error 20 Hz-20 kHz
 0.02	44.1k +6 dB bell at 1000 Hz, worst error against the analog curve
 4.23	44.1k +6 dB bell at 16000 Hz, worst error against the analog curve
+0.10	44.1k +6 dB matched bell at 16000 Hz, worst error against the analog curve
 -180.00	44.1k saturation at half, what silence turns into
 -30.95	44.1k saturation at half, strongest alias of a 7 kHz tone at -6 dB
 -0.05	44.1k limiter, true peak over its ceiling with a 1 kHz tone at +6 dB
@@ -18,6 +19,7 @@
 0.00	96k flat chain, worst error 20 Hz-20 kHz
 0.00	96k +6 dB bell at 1000 Hz, worst error against the analog curve
 0.49	96k +6 dB bell at 16000 Hz, worst error against the analog curve
+0.03	96k +6 dB matched bell at 16000 Hz, worst error against the analog curve
 -180.00	96k saturation at half, what silence turns into
 -44.98	96k saturation at half, strongest alias of a 7 kHz tone at -6 dB
 -0.06	96k limiter, true peak over its ceiling with a 1 kHz tone at +6 dB
@@ -31,6 +33,7 @@
 0.00	384k flat chain, worst error 20 Hz-20 kHz
 0.00	384k +6 dB bell at 1000 Hz, worst error against the analog curve
 0.03	384k +6 dB bell at 16000 Hz, worst error against the analog curve
+0.03	384k +6 dB matched bell at 16000 Hz, worst error against the analog curve
 -180.00	384k saturation at half, what silence turns into
 -180.00	384k saturation at half, strongest alias of a 7 kHz tone at -6 dB
 -0.05	384k limiter, true peak over its ceiling with a 1 kHz tone at +6 dB
@@ -38,33 +41,66 @@
 -0.05	384k limiter, true peak over its ceiling with tops between the samples
 -178.32	384k limiter, thd+n of a 60 Hz tone at +6 dB
 3.51	44.1k crossfeed at full, how much louder mono bass gets
+0.00	44.1k crossfeed at full, natural, worst error of mono 20 Hz-20 kHz
+0.00	44.1k crossfeed at full, chu_moy, worst error of mono 20 Hz-20 kHz
+0.00	44.1k crossfeed at full, meier, worst error of mono 20 Hz-20 kHz
+0.00	44.1k tape at 2x, level error of a quiet 20 kHz tone
+-32.51	44.1k tape at 2x and 12 dB, strongest alias of a 9 kHz tone at full scale
+-72.98	44.1k saturation at half and 2x, strongest alias of a 7 kHz tone at -6 dB
+0.00	44.1k tape at 4x, level error of a quiet 20 kHz tone
+-65.97	44.1k tape at 4x and 12 dB, strongest alias of a 9 kHz tone at full scale
+-144.01	44.1k saturation at half and 4x, strongest alias of a 7 kHz tone at -6 dB
+0.00	44.1k tape at 8x, level error of a quiet 20 kHz tone
+-124.35	44.1k tape at 8x and 12 dB, strongest alias of a 9 kHz tone at full scale
+-144.01	44.1k saturation at half and 8x, strongest alias of a 7 kHz tone at -6 dB
+0.11	44.1k loudness 10 dB below the reference, worst error against iso 226
+0.21	44.1k loudness 20 dB below the reference, worst error against iso 226
+0.47	44.1k loudness 40 dB below the reference, worst error against iso 226
 0.00	44.1k multiband at rest and 100% wet, worst level error
 0.00	44.1k multiband at rest and 50% wet, worst level error
-0.98	44.1k to 48k, level error at 20 kHz
--128.54	44.1k to 48k, thd+n of a 1000 Hz tone
--105.07	44.1k to 48k, thd+n of a 15000 Hz tone
--84.44	44.1k to 48k, thd+n of a 20000 Hz tone
+-0.00	44.1k multiband at rest, what automatic headroom takes off
+0.00	44.1k mixed phase equalizer, worst difference to minimum phase
+-180.00	44.1k mixed phase equalizer, thd+n of a 1000 Hz tone at -12 dB
+0.00	44.1k linear phase equalizer, worst difference to minimum phase
+-180.00	44.1k linear phase equalizer, thd+n of a 1000 Hz tone at -12 dB
+-180.00	convolution with 200000 taps over two paths, worst error
+-180.00	convolution with 200000 taps over four paths, worst error
+0.00	44.1k to 48k, level error at 20 kHz
+-165.68	44.1k to 48k, thd+n of a 1000 Hz tone
+-171.32	44.1k to 48k, thd+n of a 15000 Hz tone
+-157.66	44.1k to 48k, thd+n of a 20000 Hz tone
 0.00	96k to 48k, level error at 20 kHz
 -180.00	96k to 48k, thd+n of a 1000 Hz tone
 -180.00	96k to 48k, thd+n of a 15000 Hz tone
 -180.00	96k to 48k, thd+n of a 20000 Hz tone
-0.99	44.1k to 384k, level error at 20 kHz
--128.31	44.1k to 384k, thd+n of a 1000 Hz tone
--105.07	44.1k to 384k, thd+n of a 15000 Hz tone
--84.12	44.1k to 384k, thd+n of a 20000 Hz tone
--79.24	96k to 48k, what is left of a 26 kHz tone
+0.00	44.1k to 384k, level error at 20 kHz
+-153.08	44.1k to 384k, thd+n of a 1000 Hz tone
+-155.40	44.1k to 384k, thd+n of a 15000 Hz tone
+-148.90	44.1k to 384k, thd+n of a 20000 Hz tone
+0.98	44.1k to 48k, standard filter, level error at 20 kHz
+-106.62	44.1k to 48k, standard filter, thd+n of a 15000 Hz tone
+0.00	44.1k to 48k, high-quality minimum-phase filter, level error at 20 kHz
+-158.32	44.1k to 48k, high-quality minimum-phase filter, thd+n of a 15000 Hz tone
+-173.69	96k to 44.1k, what is left of a 22.1 kHz tone
+-158.11	96k to 48k, what is left of a 26 kHz tone
 -96.35	44.1k 16 bit, tpdf dither noise
 -98.75	44.1k 16 bit, tpdf dither noise, a weighted
--93.31	44.1k 16 bit, shaped dither noise
--98.46	44.1k 16 bit, shaped dither noise, a weighted
+-96.98	44.1k 16 bit, tpdf dither noise, weighted by the hearing threshold
+-83.59	44.1k 16 bit, shaped dither noise
+-91.88	44.1k 16 bit, shaped dither noise, a weighted
+-111.44	44.1k 16 bit, shaped dither noise, weighted by the hearing threshold
 -96.36	96k 16 bit, tpdf dither noise
 -101.92	96k 16 bit, tpdf dither noise, a weighted
--93.33	96k 16 bit, shaped dither noise
--105.77	96k 16 bit, shaped dither noise, a weighted
+-100.42	96k 16 bit, tpdf dither noise, weighted by the hearing threshold
+-83.02	96k 16 bit, shaped dither noise
+-100.12	96k 16 bit, shaped dither noise, a weighted
+-119.34	96k 16 bit, shaped dither noise, weighted by the hearing threshold
 -144.51	44.1k 24 bit, tpdf dither noise
 -146.91	44.1k 24 bit, tpdf dither noise, a weighted
--141.51	44.1k 24 bit, shaped dither noise
--146.66	44.1k 24 bit, shaped dither noise, a weighted
+-145.14	44.1k 24 bit, tpdf dither noise, weighted by the hearing threshold
+-131.75	44.1k 24 bit, shaped dither noise
+-140.04	44.1k 24 bit, shaped dither noise, a weighted
+-159.66	44.1k 24 bit, shaped dither noise, weighted by the hearing threshold
 0.00	dsd64 filter, level error at 20 kHz
 0.00	dsd64 filter, level error at 30 kHz
 -90.34	dsd64 filter, what is left at 88.2 kHz

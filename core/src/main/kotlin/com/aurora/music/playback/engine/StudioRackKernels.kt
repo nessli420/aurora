@@ -66,73 +66,66 @@ internal class DynamicsEffectKernel(private val settings: RackDynamicsEffect, ra
 
 internal class ToneKernel(private val settings: RackTone, rate: Int) : AdvancedRackKernel {
     private val active = settings.amount > 0 && settings.driveDb > 0
-    override val latencyFrames = if (active && settings.mode != RackToneMode.BASS) 32 else 0
-    override val tailFrames = if (latencyFrames > 0) 64 + (rate * .25).toInt() else 0
+    private val oversamplers = Array(if (settings.bends) 2 else 0) { Oversampler(settings.oversampling) }
+    override val latencyFrames = if (settings.bends) Oversampler.latencyFrames(settings.oversampling) else 0
+    override val tailFrames = if (settings.bends) latencyFrames * 2 + (rate * .25).toInt() else 0
     private val drive = 10.0.pow(settings.driveDb / 20)
     private val bass = RackFilter(PrecisionDspCoeffBuilder.band(FilterType.LOW_SHELF.code,
         settings.frequencyHz.coerceIn(30.0, min(300.0, rate * .4)), settings.driveDb * settings.amount * .5, sqrt(.5), rate))
     private val high = RackFilter(PrecisionDspCoeffBuilder.band(FilterType.HIGH_PASS.code,
         min(settings.frequencyHz, rate * .45), 0.0, sqrt(.5), rate))
-    private val taps = DoubleArray(65) { i ->
-        val x = i - 32
-        val a = PI * .47 * x
-        (if (x == 0) .47 else sin(a) / (PI * x)) * (.42 + .5 * cos(PI * x / 32) + .08 * cos(2 * PI * x / 32))
-    }.also { val sum = it.sum(); for (i in it.indices) it[i] /= sum }
-    // stored twice, one ring apart, so reading back a whole filter never wraps
-    private val up = Array(2) { DoubleArray(130) }; private val down = Array(2) { DoubleArray(130) }
-    private val dry = Array(2) { DoubleArray(32) }
+    private val dry = FrameDelay(latencyFrames)
+    private val delayed = DoubleArray(Oversampler.MAX_FRAMES * 2)
+    private val wet = DoubleArray(Oversampler.MAX_FRAMES)
     private val dcInput = DoubleArray(2); private val dcOutput = DoubleArray(2)
     private val dcR = exp(-2 * PI * 15 / rate)
-    private var position = 0; private var dryPosition = 0
     override fun process(block: AudioBlock, volume: Double) {
         if (!active) return
-        for (frame in 0 until block.frameCount) {
-            val index = frame * 2
-            if (settings.mode == RackToneMode.BASS) {
-                for (ch in 0..1) block.samples[index + ch] = bass.tick(block.samples[index + ch], ch)
-                continue
-            }
-            for (ch in 0..1) {
-                val input = block.samples[index + ch]
-                val delayed = dry[ch][dryPosition]; dry[ch][dryPosition] = input
-                val source = if (settings.mode == RackToneMode.EXCITER) high.tick(input, ch) else input
-                var processed = 0.0
-                for (phase in 0..1) {
-                    val pos = (position + phase) % 65; val newest = pos + 65
-                    val raised = up[ch]; val driven = down[ch]
-                    raised[pos] = if (phase == 0) source * 2 else 0.0; raised[newest] = raised[pos]
-                    var interpolated = 0.0
-                    var tap = phase
-                    while (tap < 65) { interpolated += taps[tap] * raised[newest - tap]; tap += 2 }
-                    val shaped = if (settings.mode == RackToneMode.TUBE) {
-                        val bias = .25; val offset = tanh(bias)
-                        (tanh(interpolated * drive + bias) - offset) / (drive * (1 - offset * offset))
-                    } else tanh(interpolated * drive) / drive
-                    driven[pos] = shaped; driven[newest] = shaped
-                    if (phase == 0) for (k in 0 until 65) processed += taps[k] * driven[newest - k]
+        if (settings.mode == RackToneMode.BASS) {
+            for (i in 0 until block.sampleCount) block.samples[i] = bass.tick(block.samples[i], i and 1)
+            return
+        }
+        val dryShare = if (settings.mode == RackToneMode.EXCITER) 1.0 else 1 - settings.amount
+        val wetShare = if (settings.mode == RackToneMode.EXCITER) settings.amount * (drive - 1) / (drive + 1) else settings.amount
+        var start = 0
+        while (start < block.frameCount) {
+            val count = min(Oversampler.MAX_FRAMES, block.frameCount - start)
+            System.arraycopy(block.samples, start * 2, delayed, 0, count * 2)
+            dry.process(delayed, count)
+            for (channel in 0..1) {
+                val first = start * 2 + channel
+                for (i in 0 until count) wet[i] = block.samples[first + i * 2]
+                if (settings.mode == RackToneMode.EXCITER) for (i in 0 until count) wet[i] = high.tick(wet[i], channel)
+                bend(oversamplers[channel].raise(wet, count), count * settings.oversampling)
+                oversamplers[channel].lower(wet, count)
+                if (settings.mode == RackToneMode.TUBE) for (i in 0 until count) {
+                    val dc = (1 + dcR) * .5 * (wet[i] - dcInput[channel]) + dcR * dcOutput[channel]
+                    dcInput[channel] = wet[i]; dcOutput[channel] = settled(dc); wet[i] = dc
                 }
-                if (settings.mode == RackToneMode.TUBE) {
-                    val dc = (1 + dcR) * .5 * (processed - dcInput[ch]) + dcR * dcOutput[ch]
-                    dcInput[ch] = processed; dcOutput[ch] = settled(dc); processed = dc
-                }
-                block.samples[index + ch] = if (settings.mode == RackToneMode.EXCITER) delayed + settings.amount * (drive - 1) / (drive + 1) * processed
-                    else delayed * (1 - settings.amount) + processed * settings.amount
+                for (i in 0 until count) block.samples[first + i * 2] = delayed[i * 2 + channel] * dryShare + wet[i] * wetShare
             }
-            position = (position + 2) % 65; dryPosition = (dryPosition + 1) % 32
+            start += count
         }
     }
+    private fun bend(samples: DoubleArray, count: Int) {
+        if (settings.mode == RackToneMode.TUBE) {
+            val offset = tanh(TUBE_BIAS); val scale = drive * (1 - offset * offset)
+            for (i in 0 until count) samples[i] = (tanh(samples[i] * drive + TUBE_BIAS) - offset) / scale
+        } else for (i in 0 until count) samples[i] = tanh(samples[i] * drive) / drive
+    }
     override fun reset() {
-        bass.reset(); high.reset(); up.forEach { it.fill(0.0) }; down.forEach { it.fill(0.0) }; dry.forEach { it.fill(0.0) }
-        dcInput.fill(0.0); dcOutput.fill(0.0); position = 0; dryPosition = 0
+        bass.reset(); high.reset(); oversamplers.forEach { it.reset() }; dry.reset()
+        dcInput.fill(0.0); dcOutput.fill(0.0)
     }
     override fun copyStateFrom(previous: AdvancedRackKernel) {
         if (previous is ToneKernel && previous.settings == settings) {
             bass.copyStateFrom(previous.bass); high.copyStateFrom(previous.high)
-            for (ch in 0..1) { previous.up[ch].copyInto(up[ch]); previous.down[ch].copyInto(down[ch]); previous.dry[ch].copyInto(dry[ch]) }
+            for (i in oversamplers.indices) oversamplers[i].copyStateFrom(previous.oversamplers[i])
+            dry.copyStateFrom(previous.dry)
             previous.dcInput.copyInto(dcInput); previous.dcOutput.copyInto(dcOutput)
-            position = previous.position; dryPosition = previous.dryPosition
         }
     }
+    private companion object { const val TUBE_BIAS = .25 }
 }
 
 internal class SpaceKernel(private val settings: RackSpace, private val rate: Int) : AdvancedRackKernel {

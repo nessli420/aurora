@@ -1,5 +1,7 @@
 package com.aurora.music.playback
 
+import com.aurora.music.data.CrossfeedModel
+import com.aurora.music.data.EqCurve
 import com.aurora.music.data.ParamBand
 import com.aurora.music.playback.engine.PrecisionDspCoeffBuilder
 import kotlin.math.PI
@@ -121,8 +123,7 @@ object DspCoeffBuilder {
     }
 
     fun eqPeakDb(p: DspParams, fs: Int = 48000): Float {
-        val c = build(p, fs)
-        val n = c.nBiquads
+        val c = PrecisionDspCoeffBuilder.build(p, fs)
         var maxDb = 0.0
         var f = 20.0
         val top = (fs / 2.0).coerceAtMost(20000.0)
@@ -130,11 +131,12 @@ object DspCoeffBuilder {
             val w = 2.0 * PI * f / fs
             val cw = cos(w); val c2w = cos(2.0 * w); val sw = sin(w); val s2w = sin(2.0 * w)
             var totalDb = 0.0
-            for (i in 0 until n) {
-                val numRe = c.b0[i] + c.b1[i] * cw + c.b2[i] * c2w
-                val numIm = -(c.b1[i] * sw + c.b2[i] * s2w)
-                val denRe = 1.0 + c.a1[i] * cw + c.a2[i] * c2w
-                val denIm = -(c.a1[i] * sw + c.a2[i] * s2w)
+            for (i in c.used) {
+                val b = c.filter(i)
+                val numRe = b.b0 + b.b1 * cw + b.b2 * c2w
+                val numIm = -(b.b1 * sw + b.b2 * s2w)
+                val denRe = 1.0 + b.a1 * cw + b.a2 * c2w
+                val denIm = -(b.a1 * sw + b.a2 * s2w)
                 val den2 = denRe * denRe + denIm * denIm
                 if (den2 > 1e-12) totalDb += 10.0 * log10((numRe * numRe + numIm * numIm) / den2)
             }
@@ -191,7 +193,7 @@ object DspCoeffBuilder {
 
     private fun onePoleCoef(fc: Float, fs: Int): Float = exp(-2.0 * PI * fc / fs).toFloat()
 
-    const val MAX_CROSSFEED_DELAY = 64
+    const val MAX_CROSSFEED_DELAY = 256
     const val MAX_CHANNEL_DELAY = 9600
 }
 
@@ -225,6 +227,8 @@ data class DspParams(
     val compEnabled: Boolean = false,
     val compThreshDb: Float = -18f,
     val compRatio: Float = 2f,
+    val curve: EqCurve = EqCurve.COMPATIBLE,
+    val crossfeedModel: CrossfeedModel = CrossfeedModel.CLASSIC,
 ) {
     // identity equality nothing relies on DspParams equality each prefs emission rebuilds
     override fun equals(other: Any?): Boolean = this === other

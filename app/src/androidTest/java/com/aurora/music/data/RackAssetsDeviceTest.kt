@@ -62,7 +62,7 @@ class RackAssetsDeviceTest {
         val prepared = store.impulseLibrary.first().single()
         store.setProcessingRack(ProcessingRack(enabled = true, nodes = listOf(
             ProcessingRackNode(UUID.randomUUID().toString(), "Matrix", RackNodeKind.CONVOLUTION, impulseId = entry.id)))).getOrThrow()
-        store.setOutputRatePolicy(OutputRatePolicy(OutputRateMode.FIXED, 96_000, tpdfDither = true)).getOrThrow()
+        store.setOutputRatePolicy(OutputRatePolicy(OutputRateMode.FIXED, 96_000, dither = com.aurora.music.playback.engine.DitherChoice.TPDF)).getOrThrow()
         return prepared to store.saveProcessingPreset("Frozen matrix").getOrThrow()
     }
 

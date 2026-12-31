@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"Тип кроссфида"</string>
+    <string name="crossfeed_model_standard">"Стандартный"</string>
+    <string name="crossfeed_model_chu_moy">"В стиле Chu Moy"</string>
+    <string name="crossfeed_model_meier">"В стиле Jan Meier"</string>
+    <string name="crossfeed_model_classic">"Классический"</string>
+    <string name="crossfeed_model_about">"При полной интенсивности звук ниже примерно %1$d Гц попадает и в другое ухо, на %2$s дБ тише и чуть позже. Звук в центре не меняется."</string>
+    <string name="crossfeed_model_classic_about">"Прежний кроссфид. При полной интенсивности он поднимает бас звука в центре на величину до 3,5 дБ и ослабляет его примерно на 2,5 дБ в районе 1 кГц."</string>
+    <string name="loudness_curve_title">"Кривая"</string>
+    <string name="loudness_curve_shelves">"Два полочных фильтра"</string>
+    <string name="loudness_curve_iso_about">"На малой громкости ухо хуже слышит бас и высокие. Эта кривая добавляет в заданных пределах то, чего не хватает по кривым равной громкости ISO 226:2003. При подтверждённой калибровке этого выхода используется уровень прослушивания в дБ SPL, иначе то, насколько громкость ниже опорной."</string>
+    <string name="loudness_curve_shelves_about">"Поднимает бас и высокие одним простым фильтром на каждый диапазон, тем сильнее, чем ниже громкость относительно опорной."</string>
+    <string name="tone_oversampling_about">"Чем выше значение, тем меньше ложных тонов от искажений и тем больше нагрузка на процессор. Задержка составляет около 2 мс при 44,1 кГц. Лента и лампа добавляют тембровую окраску."</string>
+</resources>

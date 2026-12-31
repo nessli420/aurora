@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"交叉馈送类型"</string>
+    <string name="crossfeed_model_standard">"标准"</string>
+    <string name="crossfeed_model_chu_moy">"Chu Moy 风格"</string>
+    <string name="crossfeed_model_meier">"Jan Meier 风格"</string>
+    <string name="crossfeed_model_classic">"经典"</string>
+    <string name="crossfeed_model_about">"强度最大时，约 %1$d Hz 以下的声音也会传到另一只耳朵，轻 %2$s dB，并稍晚一点。中间的声音不变。"</string>
+    <string name="crossfeed_model_classic_about">"以前的交叉馈送。强度最大时，中间声音的低音最多提高 3.5 dB，1 kHz 附近降低约 2.5 dB。"</string>
+    <string name="loudness_curve_title">"曲线"</string>
+    <string name="loudness_curve_shelves">"两个搁架滤波器"</string>
+    <string name="loudness_curve_iso_about">"音量小时，人耳听到的低音和高音会减少。此曲线按 ISO 226:2003 等响度曲线，在上限之内补上缺少的部分。如果此输出的校准已确认，就使用以 dB SPL 表示的聆听电平，否则使用音量低于参考音量的程度。"</string>
+    <string name="loudness_curve_shelves_about">"音量比参考音量低得越多，低音和高音就提高得越多，各用一个简单的滤波器。"</string>
+    <string name="tone_oversampling_about">"设置越高，失真产生的假音越少，处理器占用也越多。在 44.1 kHz 时延迟约为 2 ms。磁带和电子管属于音色效果。"</string>
+</resources>

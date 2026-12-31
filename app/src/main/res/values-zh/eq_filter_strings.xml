@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"滤波器形状"</string>
+    <string name="eq_curve_matched">"匹配模拟"</string>
+    <string name="eq_curve_classic">"经典"</string>
+    <string name="eq_curve_matched_about">"靠近频率上限的频段保持模拟滤波器的形状。播放时不会占用更多处理器。"</string>
+    <string name="eq_curve_classic_about">"常用的数字公式，靠近频率上限时会变窄。AutoEq 和 Equalizer APO 的配置文件是按它制作的。"</string>
+    <string name="eq_phase_minimum">"最小"</string>
+    <string name="eq_phase_mixed">"混合"</string>
+    <string name="eq_phase_linear">"线性"</string>
+    <string name="eq_phase_minimum_about">"不增加延迟。与模拟均衡器一样，每个频段也会改变其附近的相位。"</string>
+    <string name="eq_phase_mixed_about">"增加 %1$d 毫秒延迟，并占用更多处理器。600 Hz 以上相位不变，低音为最小相位，因此低音频段不会提前响起。"</string>
+    <string name="eq_phase_linear_about">"增加 %1$d 毫秒延迟，并占用更多处理器。相位在所有频率都不变，但较强且较窄的低音频段可能会在声音本身之前被隐约听到。"</string>
+    <string name="eq_phase_all_pass">"全通滤波器只改变相位，因此在相位不变的范围内不起作用。"</string>
+    <string name="eq_response_delay">"相位和群延迟中不包含 %1$d 毫秒的固定延迟。"</string>
+</resources>

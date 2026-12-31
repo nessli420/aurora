@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"フィルターの形"</string>
+    <string name="eq_curve_matched">"アナログ準拠"</string>
+    <string name="eq_curve_classic">"従来"</string>
+    <string name="eq_curve_matched_about">"帯域の上端に近いバンドも、アナログフィルターの形を保ちます。再生中のプロセッサ使用量は増えません。"</string>
+    <string name="eq_curve_classic_about">"一般的なデジタルの計算式で、帯域の上端に近いほど幅が狭くなります。AutoEq と Equalizer APO のプロファイルはこの式を前提に作られています。"</string>
+    <string name="eq_phase_minimum">"最小"</string>
+    <string name="eq_phase_mixed">"混合"</string>
+    <string name="eq_phase_linear">"直線"</string>
+    <string name="eq_phase_minimum_about">"遅延は増えません。アナログのイコライザーと同じく、各バンドは周辺の位相もずらします。"</string>
+    <string name="eq_phase_mixed_about">"%1$d ms の遅延が加わり、プロセッサの使用量が増えます。600 Hz より上では位相が変わらず、低音は最小位相なので、低音のバンドが早く聞こえることはありません。"</string>
+    <string name="eq_phase_linear_about">"%1$d ms の遅延が加わり、プロセッサの使用量が増えます。位相はどこでも変わりませんが、強くて狭い低音のバンドは、音そのものより前にかすかに聞こえることがあります。"</string>
+    <string name="eq_phase_all_pass">"オールパスフィルターは位相だけを変えるため、位相が変わらない範囲では何も起こりません。"</string>
+    <string name="eq_response_delay">"%1$d ms の一定の遅延は、位相と群遅延に含まれていません。"</string>
+</resources>

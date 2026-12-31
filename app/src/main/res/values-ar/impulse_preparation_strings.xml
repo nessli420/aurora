@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"\u2067المستوى\u2069"</string>
+    <string name="impulse_level_keep">"\u2067دون تغيير\u2069"</string>
+    <string name="impulse_level_tone">"\u2067أعلى نغمة عند 0 dB\u2069"</string>
+    <string name="impulse_level_keep_about">"\u2067يحافظ على مستوى الملف. قد تسبب الاستجابة العالية تشوه القص في الموسيقى.\u2069"</string>
+    <string name="impulse_level_peak_about">"\u2067يضبط أعلى عينة على −1 dB. هذا لا يدل كثيرًا على مدى علو الموسيقى، فقد تبقى بعض الترددات مرفوعة كثيرًا.\u2069"</string>
+    <string name="impulse_level_tone_about">"\u2067يضبط التردد الأكثر ارتفاعًا على 0 dB، فلا تعلو أي نغمة ثابتة. قد تبقى ذرى الموسيقى القصيرة أعلى قليلًا.\u2069"</string>
+    <string name="impulse_edges_about">"\u2067حيث تُقص الاستجابة تحصل على تلاشٍ قصير، حتى 1 مللي ثانية في البداية و10 مللي ثانية في النهاية.\u2069"</string>
+    <string name="impulse_paths_timing_about">"\u2067يحوّل كل مسار على حدة ويحافظ على التأخير بين المسارات، لأقرب عينة.\u2069"</string>
+</resources>

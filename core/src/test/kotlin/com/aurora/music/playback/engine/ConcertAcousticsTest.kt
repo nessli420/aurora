@@ -140,7 +140,7 @@ class ConcertAcousticsTest {
             val path = ConcertPath(ConcertAcoustics.PA_L, 0.0, 1.0, 1.0, 1.0, -Math.PI / 3, 0.0)
             val room = ConcertRoom(com.aurora.music.data.ReverbPrefs(), 0.0, DoubleArray(7) { 1.0 }, 1.0, listOf(path), emptyList(), 0.0, binaural,
                 0.0, DoubleArray(4), 0.0, 0.0, ConcertSound.ALL[0], 1.0, 12.0, 0.1, 0.0, 10.0, 0.0)
-            val r = ConcertRenderer().apply { configure(48_000); setRoom(room, snap = true) }
+            val r = ConcertRenderer().apply { configure(48_000); setRoom(ConcertRenderer.Slots().load(room, 48_000), snap = true) }
             val left = DoubleArray(400); val right = DoubleArray(400)
             for (i in 0 until 400) { r.render(if (i == 10) 1.0 else 0.0, 0.0, 0.0, 0.0); left[i] = r.left; right[i] = r.right }
             fun first(x: DoubleArray) = x.indices.first { abs(x[it]) > x.maxOf { v -> abs(v) } * 0.3 }

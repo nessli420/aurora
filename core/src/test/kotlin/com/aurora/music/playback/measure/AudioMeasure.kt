@@ -6,6 +6,7 @@ import com.aurora.music.playback.chain.ChainFormat
 import com.aurora.music.playback.chain.DspChain
 import com.aurora.music.playback.chain.DspChainSettings
 import com.aurora.music.playback.chain.applySettings
+import com.aurora.music.playback.engine.OutputRatePolicy
 import com.aurora.music.playback.engine.PcmEncoding
 import kotlin.math.PI
 import kotlin.math.abs
@@ -102,6 +103,22 @@ object AudioMeasure {
         })
     }
 
+    private val heardAt = listOf(20.0 to 78.5, 50.0 to 44.0, 100.0 to 26.5, 200.0 to 14.4, 400.0 to 6.2, 800.0 to 2.2, 1_000.0 to 2.4, 1_600.0 to 1.7, 2_500.0 to -4.2,
+        3_150.0 to -6.0, 4_000.0 to -5.4, 5_000.0 to -1.5, 6_300.0 to 6.0, 8_000.0 to 12.6, 10_000.0 to 13.9, 12_500.0 to 12.3, 14_000.0 to 18.4, 16_000.0 to 40.2, 18_000.0 to 70.4, 20_000.0 to 100.0)
+
+    /** rms of noise too quiet to follow the a curve, weighted by the threshold of hearing of iso 226 and 389-7 against 1 kHz. */
+    fun hearingWeighted(noise: DoubleArray, rate: Int): Double {
+        val levels = spectrum(noise)
+        return sqrt((1..levels.size - 2).sumOf { i ->
+            val f = i * rate.toDouble() / noise.size
+            val next = heardAt.indexOfFirst { it.first >= f }
+            if (next <= 0) 0.0 else {
+                val (low, from) = heardAt[next - 1]; val (high, to) = heardAt[next]
+                levels[i] * levels[i] / 2 * ratio(2.4 - from - (to - from) * log10(f / low) / log10(high / low)).pow(2)
+            }
+        })
+    }
+
     private fun bessel(x: Double): Double {
         var term = 1.0; var sum = 1.0
         for (k in 1..60) { term *= (x / (2 * k)).pow(2); sum += term }
@@ -136,7 +153,7 @@ object AudioMeasure {
 
 /** plays stereo samples through the same chain as the players, up to the point where they become pcm. */
 class ChainRender(private val settings: DspChainSettings, private val sourceRate: Int, private val outputRate: Int = sourceRate,
-    private val impulse: ImpulseResponse? = null) {
+    private val impulse: ImpulseResponse? = null, private val policy: OutputRatePolicy = OutputRatePolicy()) {
     var latencyFrames = 0; private set
     var bitExact = false; private set
 
@@ -144,7 +161,7 @@ class ChainRender(private val settings: DspChainSettings, private val sourceRate
         val chain = DspChain()
         chain.engine.applySettings(settings)
         impulse?.let { chain.engine.setImpulse(it, settings.audio.dspConvMakeupDb) }
-        chain.configure(ChainFormat(sourceRate, outputRate, PcmEncoding.FLOAT_64_LE))
+        chain.configure(ChainFormat(sourceRate, outputRate, PcmEncoding.FLOAT_64_LE, policy = policy))
         val deadline = System.nanoTime() + 60_000_000_000L
         while (chain.engine.preparationState == ConvolutionPreparationState.PREPARING) { check(System.nanoTime() < deadline); Thread.sleep(1) }
         check(chain.engine.preparationState != ConvolutionPreparationState.FAILED) { chain.engine.preparationFailure ?: "" }

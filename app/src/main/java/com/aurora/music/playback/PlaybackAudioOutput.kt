@@ -25,6 +25,9 @@ import com.aurora.music.data.UsbOutputMode
 import com.aurora.music.data.buildSignalPath
 import com.aurora.music.data.monoProcessingLocation
 import com.aurora.music.playback.dsd.DsdSourceInfo
+import com.aurora.music.playback.engine.DitherChoice
+import com.aurora.music.playback.engine.OutputRatePolicy
+import com.aurora.music.playback.engine.PcmEncoding
 import com.aurora.music.playback.engine.StereoDownmix
 import com.aurora.music.playback.network.endpoint.EndpointRoute
 import com.aurora.music.playback.usb.NativeUsbPcmTransport
@@ -170,8 +173,7 @@ internal class PlaybackAudioOutput(
     private val initialEvidence = SinkEvidence { gainPolicy }
 
     init {
-        initialEvidence.compatibilityProcessor.tpdfDither = processing.outputRatePolicy.tpdfDither
-        initialEvidence.compatibilityProcessor.noiseShaping = processing.outputRatePolicy.noiseShaping == true
+        initialEvidence.compatibilityProcessor.ditherMode = processing.outputRatePolicy.ditherMode(PcmEncoding.SIGNED_16_LE)
         processing.addCompatibility(initialEvidence.compatibilityProcessor.engine)
         if (useFloatOut) processing.addPrecision(initialEvidence.precisionProcessor)
     }
@@ -268,7 +270,8 @@ internal class PlaybackAudioOutput(
             .setAudioTrackBufferSizeProvider(ConfirmedAudioRoute.trackBuffer)
             .build()
         val precision = PrecisionAudioSink(base, evidence.precisionProcessor, evidence.precisionAfterMeter,
-            { processing.outputRatePolicy }, { routedOutput.supportedSampleRates(preferredDeviceId.value) }, useFloatOut)
+            { processing.outputRatePolicy }, { routedOutput.supportedSampleRates(preferredDeviceId.value) }, useFloatOut,
+            evidence.compatibilityProcessor.engine)
         evidence.precisionSink = precision
         if (bitPerfect || android.os.Build.VERSION.SDK_INT < 34) return precision
         return BitPerfectAudioSink(precision, AndroidBitPerfectOutput(context, mixer, { preferredDeviceId.value }, routedOutput::watch),
@@ -371,8 +374,7 @@ internal class PlaybackAudioOutput(
         fadeEvidence.compatibilityProcessor.engine.setImpulse(processing.currentImpulse, processing.lastAudioPrefs?.dspConvMakeupDb ?: 0f)
         fadeEvidence.precisionProcessor.setRackImpulses(processing.rackImpulses)
         fadeEvidence.compatibilityProcessor.engine.setRackImpulses(processing.rackImpulses)
-        fadeEvidence.compatibilityProcessor.tpdfDither = processing.outputRatePolicy.tpdfDither
-        fadeEvidence.compatibilityProcessor.noiseShaping = processing.outputRatePolicy.noiseShaping == true
+        fadeEvidence.compatibilityProcessor.ditherMode = processing.outputRatePolicy.ditherMode(PcmEncoding.SIGNED_16_LE)
         val factory = object : DefaultRenderersFactory(context) {
             override fun buildAudioRenderers(context: Context, extensionRendererMode: Int,
                 mediaCodecSelector: androidx.media3.exoplayer.mediacodec.MediaCodecSelector,
@@ -461,8 +463,7 @@ internal class PlaybackAudioOutput(
 
     fun applyDither(policy: com.aurora.music.playback.engine.OutputRatePolicy) {
         sinkEvidence.values.forEach {
-            it.compatibilityProcessor.tpdfDither = policy.tpdfDither
-            it.compatibilityProcessor.noiseShaping = policy.noiseShaping == true
+            it.compatibilityProcessor.ditherMode = policy.ditherMode(PcmEncoding.SIGNED_16_LE)
             it.precisionSink?.renegotiate()
         }
     }
@@ -668,10 +669,11 @@ internal class PlaybackAudioOutput(
         if (!usb && !exact) state?.precisionSink?.fallbackReason?.let { unknown += "High-resolution processing uses compatibility output: $it" }
         if (processedUsb) {
             nodes += "Single ${processed?.validBits}-bit integer conversion after Aurora processing"
-            if (processing.outputRatePolicy.tpdfDither && (raw?.pcmEncoding == C.ENCODING_PCM_FLOAT ||
-                    (decoded?.bitDepth ?: 0) > (processed?.validBits ?: 32) || engine?.processingChangesSamples == true ||
-                    processed?.source?.sampleRate != processed?.output?.sampleRate || processed?.softwareGain != 1.0))
-                nodes += "${processing.outputRatePolicy.ditherLabel(processed?.output?.sampleRate ?: 0)} at the final integer conversion"
+            if (raw?.pcmEncoding == C.ENCODING_PCM_FLOAT || (decoded?.bitDepth ?: 0) > (processed?.validBits ?: 32) ||
+                engine?.processingChangesSamples == true || processed?.source?.sampleRate != processed?.output?.sampleRate || processed?.softwareGain != 1.0)
+                UsbGraphProcessor.encoding(processed?.output?.pcmEncoding ?: C.ENCODING_INVALID)
+                    ?.let { processing.outputRatePolicy.ditherLabel(it, processed?.output?.sampleRate ?: 0) }
+                    ?.let { nodes += "$it at the final integer conversion" }
             if (fades.crossfadeMs > 0) bypassed += "Crossfade (processed USB)"
         } else if (precise) {
             nodes += "Single float32 output conversion after Aurora processing"
@@ -681,8 +683,8 @@ internal class PlaybackAudioOutput(
         }
         if (processors && (engine?.processingActive == true || engine?.reverbActive == true))
             nodes += "Single PCM16 output conversion after binary64 global processing"
-        if (processors && processing.outputRatePolicy.tpdfDither && (engine?.processingChangesSamples == true || raw?.pcmEncoding != C.ENCODING_PCM_16BIT))
-            nodes += "${processing.outputRatePolicy.ditherLabel(raw?.sampleRate ?: 0)} at the final PCM16 conversion"
+        if (processors && raw != null) pcm16Dither(processing.outputRatePolicy, raw, engine?.processingChangesSamples == true)
+            ?.let { nodes += "$it at the final PCM16 conversion" }
         if (player.skipSilenceEnabled) {
             if (untouched) bypassed += "Silence trimming (bit-perfect output)"
             else {
@@ -835,10 +837,10 @@ internal class PlaybackAudioOutput(
             resampling = com.aurora.music.data.SignalStage("Resampling",
                 if (processedUsb) processedUsbSink?.processor?.let { sink ->
                     sink.rateFallbackReason ?: if (sink.outputFormat.sampleRate == raw?.sampleRate) "Following source rate"
-                    else "${raw?.sampleRate} → ${sink.outputFormat.sampleRate} Hz · Bandlimited SRC"
+                    else "${raw?.sampleRate} → ${sink.outputFormat.sampleRate} Hz · Bandlimited SRC${sink.resamplerQuality?.let { ", ${it.label}" }.orEmpty()}"
                 } ?: "Waiting for USB configuration" else if (precise) state?.precisionSink?.let { sink ->
                     sink.rateFallbackReason ?: if (sink.configuredOutputSampleRate == raw?.sampleRate) "Following source rate"
-                    else "${raw?.sampleRate} → ${sink.configuredOutputSampleRate} Hz · Bandlimited SRC"
+                    else "${raw?.sampleRate} → ${sink.configuredOutputSampleRate} Hz · Bandlimited SRC${sink.resamplerQuality?.let { ", ${it.label}" }.orEmpty()}"
                 } ?: "Waiting for output configuration" else "No Aurora sample-rate conversion observed",
                 "Active sink configuration; downstream conversion is unknown"))
     }
@@ -849,6 +851,9 @@ internal class PlaybackAudioOutput(
 
     private fun narrowed(source: SignalFormat?, decoded: SignalFormat?): Boolean =
         (source?.bitDepth ?: 0) > (decoded?.bitDepth ?: Int.MAX_VALUE)
+
+    /** what the processed USB output scales the samples with, null once Android plays instead. A seek closes it for a moment. */
+    fun usbVolume(): Double? = processedUsbSink?.telemetry?.takeIf { it.active || it.fallbackReason == null }?.let { softwareUsbVolume() }
 
     private fun softwareUsbVolume(): Double {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
@@ -883,6 +888,15 @@ internal class PlaybackAudioOutput(
 
         // without a dac it always fails, so with a fallback allowed only one that is there and hasn't refused it is tried
         fun sendsRawDsd(fallsBack: Boolean, dac: Int?, failedOn: Int?): Boolean = !fallsBack || dac != null && dac != failedOn
+
+        /** What [PrecisionAudioSink] or the processors add, which is nothing where every sample fits 16 bits. */
+        fun pcm16Dither(policy: OutputRatePolicy, raw: Format, changed: Boolean): String? {
+            val fits = raw.pcmEncoding == C.ENCODING_PCM_8BIT || raw.pcmEncoding == C.ENCODING_PCM_16BIT || raw.pcmEncoding == C.ENCODING_PCM_16BIT_BIG_ENDIAN
+            if (fits && !changed) return null
+            // the shaped kind only takes two channels
+            val used = if (raw.channelCount > 2 && policy.dither == DitherChoice.NOISE_SHAPED) policy.copy(dither = DitherChoice.TPDF) else policy
+            return used.ditherLabel(PcmEncoding.SIGNED_16_LE, raw.sampleRate)
+        }
 
         fun routeCategory(type: Int): String = when (type) {
             android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLE_HEADSET,

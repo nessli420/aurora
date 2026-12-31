@@ -602,6 +602,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 volumeIndex = 0, volumeMuted = state.volume <= 0f,
                 pathSupported = output?.exclusive == true && after != null && state.speed == 1f,
                 allowHistory = !privateSession, volumeMaximum = 1))
+            engine.calibrate(if (output?.exclusive == true) levels.fullScaleDb() else null)
             delay(500)
         }
     }

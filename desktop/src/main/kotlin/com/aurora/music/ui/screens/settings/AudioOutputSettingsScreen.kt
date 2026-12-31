@@ -160,8 +160,8 @@ fun AudioOutputSettingsScreen(
                 }
             }
             item { Note(appString(R.string.text_larger_buffers_ride_out_heavy_system_load_smaller_ones_react_fast_e4d5f8)) }
+            item { OutputRateSettings(ratePolicy, capable) { change -> scope.launch { store.updateOutputRatePolicy(change) } } }
             if (capable) {
-                item { OutputRateSettings(ratePolicy) { change -> scope.launch { store.updateOutputRatePolicy(change) } } }
                 item {
                     Note(appString(if (windows) R.string.text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_caca2d
                     else R.string.text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_219b9f))

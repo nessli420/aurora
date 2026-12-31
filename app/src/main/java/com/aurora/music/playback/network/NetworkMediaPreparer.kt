@@ -16,6 +16,7 @@ import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.LostConnection
 import com.aurora.music.playback.gainTags
 import com.aurora.music.playback.loudness.GainPolicy
+import com.aurora.music.playback.loudness.VolumeSteps
 import com.aurora.music.playback.YoutubeStreamException
 import com.aurora.music.playback.network.audio.DirectNetworkPreparer
 import com.aurora.music.playback.network.audio.NetworkAudioSizeException
@@ -131,12 +132,13 @@ internal class NetworkMediaPreparer(
         val pinned = if (original) null else correction(receiver)
         val policy = GainPolicy.of(settings.audio, settings.playback)
         val gain = if (original) 1.0 else policy.level(item.gainTags).linear
-        val relativeVolume = if (original) 1.0 else try { receiver.status().volume?.toDouble() ?: 1.0 }
+        val volume = if (original) 1.0 else try { receiver.status().volume?.toDouble() ?: 1.0 }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { 1.0 }
         val rendered = try {
             ProcessedNetworkRenderer.render(context, item, dataSource, snapshot,
-                impulses = impulses, legacyImpulse = ir, inputGain = gain, relativeVolume = relativeVolume, clip = clip, reverb = reverb, correction = pinned)
+                impulses = impulses, legacyImpulse = ir, inputGain = gain, relativeVolume = VolumeSteps.gain(volume), volumeFraction = volume,
+                clip = clip, reverb = reverb, correction = pinned)
         } catch (e: NetworkAudioSizeException) {
             // feeds often leave out how long an episode is, or say it wrong
             if (clip == null) return convert(item, receiver, processed = false)

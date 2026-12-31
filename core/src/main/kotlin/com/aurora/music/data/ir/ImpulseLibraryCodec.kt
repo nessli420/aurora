@@ -19,7 +19,8 @@ object ImpulseLibraryCodec {
     const val MAX_LIBRARY_BYTES = 1024 * 1024
     const val MAX_WAV_BYTES = 64L * 1024 * 1024
     const val MAX_SOURCE_FRAMES = 1_048_576
-    const val MAX_PREPARED_FRAMES = 262_144
+    const val MAX_PREPARED_FRAMES = 1_048_576
+    const val MAX_MINIMUM_PHASE_FRAMES = 262_144
     private val gson = GsonBuilder().serializeNulls().disableHtmlEscaping().create()
     private val hashPattern = Regex("[0-9a-f]{64}")
     private val entryKeys = setOf("id", "name", "sourceName", "sourcePath", "sourceSha256", "sourceMetadata", "createdAtMs", "prepared")
@@ -75,7 +76,10 @@ object ImpulseLibraryCodec {
             preparation.startFrame < preparation.endFrameExclusive) { "Choose a nonempty trim within the source." }
         require(preparation.delayFrames in 0..source.sampleRate) { "Delay must be between 0 and 1,000 ms." }
         require(preparation.endFrameExclusive - preparation.startFrame + preparation.delayFrames <= MAX_PREPARED_FRAMES) {
-            "Trim the copy to 262,144 frames or fewer."
+            "Trim the copy to 1,048,576 frames or fewer."
+        }
+        require(!preparation.minimumPhase || preparation.endFrameExclusive - preparation.startFrame <= MAX_MINIMUM_PHASE_FRAMES) {
+            "Minimum phase takes 262,144 frames or fewer."
         }
         return preparation
     }
@@ -83,7 +87,7 @@ object ImpulseLibraryCodec {
     fun encodeLibrary(entries: List<ImpulseLibraryEntry>): String {
         val validated = validateLibrary(entries)
         val root = JsonObject().apply {
-            addProperty("schemaVersion", 2)
+            addProperty("schemaVersion", 3)
             add("entries", gson.toJsonTree(validated))
         }
         return bounded(gson.toJson(root))
@@ -92,7 +96,7 @@ object ImpulseLibraryCodec {
     fun decodeLibrary(json: String?): Result<List<ImpulseLibraryEntry>> = runCatching {
         if (json == null) return@runCatching emptyList()
         val root = objectWith(strictJson(json), setOf("schemaVersion", "entries"))
-        require(integer(root, "schemaVersion") in 1L..2L) { "Unsupported impulse library version." }
+        require(integer(root, "schemaVersion") in 1L..3L) { "Unsupported impulse library version." }
         val entries = root["entries"]
         require(entries.isJsonArray && entries.asJsonArray.size() <= MAX_ENTRIES) { "Invalid impulse library size." }
         validateLibrary(entries.asJsonArray.map(::readEntry))
@@ -134,16 +138,16 @@ object ImpulseLibraryCodec {
         val o = objectWith(value, setOf("path", "sha256", "metadata", "preparation"))
         val p = o["preparation"].asJsonObject
         require(p.keySet().containsAll(setOf("startFrame", "endFrameExclusive", "normalization")) &&
-            p.keySet().all { it in setOf("startFrame", "endFrameExclusive", "normalization", "minimumPhase", "delayFrames") }) {
+            p.keySet().all { it in setOf("startFrame", "endFrameExclusive", "normalization", "minimumPhase", "delayFrames", "softEdges", "keepTiming") }) {
             "Unsupported preparation fields."
         }
-        val minimum = p["minimumPhase"]?.let {
-            require(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean) { "Invalid phase option." }; it.asBoolean
+        fun option(key: String) = p[key]?.let {
+            require(it.isJsonPrimitive && it.asJsonPrimitive.isBoolean) { "Invalid $key." }; it.asBoolean
         } ?: false
         return ImpulsePreparedAsset(string(o, "path"), string(o, "sha256"), readMetadata(o["metadata"]),
             ImpulsePreparation(int(p, "startFrame"), int(p, "endFrameExclusive"),
-                enumValueOf<ImpulseNormalization>(string(p, "normalization")), minimum,
-                if (p.has("delayFrames")) int(p, "delayFrames") else 0))
+                enumValueOf<ImpulseNormalization>(string(p, "normalization")), option("minimumPhase"),
+                if (p.has("delayFrames")) int(p, "delayFrames") else 0, option("softEdges"), option("keepTiming")))
     }
 
     private fun strictJson(json: String): JsonElement {

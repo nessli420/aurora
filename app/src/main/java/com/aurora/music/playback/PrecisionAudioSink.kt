@@ -20,6 +20,7 @@ import com.aurora.music.playback.engine.OutputRateDecision
 import com.aurora.music.playback.engine.OutputRateMode
 import com.aurora.music.playback.engine.OutputRatePolicy
 import com.aurora.music.playback.engine.OutputRateNegotiator
+import com.aurora.music.playback.engine.ResamplerQuality
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -38,6 +39,8 @@ class PrecisionAudioSink(
     private val outputRatePolicy: () -> OutputRatePolicy = { OutputRatePolicy() },
     private val supportedOutputRates: () -> IntArray = { intArrayOf() },
     private val floatOutput: Boolean = true,
+    // the engine inside the delegate that takes over where this one can't play
+    private val compatibility: PrecisionBlockProcessor? = null,
 ) : ForwardingAudioSink(delegate) {
     @Volatile var precisionActive: Boolean = false
         private set
@@ -50,6 +53,7 @@ class PrecisionAudioSink(
     @Volatile var rateFallbackReason: String? = null
         private set
     val resamplingLatencyFrames: Int get() = rateConverter?.lookaheadFrames ?: 0
+    val resamplerQuality: ResamplerQuality? get() = rateConverter?.quality
 
     private data class Configuration(
         val format: Format,
@@ -84,6 +88,8 @@ class PrecisionAudioSink(
     private var resampleTimeUs = C.TIME_UNSET
     private var resampleFrames = 0L
     private var resampleInputFrames = 0L
+    private var delayUs = 0L
+    private var delegateUs = AudioSink.CURRENT_POSITION_NOT_SET
 
     override fun supportsFormat(format: Format): Boolean =
         getFormatSupport(format) != AudioSink.SINK_FORMAT_UNSUPPORTED
@@ -155,7 +161,7 @@ class PrecisionAudioSink(
         configuredOutputSampleRate = rate.sampleRate
         rateFallbackReason = rate.fallbackReason
         rateConverter = if (precision && rate.sampleRate != next.format.sampleRate)
-            BandlimitedResampler(next.format.sampleRate, rate.sampleRate) else null
+            BandlimitedResampler(next.format.sampleRate, rate.sampleRate, quality = outputRatePolicy().resampler) else null
         resampledBlock = rateConverter?.let { AudioBlock(AudioStreamFormat(rate.sampleRate, ChannelLayout.STEREO), OUTPUT_FRAMES) }
         resampleFrames = 0; resampleInputFrames = 0; resampleTimeUs = C.TIME_UNSET
         if (precision) {
@@ -316,7 +322,7 @@ class PrecisionAudioSink(
         var exact = true
         for (i in 0 until samples) { val v = read(input, format.pcmEncoding) * 32768.0; if (v != Math.rint(v)) exact = false }
         input.position(start)
-        val mode = outputRatePolicy().ditherMode
+        val mode = outputRatePolicy().ditherMode(PcmEncoding.SIGNED_16_LE)
         // the shaped kind keeps the errors of two channels
         val noise = if (exact) null else
             dither.select(if (format.channelCount > 2 && mode == OutputDitherMode.NOISE_SHAPED) OutputDitherMode.TPDF else mode)
@@ -389,6 +395,18 @@ class PrecisionAudioSink(
     override fun hasPendingData(): Boolean = output.hasRemaining() || (activePrecision && processorEos &&
         (processor.hasPendingData || (rateConverter?.bufferedFrames ?: 0) > 0)) || super.hasPendingData()
 
+    // the delay comes before any change of speed, so it is as long in media time at every speed
+    override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
+        val position = super.getCurrentPositionUs(sourceEnded)
+        val rate = active?.format?.sampleRate ?: return position
+        if (position == AudioSink.CURRENT_POSITION_NOT_SET) return position
+        val wanted = ((if (activePrecision) processor else compatibility)?.outputDelayFrames ?: 0) * 1_000_000L / rate
+        // a delay that comes in holds the position until the sound is there, it never goes back
+        delayUs = if (delegateUs == AudioSink.CURRENT_POSITION_NOT_SET) wanted else minOf(wanted, delayUs + maxOf(0L, position - delegateUs))
+        delegateUs = position
+        return position - delayUs
+    }
+
     override fun handleDiscontinuity() { discontinuityPending = true }
 
     private fun clearBufferedState() {
@@ -402,13 +420,20 @@ class PrecisionAudioSink(
         streamEnded = false
         discontinuityPending = false
         precisionActive = false
+        delayUs = 0
+        delegateUs = AudioSink.CURRENT_POSITION_NOT_SET
         processor.flush()
         resetResampler()
         dither.reset()
         afterMeter.reset()
     }
 
-    private fun resetResampler() { rateConverter?.reset(); resampleFrames = 0; resampleInputFrames = 0; resampleTimeUs = C.TIME_UNSET }
+    private fun resetResampler() {
+        rateConverter?.reset()
+        // a new choice of filter starts with the next seek
+        rateConverter = rateConverter?.let { if (it.quality == outputRatePolicy().resampler) it else BandlimitedResampler(it.sourceRate, it.targetRate, quality = outputRatePolicy().resampler) }
+        resampleFrames = 0; resampleInputFrames = 0; resampleTimeUs = C.TIME_UNSET
+    }
 
     override fun flush() { super.flush(); clearBufferedState() }
 

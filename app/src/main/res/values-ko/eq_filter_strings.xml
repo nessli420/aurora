@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"필터 모양"</string>
+    <string name="eq_curve_matched">"아날로그 일치"</string>
+    <string name="eq_curve_classic">"기본형"</string>
+    <string name="eq_curve_matched_about">"대역 위쪽 끝에 가까운 밴드도 아날로그 필터의 모양을 유지합니다. 재생 중 프로세서 사용량은 늘지 않습니다."</string>
+    <string name="eq_curve_classic_about">"일반적인 디지털 공식으로, 대역 위쪽 끝에 가까울수록 좁아집니다. AutoEq와 Equalizer APO 프로필은 이 공식에 맞춰 만들어졌습니다."</string>
+    <string name="eq_phase_minimum">"최소"</string>
+    <string name="eq_phase_mixed">"혼합"</string>
+    <string name="eq_phase_linear">"선형"</string>
+    <string name="eq_phase_minimum_about">"추가 지연이 없습니다. 아날로그 이퀄라이저처럼 각 밴드가 주변의 위상도 바꿉니다."</string>
+    <string name="eq_phase_mixed_about">"%1$d ms의 지연이 추가되고 프로세서를 더 사용합니다. 600 Hz 위에서는 위상이 바뀌지 않고 저음에서는 최소 위상이라, 저음 밴드가 먼저 들리지 않습니다."</string>
+    <string name="eq_phase_linear_about">"%1$d ms의 지연이 추가되고 프로세서를 더 사용합니다. 위상은 어디에서도 바뀌지 않지만, 강하고 좁은 저음 밴드는 소리 자체보다 먼저 희미하게 들릴 수 있습니다."</string>
+    <string name="eq_phase_all_pass">"올패스 필터는 위상만 바꾸므로 위상이 바뀌지 않는 곳에서는 아무 작용도 하지 않습니다."</string>
+    <string name="eq_response_delay">"%1$d ms의 일정한 지연은 위상과 군지연에 포함되지 않습니다."</string>
+</resources>

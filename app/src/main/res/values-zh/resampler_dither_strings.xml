@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"采样率转换器"</string>
+    <string name="resampler_standard" formatted="false">"标准"</string>
+    <string name="resampler_high" formatted="false">"高质量"</string>
+    <string name="resampler_minimum" formatted="false">"高质量，最小相位"</string>
+    <string name="resampler_about_standard" formatted="false">"处理器占用最少，延迟不到 1 ms。44.1 kHz 音乐在 20 kHz 处损失约 1 dB。"</string>
+    <string name="resampler_about_high" formatted="false">"让 44.1 kHz 音乐在 20 kHz 以内保持平直。比标准占用更多处理器时间，并增加约 2.5 ms 延迟。"</string>
+    <string name="resampler_about_minimum" formatted="false">"频率范围与高质量相同，声音之前几乎没有振铃。之后的振铃更长，最高的音在时间上略有偏移。延迟不到 0.5 ms。"</string>
+    <string name="dither_automatic" formatted="false">"自动"</string>
+    <string name="dither_about_automatic" formatted="false">"经过处理的音频以 16 位输出时加入 TPDF 抖动。更高位深不加入。"</string>
+    <string name="dither_about_off" formatted="false">"经过处理的音频直接取整，不加噪声。在 16 位下，这可能使极轻的声音失真。"</string>
+    <string name="dither_about_tpdf" formatted="false">"加入少量均匀噪声，使取整不留下失真。"</string>
+    <string name="dither_about_shaped" formatted="false">"把噪声移到听觉最不敏感的频段；输出采样率从 88.2 kHz 起则移到 20 kHz 以上。噪声总量会增加。低于 44.1 kHz 时为普通 TPDF。"</string>
+</resources>

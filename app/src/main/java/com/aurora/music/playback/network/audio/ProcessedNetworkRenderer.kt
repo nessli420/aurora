@@ -18,6 +18,7 @@ import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
+import com.aurora.music.playback.engine.OutputDitherMode
 import com.aurora.music.playback.engine.PcmBoundary
 import com.aurora.music.playback.engine.PcmEncoding
 import com.aurora.music.playback.engine.ProductionSerialRack
@@ -74,6 +75,8 @@ object ProcessedNetworkRenderer {
         // its measured room comes out of [impulses]
         reverb: ReverbPrefs = ReverbPrefs(),
         correction: HeadphoneCorrection? = null,
+        // how far the receiver's volume is up, where that isn't its gain
+        volumeFraction: Double = Double.NaN,
         onProgress: (Long) -> Unit = {},
     ): RenderedNetworkAudio {
         var published: File? = null
@@ -101,7 +104,7 @@ object ProcessedNetworkRenderer {
                 try {
                     NetworkSourceCopy.copy(mediaItem, dataSourceFactory, source, checkCancelled)
                     checkCancelled()
-                    val result = decode(source, partial, snapshot, impulses, legacyImpulse, relativeVolume, inputGain, clip, reverb, correction, checkCancelled, onProgress)
+                    val result = decode(source, partial, snapshot, impulses, legacyImpulse, relativeVolume, volumeFraction, inputGain, clip, reverb, correction, checkCancelled, onProgress)
                     checkCancelled()
                     if (!partial.renameTo(destination)) throw NetworkRenderingException("Processed audio could not be saved.")
                     published = destination
@@ -130,7 +133,7 @@ object ProcessedNetworkRenderer {
     private fun decode(
         source: File, destination: File, snapshot: ProcessingSnapshot,
         impulses: Map<String, ImpulseResponse>, legacyImpulse: ImpulseResponse?,
-        relativeVolume: Double, inputGain: Double, clip: CueClip?, reverb: ReverbPrefs, correction: HeadphoneCorrection?, checkCancelled: () -> Unit, onProgress: (Long) -> Unit,
+        relativeVolume: Double, volumeFraction: Double, inputGain: Double, clip: CueClip?, reverb: ReverbPrefs, correction: HeadphoneCorrection?, checkCancelled: () -> Unit, onProgress: (Long) -> Unit,
     ): RenderedNetworkAudio {
         var writer: NetworkWaveWriter? = null
         try {
@@ -140,7 +143,8 @@ object ProcessedNetworkRenderer {
             var decoded: AudioBlock? = null
             var encoding = AudioFormat.ENCODING_PCM_16BIT
             var graph: ProductionSerialRack? = null
-            var changed = false
+            var rounded = false
+            val policy = snapshot.playback.outputRatePolicy
             fun configure(rate: Int, channels: Int, sampleEncoding: Int, delay: Int = 0, padding: Int = 0) {
                 if (processor != null) throw NetworkRenderingException("Tracks that change audio format cannot be rendered.")
                 if (rate !in 8_000..192_000 || channels !in 1..2) {
@@ -151,20 +155,21 @@ object ProcessedNetworkRenderer {
                     throw NetworkRenderingException("The decoded sample format is unsupported.")
                 }
                 if (delay !in 0..131072 || padding !in 0..131072) throw NetworkRenderingException("The track has unsupported gapless metadata.")
-                val prepared = try { ProductionSerialRack.compile(rack, rate, legacyImpulse, impulses, relativeVolume, correction) }
+                val prepared = try { ProductionSerialRack.compile(rack, rate, legacyImpulse, impulses, relativeVolume, correction, volumeFraction = volumeFraction) }
                 catch (_: Exception) { throw NetworkRenderingException("The processing graph is unavailable at this sample rate.") }
                 if (prepared.convolutionUnavailableReason != null)
                     throw NetworkRenderingException("An impulse response is unavailable.", RenderingProblem.SETUP)
                 graph = prepared
-                changed = prepared.processingChangesSamples || reverb.enabled || inputGain != 1.0 ||
-                    rate != NetworkWaveWriter.SAMPLE_RATE || encoding != AudioFormat.ENCODING_PCM_16BIT
-                // 16-bit samples nothing touched are written as they are
-                val outputWriter = NetworkWaveWriter(destination, dither = changed && snapshot.playback.outputRatePolicy.tpdfDither,
-                    noiseShaping = snapshot.playback.outputRatePolicy.noiseShaping == true)
+                // 16 bit samples that nothing touches go out as they are
+                rounded = prepared.processingChangesSamples || reverb.enabled || inputGain != 1.0 || rate != NetworkWaveWriter.SAMPLE_RATE ||
+                    encoding != AudioFormat.ENCODING_PCM_16BIT && encoding != AudioFormat.ENCODING_PCM_8BIT
+                val outputWriter = NetworkWaveWriter(destination,
+                    dither = if (rounded) policy.ditherMode(PcmEncoding.SIGNED_16_LE) else OutputDitherMode.OFF)
                 writer = outputWriter
                 val frames = if (clip == null) 0L..Long.MAX_VALUE
                     else clip.startMs * rate / 1000 until (clip.endMs?.let { it * rate / 1000 } ?: Long.MAX_VALUE)
-                processor = NetworkPcmProcessor(prepared, outputWriter, inputGain, delay, padding, checkCancelled, frames, reverb, impulses)
+                processor = NetworkPcmProcessor(prepared, outputWriter, inputGain, delay, padding, checkCancelled, frames, reverb, impulses,
+                    policy.resampler)
                 decoded = AudioBlock(AudioStreamFormat(rate, if (channels == 1) ChannelLayout.MONO else ChannelLayout.STEREO), 256)
             }
             fun accept(buffer: ByteBuffer) {
@@ -219,8 +224,10 @@ object ProcessedNetworkRenderer {
             val rate = prepared.format.sampleRate
             return RenderedNetworkAudio(destination, checkNotNull(writer).framesWritten * 1000 / NetworkWaveWriter.SAMPLE_RATE,
                 rendered.sourceFrames, rate, rendered.graphLatencyFrames, rendered.graphTailFrames,
-                prepared.correction?.let { "$it → " }.orEmpty() + prepared.description + reverbSummary(reverb, rendered.measuredRoomLoaded),
-                changed || decoded?.format?.channelCount == 1)
+                prepared.correction?.let { "$it → " }.orEmpty() + prepared.description + reverbSummary(reverb, rendered.measuredRoomLoaded) +
+                    (if (rate != NetworkWaveWriter.SAMPLE_RATE) " → $rate to ${NetworkWaveWriter.SAMPLE_RATE} Hz (${policy.resampler.label})" else "") +
+                    (if (rounded) policy.ditherLabel(PcmEncoding.SIGNED_16_LE, NetworkWaveWriter.SAMPLE_RATE)?.let { " → $it" }.orEmpty() else ""),
+                rounded || encoding != AudioFormat.ENCODING_PCM_16BIT || decoded?.format?.channelCount == 1)
         } finally { runCatching { writer?.close() } }
     }
 

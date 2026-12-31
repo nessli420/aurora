@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"Rodzaj crossfeedu"</string>
+    <string name="crossfeed_model_standard">"Standardowy"</string>
+    <string name="crossfeed_model_chu_moy">"W stylu Chu Moya"</string>
+    <string name="crossfeed_model_meier">"W stylu Jana Meiera"</string>
+    <string name="crossfeed_model_classic">"Klasyczny"</string>
+    <string name="crossfeed_model_about">"Przy pełnej sile dźwięk poniżej około %1$d Hz dociera też do drugiego ucha, o %2$s dB ciszej i nieco później. Dźwięk w środku się nie zmienia."</string>
+    <string name="crossfeed_model_classic_about">"Wcześniejszy crossfeed. Przy pełnej sile podnosi bas dźwięku w środku o maksymalnie 3,5 dB, a w okolicy 1 kHz obniża go o około 2,5 dB."</string>
+    <string name="loudness_curve_title">"Krzywa"</string>
+    <string name="loudness_curve_shelves">"Dwa filtry półkowe"</string>
+    <string name="loudness_curve_iso_about">"Przy małej głośności ucho słyszy mniej basu i wysokich tonów. Ta krzywa dodaje w granicach limitów to, czego brakuje według krzywych jednakowej głośności z ISO 226:2003. Przy potwierdzonej kalibracji tego wyjścia używa poziomu słuchania w dB SPL, a bez niej tego, o ile głośność jest poniżej głośności odniesienia."</string>
+    <string name="loudness_curve_shelves_about">"Podnosi bas i wysokie tony jednym prostym filtrem dla każdego, tym mocniej, im niżej głośność jest poniżej głośności odniesienia."</string>
+    <string name="tone_oversampling_about">"Wyższe ustawienia zostawiają mniej fałszywych tonów ze zniekształceń i bardziej obciążają procesor. Opóźnienie wynosi około 2 ms przy 44,1 kHz. Taśma i lampa to efekty barwy."</string>
+</resources>

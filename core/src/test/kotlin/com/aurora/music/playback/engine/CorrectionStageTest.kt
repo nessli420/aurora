@@ -1,6 +1,7 @@
 package com.aurora.music.playback.engine
 
 import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.EqCurve
 import com.aurora.music.data.HeadphoneCorrection
 import com.aurora.music.data.ParamBand
 import com.aurora.music.data.ParsedEq
@@ -52,6 +53,17 @@ class CorrectionStageTest {
         val expected = play(ProductionSerialRack.compile(ProcessingRack(enabled = true, nodes = listOf(gain, filters, saturation)), 48_000, null), tone(.7))
         val corrected = play(ProductionSerialRack.compile(ProcessingRack(enabled = true, nodes = listOf(saturation)), 48_000, null, correction = correction), tone(.7))
         assertArrayEquals(expected, corrected, 1e-6)
+    }
+
+    @Test fun itPlaysTheCurveItWasMadeWith() {
+        val treble = HeadphoneCorrection("Treble", ParsedEq(-7f, listOf(ParamBand(16_000f, 6f, 1f))), curve = EqCurve.MATCHED)
+        fun rack(curve: EqCurve) = ProcessingRack(enabled = true, nodes = listOf(node(RackNodeKind.GAIN, AudioPrefs(dspPreampDb = -7f)),
+            node(RackNodeKind.EQ, AudioPrefs(dspGraphicBands = emptyList(), dspParametric = treble.eq.bands, dspEqCurve = curve))))
+        val input = DoubleArray(9_600 * 2) { .5 * sin(2 * PI * 15_000 * (it / 2) / 48_000) }
+        val heard = play(legacy(treble), input)
+        fun apart(curve: EqCurve) = play(ProductionSerialRack.compile(rack(curve), 48_000, null), input).zip(heard) { a, b -> abs(a - b) }.max()
+        assertEquals(0.0, apart(EqCurve.MATCHED), 1e-9)
+        assertTrue(apart(EqCurve.COMPATIBLE) > .01)
     }
 
     @Test fun itRunsWithTheEqualizerOnAndOff() {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"\u2067لیول\u2069"</string>
+    <string name="impulse_level_keep">"\u2067بغیر تبدیلی\u2069"</string>
+    <string name="impulse_level_tone">"\u2067سب سے اونچی ٹون 0 dB\u2069"</string>
+    <string name="impulse_level_keep_about">"\u2067فائل کا لیول برقرار رکھتا ہے۔ اونچا رسپانس موسیقی کو کلپ کر سکتا ہے۔\u2069"</string>
+    <string name="impulse_level_peak_about">"\u2067سب سے اونچے سیمپل کو −1 dB پر رکھتا ہے۔ اس سے کم ہی پتا چلتا ہے کہ موسیقی کتنی اونچی ہوگی، کچھ فریکوئنسیاں پھر بھی کافی بڑھی ہوئی رہ سکتی ہیں۔\u2069"</string>
+    <string name="impulse_level_tone_about">"\u2067سب سے زیادہ بڑھی ہوئی فریکوئنسی کو 0 dB پر رکھتا ہے، اس لیے کوئی مستقل ٹون زیادہ اونچی نہیں ہوتی۔ موسیقی کے مختصر پیک پھر بھی کچھ اونچے ہو سکتے ہیں۔\u2069"</string>
+    <string name="impulse_edges_about">"\u2067جہاں رسپانس کاٹا جائے وہاں مختصر فیڈ لگتا ہے، شروع میں 1 ملی سیکنڈ تک اور آخر میں 10 ملی سیکنڈ تک۔\u2069"</string>
+    <string name="impulse_paths_timing_about">"\u2067ہر پاتھ کو الگ تبدیل کرتا ہے اور ان کے درمیان تاخیر کو قریب ترین سیمپل تک برقرار رکھتا ہے۔\u2069"</string>
+</resources>

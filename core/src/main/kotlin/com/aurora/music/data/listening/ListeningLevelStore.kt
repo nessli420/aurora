@@ -80,6 +80,12 @@ class ListeningLevelStore(private val file: File, private val routes: Processing
         }
     }
 
+    /** the level in dB SPL of a full scale sine now, null without a confirmed calibration that covers this volume step. */
+    fun fullScaleDb(): Double? = synchronized(lock) {
+        val profile = mutable.value.profiles.firstOrNull { it.id == confirmation?.first } ?: return null
+        lastObservation?.let { ListeningMath.fullScaleDb(profile, it, confirmation?.second) }
+    }
+
     fun invalidateConfirmation() = synchronized(lock) {
         confirmation = null
         measured.value = ListeningEstimate.Unavailable("Confirm the headphones, gain and hardware volume.")

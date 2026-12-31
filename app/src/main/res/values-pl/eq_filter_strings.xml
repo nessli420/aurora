@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Kształt filtra"</string>
+    <string name="eq_curve_matched">"Dopasowany"</string>
+    <string name="eq_curve_classic">"Klasyczny"</string>
+    <string name="eq_curve_matched_about">"Pasma przy górnej granicy zakresu zachowują kształt filtra analogowego. Odtwarzanie nie obciąża bardziej procesora."</string>
+    <string name="eq_curve_classic_about">"Typowy wzór cyfrowy, który zwęża się przy górnej granicy zakresu. Pod niego przygotowano profile AutoEq i Equalizer APO."</string>
+    <string name="eq_phase_minimum">"Minimalna"</string>
+    <string name="eq_phase_mixed">"Mieszana"</string>
+    <string name="eq_phase_linear">"Liniowa"</string>
+    <string name="eq_phase_minimum_about">"Bez dodatkowego opóźnienia. Każde pasmo przesuwa też fazę wokół siebie, tak jak korektor analogowy."</string>
+    <string name="eq_phase_mixed_about">"Dodaje %1$d ms opóźnienia i bardziej obciąża procesor. Powyżej 600 Hz faza się nie zmienia, a w basie jest minimalna, dzięki czemu pasma basowe nie są słyszalne za wcześnie."</string>
+    <string name="eq_phase_linear_about">"Dodaje %1$d ms opóźnienia i bardziej obciąża procesor. Faza nigdzie się nie zmienia, ale silne, wąskie pasma basowe mogą być cicho słyszalne przed samym dźwiękiem."</string>
+    <string name="eq_phase_all_pass">"Filtry wszechprzepustowe zmieniają tylko fazę, więc nie działają tam, gdzie pozostaje ona bez zmian."</string>
+    <string name="eq_response_delay">"Stałe opóźnienie %1$d ms nie jest uwzględnione w fazie i opóźnieniu grupowym."</string>
+</resources>

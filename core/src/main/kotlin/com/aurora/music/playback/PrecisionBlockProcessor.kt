@@ -55,7 +55,10 @@ class PrecisionBlockProcessor {
     var reverbSettings: com.aurora.music.data.ReverbPrefs
         get() = reverb.settings
         set(value) { reverb.settings = value; requestMeasuredRoom() }
-    @Volatile private var measuredFor: Pair<ImpulseResponse, Int>? = null
+    private val roomLock = Any()
+    // the room to play and the one that plays, with their rates
+    private var measuredFor: Pair<ImpulseResponse, Int>? = null
+    private var measuredNow: Pair<ImpulseResponse, Int>? = null
     val reverbActive: Boolean get() = reverb.active
     val measuredRoomLoaded: Boolean get() = reverb.measured != null
     /** why the wanted room is not the one that plays. */
@@ -65,30 +68,46 @@ class PrecisionBlockProcessor {
     var relativeVolume: Double
         get() = rackProcessor.relativeVolume
         set(value) { rackProcessor.relativeVolume = value.coerceIn(0.0, 1.0) }
+    /** the same as step / maximum where that is another number, which older loudness stages go by. */
+    var volumeFraction: Double
+        get() = rackProcessor.volumeFraction
+        set(value) { rackProcessor.volumeFraction = value }
+    /** the level in dB SPL of a full scale sine at the volume of now, not a number unless a calibration knows it. */
+    var fullScaleDb: Double
+        get() = rackProcessor.fullScaleDb
+        set(value) { rackProcessor.fullScaleDb = value }
     val rackLatencyFrames: Int get() = rackProcessor.latencyFrames
     /** how much later than the input the output runs, what a graph gives before the first real frame is left out. */
     val outputDelayFrames: Int get() = if (lead < 0 && !directPlayed) 0 else rackProcessor.latencyFrames - maxOf(lead, 0)
     val rackTailFrames: Int get() = rackProcessor.tailFrames + room.tailFrames
     fun rackMeters() = rackProcessor.meterSnapshot()
     fun setRackImpulses(impulses: Map<String, ImpulseResponse>) {
+        val changed = impulses != rackImpulses
         rackImpulses = impulses.toMap()
         notifyRack()
-        requestMeasuredRoom()
+        requestMeasuredRoom(loaded = changed)
     }
 
     // a measured concert room comes from the impulse library by id and is prepared off the audio thread
-    private fun requestMeasuredRoom() {
-        val impulse = reverb.settings.concertPrefs.takeIf { it.enabled }?.roomImpulse?.let { rackImpulses[it] }
+    private fun requestMeasuredRoom(loaded: Boolean = false): Unit = synchronized(roomLock) {
+        val id = reverb.settings.concertPrefs.takeIf { it.enabled }?.roomImpulse
+        val impulse = id?.let { rackImpulses[it] }
         val rate = format?.sampleRate ?: 0
-        if (impulse == null || rate <= 0) { measuredFor = null; reverb.measured = null; measuredRoomFailure = null; return }
+        // the room before plays until the new one is there, but not at another rate, where it would be too fast or too slow
+        if (id == null || impulse == null && loaded || measuredNow?.second != rate) { measuredNow = null; reverb.measured = null }
+        if (impulse == null || rate <= 0) { measuredFor = null; measuredRoomFailure = null; return }
+        fun Pair<ImpulseResponse, Int>?.isWanted() = this != null && first === impulse && second == rate
+        if (measuredFor.isWanted()) return
         val wanted = impulse to rate
-        if (measuredFor?.first === impulse && measuredFor?.second == rate) return
         measuredFor = wanted
+        if (measuredNow.isWanted()) { measuredRoomFailure = null; return }
         PREPARATION.execute {
             val prepared = runCatching { com.aurora.music.playback.engine.MeasuredRoom.prepare(impulse, rate) }
-            if (measuredFor === wanted) {
-                reverb.measured = prepared.getOrNull()
-                measuredRoomFailure = prepared.exceptionOrNull()?.let { it.message ?: "Impulse response could not be prepared" }
+            synchronized(roomLock) {
+                if (measuredFor === wanted) {
+                    reverb.measured = prepared.getOrNull(); measuredNow = wanted.takeIf { prepared.isSuccess }
+                    measuredRoomFailure = prepared.exceptionOrNull()?.let { it.message ?: "Impulse response could not be prepared" }
+                }
             }
         }
     }

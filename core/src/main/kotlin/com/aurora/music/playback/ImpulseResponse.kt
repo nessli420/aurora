@@ -3,9 +3,10 @@ package com.aurora.music.playback
 import com.aurora.music.playback.engine.BandlimitedResampler
 import com.aurora.music.playback.engine.ConvolutionSpectra
 import com.aurora.music.playback.engine.PrecisionConvolver
-import com.aurora.music.playback.engine.PrecisionFft
+import com.aurora.music.playback.engine.RealFft
 import com.aurora.music.playback.engine.SamplePrecision
 import java.io.File
+import java.lang.ref.WeakReference
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.sqrt
@@ -53,35 +54,37 @@ class ImpulseResponse private constructor(
         }
     }
 
-    private var spectra: Pair<Int, ConvolutionSpectra>? = null
+    // by rate and block size, for every edit makes new convolvers. what plays keeps its own alive, so only the last one is held here
+    private val spectra = HashMap<Pair<Int, Int>, WeakReference<ConvolutionSpectra>>()
+    private var latest: ConvolutionSpectra? = null
 
     fun createConvolver(rate: Int, blockSize: Int = 1024): PrecisionConvolver {
         require(frameCount > 0) { "Impulse response is empty" }
         require(sampleRate in 8_000..768_000) { "Unsupported impulse-response sample rate" }
-        // every edit of a chain makes a new convolver, the transforms are the slow part of it
-        val kept = synchronized(gains) { spectra }?.takeIf { it.first == rate && it.second.blockSize == blockSize }?.second
-        return PrecisionConvolver(kept ?: preparedAt(rate).let { channels ->
-            ConvolutionSpectra(channels.first(), channels.last(), blockSize,
-                if (trueStereo) channels[1] else null, if (trueStereo) channels[2] else null)
-        }.also { made -> synchronized(gains) { spectra = rate to made } })
+        return PrecisionConvolver(synchronized(spectra) {
+            (spectra[rate to blockSize]?.get() ?: preparedAt(rate).let { channels ->
+                ConvolutionSpectra(channels.first(), channels.last(), blockSize,
+                    if (trueStereo) channels[1] else null, if (trueStereo) channels[2] else null)
+            }.also { spectra[rate to blockSize] = WeakReference(it) }).also { latest = it }
+        })
     }
 
-    /** the most that a steady tone can gain on its way to the left and to the right output. */
-    internal fun peakGains(rate: Int): DoubleArray = synchronized(gains) {
+    /** the most that a steady tone can gain: left to left, right to left, left to right, right to right. */
+    internal fun peakMatrix(rate: Int): DoubleArray = synchronized(gains) {
         gains.getOrPut(rate) {
             val paths = preparedAt(rate)
             // twice the length finds the top between two bins to within a decibel
-            var size = 65_536
-            while (size < paths.maxOf { it.size } * 2) size *= 2
-            val fft = PrecisionFft(size)
+            var size = 32_768
+            while (size < paths.maxOf { it.size }) size *= 2
+            val fft = RealFft(size)
             val peaks = paths.map { path ->
-                val real = path.copyOf(size); val imaginary = DoubleArray(size)
-                fft.transform(real, imaginary, false)
-                var most = 0.0
-                for (bin in 0..size / 2) most = maxOf(most, real[bin] * real[bin] + imaginary[bin] * imaginary[bin])
-                sqrt(most)
+                val real = DoubleArray(size) { path.getOrElse(it * 2) { 0.0 } }; val imaginary = DoubleArray(size) { path.getOrElse(it * 2 + 1) { 0.0 } }
+                fft.spectrum(real, imaginary)
+                var most = maxOf(real[0] * real[0], imaginary[0] * imaginary[0])
+                for (bin in 1 until size) most = maxOf(most, real[bin] * real[bin] + imaginary[bin] * imaginary[bin])
+                sqrt(most) / 2
             }
-            if (trueStereo) doubleArrayOf(peaks[0] + peaks[2], peaks[3] + peaks[1]) else doubleArrayOf(peaks.first(), peaks.last())
+            if (trueStereo) doubleArrayOf(peaks[0], peaks[2], peaks[1], peaks[3]) else doubleArrayOf(peaks.first(), 0.0, 0.0, peaks.last())
         }
     }
 

@@ -178,7 +178,7 @@ class ProductionSerialRackTest {
 
     @Test fun anImpulseTooLongForTheRateLeavesTheOthersPlaying() {
         val hall = UUID.randomUUID().toString(); val small = UUID.randomUUID().toString()
-        val long = FloatArray(150_000).also { it[0] = 1f; it[it.lastIndex] = .5f }
+        val long = FloatArray(600_000).also { it[0] = 1f; it[it.lastIndex] = .5f }
         val impulses = mapOf(hall to ImpulseResponse(long, long, 48_000), small to ImpulseResponse(floatArrayOf(.5f), floatArrayOf(.5f), 96_000))
         val stages = rack(node("hall", RackNodeKind.CONVOLUTION).copy(impulseId = hall), node("small", RackNodeKind.CONVOLUTION).copy(impulseId = small))
         val source = DoubleArray(4_000 * 2) { .4 * sin(it * .02) }

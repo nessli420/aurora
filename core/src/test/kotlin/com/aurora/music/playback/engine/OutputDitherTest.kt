@@ -1,11 +1,13 @@
 package com.aurora.music.playback.engine
 
+import com.aurora.music.playback.measure.AudioMeasure
 import org.junit.Assert.*
 import org.junit.Test
 import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.log10
 import kotlin.math.sin
 
 class OutputDitherTest {
@@ -19,21 +21,43 @@ class OutputDitherTest {
         assertEquals(1.0 / 6.0, power(samples), .003)
     }
 
-    @Test fun shapingMovesNoiseUpwardWithBoundedTotalPowerAndLowFrequencySlope() {
-        val source = DoubleArray(65536)
-        val format = AudioStreamFormat(48_000, ChannelLayout.MONO)
-        val flat = render(source, format, TpdfDither(733))
-        val shaped = render(source, format, NoiseShapedDither(733))
-        assertEquals(0.0, shaped.average(), .0001)
-        assertTrue(shaped.all { abs(it) <= 2.0 })
-        assertEquals(.25, power(flat), .015)
-        assertEquals(.5, power(shaped), .03)
-        val flatSpectrum = spectrum(flat)
-        val shapedSpectrum = spectrum(shaped)
-        assertTrue(band(shapedSpectrum, 256, 1024) < band(flatSpectrum, 256, 1024) * .025)
-        assertTrue(band(shapedSpectrum, 18000, 30000) > band(flatSpectrum, 18000, 30000) * 2.5)
-        val octaveRatio = band(shapedSpectrum, 1024, 2048) / band(shapedSpectrum, 512, 1024)
-        assertTrue("low-frequency power ratio $octaveRatio", octaveRatio in 3.2..4.8)
+    private fun noise(rate: Int, dither: PcmDither): DoubleArray {
+        val source = AudioMeasure.tone(1_000.0, rate, 1 shl 17, 1e-4)
+        val output = render(source, AudioStreamFormat(rate, ChannelLayout.MONO), dither)
+        return DoubleArray(source.size) { output[it] - source[it] * 32768 }
+    }
+
+    @Test fun shapedNoiseIsFarBelowFlatDitherWhereItIsHeard() {
+        for ((rate, gain) in listOf(44_100 to 13.0, 48_000 to 14.5)) {
+            val flat = noise(rate, TpdfDither(733)); val shaped = noise(rate, NoiseShapedDither(733))
+            val better = AudioMeasure.db(AudioMeasure.hearingWeighted(flat, rate) / AudioMeasure.hearingWeighted(shaped, rate))
+            assertTrue("$rate Hz: $better dB", better > gain)
+            assertTrue("$rate Hz", 10 * log10(power(shaped) / power(flat)) < 13.5)
+            assertTrue("$rate Hz", shaped.all { abs(it) < 16 })
+        }
+    }
+
+    @Test fun highRatesMoveTheNoiseAboveTheAudibleRange() {
+        for ((rate, gain) in listOf(88_200 to 15.0, 96_000 to 17.0, 176_400 to 33.0, 192_000 to 34.0, 384_000 to 48.0)) {
+            val flat = noise(rate, TpdfDither(5)); val shaped = noise(rate, NoiseShapedDither(5))
+            val top = (20_000.0 * flat.size / rate).toInt()
+            val better = 10 * log10(band(spectrum(flat), 8, top) / band(spectrum(shaped), 8, top))
+            assertTrue("$rate Hz: $better dB", better > gain)
+            assertTrue("$rate Hz", 10 * log10(power(shaped) / power(flat)) < 15)
+        }
+    }
+
+    @Test fun constantInputsLeaveNoIdleTones() {
+        for (rate in listOf(44_100, 192_000)) for (level in listOf(0.0, .001, .25, 1 / 3.0, .5)) {
+            val output = render(DoubleArray(1 shl 18) { level / 32768 }, AudioStreamFormat(rate, ChannelLayout.MONO), NoiseShapedDither(9))
+            val size = 4_096
+            val mean = DoubleArray(size / 2)
+            for (start in 0..output.size - size step size) spectrum(DoubleArray(size) { output[start + it] - level }).forEachIndexed { i, value -> mean[i] += value }
+            for (bin in 20 until size / 2 - 20) {
+                val around = (band(mean, bin - 12, bin - 3) + band(mean, bin + 4, bin + 13)) / 2
+                assertTrue("$rate Hz, $level lsb, bin $bin", mean[bin] < around * 2.2)
+            }
+        }
     }
 
     @Test fun lowLevelSignalsKeepTheirMeanWithoutSignalDependentNoisePower() {
@@ -41,9 +65,9 @@ class OutputDitherTest {
             val source = DoubleArray(65536) { level / 32768.0 }
             val output = render(source, AudioStreamFormat(48_000, ChannelLayout.MONO), NoiseShapedDither(71))
             val error = DoubleArray(output.size) { output[it] - level }
-            assertEquals("mean at $level LSB", 0.0, error.average(), .0001)
-            assertEquals("noise at $level LSB", .5, power(error), .03)
-            assertTrue(error.all { abs(it) <= 3.0 })
+            assertEquals("mean at $level LSB", 0.0, error.average(), .001)
+            assertEquals("noise at $level LSB", 4.05, power(error), .15)
+            assertTrue(error.all { abs(it) < 16 })
         }
     }
 
@@ -64,7 +88,7 @@ class OutputDitherTest {
             assertEquals(baseline[frame * 2 + 1], output[frame * 2 + 1], 0.0)
             cross += baseline[frame * 2] * baseline[frame * 2 + 1]
         }
-        assertTrue(abs(cross / (source.size / 2)) < .015)
+        assertTrue(abs(cross / (source.size / 2)) < .15)
         val mono = render(DoubleArray(source.size / 2), AudioStreamFormat(48_000, ChannelLayout.MONO), NoiseShapedDither(12))
         mono.indices.forEach { assertEquals(mono[it], baseline[it * 2], 0.0) }
     }
@@ -91,8 +115,14 @@ class OutputDitherTest {
             }
         }
         val recovered = render(DoubleArray(32768), stereo, dither)
-        assertTrue(recovered.all { abs(it) <= 2.0 })
-        assertEquals(0.0, recovered.average(), .0002)
+        assertTrue(recovered.all { abs(it) < 16 })
+        assertEquals(0.0, recovered.average(), .001)
+    }
+
+    @Test fun aClippedToneDoesNotDisturbWhatFollows() {
+        val source = DoubleArray(65536) { 1.2 * sin(it * .031) }
+        val output = render(source, AudioStreamFormat(44_100, ChannelLayout.MONO), NoiseShapedDither(3))
+        source.indices.forEach { if (abs(source[it]) < .999) assertEquals(source[it] * 32768, output[it], 16.0) }
     }
 
     @Test fun resetModeAndFormatChangesDiscardOldErrors() {
@@ -119,7 +149,7 @@ class OutputDitherTest {
             val full = render(source, stereo, NoiseShapedDither(79), encoding = encoding)
             val split = render(source, stereo, NoiseShapedDither(79), chunk = 17, encoding = encoding)
             assertArrayEquals(full, split, 0.0)
-            assertTrue(full.indices.all { abs(full[it] - source[it] * scale) <= 3.000001 })
+            assertTrue(full.indices.all { abs(full[it] - source[it] * scale) < 16 })
         }
     }
 

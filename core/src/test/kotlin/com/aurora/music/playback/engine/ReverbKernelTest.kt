@@ -198,6 +198,76 @@ class ReverbKernelTest {
         assertTrue(echo - direct in 450..500 && abs(out[echo * 2]) > 0.05 * abs(out[direct * 2]))
     }
 
+    private fun room(seed: Long, seconds: Double): MeasuredRoom {
+        val random = java.util.Random(seed)
+        fun taps() = FloatArray((rate * seconds).toInt()) { if (it < 50) 0f else (random.nextGaussian() * .05 * kotlin.math.exp(-6.9 * it / (rate * seconds))).toFloat() }.also { it[50] = 1f }
+        return MeasuredRoom.prepare(com.aurora.music.playback.ImpulseResponse(taps(), taps(), rate), rate)
+    }
+
+    // with as little direct sound as there is
+    private val venue = ReverbPrefs(enabled = true, concert = ConcertPrefs(enabled = true).withVenue(ConcertVenue.CLUB).copy(showDb = 85f, amount = 1f))
+
+    @Test fun roomsFadeIntoEachOther() {
+        val rooms = listOf(room(1, .8), room(2, .5), null, room(3, .8))
+        val tone = { frame: Int, _: Int -> .2 * sin(2 * Math.PI * 440 * frame / rate) }
+        fun largestStep(x: DoubleArray) = (2 until x.size).maxOf { abs(x[it] - x[it - 2]) }
+        // at four places in the wave, a hard switch can be lucky at one of them
+        for (to in rooms.indices) for (quarter in 0..3) {
+            val from = (to + 1) % rooms.size
+            val kernel = kernel(venue).apply { measured = rooms[from] }
+            var at = 0
+            fun play(frames: Int): Double { val start = at; at += frames; return largestStep(run(kernel, frames) { frame, channel -> tone(start + frame, channel) }) }
+            play(rate + quarter * 27)
+            val before = play(rate / 10)
+            kernel.measured = rooms[to]
+            val during = play(rate / 10); play(rate / 2)
+            val after = play(rate / 10)
+            assertTrue("room $from to $to, before $before, during $during, after $after", during < maxOf(before, after) * 1.5)
+        }
+        // the sound of the old room goes on into the new one
+        val source = warmNoise(5)
+        for ((from, to) in listOf(rooms[0] to rooms[1], rooms[0] to null, null to rooms[0])) {
+            val kernel = kernel(venue).apply { measured = from }
+            run(kernel, rate * 2, source)
+            kernel.measured = to
+            val fade = run(kernel, rate / 2) { _, _ -> 0.0 }
+            val still = rms(fade, rate / 100 * 2, rate / 50 * 2)
+            assertTrue("$still", still > 2e-3)
+        }
+    }
+
+    @Test fun theLateNetworkRestsBehindAMeasuredRoomAndComesBackEmpty() {
+        val measuredRoom = room(1, .3)
+        val kernel = kernel(venue.copy(concert = venue.concertPrefs.withVenue(ConcertVenue.CHURCH)))
+        run(kernel, rate * 2, warmNoise(7))
+        kernel.measured = measuredRoom
+        // far shorter than a church rings
+        run(kernel, rate) { _, _ -> 0.0 }
+        kernel.measured = null
+        val back = run(kernel, rate) { _, _ -> 0.0 }
+        assertTrue("${back.maxOf { abs(it) }}", back.maxOf { abs(it) } < 1e-6)
+        val heard = run(kernel, rate * 2, warmNoise(7))
+        assertTrue(rms(heard, rate * 2) > .01)
+    }
+
+    @Test fun newRoomsAreWorkedOutBeforeTheyReachTheAudioThread() {
+        val threads = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        val kernel = kernel(venue)
+        val block = AudioBlock(format, 1024)
+        fun play() { block.begin(1024); block.samples.fill(.01); kernel.process(block) }
+        repeat(50) { play() }
+        val id = Thread.currentThread().id
+        var allocated = 0L
+        for (step in 0 until 20) {
+            kernel.settings = venue.copy(concert = venue.concertPrefs.withVenue(step % ConcertVenue.ALL.size).copy(listenerX = step / 20f))
+            val before = threads.getThreadAllocatedBytes(id)
+            play()
+            allocated += threads.getThreadAllocatedBytes(id) - before
+        }
+        println("bytes allocated by the audio thread for 20 new rooms: $allocated")
+        assertTrue("$allocated bytes", allocated < 20_000)
+    }
+
     @Test fun loudMastersStayBelowFullScaleUnderStudioReverb() {
         val random = java.util.Random(4)
         // as dense and as close to full scale as a limited master

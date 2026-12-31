@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"Seviye"</string>
+    <string name="impulse_level_keep">"Değiştirme"</string>
+    <string name="impulse_level_tone">"En yüksek ton 0 dB"</string>
+    <string name="impulse_level_keep_about">"Dosyanın seviyesini korur. Yüksek bir yanıt müziğin kırpılmasına yol açabilir."</string>
+    <string name="impulse_level_peak_about">"En yüksek örneği −1 dB yapar. Bu, müziğin ne kadar yükseleceği hakkında az şey söyler, bazı frekanslar hâlâ çok yükseltilmiş olabilir."</string>
+    <string name="impulse_level_tone_about">"En çok yükseltilen frekansı 0 dB yapar, böylece hiçbir sabit ton daha yüksek çıkmaz. Müzikteki kısa tepeler yine de biraz daha yüksek olabilir."</string>
+    <string name="impulse_edges_about">"Yanıtın kesildiği yere kısa bir geçiş eklenir, başta en fazla 1 ms, sonda en fazla 10 ms."</string>
+    <string name="impulse_paths_timing_about">"Her yolu ayrı dönüştürür ve yollar arasındaki gecikmeyi en yakın örneğe kadar korur."</string>
+</resources>

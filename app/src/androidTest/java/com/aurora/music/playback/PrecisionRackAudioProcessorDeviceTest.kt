@@ -10,6 +10,7 @@ import com.aurora.music.data.ParamBand
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.RackNodeKind
+import com.aurora.music.playback.engine.OutputDitherMode
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -26,8 +27,8 @@ class PrecisionRackAudioProcessorDeviceTest {
     @Test fun optionalDitherPreservesBypassedSamplesAndOnlyQuantizesProcessedOutput() {
         val bypassed = rack(node("Bypassed gain", RackNodeKind.GAIN, AudioPrefs(dspPreampDb = -6f)).copy(bypass = true))
         val values = IntArray(32768) { (it * 31 % 60001) - 30000 }
-        for (shaping in listOf(false, true)) {
-            val adapter = configured(bypassed).apply { tpdfDither = true; noiseShaping = shaping }
+        for (mode in listOf(OutputDitherMode.TPDF, OutputDitherMode.NOISE_SHAPED)) {
+            val adapter = configured(bypassed).apply { ditherMode = mode }
             try {
                 val input = pcm16(values)
                 val expected = remainingBytes(input)
@@ -36,14 +37,14 @@ class PrecisionRackAudioProcessorDeviceTest {
                 assertArrayEquals(expected, result.toByteArray())
             } finally { adapter.reset() }
             val processed = configured(rack(node("Gain", RackNodeKind.GAIN, AudioPrefs(dspPreampDb = -6f)))).apply {
-                tpdfDither = true; noiseShaping = shaping
+                ditherMode = mode
             }
             try {
                 val result = ByteArrayOutputStream()
                 feed(processed, pcm16(IntArray(65536) { 0 }), result); finish(processed, result)
                 val noise = shorts(result.toByteArray())
                 assertTrue(noise.any { it != 0 })
-                assertTrue(noise.all { abs(it) <= if (shaping) 2 else 1 })
+                assertTrue(noise.all { abs(it) <= if (mode == OutputDitherMode.NOISE_SHAPED) 16 else 1 })
                 assertTrue(abs(noise.average()) < .02)
                 processed.flush()
                 awaitReady(processed.engine)

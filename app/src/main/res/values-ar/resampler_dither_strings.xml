@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"\u2067محوّل معدل العينات\u2069"</string>
+    <string name="resampler_standard" formatted="false">"\u2067قياسي\u2069"</string>
+    <string name="resampler_high" formatted="false">"\u2067جودة عالية\u2069"</string>
+    <string name="resampler_minimum" formatted="false">"\u2067جودة عالية، أدنى طور\u2069"</string>
+    <string name="resampler_about_standard" formatted="false">"\u2067أقل وقت للمعالج وتأخير أقل من 1 ms. تفقد الموسيقى بمعدل 44.1 kHz نحو 1 dB عند 20 kHz.\u2069"</string>
+    <string name="resampler_about_high" formatted="false">"\u2067يُبقي الموسيقى بمعدل 44.1 kHz مستوية حتى 20 kHz. يستهلك وقت معالج أكثر من القياسي ويضيف تأخيرًا يقارب 2.5 ms.\u2069"</string>
+    <string name="resampler_about_minimum" formatted="false">"\u2067النطاق نفسه كما في الجودة العالية، ومن دون رنين يُذكر قبل الصوت. يطول الرنين بعده، وتنزاح أعلى النغمات قليلًا في الزمن. تأخير أقل من 0.5 ms.\u2069"</string>
+    <string name="dither_automatic" formatted="false">"\u2067تلقائي\u2069"</string>
+    <string name="dither_about_automatic" formatted="false">"\u2067يضيف تشويش TPDF عندما يخرج الصوت المعدَّل بدقة 16 بت. لا يُضاف شيء لأعماق البت الأعلى.\u2069"</string>
+    <string name="dither_about_off" formatted="false">"\u2067يُقرَّب الصوت المعدَّل من دون ضوضاء. عند 16 بت قد يشوّه ذلك الأصوات الخافتة جدًا.\u2069"</string>
+    <string name="dither_about_tpdf" formatted="false">"\u2067يضيف قليلًا من الضوضاء المتساوية كي لا يترك التقريب تشويهًا.\u2069"</string>
+    <string name="dither_about_shaped" formatted="false">"\u2067ينقل الضوضاء إلى حيث يكون السمع أقل حساسية، وإلى ما فوق 20 kHz عند الإخراج بمعدل 88.2 kHz فأعلى. يزداد مجموع الضوضاء. تحت 44.1 kHz يكون TPDF عاديًا.\u2069"</string>
+</resources>

@@ -53,7 +53,23 @@ internal fun readAudioPrefs(p: Preferences): AudioPrefs =
         dspDelayRightMs = p[Keys.DSP_DELAY_R] ?: 0f,
         dspTrimLeftDb = p[Keys.DSP_TRIM_L] ?: 0f,
         dspTrimRightDb = p[Keys.DSP_TRIM_R] ?: 0f,
+        dspEqCurve = readEqCurve(p),
+        dspCrossfeedModel = readCrossfeedModel(p),
     )
+
+// an equalizer from before there was a choice keeps its sound, one that is still flat starts with the better curve
+internal fun readEqCurve(p: Preferences): EqCurve = p[Keys.DSP_EQ_CURVE]?.let { stored ->
+    EqCurve.entries.firstOrNull { it.name == stored } ?: EqCurve.COMPATIBLE
+} ?: curveFromBefore(p[Keys.DSP_PARAMETRIC].isNullOrBlank() && p[Keys.DSP_GRAPHIC].orEmpty().split(",").all { (it.toFloatOrNull() ?: 0f) == 0f })
+
+internal fun curveFromBefore(flat: Boolean) = if (flat) EqCurve.MATCHED else EqCurve.COMPATIBLE
+
+// the same for a crossfeed that was on
+internal fun readCrossfeedModel(p: Preferences): CrossfeedModel = p[Keys.DSP_CROSSFEED_MODEL]?.let { stored ->
+    CrossfeedModel.entries.firstOrNull { it.name == stored } ?: CrossfeedModel.CLASSIC
+} ?: crossfeedFromBefore(p[Keys.DSP_CROSSFEED] ?: 0f)
+
+internal fun crossfeedFromBefore(amount: Float) = if (amount > 0f) CrossfeedModel.CLASSIC else CrossfeedModel.NATURAL
 
 internal fun writeProcessingAudio(p: MutablePreferences, a: AudioPrefs) {
     p[Keys.EQ_ENABLED] = a.eqEnabled
@@ -84,6 +100,8 @@ internal fun writeProcessingAudio(p: MutablePreferences, a: AudioPrefs) {
     p[Keys.DSP_DELAY_R] = a.dspDelayRightMs
     p[Keys.DSP_TRIM_L] = a.dspTrimLeftDb
     p[Keys.DSP_TRIM_R] = a.dspTrimRightDb
+    p[Keys.DSP_EQ_CURVE] = a.dspEqCurve.name
+    p[Keys.DSP_CROSSFEED_MODEL] = a.dspCrossfeedModel.name
     p[Keys.DSP_PARAMETRIC] = ParamBandCodec.encodePreference(a.dspParametric)
 }
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"クロスフィードの種類"</string>
+    <string name="crossfeed_model_standard">"標準"</string>
+    <string name="crossfeed_model_chu_moy">"Chu Moy 風"</string>
+    <string name="crossfeed_model_meier">"Jan Meier 風"</string>
+    <string name="crossfeed_model_classic">"従来"</string>
+    <string name="crossfeed_model_about">"強さが最大のとき、約 %1$d Hz より低い音が反対側の耳にも、%2$s dB 小さく、わずかに遅れて届きます。中央の音は変わりません。"</string>
+    <string name="crossfeed_model_classic_about">"以前からのクロスフィードです。強さが最大のとき、中央の音の低音を最大 3.5 dB 上げ、1 kHz 付近を約 2.5 dB 下げます。"</string>
+    <string name="loudness_curve_title">"カーブ"</string>
+    <string name="loudness_curve_shelves">"2 つのシェルフ"</string>
+    <string name="loudness_curve_iso_about">"音量が小さいと、低音と高音は聞こえにくくなります。ISO 226:2003 の等ラウドネス曲線から見て足りない分を、上限の範囲で補います。この出力の較正が確認済みなら dB SPL のリスニングレベルを使い、そうでなければ音量が基準音量よりどれだけ低いかを使います。"</string>
+    <string name="loudness_curve_shelves_about">"音量が基準音量より低いほど、低音と高音をそれぞれ 1 つの簡単なフィルターで持ち上げます。"</string>
+    <string name="tone_oversampling_about">"高い設定ほど歪みによる偽の音が減り、プロセッサの使用量が増えます。遅延は 44.1 kHz で約 2 ms です。テープとチューブは音色エフェクトです。"</string>
+</resources>

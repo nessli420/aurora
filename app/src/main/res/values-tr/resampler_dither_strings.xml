@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"Örnekleme hızı dönüştürücü"</string>
+    <string name="resampler_standard" formatted="false">"Standart"</string>
+    <string name="resampler_high" formatted="false">"Yüksek kalite"</string>
+    <string name="resampler_minimum" formatted="false">"Yüksek kalite, minimum faz"</string>
+    <string name="resampler_about_standard" formatted="false">"En az işlemci süresi, 1 ms\'den az gecikme. 44,1 kHz müzik 20 kHz\'de yaklaşık 1 dB kaybeder."</string>
+    <string name="resampler_about_high" formatted="false">"44,1 kHz müziği 20 kHz\'e kadar düz tutar. Standart\'tan daha fazla işlemci süresi kullanır ve yaklaşık 2,5 ms gecikme ekler."</string>
+    <string name="resampler_about_minimum" formatted="false">"Yüksek kalite ile aynı aralık, sesten önce neredeyse hiç çınlama yok. Sesten sonra daha uzun çınlar ve en tiz notaları zamanda biraz kaydırır. 0,5 ms\'den az gecikme."</string>
+    <string name="dither_automatic" formatted="false">"Otomatik"</string>
+    <string name="dither_about_automatic" formatted="false">"Değiştirilmiş ses 16 bit olarak çıkarken TPDF dither ekler. Daha yüksek bit derinliklerine eklenmez."</string>
+    <string name="dither_about_off" formatted="false">"Değiştirilmiş ses gürültü eklenmeden yuvarlanır. 16 bitte bu, çok kısık sesleri bozabilir."</string>
+    <string name="dither_about_tpdf" formatted="false">"Yuvarlamanın bozulma bırakmaması için biraz düzgün gürültü ekler."</string>
+    <string name="dither_about_shaped" formatted="false">"Gürültüyü işitmenin en az duyarlı olduğu yere, 88,2 kHz ve üzeri çıkışlarda 20 kHz\'in üstüne taşır. Toplam gürültü artar. 44,1 kHz\'in altında düz TPDF\'dir."</string>
+</resources>

@@ -23,8 +23,8 @@ class RackAdvancedCodecTest {
     @Test fun legacyRackSchemasMigrateToSerialWithoutNewDefaultsChangingSound() {
         val rack = ProcessingRack(nodes = listOf(node(RackNodeKind.GAIN)))
         val modern = ProcessingRackCodec.encode(rack)
-        for (version in 1..3) {
-            var legacy = modern.replace("\"schemaVersion\":4", "\"schemaVersion\":$version")
+        for (version in 1..4) {
+            var legacy = modern.replace("\"schemaVersion\":5", "\"schemaVersion\":$version")
             if (version < 3) legacy = legacy.replace(",\"autoHeadroom\":false", "")
             if (version == 1) legacy = legacy.replace(",\"eqChannel\":\"BOTH\"", "")
             assertEquals(rack, ProcessingRackCodec.decode(legacy).getOrThrow())

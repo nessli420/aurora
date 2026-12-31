@@ -77,7 +77,7 @@ class ComparisonViewModelDeviceTest {
         val release = CountDownLatch(1)
         val failed = CountDownLatch(1)
         withComparison(createViewModel = { application ->
-            ComparisonViewModel(application) { app, uri, start, a, b, volume, _ ->
+            ComparisonViewModel(application) { app, uri, start, a, b, volume, _, _, _ ->
                 if (calls.incrementAndGet() == 2) withContext(Dispatchers.IO) {
                     entered.countDown()
                     try {

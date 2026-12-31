@@ -21,6 +21,7 @@ import com.aurora.music.mix.StemMode
 import com.aurora.music.model.Song
 import com.aurora.music.playback.loudness.gainTags
 import com.aurora.music.playback.chain.ChainFormat
+import com.aurora.music.playback.engine.ResamplerQuality
 import com.aurora.music.util.AppLog
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -46,6 +47,8 @@ class DesktopMixPlayer internal constructor(
     private val sound: MixSound = MixSound(),
     private val volume: () -> Double = { 1.0 },
     private val skipped: (Song) -> Unit = {},
+    // asked for by the loader threads for every clip they open
+    private val resampler: () -> ResamplerQuality = { ResamplerQuality.HIGH },
 ) : AutoCloseable {
     private val lock = Object()
     // asked for by other threads and carried out by the mix thread: the decks, the clock and the output are its own
@@ -200,7 +203,7 @@ class DesktopMixPlayer internal constructor(
 
         private fun load() {
             val opened = try {
-                MixDeck.open(clip, sourceFor(clip), rate, offsetSec, stale)
+                MixDeck.open(clip, sourceFor(clip), rate, offsetSec, stale, resampler())
             } catch (e: Throwable) {
                 failure = e
                 wake()
