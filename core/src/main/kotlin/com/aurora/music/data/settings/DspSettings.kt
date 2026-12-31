@@ -47,7 +47,8 @@ interface DspSettings {
     val headphoneCorrections: Flow<HeadphoneCorrections>
     /** What is pinned to the output in use. */
     val pinnedCorrection: Flow<PinnedCorrection>
-    suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection): Result<Unit>
+    /** Pins it to the output in use, and fails if that is no longer the one with [expectedKey]. */
+    suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection, expectedKey: String? = null): Result<Unit>
     suspend fun removeHeadphoneCorrection(deviceKey: String): Result<Unit>
     suspend fun setHeadphoneCorrectionsEnabled(v: Boolean): Result<Unit>
     /** Device EQs become corrections, and leave the equalizer if one of them is in it. Outputs that have a correction keep theirs. */
@@ -285,8 +286,8 @@ internal class DspSettingsStore(
     override val pinnedCorrection: Flow<PinnedCorrection> = combine(headphoneCorrections, editor.processingRoutes.heard) { all, route -> all.on(route) }
         .distinctUntilChanged()
 
-    // not a manual change of the equalizer, so rules and presets go on as before
-    private suspend fun editCorrections(change: (MutablePreferences, HeadphoneCorrections) -> HeadphoneCorrections): Result<Unit> = impulseResult {
+    // rules and presets go on as before unless the equalizer is cleared
+    private suspend fun editCorrections(change: suspend (MutablePreferences, HeadphoneCorrections) -> HeadphoneCorrections): Result<Unit> = impulseResult {
         strict.edit { p ->
             val current = HeadphoneCorrectionCodec.decode(p[Keys.HEADPHONE_CORRECTIONS]).getOrThrow()
             p[Keys.HEADPHONE_CORRECTIONS] = HeadphoneCorrectionCodec.encode(change(p, current))
@@ -304,12 +305,34 @@ internal class DspSettingsStore(
     // the engine never plays a lower q
     private fun playable(bands: List<ParamBand>) = bands.map { if (it.q < .1f) it.copy(q = .1f) else it }
 
-    private fun clearEqualizer(p: MutablePreferences) {
+    // held so that a preset of the output doesn't bring the bands back
+    private fun clearEqualizer(p: MutablePreferences, route: ProcessingRoute) {
         p[Keys.DSP_PARAMETRIC] = ""; p[Keys.DSP_PREAMP] = 0f; p[Keys.AUTOEQ_PROFILE] = ""
+        editor.holdManualRoute(p, route = route)
     }
 
-    override suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection): Result<Unit> = impulseResult { outputInUse() }
-        .fold({ route -> editCorrections { _, all -> all.pinned(route, correction).copy(enabled = true) } }, { Result.failure(it) })
+    // bands saved by an older version lack fields, so they are compared as they would be stored now
+    private fun stored(bands: List<ParamBand>) = runCatching { ParamBandCodec.encodePreference(playable(bands)) }.getOrNull()
+
+    private fun ParsedEq.sameAs(preampDb: Float, bands: List<ParamBand>) =
+        left.isEmpty() && right.isEmpty() && this.preampDb == preampDb && stored(this.bands) == stored(bands)
+
+    private fun ParsedEq.isInEqualizer(p: Preferences) = sameAs(p[Keys.DSP_PREAMP] ?: 0f, ParamBandCodec.decodePreference(p[Keys.DSP_PARAMETRIC]))
+
+    private fun removeBindings(p: MutablePreferences, route: ProcessingRoute, which: (EqBinding) -> Boolean = { true }) {
+        val (gone, kept) = editor.parseBindings(p[Keys.EQ_BINDINGS])
+            .partition { (it.deviceKey == route.key || it.deviceKey == route.legacyKey) && which(it) }
+        if (gone.isNotEmpty()) p[Keys.EQ_BINDINGS] = gson.toJson(kept)
+    }
+
+    override suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection, expectedKey: String?): Result<Unit> = impulseResult {
+        outputInUse().also { require(expectedKey == null || it.correctionKey == expectedKey) { "The output changed. Try again." } }
+    }.fold({ route -> editCorrections { p, all ->
+        // the same filters never run twice, an equalizer of your own stays
+        removeBindings(p, route) { correction.eq.sameAs(it.preampDb, it.bands) }
+        if (correction.eq.isInEqualizer(p)) clearEqualizer(p, route)
+        all.pinned(route, correction).copy(enabled = true)
+    } }, { Result.failure(it) })
 
     override suspend fun removeHeadphoneCorrection(deviceKey: String): Result<Unit> =
         editCorrections { _, all -> all.copy(devices = all.devices.filterNot { it.deviceKey == deviceKey }) }
@@ -317,11 +340,12 @@ internal class DspSettingsStore(
     override suspend fun setHeadphoneCorrectionsEnabled(v: Boolean): Result<Unit> = editCorrections { _, all -> all.copy(enabled = v) }
 
     override suspend fun useEqBindingsAsCorrections(): Result<Unit> = editCorrections { p, all ->
+        val route = editor.processingRoutes.heard.first()
         val (moved, kept) = editor.parseBindings(p[Keys.EQ_BINDINGS]).partition { binding ->
             binding.deviceKey.isNotBlank() && (binding.preampDb != 0f || binding.bands.isNotEmpty()) && all.devices.none { it.deviceKey == binding.deviceKey }
         }
-        if (moved.any { it.preampDb == (p[Keys.DSP_PREAMP] ?: 0f) && ParamBandCodec.encodePreference(it.bands) == p[Keys.DSP_PARAMETRIC].orEmpty() }) clearEqualizer(p)
         p[Keys.EQ_BINDINGS] = gson.toJson(kept)
+        if (moved.any { ParsedEq(it.preampDb, it.bands).isInEqualizer(p) }) clearEqualizer(p, route)
         all.copy(enabled = all.enabled || moved.isNotEmpty(), devices = all.devices + moved.map {
             DeviceCorrection(it.deviceKey, it.deviceLabel, HeadphoneCorrectionCodec.validate(HeadphoneCorrection(
                 it.profileName.ifBlank { it.deviceLabel }.ifBlank { "EQ" }, ParsedEq(it.preampDb, playable(it.bands)))))
@@ -331,8 +355,8 @@ internal class DspSettingsStore(
     override suspend fun useActiveEqAsCorrection(): Result<Unit> = impulseResult { outputInUse() }.fold({ route -> editCorrections { p, all ->
         val correction = HeadphoneCorrection(p[Keys.AUTOEQ_PROFILE].orEmpty(),
             ParsedEq(p[Keys.DSP_PREAMP] ?: 0f, playable(ParamBandCodec.decodePreference(p[Keys.DSP_PARAMETRIC]))))
-        clearEqualizer(p)
-        p[Keys.EQ_BINDINGS] = gson.toJson(editor.parseBindings(p[Keys.EQ_BINDINGS]).filterNot { it.deviceKey == route.key || it.deviceKey == route.legacyKey })
+        removeBindings(p, route)
+        clearEqualizer(p, route)
         all.pinned(route, correction).copy(enabled = true)
     } }, { Result.failure(it) })
 

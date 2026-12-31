@@ -32,7 +32,7 @@ data class ParsedEq(val preampDb: Float, val bands: List<ParamBand>, val left: L
     val isFlat: Boolean get() = preampDb == 0f && filterCount == 0
 }
 
-enum class EqSkipReason { COMMAND, FILTER_TYPE, VALUES, RANGE, CHANNEL, LIMIT, SAMPLE_RATE, PRESET }
+enum class EqSkipReason { COMMAND, FILTER_TYPE, VALUES, RANGE, CHANNEL, LIMIT, SAMPLE_RATE, PRESET, SCOPE }
 
 /** [line] counts lines, or filters in a JSON file, and is 0 when neither applies. */
 data class SkippedEqLine(val line: Int, val text: String, val reason: EqSkipReason)

@@ -121,6 +121,59 @@ class HeadphoneCorrectionTest {
         assertEquals(emptyList<EqBinding>(), store.eqBindings.first())
     }
 
+    @Test fun aPresetOfTheOutputDoesNotBringTheMovedFiltersBack() = runBlocking {
+        val ways = listOf<Pair<String, suspend SettingsStore.() -> Result<Unit>>>("button" to { useActiveEqAsCorrection() },
+            "same preset" to { setHeadphoneCorrection(hd600) }, "device eqs" to { useEqBindingsAsCorrections() })
+        for ((way, move) in ways) for (playing in listOf(true, false)) {
+            val store = open("$way $playing")
+            val routes = store.processingRoutes
+            routes.publish(dac)
+            store.applyLegacyEqProfile("HD 600", hd600.eq).getOrThrow()
+            val preset = store.saveProcessingPreset("DAC").getOrThrow()
+            store.bindCurrentRoute(preset.id, "").getOrThrow()
+            assertEquals("DAC", store.applyRoutePreset(routes.current, preset.id).getOrThrow()?.presetName)
+            store.upsertEqBinding(EqBinding(dacKey, "DAC", "HD 600", -3f, listOf(band)))
+            val idle = ProcessingRoute(ProcessingRouteKind.IDLE, null, "Idle")
+            if (!playing) { routes.expect(dac); routes.publish(idle) }
+
+            store.move().getOrThrow()
+            routes.publish(idle)
+            routes.publish(dac)
+            assertNull("$way $playing", store.applyRoutePreset(routes.current, preset.id).getOrThrow())
+            assertEquals(way, 0f to emptyList<ParamBand>(), store.audioPrefs.first().run { dspPreampDb to dspParametric })
+            assertEquals(way, hd600.eq, store.pinnedCorrection.first().playing?.eq)
+        }
+    }
+
+    @Test fun aCorrectionThatIsAlreadyInTheEqualizerLeavesIt() = runBlocking {
+        // the way an older version saved it
+        val old = band.copy(filterId = null, enabled = null, order = null)
+        loadDeviceEq()
+        store.upsertEqBinding(EqBinding(dacKey, "DAC", "HD 600", -3f, listOf(old)))
+        store.upsertEqBinding(EqBinding(phoneKey, "Phone", "HD 600", -3f, listOf(band)))
+        store.setHeadphoneCorrection(hd600).getOrThrow()
+        assertEquals(0f to emptyList<ParamBand>(), store.audioPrefs.first().run { dspPreampDb to dspParametric })
+        assertEquals("", store.activeEqProfile.first())
+        assertEquals("another output keeps its own", listOf(phoneKey), store.eqBindings.first().map { it.deviceKey })
+
+        store.setDspParametric(listOf(band, band.copy(freqHz = 200f)))
+        store.setDspPreamp(-3f)
+        store.setActiveEqProfile("HD 600")
+        store.setHeadphoneCorrection(hd600).getOrThrow()
+        assertEquals("bands edited since are the listener's own", 2, store.audioPrefs.first().dspParametric.size)
+    }
+
+    @Test fun aCorrectionPickedForAnotherOutputIsRefused() = runBlocking {
+        store.processingRoutes.expect(dac)
+        store.setHeadphoneCorrection(hd600, dacKey).getOrThrow()
+        store.processingRoutes.publish(dac.copy(detail = "Confirmed"))
+        store.setHeadphoneCorrection(hd600, dacKey).getOrThrow()
+        store.processingRoutes.publish(phone)
+        assertEquals("The output changed. Try again.", store.setHeadphoneCorrection(hd600, dacKey).exceptionOrNull()?.message)
+        assertTrue(store.setHeadphoneCorrection(hd600, "").isFailure)
+        assertEquals(listOf(dacKey), store.headphoneCorrections.first().devices.map { it.deviceKey })
+    }
+
     @Test fun aBackupKeepsThem() = runBlocking {
         store.processingRoutes.publish(dac)
         store.setHeadphoneCorrection(hd600).getOrThrow()

@@ -59,6 +59,38 @@ class EqImportFormatsTest {
         assertEquals(listOf(RackEqChannel.LEFT, RackEqChannel.RIGHT), rack.nodes.map { it.eqChannel })
     }
 
+    @Test fun onlyTheFirstDeviceOfAnEqualizerApoFileIsRead() {
+        val phones = ParamBand(1000f, -3f, 1f); val filter = "Filter: ON PK Fc 1000 Hz Gain -3 dB Q 1"
+        val file = read("Preamp: -1 dB\nDevice: Headphones\nPreamp: -6 dB\n$filter\nDevice: Speakers\nStage: capture\nChannel: L\nPreamp: -4 dB\n" +
+            "Filter: ON PK Fc 200 Hz Gain 2 dB Q 1\nGraphicEQ: 20 0; 1000 3\nDevice: all\n$filter\nDevice:  HEADPHONES\n$filter")
+        assertEquals(ParsedEq(-7f, listOf(phones, phones, phones)), file.eq)
+        assertEquals(listOf(2 to EqSkipReason.COMMAND, 5 to EqSkipReason.COMMAND, 6 to EqSkipReason.COMMAND, 7 to EqSkipReason.SCOPE, 8 to EqSkipReason.SCOPE,
+            9 to EqSkipReason.SCOPE, 10 to EqSkipReason.SCOPE, 11 to EqSkipReason.COMMAND, 13 to EqSkipReason.COMMAND), file.reasons())
+    }
+
+    @Test fun recordingAndTheOtherBranchesOfAConditionAreLeftOut() {
+        fun filter(hz: Int) = "Filter: ON PK Fc $hz Hz Gain -3 dB Q 1"
+        fun frequencies(vararg lines: String) = read(lines.joinToString("\n")).eq.bands.map { it.freqHz.toInt() }
+        assertEquals(listOf(100, 300), frequencies("Stage: pre-mix", filter(100), "Stage: capture", filter(200), "Stage: post-mix capture", filter(300)))
+        assertEquals(listOf(100, 200, 600), frequencies("If: a", filter(100), "If: b", filter(200), "Else:", filter(300), "EndIf:", "ElseIf: c", filter(400),
+            "Else:", "Device: Speakers", filter(500), "EndIf:", filter(600)))
+    }
+
+    @Test fun aPointBetweenThousandsIsReadNextToDecimalCommas() {
+        assertEquals(ParamBand(10_000f, -4f, .71f, BandType.HIGH_SHELF), one("Filter 5: ON HS Fc 10.000 Hz Gain -4,0 dB Q 0,71"))
+        assertEquals(ParamBand(1250f, -4f, 1f), one("Filter 5: ON PK Fc 1.250 Hz Gain -4 dB Q 1,00"))
+        assertEquals("three decimals", ParamBand(10_000f, -4f, 1.414f), one("Filter 5: ON PK Fc 10.000 Hz Gain -4,0 dB Q 1,414"))
+        assertEquals(ParamBand(10f, -4f, .71f, BandType.HIGH_SHELF), one("Filter 5: ON HS Fc 10.000 Hz Gain -4.0 dB Q 0.71"))
+        assertEquals("nothing says which one it is", 10f, one("Filter 5: ON PK Fc 10.000 Hz Gain -4 dB Q 1").freqHz, 0f)
+        assertEquals(1000f, one("Filter 5: ON PK Fc 1.000 kHz Gain -4,0 dB Q 1").freqHz, 0f)
+        assertEquals(1000f, one("Filter 5: ON PK Fc 1,000 kHz Gain -4 dB Q 1").freqHz, 0f)
+        val curve = read("GraphicEQ: 20 0,5; 1.000 -2,5; 10.000 -6,5")
+        assertEquals(-6.5, response(curve.eq, 10_000.0), .6)
+        val english = read("GraphicEQ: 20.125 0; 1,000 -3; 10,000 -6")
+        assertEquals("the other commas are groups too", -3.0, response(english.eq, 1000.0), .6)
+        assertEquals(-6.0, response(english.eq, 20_000.0), .6)
+    }
+
     @Test fun aGraphicCurveBecomesFiltersThatFollowIt() {
         val file = read("Preamp: -1 dB\nGraphicEQ: 20 0; 100 0; 1000 -6; 20000 -6")
         assertTrue(file.eq.bands.size in 5..31)

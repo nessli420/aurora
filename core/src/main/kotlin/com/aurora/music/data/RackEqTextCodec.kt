@@ -30,6 +30,7 @@ object RackEqTextCodec {
     private val wideSpace = Regex("[\u00A0\u2009\u202F]")
     private val decimal = Regex("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
     private val thousands = Regex("[+-]?[1-9][0-9]{0,2}(?:,[0-9]{3})+(?:\\.[0-9]*)?")
+    private val pointThousands = Regex("[1-9][0-9]{0,2}(?:\\.[0-9]{3})+")
     private val number = Regex("[0-9.,]+")
     private val command = Regex("^(?:Filter[^:]*|Preamp|Graphic ?EQ|Channel)[ \\t]*:", RegexOption.IGNORE_CASE)
     private val preampValue = option("^$NUMBER(?:\\s*dB)?$")
@@ -45,6 +46,31 @@ object RackEqTextCodec {
     private fun refuse(reason: EqSkipReason): Nothing = throw Skip(reason)
 
     private enum class Side { BOTH, LEFT, RIGHT }
+
+    /** Which lines of an Equalizer APO file count: the first device it names, playback, and the first branch of a condition. */
+    private class Scope {
+        private var device: String? = null
+        private var deviceOn = true
+        private var stageOn = true
+        private val branches = ArrayDeque<Boolean>()
+        val open get() = deviceOn && stageOn && branches.all { it }
+
+        fun follow(key: String, value: String) {
+            when (key) {
+                "if" -> branches.addLast(true)
+                "elseif", "else" -> if (branches.isNotEmpty()) branches[branches.lastIndex] = false
+                "endif" -> branches.removeLastOrNull()
+                "device" -> if (branches.all { it }) {
+                    val name = value.lowercase(Locale.ROOT).replace(whitespace, " ")
+                    val all = name.split(';').any { it.trim() == "all" }
+                    if (!all && device == null) device = name
+                    deviceOn = all || name == device
+                }
+                // a device that is left out can't change the stage of the others
+                "stage" -> if (deviceOn && branches.all { it }) stageOn = value.lowercase(Locale.ROOT).split(whitespace).any { it == "pre-mix" || it == "post-mix" }
+            }
+        }
+    }
 
     private class Profile {
         private val bands = Side.entries.associateWith { ArrayList<ParamBand>() }
@@ -123,6 +149,7 @@ object RackEqTextCodec {
 
     private fun readText(text: String): EqImport {
         val profile = Profile()
+        val scope = Scope()
         var side: Side? = Side.BOTH
         var sawCommand = false
         var header = false
@@ -141,8 +168,10 @@ object RackEqTextCodec {
             sawCommand = true
             val key = content.substringBefore(':').trim().lowercase(Locale.ROOT)
             val value = content.substringAfter(':', "").trim()
+            if (':' in content) scope.follow(key, value)
             try {
                 when {
+                    known && !scope.open -> refuse(EqSkipReason.SCOPE)
                     !known -> refuse(if (':' in content) EqSkipReason.COMMAND else EqSkipReason.VALUES)
                     key == "channel" -> side = channel(value).also { if (it == null) profile.skip(line, content, EqSkipReason.CHANNEL) }
                     else -> {
@@ -203,7 +232,8 @@ object RackEqTextCodec {
         }
         val rest = tokens.drop(2).joinToString(" ")
         val fc = frequencyValue.find(rest) ?: refuse(EqSkipReason.VALUES)
-        var frequency = number(fc.groupValues[1], rest, hertz = true) * if (fc.groupValues[2].isEmpty()) 1f else 1000f
+        val hertz = fc.groupValues[2].isEmpty()
+        var frequency = number(fc.groupValues[1], rest, hertz) * if (hertz) 1f else 1000f
         val gain = if (type.hasGain) within(read(gainValue.find(rest), rest), -30f, 30f) else 0f
         val shelf = type == FilterType.LOW_SHELF || type == FilterType.HIGH_SHELF
         val q = qValue.find(rest)?.let { read(it, rest) }
@@ -240,9 +270,10 @@ object RackEqTextCodec {
         if (token.length > MAX_NUMBER_CHARS) refuse(EqSkipReason.VALUES)
         val sign = token.replace('\u2212', '-')
         val plain = when {
+            hertz && pointThousands.matches(sign) && pointGroups(line) -> sign.replace(".", "")
             ',' !in sign -> sign
             '.' in sign -> if (sign.lastIndexOf('.') > sign.lastIndexOf(',')) sign.replace(",", "") else sign.replace(".", "").replace(',', '.')
-            thousands.matches(sign) && commaGroups(line, hertz) -> sign.replace(",", "")
+            thousands.matches(sign) && !pointGroups(line) && commaGroups(line, hertz) -> sign.replace(",", "")
             else -> sign.replace(',', '.')
         }
         if (!decimal.matches(plain)) refuse(EqSkipReason.VALUES)
@@ -256,6 +287,12 @@ object RackEqTextCodec {
     private fun commaGroups(line: String, hertz: Boolean): Boolean {
         val others = number.findAll(line).map { it.value }.toList()
         return others.any { '.' in it && ',' !in it } || hertz && others.none { ',' in it && !thousands.matches(it) }
+    }
+
+    // 10.000 is ten thousand next to a decimal comma, when no other point on the line is a decimal one
+    private fun pointGroups(line: String): Boolean {
+        val all = number.findAll(line).map { it.value }.toList()
+        return all.any { ',' in it && '.' !in it && !thousands.matches(it) } && all.all { '.' !in it || pointThousands.matches(it) }
     }
 
     private fun within(value: Float, low: Float, high: Float): Float = if (value in low..high) value else refuse(EqSkipReason.RANGE)
