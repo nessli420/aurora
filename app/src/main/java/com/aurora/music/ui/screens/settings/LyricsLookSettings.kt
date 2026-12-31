@@ -48,7 +48,7 @@ import com.aurora.music.data.lyricsSide
 import com.aurora.music.data.readsRightToLeft
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.components.launchOrTell
-import com.aurora.music.ui.look.settingsSide
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.ui.screens.player.lyricsFace
 import com.aurora.music.ui.screens.player.lyricsTextAlign
 import com.aurora.music.ui.screens.player.openLyricsFace
