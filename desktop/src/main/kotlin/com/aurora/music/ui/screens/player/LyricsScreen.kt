@@ -51,6 +51,9 @@ import coil3.compose.LocalPlatformContext
 import com.aurora.music.R
 import com.aurora.music.data.Lyrics
 import com.aurora.music.data.charFill
+import com.aurora.music.data.joinsLetters
+import com.aurora.music.data.lyricsSide
+import com.aurora.music.data.readsRightToLeft
 import com.aurora.music.data.withWordTiming
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.ui.LocalDesktopContainer
@@ -296,7 +299,11 @@ private fun ImmersiveLyrics(source: Lyrics, positionSec: Float, playing: Boolean
     meanings: com.aurora.music.data.LyricMeanings? = null, onExplain: (List<com.aurora.music.data.GeniusReferent>) -> Unit = {}) {
     val explainLabel = appString(R.string.genius_explain)
     val ink = LocalLyricsInk.current.takeOrElse { Color.White }
-    val wordByWord = com.aurora.music.ui.theme.LocalUiPrefs.current.lyricsSync != com.aurora.music.data.LyricsSync.LINE
+    val prefs = com.aurora.music.ui.theme.LocalUiPrefs.current
+    val side = remember(source, prefs.lyricsAlign) { lyricsSide(prefs.lyricsAlign, readsRightToLeft(source.lines.map { it.displayText })) }
+    val face = lyricsFace(prefs.lyricsFont)
+    val style = face.style()
+    val wordByWord = prefs.lyricsSync != com.aurora.music.data.LyricsSync.LINE
     // off the main thread so a cached fetch doesn't put the timing pass in the slide-in
     val lyrics by produceState(source, source, wordByWord) {
         value = if (!wordByWord) source
@@ -363,6 +370,7 @@ private fun ImmersiveLyrics(source: Lyrics, positionSec: Float, playing: Boolean
                     else ((abs(index - current) - 1).coerceAtLeast(0) * 1.6f).coerceAtMost(7f),
                     tween(450), label = "lineSoftness")
                 val line = lines[index]
+                val joined = remember(line) { joinsLetters(line.displayText) }
                 val plain = if (wordByWord && active && !browsing && line.words.isNotEmpty())
                     karaoke(line.displayText, line.charFill(clock.longValue), alpha, ink)
                 else AnnotatedString(line.displayText.ifBlank { "•••" })
@@ -371,10 +379,11 @@ private fun ImmersiveLyrics(source: Lyrics, positionSec: Float, playing: Boolean
                     inlineContent = if (marked) meaningMarkContent(alpha) else emptyMap(),
                     onTextLayout = { textLayout = it },
                     color = ink.copy(alpha = alpha), fontSize = if (compact) 22.sp else 30.sp,
-                    lineHeight = if (compact) 29.sp else 38.sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp,
+                    lineHeight = face.lineHeight(if (compact) 29.sp else 38.sp),
+                    fontFamily = face.family, fontWeight = face.weight, letterSpacing = if (joined) 0.sp else (-.5).sp,
+                    textAlign = lyricsTextAlign(side), style = style,
                     modifier = Modifier.fillMaxWidth().graphicsLayer {
-                        scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, .5f)
+                        scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(side, .5f)
                     }.blur(soften.dp).semantics {
                         selected = active
                         if (seekable) onClick { seekLine(); true }

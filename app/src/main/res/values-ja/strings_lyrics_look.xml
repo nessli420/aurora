@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"フォントと配置"</string>
+    <string name="lyrics_look_sample">"街のざわめきが聞こえる\n今夜はみんなで歌おう\n朝の光が差すまで"</string>
+    <string name="lyrics_align">"配置"</string>
+    <string name="lyrics_align_left">"左"</string>
+    <string name="lyrics_align_center">"中央"</string>
+    <string name="lyrics_align_right">"右"</string>
+    <string name="lyrics_align_auto_desc">"曲の言語に合わせます。ペルシア語、アラビア語、ヘブライ語は右、ほとんどの言語は左に揃えます。"</string>
+    <string name="lyrics_font_app">"アプリと同じ"</string>
+    <string name="lyrics_font_add">"自分のフォントを追加"</string>
+    <string name="lyrics_font_add_desc">".ttf または .otf ファイル"</string>
+    <string name="lyrics_font_failed">"このファイルは Aurora で使えるフォントではありません。"</string>
+</resources>

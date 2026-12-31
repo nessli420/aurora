@@ -436,6 +436,7 @@ class DesktopContainer(
     private val discordDelegate = lazy { com.aurora.music.data.DiscordRpc(settingsStore, scope, discordUser) { url -> com.aurora.music.desktop.player.artworkBytes(url, http, artworkRepository) } }
     val discord by discordDelegate
 
+    val lyricsFonts = com.aurora.music.data.LyricsFonts(java.io.File(paths.local, com.aurora.music.data.LyricsFonts.FOLDER))
     val savedLyrics by lazy { com.aurora.music.search.SavedLyrics(java.io.File(paths.cache, com.aurora.music.search.SAVED_LYRICS)) }
     val librarySearch by lazy { com.aurora.music.search.LibrarySearch(repository, savedLyrics, { geniusClient }, scope, epoch = { accountEpoch.value to libraryReload.value }, maxBitrate = { maxBitrate }) }
 

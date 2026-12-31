@@ -107,6 +107,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val queueStore = QueueStore(appContext.filesDir)
     val resumePoints = ResumePoints(appContext.filesDir)
+    val lyricsFonts = LyricsFonts(java.io.File(appContext.filesDir, LyricsFonts.FOLDER))
     private val unsentPlaces = UnsentPlaces(appContext.filesDir)
 
     val replayGainStore = ReplayGainStore(appContext.filesDir)

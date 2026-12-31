@@ -61,6 +61,8 @@ fun LyricsSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = settingsSide(), vertical = 4.dp))
             }
+            item { SettingsSectionTitle(appString(R.string.lyrics_look_title)) }
+            item { LyricsLookSettings(prefs) }
             item { SettingsSectionTitle(appString(R.string.lyrics_sources_title_desktop)) }
             item {
                 Text(appString(R.string.lyrics_sources_hint),

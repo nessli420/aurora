@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"\u2067الخط والمحاذاة\u2069"</string>
+    <string name="lyrics_look_sample">"\u2067المدينة تهمس في الأسفل\nنغني معًا هذه الليلة\nحتى ضوء الصباح\u2069"</string>
+    <string name="lyrics_align">"\u2067المحاذاة\u2069"</string>
+    <string name="lyrics_align_left">"\u2067يسار\u2069"</string>
+    <string name="lyrics_align_center">"\u2067وسط\u2069"</string>
+    <string name="lyrics_align_right">"\u2067يمين\u2069"</string>
+    <string name="lyrics_align_auto_desc">"\u2067تتبع لغة الأغنية: إلى اليمين للفارسية والعربية والعبرية، وإلى اليسار لمعظم اللغات الأخرى.\u2069"</string>
+    <string name="lyrics_font_app">"\u2067مثل التطبيق\u2069"</string>
+    <string name="lyrics_font_add">"\u2067إضافة خط خاص بك\u2069"</string>
+    <string name="lyrics_font_add_desc">"\u2067ملف ‎.ttf أو ‎.otf\u2069"</string>
+    <string name="lyrics_font_failed">"\u2067هذا الملف ليس خطًا يمكن لـ Aurora استخدامه.\u2069"</string>
+</resources>
