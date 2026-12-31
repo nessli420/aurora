@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"Schrift und Ausrichtung"</string>
+    <string name="lyrics_look_sample">"Unten summt die Stadt\nWir singen heute Nacht\nBis der Morgen kommt"</string>
+    <string name="lyrics_align">"Ausrichtung"</string>
+    <string name="lyrics_align_left">"Links"</string>
+    <string name="lyrics_align_center">"Mitte"</string>
+    <string name="lyrics_align_right">"Rechts"</string>
+    <string name="lyrics_align_auto_desc">"Richtet sich nach der Sprache des Songs: rechts bei Persisch, Arabisch und Hebräisch, links bei den meisten anderen."</string>
+    <string name="lyrics_font_app">"Wie in der App"</string>
+    <string name="lyrics_font_add">"Eigene Schrift hinzufügen"</string>
+    <string name="lyrics_font_add_desc">"Eine .ttf- oder .otf-Datei"</string>
+    <string name="lyrics_font_failed">"Diese Datei ist keine Schrift, die Aurora verwenden kann."</string>
+</resources>

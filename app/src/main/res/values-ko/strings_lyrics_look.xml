@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"글꼴 및 정렬"</string>
+    <string name="lyrics_look_sample">"도시가 아래에서 흥얼거려\n오늘 밤 함께 노래해\n아침 햇살이 올 때까지"</string>
+    <string name="lyrics_align">"정렬"</string>
+    <string name="lyrics_align_left">"왼쪽"</string>
+    <string name="lyrics_align_center">"가운데"</string>
+    <string name="lyrics_align_right">"오른쪽"</string>
+    <string name="lyrics_align_auto_desc">"노래의 언어를 따릅니다. 페르시아어, 아랍어, 히브리어는 오른쪽, 그 밖의 대부분은 왼쪽으로 정렬합니다."</string>
+    <string name="lyrics_font_app">"앱과 동일"</string>
+    <string name="lyrics_font_add">"내 글꼴 추가"</string>
+    <string name="lyrics_font_add_desc">".ttf 또는 .otf 파일"</string>
+    <string name="lyrics_font_failed">"이 파일은 Aurora에서 사용할 수 있는 글꼴이 아닙니다."</string>
+</resources>

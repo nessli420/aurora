@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"Police et alignement"</string>
+    <string name="lyrics_look_sample">"La ville murmure en bas\nOn chante cette nuit\nJusqu’au lever du jour"</string>
+    <string name="lyrics_align">"Alignement"</string>
+    <string name="lyrics_align_left">"Gauche"</string>
+    <string name="lyrics_align_center">"Centre"</string>
+    <string name="lyrics_align_right">"Droite"</string>
+    <string name="lyrics_align_auto_desc">"Suit la langue du morceau : à droite pour le persan, l’arabe et l’hébreu, à gauche pour la plupart des autres."</string>
+    <string name="lyrics_font_app">"Comme dans l’application"</string>
+    <string name="lyrics_font_add">"Ajouter votre propre police"</string>
+    <string name="lyrics_font_add_desc">"Un fichier .ttf ou .otf"</string>
+    <string name="lyrics_font_failed">"Ce fichier n’est pas une police qu’Aurora peut utiliser."</string>
+</resources>

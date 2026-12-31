@@ -46,6 +46,8 @@ interface AppearanceSettings {
     suspend fun setCornerStyle(v: Int): Preferences
     suspend fun setPlayerSeekStyle(v: Int): Preferences
     suspend fun setLyricsSync(v: Int): Preferences
+    suspend fun setLyricsAlign(v: Int): Preferences
+    suspend fun setLyricsFont(v: String): Preferences
     suspend fun setLyricsTranslate(v: Boolean): Preferences
     suspend fun setPlayerWaveBars(v: Int): Preferences
     suspend fun setPlayerArtSize(v: Float): Preferences
@@ -102,6 +104,8 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
             tabletPlayerSplit = tabletValue(p, TabletSetting.PLAYER_SPLIT),
             navLayout = p[Keys.UI_NAV_LAYOUT] ?: "",
             lyricsSync = (p[Keys.UI_LYRICS_SYNC] ?: LyricsSync.WORD).coerceIn(LyricsSync.LINE, LyricsSync.VOCALS),
+            lyricsAlign = (p[Keys.UI_LYRICS_ALIGN] ?: LyricsAlign.AUTO).coerceIn(LyricsAlign.AUTO, LyricsAlign.RIGHT),
+            lyricsFont = p[Keys.UI_LYRICS_FONT] ?: LyricsFont.APP,
             lyricsTranslate = p[Keys.UI_LYRICS_TRANSLATE] ?: false,
         )
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
@@ -176,6 +180,8 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
     override suspend fun setCornerStyle(v: Int) = dataStore.edit { it[Keys.UI_CORNER_STYLE] = v }
     override suspend fun setPlayerSeekStyle(v: Int) = dataStore.edit { it[Keys.UI_PLAYER_SEEK] = v }
     override suspend fun setLyricsSync(v: Int) = dataStore.edit { it[Keys.UI_LYRICS_SYNC] = v }
+    override suspend fun setLyricsAlign(v: Int) = dataStore.edit { it[Keys.UI_LYRICS_ALIGN] = v }
+    override suspend fun setLyricsFont(v: String) = dataStore.edit { it[Keys.UI_LYRICS_FONT] = v }
     override suspend fun setLyricsTranslate(v: Boolean) = dataStore.edit { it[Keys.UI_LYRICS_TRANSLATE] = v }
     override suspend fun setPlayerWaveBars(v: Int) = dataStore.edit { it[Keys.UI_PLAYER_WAVE_BARS] = v }
     override suspend fun setPlayerArtSize(v: Float) = dataStore.edit { it[Keys.UI_PLAYER_ART] = v }

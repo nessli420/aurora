@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"Czcionka i wyrównanie"</string>
+    <string name="lyrics_look_sample">"Miasto nuci w dole\nŚpiewamy razem dziś\nAż po poranka blask"</string>
+    <string name="lyrics_align">"Wyrównanie"</string>
+    <string name="lyrics_align_left">"Do lewej"</string>
+    <string name="lyrics_align_center">"Do środka"</string>
+    <string name="lyrics_align_right">"Do prawej"</string>
+    <string name="lyrics_align_auto_desc">"Zależy od języka utworu: do prawej dla perskiego, arabskiego i hebrajskiego, do lewej dla większości innych."</string>
+    <string name="lyrics_font_app">"Taki jak w aplikacji"</string>
+    <string name="lyrics_font_add">"Dodaj własną czcionkę"</string>
+    <string name="lyrics_font_add_desc">"Plik .ttf lub .otf"</string>
+    <string name="lyrics_font_failed">"Ten plik nie jest czcionką, której Aurora może użyć."</string>
+</resources>

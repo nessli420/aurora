@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"Font dan Perataan"</string>
+    <string name="lyrics_look_sample">"Kota bersenandung di bawah\nKita bernyanyi malam ini\nHingga cahaya pagi"</string>
+    <string name="lyrics_align">"Perataan"</string>
+    <string name="lyrics_align_left">"Kiri"</string>
+    <string name="lyrics_align_center">"Tengah"</string>
+    <string name="lyrics_align_right">"Kanan"</string>
+    <string name="lyrics_align_auto_desc">"Mengikuti bahasa lagu: kanan untuk Persia, Arab, dan Ibrani, kiri untuk sebagian besar bahasa lain."</string>
+    <string name="lyrics_font_app">"Sama Seperti Aplikasi"</string>
+    <string name="lyrics_font_add">"Tambahkan Font Sendiri"</string>
+    <string name="lyrics_font_add_desc">"File .ttf atau .otf"</string>
+    <string name="lyrics_font_failed">"File ini bukan font yang dapat digunakan Aurora."</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"Lettertype en uitlijning"</string>
+    <string name="lyrics_look_sample">"De stad neuriet beneden\nWe zingen mee vannacht\nTot het ochtendlicht"</string>
+    <string name="lyrics_align">"Uitlijning"</string>
+    <string name="lyrics_align_left">"Links"</string>
+    <string name="lyrics_align_center">"Midden"</string>
+    <string name="lyrics_align_right">"Rechts"</string>
+    <string name="lyrics_align_auto_desc">"Volgt de taal van het nummer: rechts voor Perzisch, Arabisch en Hebreeuws, links voor de meeste andere."</string>
+    <string name="lyrics_font_app">"Hetzelfde als de app"</string>
+    <string name="lyrics_font_add">"Eigen lettertype toevoegen"</string>
+    <string name="lyrics_font_add_desc">"Een .ttf- of .otf-bestand"</string>
+    <string name="lyrics_font_failed">"Dit bestand is geen lettertype dat Aurora kan gebruiken."</string>
+</resources>

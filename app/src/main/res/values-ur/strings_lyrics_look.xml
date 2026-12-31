@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"\u2067فونٹ اور سیدھ\u2069"</string>
+    <string name="lyrics_look_sample">"\u2067نیچے شہر گنگناتا ہے\nآج رات ہم ساتھ گاتے ہیں\nصبح کی روشنی تک\u2069"</string>
+    <string name="lyrics_align">"\u2067سیدھ\u2069"</string>
+    <string name="lyrics_align_left">"\u2067بائیں\u2069"</string>
+    <string name="lyrics_align_center">"\u2067درمیان\u2069"</string>
+    <string name="lyrics_align_right">"\u2067دائیں\u2069"</string>
+    <string name="lyrics_align_auto_desc">"\u2067گانے کی زبان کے مطابق: فارسی، عربی اور عبرانی کے لیے دائیں، زیادہ تر دوسری زبانوں کے لیے بائیں۔\u2069"</string>
+    <string name="lyrics_font_app">"\u2067ایپ جیسا ہی\u2069"</string>
+    <string name="lyrics_font_add">"\u2067اپنا فونٹ شامل کریں\u2069"</string>
+    <string name="lyrics_font_add_desc">"\u2067‎.ttf یا ‎.otf فائل\u2069"</string>
+    <string name="lyrics_font_failed">"\u2067یہ فائل ایسا فونٹ نہیں جسے Aurora استعمال کر سکے۔\u2069"</string>
+</resources>

@@ -12,6 +12,7 @@
     <exclude domain="file" path="sonic-index-v3/" />
     <exclude domain="file" path="sonic-index-v4/" />
     <exclude domain="file" path="extension-index/" />
+    <exclude domain="file" path="lyrics-fonts/" />
     <exclude domain="sharedpref" path="app_updates.xml" />
     <exclude domain="sharedpref" path="fdroid.xml" />
     <exclude domain="external" path="Download/updates/" />

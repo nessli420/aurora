@@ -111,6 +111,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_add_artist_replacement_1379e2, R.string.text_use_the_replacement_only_for_an_exact_artist_match_da4cc7, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_save_level_samples_c79a47, R.string.text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d, Routes.SETTINGS_LISTENING),
         e(R.string.lyrics_translate, R.string.lyrics_translate_desc, Routes.SETTINGS_LYRICS),
+        e(R.string.lyrics_look_title, R.string.lyrics_font_add, Routes.SETTINGS_LYRICS),
         e(R.string.nav_tabbar_more, null, Routes.SETTINGS_NAV_MENU),
         e(R.string.text_preferred_output_device_7cecb0, null, Routes.SETTINGS_OUTPUT),
         e(R.string.text_independent_output_8bb01a, R.string.text_allow_other_apps_to_play_audio_calls_will_not_pause_aurora_1aac7c, Routes.SETTINGS_OUTPUT),
