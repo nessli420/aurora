@@ -69,6 +69,37 @@ class JavaSoundOutputTest {
         assertThrows(IllegalStateException::class.java) { output.status() }
     }
 
+    @Test fun aPauseEndsInAShortFallAndTheRestComesBackSoftly() {
+        val line = FakeLine(AudioFormat(48_000f, 16, 2, true, false), bufferFrames = 480)
+        val output = JavaSoundOutput(line, null, 48_000, held = 2_000)
+        try {
+            assertEquals(2_000 * 8, output.write(floats(*FloatArray(4_000) { if (it % 2 == 0) 0.5f else -0.5f }), 0, 2_000 * 8, 0))
+            assertEquals(480, line.heard().size / 4)
+            output.resume()
+            line.playsFor = Thread.currentThread()
+            output.pause()
+            line.playsFor = null
+            val heard = shorts(line.heard()).toList()
+            val left = heard.filterIndexed { i, _ -> i % 2 == 0 }
+            val steady = left.takeWhile { it.toInt() == 16_384 }.size
+            assertTrue("$steady", steady >= 480)
+            assertEquals("8 ms", 384, left.size - steady)
+            assertEquals(0, left.last().toInt())
+            assertTrue(left.zipWithNext().all { (a, b) -> b <= a && a - b < 100 })
+            for (i in left.indices) assertTrue(kotlin.math.abs(left[i] + heard[i * 2 + 1]) <= 1)
+            output.status().let {
+                assertEquals(left.size.toLong(), it.framesPlayed)
+                assertEquals(2_000L - left.size, it.framesBuffered)
+                assertFalse(it.playing)
+            }
+            output.resume()
+            val back = shorts(line.heard()).toList().filterIndexed { i, _ -> i % 2 == 0 }.drop(left.size)
+            assertEquals(0, back.first().toInt())
+            assertEquals(16_384, back.last().toInt())
+            assertTrue(back.zipWithNext().all { (a, b) -> b >= a && b - a < 100 })
+        } finally { output.close() }
+    }
+
     @Test fun theBackendOnlyOffersSharedFloatOutput() {
         assertFalse(JavaSoundBackend.supportsExclusive(null, 48_000, OutputEncoding.S24_IN_32))
         assertThrows(IllegalArgumentException::class.java) { JavaSoundBackend.open(null, true, 48_000, OutputEncoding.F32, 200) }
@@ -82,6 +113,8 @@ class JavaSoundOutputTest {
         private var buffered = 0
         private var running = false
         private var open = true
+        // time only passes when this thread looks at the line
+        @Volatile var playsFor: Thread? = null
 
         fun heard(): ByteArray = heard.toByteArray()
 
@@ -97,8 +130,17 @@ class JavaSoundOutputTest {
             return len
         }
 
-        override fun available() = capacity - buffered
-        override fun getLongFramePosition() = (written - buffered) / format.frameSize
+        private fun pass(frames: Int) { if (playsFor === Thread.currentThread()) play(frames) }
+
+        override fun available(): Int {
+            pass(1)
+            return capacity - buffered
+        }
+
+        override fun getLongFramePosition(): Long {
+            pass(capacity)
+            return (written - buffered) / format.frameSize
+        }
         override fun getFramePosition() = longFramePosition.toInt()
         override fun getMicrosecondPosition() = longFramePosition * 1_000_000 / format.sampleRate.toLong()
         override fun getBufferSize() = capacity

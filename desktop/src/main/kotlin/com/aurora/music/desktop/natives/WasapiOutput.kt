@@ -25,6 +25,8 @@ data class OutputStatus(
     val positionNanos: Long,
     val deviceBufferFrames: Int,
     val ringFrames: Int,
+    // the system did not let the output thread go before others, which alsa asks for itself
+    val realtimeRefused: Boolean = false,
 )
 
 class WasapiOutput private constructor(

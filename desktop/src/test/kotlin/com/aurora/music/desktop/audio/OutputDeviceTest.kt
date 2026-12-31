@@ -33,7 +33,7 @@ class OutputDeviceTest {
     }
 
     private fun engine(backend: OutputBackend, times: OutputTimes = OutputTimes()) =
-        DesktopPlaybackEngine(backend, StreamResolver.Default, random = Random(11), times = times).also { engines += it }
+        DesktopPlaybackEngine(backend, StreamResolver.Default, random = Random(11), times = times.copy(rampMs = 0, settleMs = 0)).also { engines += it }
 
     private fun marked(name: String, ms: Int) = tracks.song(tracks.wav(name, 48_000, 16, ms * 48) { frame, _ -> frame / 48 + 1 })
 

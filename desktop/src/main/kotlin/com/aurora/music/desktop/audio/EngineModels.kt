@@ -30,6 +30,7 @@ data class OutputInfo(
     val followsDefault: Boolean,
     val fallbackReason: String? = null,
     val hardwareVolumeDb: Double? = null,
+    val realtimeRefused: Boolean = false,
 )
 
 data class ProcessingFacts(
@@ -58,6 +59,7 @@ data class EngineState(
     val shuffleRestoreIds: List<String>? = null,
     val repeat: RepeatMode = RepeatMode.OFF,
     val speed: Float = 1f,
+    val keepPitch: Boolean = false,
     val volume: Float = 1f,
     val crossfading: Boolean = false,
     val source: StreamInfo? = null,
@@ -85,11 +87,19 @@ sealed interface EngineEvent {
 }
 
 /** How long the engine keeps a device it does not need, waits for one it needs, and leaves exclusive mode alone after a refusal. */
-data class OutputTimes(val releaseMs: Long = 5_000, val defaultMs: Long = 2_000, val refusedMs: Long = 30_000)
+data class OutputTimes(
+    val releaseMs: Long = 5_000,
+    val defaultMs: Long = 2_000,
+    val refusedMs: Long = 30_000,
+    // how long a song that starts in its middle takes to come in
+    val rampMs: Int = 8,
+    // silence for a dac that has just been opened, since many mute while they lock to a rate
+    val settleMs: Int = 150,
+)
 
 data class EngineConfig(
     val crossfadeMs: Int = 0,
-    val crossfadeCurve: String = "SMOOTH",
+    val crossfadeCurve: String = "POWER",
     val crossfadeHeadroom: Boolean = true,
     val gapless: Boolean = true,
     val replayGain: GainPolicy = GainPolicy(),

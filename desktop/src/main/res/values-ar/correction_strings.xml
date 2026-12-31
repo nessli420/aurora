@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_exclusive" formatted="false">"\u2067أثناء عمل التصحيح لا يكون الإخراج الحصري مطابقًا للبتات.\u2069"</string>
+</resources>

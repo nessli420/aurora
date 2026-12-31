@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.correction.RackEqExportDialog
+import com.aurora.music.ui.correction.RackEqImportDialog
 import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R

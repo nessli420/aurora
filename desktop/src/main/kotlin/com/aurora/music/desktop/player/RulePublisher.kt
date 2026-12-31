@@ -8,6 +8,7 @@ import com.aurora.music.data.rules.PresetPlaybackContext
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.desktop.audio.EngineState
 import com.aurora.music.desktop.audio.OutputInfo
+import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.platform.WindowsAudioEndpoints
 import java.util.Locale
 
@@ -24,6 +25,14 @@ internal class RulePublisher(private val store: SettingsStore,
             store.processingRoutes.publish(route(state.output))
         }
         store.presetRuleContext.publish(context(state))
+    }
+
+    // the correction of the output that comes next is prepared before anything plays
+    fun expect(outputs: List<AudioDevice>, chosen: String?) {
+        val device = outputs.firstOrNull { it.id == chosen } ?: outputs.firstOrNull { it.isDefault }
+        store.processingRoutes.expect(device?.let {
+            ProcessingRoute(ProcessingRouteKind.ANDROID, key = routeKey(it.id), label = it.name, detail = "Used when playback starts", category = category(it.name, it.id))
+        })
     }
 
     internal fun route(output: OutputInfo?): ProcessingRoute {

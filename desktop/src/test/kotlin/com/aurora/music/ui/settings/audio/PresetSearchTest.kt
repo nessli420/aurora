@@ -7,12 +7,18 @@ import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.HeadphoneCorrection
 import com.aurora.music.data.ParamBand
+import com.aurora.music.data.ParsedEq
 import com.aurora.music.data.ProcessingRack
+import com.aurora.music.data.SQUIG_INSTANCES
+import com.aurora.music.data.SQUIG_TARGETS
+import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.SignalPath
 import com.aurora.music.data.routes.ProcessingRoute
 import com.aurora.music.data.routes.ProcessingRouteKind
@@ -32,6 +38,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -49,17 +56,26 @@ class PresetSearchTest {
 
     private fun SkikoComposeUiTest.shows(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
+    private fun SkikoComposeUiTest.press(text: String) = onNodeWithText(text).performScrollTo().performClick()
+
+    private fun SkikoComposeUiTest.open(environment: AccountEnvironment) {
+        setContent {
+            environment.Content {
+                EqualizerScreen(PaddingValues(), MutableStateFlow(SignalPath()), onBack = {}, onOpenLoudness = {}, onOpenProcessingPresets = {}, onOpenProcessingRack = {}, onOpenImpulses = {})
+            }
+        }
+        // once open, the panel names it a second time
+        press(appString(R.string.correction_title))
+        waitForIdle()
+    }
+
     private fun presets(server: MockWebServer, block: SkikoComposeUiTest.() -> Unit) {
         val url = server.url("/").toString().trimEnd('/')
         AccountEnvironment { settingsStore.setSquigBaseUrl(url) }.use { environment ->
             environment.container.awaitSite(url)
             runSkikoComposeUiTest(size = Size(840f, 1000f)) {
-                setContent {
-                    environment.Content {
-                        EqualizerScreen(PaddingValues(), kotlinx.coroutines.flow.MutableStateFlow(com.aurora.music.data.SignalPath()), onBack = {}, onOpenLoudness = {}, onOpenProcessingPresets = {}, onOpenProcessingRack = {}, onOpenImpulses = {})
-                    }
-                }
-                onNodeWithText(appString(R.string.text_device_presets_ca72d3)).performClick()
+                open(environment)
+                press(appString(R.string.text_live_squig_link_308ef5))
                 waitForIdle()
                 block()
             }
@@ -82,6 +98,44 @@ class PresetSearchTest {
             onNodeWithText(appString(R.string.text_use_standard_settings_4e6ed9)).performClick()
             waitUntil(timeoutMillis = 20_000) { shows("HD 600") }
             assertFalse(shows(waiting))
+        }
+    }
+
+    private fun <T> SkikoComposeUiTest.stored(store: SettingsStore, read: suspend SettingsStore.() -> T, done: (T) -> Boolean) =
+        waitUntil(timeoutMillis = 20_000) { done(runBlocking { store.read() }) }
+
+    @Test fun theLibraryOfAndroidIsHereToo() = AccountEnvironment().use { environment ->
+        runSkikoComposeUiTest(size = Size(840f, 2400f)) {
+            open(environment)
+            onNodeWithText(appString(R.string.text_search_brand_or_model_673f49)).performTextReplacement("Sennheiser HD 600")
+            waitUntil(timeoutMillis = 20_000) { shows("Sennheiser HD 600") && onAllNodesWithText("Sennheiser HD 600").fetchSemanticsNodes().size > 1 }
+        }
+    }
+
+    @Test fun squigLinkKeepsItsSiteAndTarget() = AccountEnvironment().use { environment ->
+        runSkikoComposeUiTest(size = Size(840f, 1000f)) {
+            open(environment)
+            press(appString(R.string.text_live_squig_link_308ef5))
+            press(SQUIG_INSTANCES[1].first)
+            stored(environment.container.settingsStore, { squigBaseUrl.first() }) { it == SQUIG_INSTANCES[1].second }
+            press(SQUIG_TARGETS[1].first)
+            stored(environment.container.settingsStore, { squigTarget.first() }) { it == SQUIG_TARGETS[1].second }
+        }
+    }
+
+    @Test fun oneSwitchComparesWithAndWithoutTheCorrection() = AccountEnvironment {
+        settingsStore.processingRoutes.publish(ProcessingRoute(ProcessingRouteKind.ANDROID, RulePublisher.routeKey("dac"), "DAC"))
+        settingsStore.setHeadphoneCorrection(HeadphoneCorrection("HD 600", ParsedEq(-3f, listOf(ParamBand(1000f, 2f, 1f))), "AutoEQ")).getOrThrow()
+    }.use { environment ->
+        val store = environment.container.settingsStore
+        runSkikoComposeUiTest(size = Size(840f, 1000f)) {
+            open(environment)
+            waitUntil(timeoutMillis = 20_000) { shows("HD 600 · AutoEQ") }
+            press(appString(R.string.correction_play))
+            stored(store, { headphoneCorrections.first() }) { !it.enabled && it.devices.size == 1 }
+            press(appString(R.string.text_remove_e96390))
+            stored(store, { headphoneCorrections.first() }) { it.devices.isEmpty() }
+            assertTrue(runBlocking { store.audioPrefs.first() }.dspParametric.isEmpty())
         }
     }
 

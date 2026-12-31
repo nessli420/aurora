@@ -88,7 +88,7 @@ class AlsaExclusiveTest {
         }
     }
 
-    private fun engine(backend: OutputBackend) = DesktopPlaybackEngine(backend, random = Random(3)).also { engines += it }
+    private fun engine(backend: OutputBackend) = DesktopPlaybackEngine(backend, random = Random(3), times = ABRUPT).also { engines += it }
 
     private fun ints(file: File): IntArray {
         val buffer = ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN)

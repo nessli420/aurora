@@ -34,7 +34,8 @@ class OutputNegotiator(private val backend: OutputBackend) {
     fun shared(deviceId: String?, fallbackReason: String? = null) = NegotiatedOutput(deviceId, false,
         mixRates.getOrPut(deviceId) { backend.mixRate(deviceId) ?: DEFAULT_RATE }, OutputEncoding.F32, fallbackReason = fallbackReason)
 
-    fun negotiate(deviceId: String?, exclusive: Boolean, sourceRate: Int, policy: OutputRatePolicy): NegotiatedOutput {
+    /** [deep] when the song uses more than 24 bits, which only a 32-bit stream carries whole. */
+    fun negotiate(deviceId: String?, exclusive: Boolean, sourceRate: Int, policy: OutputRatePolicy, deep: Boolean = false): NegotiatedOutput {
         if (!exclusive) return shared(deviceId)
         val rates = (RATES + sourceRate).distinct().filter { supported(deviceId, it).isNotEmpty() }.toIntArray()
         if (rates.isEmpty()) {
@@ -46,7 +47,8 @@ class OutputNegotiator(private val backend: OutputBackend) {
             val rate = rates.filter { it % family == 0 }.ifEmpty { rates.toList() }.minBy { abs(it.toLong() - sourceRate) }
             OutputRateDecision(rate, appString(R.string.text_hz_is_unavailable_using_hz_14de1c, requested.sampleRate, rate))
         }
-        return NegotiatedOutput(deviceId, true, chosen.sampleRate, supported(deviceId, chosen.sampleRate).first(), chosen.fallbackReason)
+        val encodings = supported(deviceId, chosen.sampleRate)
+        return NegotiatedOutput(deviceId, true, chosen.sampleRate, OutputEncoding.S32.takeIf { deep && it in encodings } ?: encodings.first(), chosen.fallbackReason)
     }
 
     private fun supported(deviceId: String?, rate: Int) = encodings.getOrPut(deviceId to rate) {

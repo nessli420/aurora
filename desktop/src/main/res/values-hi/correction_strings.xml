@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_exclusive" formatted="false">"सुधार चलने के दौरान एक्सक्लूसिव आउटपुट बिट-परफ़ेक्ट नहीं होता।"</string>
+</resources>

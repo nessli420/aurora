@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -70,7 +71,8 @@ class ComparisonViewModel(private val container: DesktopContainer, private val p
                 }
                 val rate = withContext(kotlinx.coroutines.Dispatchers.IO) { output.mixRate(deviceId) } ?: 48_000
                 val audio = withTimeoutOrNull(120_000) {
-                    ComparisonRenderer.prepare(source, startSeconds, a, b, rate, volumeGain(player.volume.value).toDouble())
+                    ComparisonRenderer.prepare(source, startSeconds, a, b, rate, volumeGain(player.volume.value).toDouble(),
+                        store.pinnedCorrection.first().playing)
                 } ?: error(appString(R.string.text_preparing_the_comparison_timed_out_fe2312))
                 if (player.state.value.isPlaying || player.state.value.current.id.takeIf { it.isNotEmpty() } != originalId) {
                     restorePlaying = false

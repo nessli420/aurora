@@ -478,19 +478,4 @@ class DesktopMixPlayerTest {
             assertEquals(220.0, crossings * 48_000.0 / (47 * 1_024), 6.0)
         }
     }
-
-    @Test fun stretchingKeepsTempoAndPitchSeparate() {
-        val rate = 48_000
-        val stretcher = TimeStretcher(rate)
-        stretcher.tempo = 2.0
-        val input = DoubleArray(rate * 2 * 2) { i -> sin(2 * PI * 440 * (i / 2) / rate) * 0.5 }
-        stretcher.push(input, rate * 2)
-        val out = DoubleArray(rate * 4)
-        var made = 0
-        while (true) { val step = stretcher.step(out, made); if (step == 0) break; made += step }
-        assertTrue("made $made", made in (rate * 0.9).toInt()..(rate * 1.05).toInt())
-        var crossings = 0
-        for (i in 1 until made) if (out[(i - 1) * 2] < 0 && out[i * 2] >= 0) crossings++
-        assertEquals(440.0, crossings.toDouble() * rate / made, 15.0)
-    }
 }

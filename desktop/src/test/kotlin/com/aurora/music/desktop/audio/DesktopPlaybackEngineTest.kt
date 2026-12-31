@@ -79,7 +79,7 @@ class DesktopPlaybackEngineTest {
         val (b, _) = tone("next", 48_000, 16, 4_800) { frame, _ -> frame % 100 }
         val lookups = java.util.concurrent.ConcurrentHashMap<String, Int>()
         val engine = DesktopPlaybackEngine(FakeBackend(), { song -> lookups.merge(song.id, 1, Int::plus); StreamResolver.Default.resolve(song) },
-            random = Random(11)).also { engines += it }
+            random = Random(11), times = ABRUPT).also { engines += it }
         EventLog(engine).use { log ->
             engine.setQueue(listOf(tracks.song(a), tracks.song(b)))
             engine.await { it.phase == EnginePhase.READY && it.index == 0 }
@@ -922,7 +922,7 @@ class DesktopPlaybackEngineTest {
     }
 
     private fun engine(backend: OutputBackend, config: EngineConfig = EngineConfig()) =
-        DesktopPlaybackEngine(backend, config = config, random = Random(11)).also { engines += it }
+        DesktopPlaybackEngine(backend, config = config, random = Random(11), times = ABRUPT).also { engines += it }
 
     private fun tone(name: String, rate: Int, bits: Int, frames: Int, sample: (Int, Int) -> Int): Pair<File, IntArray> {
         val samples = IntArray(frames * 2) { sample(it / 2, it % 2) }

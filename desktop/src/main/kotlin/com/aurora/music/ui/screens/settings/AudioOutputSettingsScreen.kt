@@ -58,7 +58,7 @@ import com.aurora.music.desktop.platform.DesktopSettings
 import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.desktop.ui.LocalPlayer
-import com.aurora.music.playback.engine.OutputRatePolicy
+import com.aurora.music.data.OutputRatePolicyCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,7 +84,7 @@ fun AudioOutputSettingsScreen(
     val preferred by player.preferredOutput.collectAsStateWithLifecycle()
     val exclusive by player.exclusiveOutput.collectAsStateWithLifecycle()
     val bufferMs by container.desktopSettings.outputBufferMs.collectAsStateWithLifecycle(initialValue = DesktopSettings.DEFAULT_BUFFER_MS)
-    val ratePolicy by store.outputRatePolicy.collectAsStateWithLifecycle(initialValue = OutputRatePolicy())
+    val ratePolicy by store.outputRatePolicy.collectAsStateWithLifecycle(initialValue = OutputRatePolicyCodec.DEFAULT)
     val playbackPrefs by store.playbackPrefs.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
     val systemDefault = devices.firstOrNull { it.isDefault }

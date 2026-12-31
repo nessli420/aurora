@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_exclusive" formatted="false">"補正が働いている間、排他出力はビットパーフェクトではありません。"</string>
+</resources>

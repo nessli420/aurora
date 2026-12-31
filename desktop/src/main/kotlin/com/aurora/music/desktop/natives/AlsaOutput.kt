@@ -57,6 +57,7 @@ class AlsaOutput internal constructor(
             positionNanos = values[6],
             deviceBufferFrames = values[7].toInt(),
             ringFrames = values[8].toInt(),
+            realtimeRefused = flags and 4 != 0,
         )
     }
 

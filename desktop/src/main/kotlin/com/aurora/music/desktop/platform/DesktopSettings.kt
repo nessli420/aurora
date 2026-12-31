@@ -37,6 +37,7 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
     val unmuteVolume: Flow<Float> = dataStore.data.map { p ->
         p[UNMUTE_VOLUME] ?: p[VOLUME]?.takeIf { it > MIN_AUDIBLE_VOLUME } ?: DEFAULT_UNMUTE_VOLUME
     }.distinctUntilChanged()
+    val keepPitch: Flow<Boolean> = dataStore.data.map { it[KEEP_PITCH] ?: true }.distinctUntilChanged()
     val languageTag: Flow<String> = dataStore.data.map { it[LANGUAGE] ?: "" }.distinctUntilChanged()
     val musicFolders: Flow<List<String>> = dataStore.data.map { it[MUSIC_FOLDERS] }.distinctUntilChanged().map { parseFolders(it) }.distinctUntilChanged()
     val closeToTray: Flow<Boolean> = dataStore.data.map { it[CLOSE_TO_TRAY] ?: HostPlatform.isMac }.distinctUntilChanged()
@@ -66,6 +67,7 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
     suspend fun setOutputDevice(id: String?) = dataStore.edit { if (id.isNullOrBlank()) it.remove(OUTPUT_DEVICE) else it[OUTPUT_DEVICE] = id }
     suspend fun setExclusiveMode(enabled: Boolean) = dataStore.edit { it[EXCLUSIVE] = enabled }
     suspend fun setOutputBufferMs(ms: Int) = dataStore.edit { it[BUFFER_MS] = ms.coerceIn(MIN_BUFFER_MS, MAX_BUFFER_MS) }
+    suspend fun setKeepPitch(keep: Boolean) = dataStore.edit { it[KEEP_PITCH] = keep }
     suspend fun setVolume(volume: Float, unmute: Float? = null) = dataStore.edit {
         it[VOLUME] = volume.coerceIn(0f, 1f)
         if (unmute != null) it[UNMUTE_VOLUME] = unmute.coerceIn(MIN_AUDIBLE_VOLUME, 1f)
@@ -140,6 +142,7 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
         private val MAC_METAL_RENDERER = booleanPreferencesKey("mac_metal_renderer")
         private val GLASS_TINT = floatPreferencesKey("glass_tint")
         private val GLASS_FROST = floatPreferencesKey("glass_frost")
+        private val KEEP_PITCH = booleanPreferencesKey("keep_pitch")
         private val GLASS_EDGES = booleanPreferencesKey("glass_edges")
         private val RECAP_SEEN = stringSetPreferencesKey("recap_seen")
         private val WINDOW_X = intPreferencesKey("window_x")

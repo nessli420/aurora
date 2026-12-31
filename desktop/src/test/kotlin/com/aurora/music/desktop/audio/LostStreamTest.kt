@@ -34,7 +34,7 @@ class LostStreamTest {
     }
 
     private fun engine(backend: OutputBackend, resolver: StreamResolver) =
-        DesktopPlaybackEngine(backend, resolver, random = Random(11), networkUp = { true }).also { engines += it }
+        DesktopPlaybackEngine(backend, resolver, random = Random(11), networkUp = { true }, times = ABRUPT).also { engines += it }
 
     private fun song(id: String, seconds: Int = 0) = Song(id, id, "Artist", "Album", "", seconds, streamUrl = "https://music.example/$id")
 
