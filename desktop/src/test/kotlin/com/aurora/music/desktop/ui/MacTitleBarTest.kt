@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +26,8 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.ui.testing.EdtScene
 import com.aurora.music.ui.testing.saveTo
+import com.aurora.music.ui.components.LightsStage
+import com.aurora.music.ui.components.LocalLightsStage
 import com.aurora.music.ui.theme.AuroraTheme
 import org.jetbrains.skia.Bitmap
 import org.junit.Assert.assertTrue
@@ -67,6 +70,22 @@ class MacTitleBarTest {
             assertTrue("nothing under the traffic lights: logo starts at $left", left >= MacLightsWidth.value.toInt())
             assertTrue("logo and name sit inside the 28pt native bar: $top..$bottom", top > 0 && bottom < MacBarHeight.value.toInt())
         }
+    }
+
+    @Test fun overTheNightSkyOfALightAppTheLogoAndTheNameAreLight() {
+        fun brightest(night: Boolean): Int = EdtScene(720, 40) {
+            AuroraTheme(UiPrefs(themeMode = ThemeMode.LIGHT, themeStyle = ThemeStyle.LIGHTS)) {
+                CompositionLocalProvider(LocalLightsStage provides remember { LightsStage() }.also { it.night = night }) {
+                    Box(Modifier.fillMaxSize().background(Color(0xFF141018))) { MacTitleBarContent() }
+                }
+            }
+        }.use { scene ->
+            scene.frame(16)
+            val bitmap = Bitmap.makeFromImage(scene.frame(16))
+            (78 until 200).maxOf { x -> (0 until 28).maxOf { y -> bitmap.getColor(x, y) shr 8 and 255 } }
+        }
+        assertTrue("dark ink in the morning", brightest(night = false) < 90)
+        assertTrue("light ink at night", brightest(night = true) > 120)
     }
 
     @Test fun theLogoStaysNextToTheTrafficLightsInArabic() {

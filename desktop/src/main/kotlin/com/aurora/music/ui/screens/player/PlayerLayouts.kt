@@ -46,6 +46,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.screens.home.ConsoleLabel
 import com.aurora.music.ui.theme.Motion
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.ui.theme.paperClip
 
 internal class PlayerParts(
@@ -85,6 +86,8 @@ internal class PlayerParts(
 // the accent has no sure contrast on a cover's colour, so the marks that use it take the text colour there
 @Composable
 internal fun OnCoverTint(content: @Composable () -> Unit) {
+    // the northern lights keep their own ground there, and with it the accent
+    if (isLightsTheme()) return content()
     val colors = MaterialTheme.colorScheme
     MaterialTheme(
         colorScheme = remember(colors) {

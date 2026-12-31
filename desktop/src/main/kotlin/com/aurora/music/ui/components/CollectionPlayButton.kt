@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.R
 import com.aurora.music.localization.appString
@@ -60,14 +61,15 @@ fun CollectionPlayButton(
         }
         return
     }
-    val ink = onAccent(accent)
+    val lights = isLightsTheme()
+    val ink = if (lights) MaterialTheme.colorScheme.onPrimary else onAccent(accent)
     Row(
         modifier
             .paperClip(RoundedCornerShape(50))
             .pressClickable(enabled, onClickLabel = pause, role = Role.Button, onClick = click)
-            .background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.78f))))
+            .then(if (lights) Modifier.background(MaterialTheme.colorScheme.primary) else Modifier.background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.78f)))))
             .pointerHoverIcon(PointerIcon.Hand)
-            .padding(horizontal = 28.dp, vertical = 13.dp),
+            .then(if (lights) Modifier.padding(start = 18.dp, end = 22.dp, top = 11.dp, bottom = 11.dp) else Modifier.padding(horizontal = 28.dp, vertical = 13.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (nowPlaying) PlayingBars(ink, Modifier.size(20.dp)) else PlayPauseIcon(playing, ink, Modifier.size(20.dp))

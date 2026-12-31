@@ -1,5 +1,14 @@
 package com.aurora.music.ui.screens.player
 
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.layout.layout
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.lights.LightsSeek
+import com.aurora.music.ui.lights.LightsRoom
+import com.aurora.music.ui.layout.LocalWindowLayout
+import com.aurora.music.data.softTheme
 import com.aurora.music.data.isRadio
 import com.aurora.music.ui.playing.ChapterDialog
 import com.aurora.music.ui.playing.CommentWriter
@@ -244,7 +253,8 @@ fun PlayerScreen(
     val openAlbum = onGoToAlbum.takeIf { song.albumId.isNotBlank() }
     val openArtist = onGoToArtist.takeIf { song.artistId.isNotBlank() }
     val ui = LocalUiPrefs.current
-    val classic = ui.themeStyle == ThemeStyle.AURORA
+    val lights = ui.themeStyle == ThemeStyle.LIGHTS
+    val classic = softTheme(ui.themeStyle)
     val skipBy = { seconds: Int ->
         if (state.durationSec > 0) onSeek(((state.positionSec + seconds) / state.durationSec).coerceIn(0f, 1f))
     }
@@ -308,7 +318,8 @@ fun PlayerScreen(
         Modifier
             .fillMaxSize()
             .then(
-                if (classic) Modifier.background(MaterialTheme.colorScheme.background).background(bg)
+                if (lights) Modifier.background(MaterialTheme.colorScheme.background)
+                else if (classic) Modifier.background(MaterialTheme.colorScheme.background).background(bg)
                 else Modifier.auroraBackdrop()
             )
             // consume taps so nothing leaks through to the app behind
@@ -318,6 +329,9 @@ fun PlayerScreen(
             ) {},
     ) {
         val short = maxHeight < 700.dp
+        // the layout with the wide curtain draws a sky with its own horizon
+        val wideLights = lights && ui.playerStyle == PlayerStyle.CLASSIC && canvasPlayer == null
+        if (lights && !wideLights && canvasPlayer == null) LightsRoom(Modifier.matchParentSize())
         val moreMenu: @Composable () -> Unit = {
             // closes with its song, so nothing picked in it goes to the next one
             var showMenu by remember(song.id) { mutableStateOf(false) }
@@ -478,7 +492,9 @@ fun PlayerScreen(
                     val artRest by androidx.compose.animation.core.animateFloatAsState(if (state.isPlaying) 1f else 0.95f,
                         androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow), label = "artRest")
                     val rest = Modifier.fillMaxSize().graphicsLayer { scaleX = artRest; scaleY = artRest }.then(art)
-                    if (classic) Artwork(song.artworkUrl, song.accent, rest, corner = 20.dp, animated = CoverKey.of(song))
+                    if (lights) Box(rest.shadow(20.dp, RoundedCornerShape(if (art == Modifier) 10.dp else 400.dp))) {
+                        Artwork(song.artworkUrl, song.accent, Modifier.fillMaxSize(), corner = 20.dp, animated = CoverKey.of(song))
+                    } else if (classic) Artwork(song.artworkUrl, song.accent, rest, corner = 20.dp, animated = CoverKey.of(song))
                     else Box(rest.auroraPanel(MaterialTheme.shapes.large, emphasized = true).padding(6.dp)) {
                         Artwork(song.artworkUrl, song.accent, Modifier.fillMaxSize(), corner = 20.dp, animated = CoverKey.of(song))
                     }
@@ -664,7 +680,7 @@ fun PlayerScreen(
                             active = state.sleepTimerMinutes > 0 || state.sleepEndOfTrack, modifier = Modifier.weight(1f, fill = false))
                     }
                 }
-                VolumeControl(volume, onVolumeChange, onToggleMute, volumeWidth, Modifier.padding(start = 8.dp), fill = accent)
+                VolumeControl(volume, onVolumeChange, onToggleMute, volumeWidth, Modifier.padding(start = 8.dp), fill = if (lights) MaterialTheme.colorScheme.onSurface else accent)
             }
         }
         // the same two as bare icons
@@ -701,16 +717,16 @@ fun PlayerScreen(
         }
         fun parts() = PlayerParts(
             state = state, pane = sidePane, paneOpen = paneOpen, showPane = { pane, open -> pickedPane = pane.name; paneOpen = open },
-            flat = classic && canvasPlayer == null, canvas = canvasPlayer != null, video = showVideo && video != null && state.hasVideo,
+            flat = classic && !lights && canvasPlayer == null, canvas = canvasPlayer != null, video = showVideo && video != null && state.hasVideo,
             onCollapse = onCollapse, onTogglePlay = onTogglePlay, onPrevious = onPrevious, onNext = onNext,
             onOpenSignalPath = onOpenSignalPath, onShowCover = { showCover = true }, onShowLyrics = { showLyrics = true }, openAlbum = openAlbum, openArtist = openArtist,
             headerTail = headerTail, cover = { modifier, art, tap -> if (djStage != null) djStage(modifier) else coverArt(modifier, art, tap) },
             titles = titles, like = like, chips = { if (!speech) chips() }, seek = { if (!speech) seek() }, transport = transport, utilities = utilities,
             onSeek = onSeek, comments = commentTrack, tools = tools, speech = speech,
-            volume = { VolumeControl(volume, onVolumeChange, onToggleMute, 140.dp, fill = MaterialTheme.colorScheme.primary) },
+            volume = { VolumeControl(volume, onVolumeChange, onToggleMute, 140.dp, fill = MaterialTheme.colorScheme.run { if (lights) onSurface else primary }) },
             paneContent = paneContent, paneActions = paneActions,
         )
-        when (ui.playerStyle) {
+        if (wideLights) PlayerLights(parts(), split, { split = it.coerceIn(splitRange) }) { onSplitChange(split) } else when (ui.playerStyle) {
             PlayerStyle.SPOTLIGHT -> PlayerSpotlight(parts())
             PlayerStyle.CONSOLE -> PlayerConsole(parts())
             PlayerStyle.DRIFT -> PlayerDrift(parts())
@@ -1052,14 +1068,14 @@ private fun SongTitleLines(
     }
 }
 
-private fun sourceLabel(song: com.aurora.music.model.Song): String? = when {
+internal fun sourceLabel(song: com.aurora.music.model.Song): String? = when {
     song.streamUrl.isBlank() -> null
     song.playbackSource?.source == RuleSource.DOWNLOAD -> appString(R.string.text_downloaded_c61970)
     song.streamUrl.startsWith("file:") -> appString(R.string.text_local_dc99d5)
     else -> appString(R.string.text_streaming_1e8325)
 }
 
-private fun formatBadge(song: com.aurora.music.model.Song): String {
+internal fun formatBadge(song: com.aurora.music.model.Song): String {
     val parts = mutableListOf<String>()
     if (song.suffix.isNotBlank()) parts.add(song.suffix.uppercase())
     if (song.sampleRateHz > 0) parts.add(appString(R.string.text_1f_khz_92ed69).format(song.sampleRateHz / 1000f))
@@ -1079,7 +1095,7 @@ internal fun playedCodec(song: com.aurora.music.model.Song): String? {
 }
 
 @Composable
-private fun HeaderButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean = false, enabled: Boolean = true,
+internal fun HeaderButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean = false, enabled: Boolean = true,
     onDoubleClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val disc = active && MaterialTheme.colorScheme.primary == LocalContentColor.current
     Icon(
@@ -1098,6 +1114,7 @@ private fun canvasColors(): ColorScheme {
     return when (val style = LocalUiPrefs.current.themeStyle) {
         ThemeStyle.AURORA -> playerColorScheme(colors.cover, dark = true)
         ThemeStyle.GLASS -> glassPlayerColorScheme(colors.cover, dark = true)
+        ThemeStyle.LIGHTS -> lightsNight()
         else -> styleColorScheme(style, dark = true)
     }
 }
@@ -1152,7 +1169,7 @@ internal fun DrawScope.drawFrame(player: com.aurora.music.desktop.video.VideoPla
 private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, active: Boolean = false, modifier: Modifier = Modifier) {
     Row(
         modifier.then(
-            if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) Modifier.paperClip(RoundedCornerShape(50))
+            if (softTheme(LocalUiPrefs.current.themeStyle)) Modifier.paperClip(RoundedCornerShape(50))
             else Modifier.auroraPanel(MaterialTheme.shapes.small)
         ).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1178,7 +1195,9 @@ internal fun SeekBar(
     onSeek: (Float) -> Unit,
     track: Color = Color.Unspecified,
 ) {
-    Column {
+    val lights = seekStyle == SeekStyle.LIGHTS && isLightsTheme()
+    // the rays rise behind what stands above the bar
+    Column(if (lights) Modifier.zIndex(-1f) else Modifier) {
         if (durationSec <= 0) {
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (isLive) Box(Modifier.size(8.dp).paperClip(CircleShape).background(accent))
@@ -1196,6 +1215,10 @@ internal fun SeekBar(
                 colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = track),
             )
             SeekTimecodes(positionSec, durationSec, thumb.held)
+        } else if (lights) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            LightsSeek(progress, onSeek, Modifier.softEnds(SoftEnd, 48.dp), seed = seed, height = if (LocalWindowLayout.current.heightDp in 1 until 700) 76.dp else 104.dp, inset = SoftEnd + 6.dp, durationSec = durationSec) { preview ->
+                SeekTimecodes(positionSec, durationSec, preview)
+            }
         } else {
             Waveform(
                 progress = progress,
@@ -1211,6 +1234,22 @@ internal fun SeekBar(
         }
     }
 }
+
+private val SoftEnd = 28.dp
+
+// lights that are narrower than the page run a little past their place and end softly there; rise is the room the rays get above it
+private fun Modifier.softEnds(side: Dp, rise: Dp): Modifier = layout { measurable, constraints ->
+    val out = side.roundToPx()
+    val up = rise.roundToPx()
+    val width = constraints.maxWidth + out * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+    layout(constraints.maxWidth, placeable.height - up) { placeable.place(-out, -up) }
+}.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val edge = side.toPx()
+    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = edge), size = Size(edge, size.height), blendMode = BlendMode.DstIn)
+    drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - edge, endX = size.width), Offset(size.width - edge, 0f), Size(edge, size.height), blendMode = BlendMode.DstIn)
+}.padding(top = rise)
 
 @Composable
 internal fun SeekTimecodes(

@@ -1,6 +1,8 @@
 package com.aurora.music.ui.screens.player
 
 import androidx.compose.material.icons.filled.Hub
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.lights.WaveMark
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -32,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +69,7 @@ val LocalPlayerPanes = androidx.compose.runtime.staticCompositionLocalOf { listO
 @Composable
 private fun TabGroup(modifier: Modifier, content: @Composable () -> Unit) {
     val scale = LocalUiPrefs.current.tabletPanelScale
+    if (isLightsTheme()) return Row(modifier.semantics { contentDescription = appString(R.string.tablet_player_panes) }.selectableGroup(), Arrangement.spacedBy(4.dp)) { content() }
     Row(
         modifier
             .semantics { contentDescription = appString(R.string.tablet_player_panes) }
@@ -87,6 +91,7 @@ fun PaneSwitcher(selected: PlayerPane?, onSelect: (PlayerPane) -> Unit, modifier
 
 @Composable
 internal fun PaneTab(label: String, icon: ImageVector?, selected: Boolean, onClick: () -> Unit) {
+    if (isLightsTheme()) return WaveTab(label, selected, onClick)
     val scale = LocalUiPrefs.current.tabletPanelScale
     val container by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, Motion.state(), label = "paneTab",
@@ -107,6 +112,20 @@ internal fun PaneTab(label: String, icon: ImageVector?, selected: Boolean, onCli
         }
         Text(label, style = if (scale < 0.9f) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+// words alone, with the wave under the chosen one
+@Composable
+private fun WaveTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    val ink by animateColorAsState(MaterialTheme.colorScheme.run { if (selected) onSurface else onSurfaceVariant }, Motion.state(), label = "waveTab")
+    Column(
+        Modifier.paperClip(MaterialTheme.shapes.small).selectable(selected = selected, role = Role.Tab, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
+            .heightIn(min = 44.dp).padding(horizontal = 10.dp),
+        Arrangement.Center, Alignment.CenterHorizontally,
+    ) {
+        Text(label, style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        WaveMark(Modifier.padding(top = 2.dp), 20.dp, shown = selected)
     }
 }
 
@@ -136,7 +155,10 @@ fun NowPlayingSidePanel(
             label = "sidePanelPane",
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { target ->
-            Box(Modifier.fillMaxSize()) { content(target, Modifier.fillMaxSize()) }
+            // the northern lights set the lyrics on the snow, not on the cover
+            CompositionLocalProvider(LocalLyricsInk provides if (isLightsTheme()) MaterialTheme.colorScheme.onSurface else LocalLyricsInk.current) {
+                Box(Modifier.fillMaxSize()) { content(target, Modifier.fillMaxSize()) }
+            }
         }
     }
 }

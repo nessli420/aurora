@@ -1,6 +1,8 @@
 package com.aurora.music.ui.screens.detail
 
+import com.aurora.music.ui.components.playKeyColors
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.ui.components.HoverTooltip
 import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -146,16 +148,16 @@ private fun HeadTexts(head: DetailHead, title: TextStyle, facts: Boolean = true,
 // a playlist that plays keeps its button on play, as pausing it would lose the chosen order
 @Composable
 private fun PlayKey(head: DetailHead, shape: Shape, modifier: Modifier, iconSize: Dp = 22.dp, label: Boolean = true) {
-    val colors = MaterialTheme.colorScheme
+    val (key, onKey) = playKeyColors()
     val queue = LocalQueuePlayback.current
     val playback = head.playback
     val here = playback.playButtonOrigin != null && playback.playButtonOrigin == queue.origin
     val playing = here && queue.playing
     val listed = playing && playback.playlist
-    val ink = if (isPaperTheme()) PaperTokens.ink else colors.inverseOnSurface
+    val ink = if (isPaperTheme()) PaperTokens.ink else onKey
     val text = appString(if (listed) R.string.tablet_now_playing else if (playing) R.string.text_pause_781961 else R.string.text_play_5d12bd)
     Row(
-        modifier.alpha(if (head.enabled) 1f else 0.4f).paperFrame(shape, { background(colors.inverseSurface, shape) }, PaperTokens.rose).paperClip(shape)
+        modifier.alpha(if (head.enabled) 1f else 0.4f).paperFrame(shape, { background(key, shape) }, PaperTokens.rose).paperClip(shape)
             .pressClickable(head.enabled, onClickLabel = if (listed) appString(R.string.text_pause_781961) else null, role = Role.Button, onClick = if (here && !playback.playlist) queue.toggle else playback.clickPlay)
             .pointerHoverIcon(PointerIcon.Hand).then(if (label) Modifier.padding(horizontal = 16.dp) else Modifier.semantics { contentDescription = text }),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
@@ -253,7 +255,7 @@ private fun DriftHeader(head: DetailHead, wide: Boolean, art: Dp, roomy: Boolean
     val type = MaterialTheme.typography
     Column(Modifier.fillMaxWidth().padding(start = gutter, end = gutter, top = 8.dp, bottom = 12.dp)) {
         HeadBar(head)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp + curtainRoom(roomy)))
         Lead(wide, if (roomy) 56.dp else 36.dp, { Floating(head, art) }) {
             Column {
                 HeadTexts(head, type.displayLarge.run { if (roomy) copy(fontSize = fontSize * 1.5f, lineHeight = lineHeight * 1.4f) else this })
@@ -266,6 +268,10 @@ private fun DriftHeader(head: DetailHead, wide: Boolean, art: Dp, roomy: Boolean
         Spacer(Modifier.height(if (wide) 20.dp else 8.dp))
     }
 }
+
+// under the northern lights the words begin below the hem of the curtain
+@Composable
+private fun curtainRoom(roomy: Boolean): Dp = if (!isLightsTheme()) 0.dp else if (roomy) 76.dp else 44.dp
 
 @Composable
 private fun Floating(head: DetailHead, size: Dp) {
@@ -287,11 +293,11 @@ private fun Floating(head: DetailHead, size: Dp) {
 private fun CoverHeader(head: DetailHead, wide: Boolean, art: Dp, roomy: Boolean, gutter: Dp) {
     val type = MaterialTheme.typography
     val wash = head.tint
-    Column(Modifier.fillMaxWidth().then(if (isPaperTheme()) Modifier else Modifier.drawBehind {
+    Column(Modifier.fillMaxWidth().then(if (isPaperTheme() || isLightsTheme()) Modifier else Modifier.drawBehind {
         drawRect(Brush.verticalGradient(0f to wash.copy(alpha = 0f), 0.18f to wash.copy(alpha = 0.7f), 1f to wash.copy(alpha = 0f)))
     }).padding(start = gutter, end = gutter, top = 8.dp, bottom = 16.dp)) {
         HeadBar(head)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp + curtainRoom(roomy)))
         val shape = if (head.artist) CircleShape else RoundedCornerShape(12.dp)
         Lead(wide, if (roomy) 40.dp else 28.dp, {
             Box((if (isPaperTheme()) Modifier else Modifier.shadow(16.dp, shape)).size(art)) { head.artwork(Modifier.matchParentSize(), if (head.artist) art / 2 else 12.dp) }

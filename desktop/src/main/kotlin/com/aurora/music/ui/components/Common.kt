@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import androidx.compose.foundation.border
 import com.aurora.music.ui.theme.restyledLook
 import com.aurora.music.data.PageLayout
 import androidx.compose.animation.AnimatedContent
@@ -86,6 +87,21 @@ fun Modifier.coverHover(url: String): Modifier {
         .onPointerEvent(PointerEventType.Exit) { if (hover.value == url) hover.value = null }
 }
 
+// how round a cover is in each theme
+@Composable
+internal fun coverCorner(corner: Dp): Dp = LocalUiPrefs.current.let { ui ->
+    when {
+        corner == 0.dp -> corner
+        ui.themeStyle == ThemeStyle.AURORA -> cornerDp(ui.cornerStyle, corner)
+        ui.themeStyle == ThemeStyle.PAPER -> 0.dp
+        corner >= 22.dp -> corner
+        ui.themeStyle == ThemeStyle.LIGHTS -> cornerDp(ui.cornerStyle, (corner / 2).coerceIn(4.dp, 10.dp))
+        ui.themeStyle == ThemeStyle.RETRO -> 2.dp
+        ui.themeStyle == ThemeStyle.AERO -> 5.dp
+        else -> 18.dp
+    }
+}
+
 @Composable
 fun Artwork(
     url: String,
@@ -96,20 +112,15 @@ fun Artwork(
     animated: CoverKey? = null,
 ) {
     val ui = LocalUiPrefs.current
-    val artCorner = when {
-        corner == 0.dp -> corner
-        ui.themeStyle == ThemeStyle.AURORA -> cornerDp(ui.cornerStyle, corner)
-        ui.themeStyle == ThemeStyle.PAPER -> 0.dp
-        corner >= 22.dp -> corner
-        ui.themeStyle == ThemeStyle.RETRO -> 2.dp
-        ui.themeStyle == ThemeStyle.AERO -> 5.dp
-        else -> 18.dp
-    }
+    val lights = ui.themeStyle == ThemeStyle.LIGHTS
+    val artCorner = coverCorner(corner)
     val placeholder = Brush.linearGradient(
         listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.12f))
     )
     Box(
-        modifier = modifier.paperClip(RoundedCornerShape(artCorner)).background(placeholder),
+        // a hairline keeps a dark cover apart from the night around it
+        modifier = modifier.paperClip(RoundedCornerShape(artCorner)).background(placeholder)
+            .then(if (lights && corner > 0.dp) Modifier.border(1.dp, MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f), RoundedCornerShape(artCorner)) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         // the box already paints the placeholder, and a subcomposition per cover is what makes grids scroll heavily
@@ -190,7 +201,8 @@ fun SectionHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // paper keys a section with a flat rose block instead of the gradient bar
-        if (com.aurora.music.ui.theme.isPaperTheme()) Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary))
+        if (com.aurora.music.ui.theme.isLightsTheme()) com.aurora.music.ui.lights.WaveMark(Modifier.padding(end = 2.dp))
+        else if (com.aurora.music.ui.theme.isPaperTheme()) Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary))
         else Box(
             Modifier
                 .width(4.dp)

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.home
 
+import com.aurora.music.ui.components.playKeyColors
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -78,6 +79,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.aurora.music.ui.components.rememberLightsSky
+import com.aurora.music.ui.components.LightsHead
+import com.aurora.music.data.softTheme
 import com.aurora.music.R
 import com.aurora.music.data.HistoryMark
 import com.aurora.music.data.HomeData
@@ -275,18 +280,21 @@ internal fun HomeConsole(
                 addAll(wrap(shelves.drop(1), width))
             } else addAll(wrap(shelves, width))
         }
+        val list = rememberLazyListState()
+        val sky = rememberLightsSky(list, null, ui.lights.onHome)
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = list,
             contentPadding = pagePadding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
             item(key = "header", contentType = "header") {
-                PageHeader(greeting(), eyebrow = state.feeds.firstOrNull { it.id == state.selectedFeed }?.label ?: sourceLabel,
+                LightsHead(sky) { PageHeader(greeting(), eyebrow = state.feeds.firstOrNull { it.id == state.selectedFeed }?.label ?: sourceLabel,
                     titleStyle = MaterialTheme.typography.displaySmall) {
                     if (state.feeds.size > 1) ConsoleSegments(state.feeds.map { it.label }, state.feeds.indexOfFirst { it.id == state.selectedFeed },
                         Modifier.widthIn(max = (width - 320.dp).coerceAtLeast(0.dp)), hold = { state.holdFor(state.feeds[it].id, onSelectFeed) }) { onSelectFeed(state.feeds[it].id) }
                     RecapInboxButton(onOpenNotifications)
-                }
+                } }
             }
             if (onOpenSearch != null) item(key = "search", contentType = "search") { HomeSearchBar(onOpenSearch) }
             lines.forEachIndexed { i, line ->
@@ -433,7 +441,7 @@ private fun moduleShape(): Shape {
 // a recess inside a module: the next surface step on aurora, a wash of the ink in the other styles
 @Composable
 internal fun consoleInset(): Color = MaterialTheme.colorScheme.let {
-    if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) it.surfaceContainer else it.onSurface.copy(alpha = 0.07f)
+    if (softTheme(LocalUiPrefs.current.themeStyle)) it.surfaceContainer else it.onSurface.copy(alpha = 0.07f)
 }
 
 // the one container every console module sits in, so a theme style restyles them all here
@@ -454,7 +462,7 @@ internal fun ConsoleModule(
     val hovered by interaction.collectIsHoveredAsState()
     val raised = animateFloatAsState(if (hovered && lift) 1f else 0f, Motion.state(), label = "module")
     val edge = lerp(colors.surfaceContainerHigh, colors.onSurfaceVariant, 0.34f)
-    val hairline = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
+    val hairline = softTheme(LocalUiPrefs.current.themeStyle)
     val surface = if (tint.isUnspecified) Modifier.spotSurface(shape, outlined = true) else Modifier.paperFrame(shape, { background(tint) }, fill = tint)
     Column(
         modifier.hoverable(interaction).graphicsLayer { translationY = -2.dp.toPx() * raised.value }.then(surface)
@@ -478,7 +486,7 @@ internal fun ConsoleSegments(labels: List<String>, selected: Int, modifier: Modi
     val colors = MaterialTheme.colorScheme
     val paper = isPaperTheme()
     val on = when (LocalUiPrefs.current.themeStyle) {
-        ThemeStyle.AURORA -> colors.surfaceContainerHigh
+        ThemeStyle.AURORA, ThemeStyle.LIGHTS -> colors.surfaceContainerHigh
         ThemeStyle.PAPER -> colors.primary
         else -> colors.onSurface.copy(alpha = 0.12f)
     }
@@ -507,10 +515,10 @@ internal fun ConsoleSegments(labels: List<String>, selected: Int, modifier: Modi
 
 @Composable
 internal fun ConsoleButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, iconOnly: Boolean = false, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    CompositionLocalProvider(LocalContentColor provides if (isPaperTheme()) PaperTokens.ink else colors.inverseOnSurface) {
+    val (key, onKey) = playKeyColors()
+    CompositionLocalProvider(LocalContentColor provides if (isPaperTheme()) PaperTokens.ink else onKey) {
         Row(
-            modifier.height(46.dp).paperFrame(MaterialTheme.shapes.small, { background(colors.inverseSurface) }, fill = PaperTokens.rose)
+            modifier.height(46.dp).paperFrame(MaterialTheme.shapes.small, { background(key) }, fill = PaperTokens.rose)
                 .pressClickable(onClickLabel = label, role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
                 .padding(start = if (iconOnly) 13.dp else 16.dp, end = if (iconOnly) 13.dp else 22.dp),
             verticalAlignment = Alignment.CenterVertically,

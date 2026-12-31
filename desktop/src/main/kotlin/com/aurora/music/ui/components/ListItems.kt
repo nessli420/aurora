@@ -4,6 +4,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.data.softTheme
 import com.aurora.music.ui.theme.leadTint
 import com.aurora.music.ui.theme.songLook
 import com.aurora.music.ui.theme.restyledLook
@@ -585,8 +587,8 @@ private fun rowShape(): Shape = if (LocalUiPrefs.current.themeStyle == ThemeStyl
 
 @Composable
 private fun MediaCard(width: Dp, cover: String, onClick: () -> Unit, modifier: Modifier, menuFor: CollectionItem?, content: @Composable ColumnScope.(art: Dp) -> Unit) {
-    val aurora = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
-    val shape = if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
+    val aurora = softTheme(LocalUiPrefs.current.themeStyle)
+    val shape = if (isLightsTheme()) MaterialTheme.shapes.extraSmall else if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
     Column(
         modifier = modifier
             .width(width)
@@ -668,8 +670,8 @@ fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, 
 fun ArtistCircle(artist: Artist, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = PageMetrics.CardWidth) {
     if (restyledLook() != PageLayout.CLASSIC) return LookCard(artist.name, "", artist.imageUrl, MaterialTheme.colorScheme.tertiary, width, modifier, circle = true, onClick = onClick)
     // the same panel album and playlist cards sit on, so a row of artists lines up with them
-    val aurora = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
-    val shape = if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
+    val aurora = softTheme(LocalUiPrefs.current.themeStyle)
+    val shape = if (isLightsTheme()) MaterialTheme.shapes.extraSmall else if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
     val art = if (aurora) width else width - CardPanelPadding * 2
     Column(
         modifier = modifier

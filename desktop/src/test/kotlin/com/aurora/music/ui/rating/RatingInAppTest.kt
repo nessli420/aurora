@@ -385,8 +385,11 @@ class RatingInAppTest {
             scene.at(appString(R.string.musicbrainz_refused))
             assertFalse(scene.container.musicBrainzLogin.refused.value)
             assertFalse(scene.shows(appString(R.string.text_connected_as_fc3300, "alice")))
+            // a taller dock leaves the row below the fold
+            scene.wheel(700f, 500f, 10f)
             assertTrue(scene.shows(appString(R.string.musicbrainz_waiting_to_send)))
             assertFalse(scene.shows(appString(R.string.musicbrainz_waiting_to_send_summary)))
+            scene.wheel(700f, 500f, -10f)
             scene.shot("turned-away")
             scene.navigate(Routes.SETTINGS_INTEGRATIONS)
             scene.at("ListenBrainz")

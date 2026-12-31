@@ -1,5 +1,13 @@
 package com.aurora.music.ui.screens.detail
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.draw.shadow
+import com.aurora.music.ui.components.lightsTitle
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.rememberLightsSky
+import com.aurora.music.ui.components.LightsTop
+import com.aurora.music.ui.components.LightsSky
+import com.aurora.music.lights.LightsSong
 import com.aurora.music.ui.screens.home.spotlightTint
 import com.aurora.music.ui.screens.home.FanStack
 import com.aurora.music.ui.theme.lookPanel
@@ -262,19 +270,22 @@ fun DetailScreen(
         tracks.firstNotNullOfOrNull { CoverKey.localPath(it).takeIf(String::isNotBlank) }.orEmpty()) else null
     val tintArtwork = if (effectiveArt.startsWith(com.aurora.music.foryou.MIX_COVER_PREFIX)) effectiveArt.substringAfter('|', "") else effectiveArt
     val isLikedCollection = itemKind == "liked"
-    val accentTarget = if (isLikedCollection) MaterialTheme.colorScheme.primary else rememberDominantColor(tintArtwork, info.accent).value
+    // the northern lights keep their own accent, or take it from the playing song
+    val lights = isLightsTheme()
+    val accentTarget = if (isLikedCollection || lights) MaterialTheme.colorScheme.primary else rememberDominantColor(tintArtwork, info.accent).value
     // only the header and chips read the tween; the scheme and rows take the target once
     val accent by animateColorAsState(accentTarget, Motion.state(MotionTokens.SLOW), label = "dominant")
     val anchors = remember(data.tracks, itemKind, info.isArtist, info.title) {
         if (itemKind == "album" || info.isArtist) com.aurora.music.ui.screens.player.sourcesAnchors(data.tracks, itemKind == "album", info.title) else emptyList()
     }
     val baseScheme = MaterialTheme.colorScheme
-    val accentInk = readableAccent(accentTarget, baseScheme.onBackground.luminance() > 0.5f)
+    val accentInk = if (lights) baseScheme.secondary else readableAccent(accentTarget, baseScheme.onBackground.luminance() > 0.5f)
     val albumScheme = remember(baseScheme, accentInk, isLikedCollection) {
-        if (isLikedCollection) baseScheme else baseScheme.copy(primary = accentInk, onPrimary = com.aurora.music.ui.theme.onAccent(accentInk))
+        if (isLikedCollection || lights) baseScheme else baseScheme.copy(primary = accentInk, onPrimary = com.aurora.music.ui.theme.onAccent(accentInk))
     }
 
     val listState = rememberLazyListState()
+    val sky = if (isClassicLook() || isBareLook()) rememberLightsSky(listState, remember(collectionKey, info.title) { LightsSong.seed(collectionKey ?: info.title) }) else null
     LaunchedEffect(listState, state.canLoadMore) {
         snapshotFlow {
             val li = listState.layoutInfo
@@ -469,7 +480,7 @@ fun DetailScreen(
             DetailHeaderLayout(wideHeader, Modifier.bleed(gutter)) { wide ->
                 if (!isClassicLook()) {
                     val stacked = isSongMix && look() == PageLayout.DRIFT && !isLikedCollection
-                    DetailLookHeader(DetailHead(
+                    val head: @Composable () -> Unit = { DetailLookHeader(DetailHead(
                         kind = info.typeLabel.localizedMediaType(), title = info.title, by = albumArtist.orEmpty(), onBy = onArtist, description = description.orEmpty(), facts = metaParts,
                         artist = info.isArtist, tint = if (isLikedCollection) leadTint() else spotlightTint(tintArtwork, info.accent), enabled = tracks.isNotEmpty(), playback = playback, onBack = onBack,
                         artwork = { modifier, corner -> if (isLikedCollection) LikedSongsArtwork(modifier, corner = corner) else Artwork(effectiveArt, info.accent, modifier, corner = corner, animated = albumCover) },
@@ -480,7 +491,40 @@ fun DetailScreen(
                         },
                         titled = { title -> com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist, title) },
                         tools = { mixTools(Modifier); listTools(Modifier) }, stars = stars,
-                    ), wide, pageHeight, gutter)
+                    ), wide, pageHeight, gutter) }
+                    if (sky != null) LightsTop(sky, Modifier.fillMaxWidth()) { head() } else head()
+                } else if (sky != null) {
+                    LightsDetailHeader(sky, info.title, pageHeight, gutter) { headerArt, titleStyle ->
+                        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                            HeaderIcon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), MaterialTheme.colorScheme.onSurface,
+                                Modifier.offset(x = (-12).dp), onClick = onBack)
+                            Spacer(Modifier.weight(1f))
+                            if (onExpand != null) FullPageButton(onExpand, Modifier.offset(x = 12.dp), tint = MaterialTheme.colorScheme.onSurface)
+                            menuButton(MaterialTheme.colorScheme.onSurface, Modifier.offset(x = 12.dp))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                            val round = if (info.isArtist) CircleShape else RoundedCornerShape(10.dp)
+                            Box(Modifier.shadow(18.dp, round, ambientColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f), spotColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))) {
+                                if (isLikedCollection) LikedSongsArtwork(Modifier.size(headerArt), corner = 10.dp)
+                                else Artwork(effectiveArt, info.accent, Modifier.size(headerArt), corner = if (info.isArtist) headerArt / 2 else 20.dp, animated = albumCover)
+                            }
+                            Spacer(Modifier.width(24.dp))
+                            Column(Modifier.weight(1f)) {
+                                com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
+                                    Text(info.title, style = titleStyle, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                        modifier = it.animateContentSize(Motion.state()))
+                                }
+                                if (description != null) Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp).widthIn(max = 640.dp))
+                                Spacer(Modifier.height(4.dp))
+                                MetaLine(albumArtist, onArtist, listOf(info.typeLabel.localizedMediaType()).filter { it.isNotBlank() } + metaParts, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant)
+                                stars?.invoke(false)
+                                Spacer(Modifier.height(if (stars == null) 12.dp else 4.dp))
+                                actionsRow(Modifier.fillMaxWidth(), true)
+                            }
+                        }
+                    }
                 } else if (wide) {
                     WideDetailHeader(pageHeight, gutter, accent) { headerArt, artGap, titleStyle ->
                         Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -713,6 +757,22 @@ private fun WideDetailHeader(
                 .padding(start = gutter / 2, end = gutter / 2, top = 4.dp, bottom = 24.dp),
         ) {
             content(art, lerp(24.dp, 32.dp, widthRoom), lerpTextStyle(mediumTitle, typography.displayLarge, largeRoom * heightRoom))
+        }
+    }
+}
+
+// the cover stands on the horizon under the curtain; a low or narrow page has less sky and a smaller cover
+@Composable
+private fun LightsDetailHeader(sky: LightsSky, name: String, pageHeight: Dp, gutter: Dp, content: @Composable ColumnScope.(art: Dp, title: TextStyle) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val tall = ((pageHeight - 400.dp) / 220.dp).coerceIn(0f, 1f)
+    val wide = ((maxWidth - 520.dp) / 380.dp).coerceIn(0f, 1f)
+    val large = ((maxWidth - 1200.dp) / 300.dp).coerceIn(0f, 1f) * ((pageHeight - 680.dp) / 140.dp).coerceIn(0f, 1f)
+    val room = minOf(tall, wide)
+    val art = lerp(lerp(128.dp, 188.dp, room), 232.dp, large)
+    val type = MaterialTheme.typography
+    LightsTop(sky, Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 64.dp + art + lerp(20.dp, 64.dp, tall)).padding(start = gutter, end = gutter, top = 4.dp, bottom = 16.dp)) {
+            content(art, lerpTextStyle(type.headlineLarge, lightsTitle(name), room))
         }
     }
 }
