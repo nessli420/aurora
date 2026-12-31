@@ -818,7 +818,7 @@ internal class PlaybackAudioOutput(
             confirmedDevice = if (usb) null else confirmedOutput?.category,
             restartRequired = exclusiveUsbPref != bitPerfect || desiredFloat != useFloatOut ||
                 bitPerfect && (usbModePref != usbMode || usbFallbackPref != usbFallback),
-        )).copy(correction = correction, audioTrackUnderruns = if (!usb && raw != null) state?.underruns else null,
+        )).copy(correction = correction, untouched = untouched, audioTrackUnderruns = if (!usb && raw != null) state?.underruns else null,
             usbDiagnostics = if (processedUsb) processed?.status?.let { com.aurora.music.data.UsbDiagnostics(it.completedFrames, it.pendingFrames, it.packetErrors, it.timeouts) }
                 else if (usb && native != null) com.aurora.music.data.UsbDiagnostics(native.completedFrames, native.pendingFrames, native.packetErrors, native.timeouts) else null,
             measurements = if ((!usb || processedUsb) && raw != null && state != null)

@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"Tribun atas"</string>
     <string name="concert_loudness">"Kenyaringan"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"Penonton"</string>
+    <string name="concert_crowd">"Suara penonton"</string>
     <string name="concert_earplugs">"Penyumbat telinga"</string>
     <string name="concert_earplugs_none">"Tidak ada"</string>
     <string name="concert_earplugs_musician">"Musisi"</string>

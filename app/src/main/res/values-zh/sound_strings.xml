@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">音效</string>
+    <string name="sound_effects_title">效果</string>
+    <string name="sound_more_tools">更多工具</string>
+    <string name="sound_home_summary">均衡器、耳机、效果和更多工具</string>
+    <string name="sound_off_note">已关闭。音乐播放时不加效果。</string>
+    <string name="sound_on_empty">已开启，但还没有任何设置。</string>
+    <string name="sound_not_bit_perfect">效果会改变音乐，因此输出不再是比特完美。</string>
+    <string name="sound_eq_off">均衡器已关闭。</string>
+    <string name="sound_turn_on">开启</string>
+    <string name="sound_preamp_auto">自动设置前置放大</string>
+    <string name="sound_can_clip">可能削波 %1$s</string>
+    <string name="sound_fix">修正</string>
+    <string name="sound_headphones_hint">选择你的耳机，获得平直的校正声音</string>
+    <string name="sound_headphones_rack">机架开启时不使用。</string>
+    <string name="sound_edit_rack">编辑机架</string>
+    <string name="sound_use_simple">使用简单均衡器</string>
+    <string name="sound_use_own">使用 Aurora 的均衡器</string>
+    <string name="sound_warmth">电子管暖声</string>
+    <string name="sound_balance">平衡与声道</string>
+    <string name="sound_balance_even">两侧相同</string>
+    <string name="sound_balance_about">每一侧的平衡、延迟和电平。</string>
+    <string name="sound_width_about">让立体声声场更窄或更宽。</string>
+    <string name="sound_compressor_value">阈值 %1$s，比率 %2$s</string>
+    <string name="sound_impulse_choose">选择脉冲响应</string>
+    <string name="sound_impulse_remove">移除脉冲响应</string>
+    <string name="sound_mono_about">两侧播放相同的声音。</string>
+    <string name="sound_direct_usb">直通 USB 原样播放音乐，因此这里的设置听不到。</string>
+    <string name="sound_virtualizer">虚拟环绕</string>
+    <string name="sound_bass_about">增强低音。</string>
+    <string name="sound_virtualizer_about">让耳机声音更宽。</string>
+    <string name="sound_loudness_about">让整体更响。</string>
+    <string name="tuning_rack_on">机架已开启，因此这会改变你听到的声音。</string>
+    <string name="tuning_rack_off">机架已关闭。开启“%1$s”后即可听到校正。</string>
+    <string name="audio_advanced">高级</string>
+    <string name="eq_import_sides">均衡器左右使用相同的点，而这个文件左右各有自己的点。请把它用作耳机校正，或在机架中使用。</string>
+    <string name="sound_bit_perfect">使用比特完美输出时，这里的设置听不到。</string>
+</resources>

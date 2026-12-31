@@ -9,14 +9,10 @@
     <string name="text_0_combines_the_channels_to_mono_1_keeps_the_stereo_width_unchange_18be43" formatted="false">"\u2067القيمة 0 تدمج القنوات في صوت أحادي. القيمة 1 تُبقي عرض الستيريو دون تغيير.\u2069"</string>
     <string name="text_0_mb_f921c9" formatted="false">"\u20670 ميغابايت\u2069"</string>
     <string name="text_0_ms_3faf04" formatted="false">"\u20670 مللي ثانية\u2069"</string>
-    <string name="text_0f_db_fd1f4d" formatted="false">"%.0f dB"</string>
-    <string name="text_0f_hz_1f_db_range_f6e243" formatted="false">"\u2067%.0f Hz · نطاق %.1f dB\u2069"</string>
-    <string name="text_0f_hz_7d94a7" formatted="false">"%.0f Hz"</string>
     <string name="text_10_24_000_hz_70fbdf" formatted="false">"10-24,000 Hz"</string>
     <string name="text_10_24_000_hz_below_the_maximum_921163" formatted="false">"\u206710–24,000 Hz؛ أقل من الحد الأقصى\u2069"</string>
     <string name="text_10_24_000_hz_limited_by_shared_data_and_nyquist_8302ea" formatted="false">"\u206710–24,000 Hz؛ محدود بالبيانات المشتركة وتردد نايكويست\u2069"</string>
     <string name="text_15_min_1028d6" formatted="false">"\u206715 دقيقة\u2069"</string>
-    <string name="text_16_stages_256_parametric_bands_cc3e87">"\u2067%1$s/16 مرحلة · %2$s/256 نطاقًا بارامتريًا\u2069"</string>
     <string name="text_1_128_total_up_to_64_per_channel_336445" formatted="false">"\u20671–128 إجمالًا؛ حتى 64 لكل قناة\u2069"</string>
     <string name="text_1_hour_f030c3" formatted="false">"\u2067ساعة واحدة\u2069"</string>
     <string name="text_1f_db_02557a" formatted="false">"%.1f dB"</string>
@@ -59,29 +55,24 @@
     <string name="text_accounts_36bae3" formatted="false">"\u2067الحسابات\u2069"</string>
     <string name="text_actions_for_band_c9bc9b">"\u2067إجراءات النطاق %1$s\u2069"</string>
     <string name="text_actions_for_cf6f1b">"\u2067إجراءات %1$s\u2069"</string>
-    <string name="text_active_4a0251">"\u2067نشط · %1$s\u2069"</string>
     <string name="text_active_a733b8" formatted="false">"\u2067نشط\u2069"</string>
     <string name="text_active_days_340f3c" formatted="false">"\u2067أيام النشاط\u2069"</string>
     <string name="text_activity_name_09adc3" formatted="false">"\u2067اسم النشاط\u2069"</string>
     <string name="text_adaptive_loudness_dbbc9d" formatted="false">"\u2067جهارة تكيّفية\u2069"</string>
     <string name="text_add_61cc55" formatted="false">"\u2067إضافة\u2069"</string>
-    <string name="text_add_a_stage_to_begin_an_empty_rack_passes_audio_through_5edd41" formatted="false">"\u2067أضف مرحلة للبدء. يمرّر الرف الفارغ الصوت كما هو.\u2069"</string>
     <string name="text_add_all_to_queue_6cb104" formatted="false">"\u2067إضافة الكل إلى قائمة الانتظار\u2069"</string>
     <string name="text_add_an_application_id_to_show_real_cover_artwork_faca69" formatted="false">"\u2067أضف معرّف تطبيق لعرض صور الغلاف الحقيقية.\u2069"</string>
     <string name="text_add_another_account_5dcc79" formatted="false">"\u2067إضافة حساب آخر\u2069"</string>
     <string name="text_add_artist_replacement_1379e2" formatted="false">"\u2067إضافة استبدال فنان\u2069"</string>
     <string name="text_add_at_least_two_tracks_to_play_a_mix_367edf" formatted="false">"\u2067أضف مقطعين على الأقل لتشغيل مزيج.\u2069"</string>
     <string name="text_add_b61b5a">"\u2067إضافة %1$s\u2069"</string>
-    <string name="text_add_band_563c3b" formatted="false">"\u2067+ إضافة نطاق\u2069"</string>
     <string name="text_add_calibration_d9508f" formatted="false">"\u2067إضافة معايرة\u2069"</string>
     <string name="text_add_condition_42fe69" formatted="false">"\u2067إضافة شرط\u2069"</string>
     <string name="text_add_custom_stream_638147" formatted="false">"\u2067إضافة بث مخصص\u2069"</string>
-    <string name="text_add_input_2a21ea" formatted="false">"\u2067إضافة إدخال\u2069"</string>
     <string name="text_add_parametric_band_0c91fd" formatted="false">"\u2067إضافة نطاق بارامتري\u2069"</string>
     <string name="text_add_preset_rule_ce17da" formatted="false">"\u2067إضافة قاعدة إعداد مسبق\u2069"</string>
     <string name="text_add_radio_stream_48fecc" formatted="false">"\u2067إضافة بث راديو\u2069"</string>
     <string name="text_add_rule_11cc2b" formatted="false">"\u2067إضافة قاعدة\u2069"</string>
-    <string name="text_add_selected_ir_to_library_d9c2a9" formatted="false">"\u2067إضافة IR المحددة إلى المكتبة\u2069"</string>
     <string name="text_add_separator_230f65" formatted="false">"\u2067إضافة فاصل\u2069"</string>
     <string name="text_add_stage_931c98" formatted="false">"\u2067إضافة مرحلة\u2069"</string>
     <string name="text_add_to_liked_b99f26" formatted="false">"\u2067إضافة إلى المفضلة\u2069"</string>
@@ -93,7 +84,6 @@
     <string name="text_additional_gain_db_b50044" formatted="false">"\u2067كسب إضافي (dB)\u2069"</string>
     <string name="text_adds_gain_equalizer_at_the_end_of_the_rack_5266e9">"\u2067يضيف الكسب (%1$s) ← المعادل في نهاية الرف.\u2069"</string>
     <string name="text_adds_one_equalizer_stage_at_the_end_of_the_rack_fdf7b1" formatted="false">"\u2067يضيف مرحلة معادل واحدة في نهاية الرف.\u2069"</string>
-    <string name="text_adjusted_7bba98" formatted="false">"\u2067معدَّل\u2069"</string>
     <string name="text_advanced_audio_decbca" formatted="false">"\u2067الصوت المتقدم\u2069"</string>
     <string name="text_after_79ba5e" formatted="false">"\u2067بعد\u2069"</string>
     <string name="text_after_app_processing_2b0263" formatted="false">"\u2067بعد معالجة التطبيق\u2069"</string>
@@ -122,10 +112,8 @@
     <string name="text_all_6a7208" formatted="false">"\u2067الكل\u2069"</string>
     <string name="text_all_conditions_771ea0" formatted="false">"\u2067كل الشروط\u2069"</string>
     <string name="text_all_conditions_must_match_2a5764" formatted="false">"\u2067يجب أن تتطابق كل الشروط.\u2069"</string>
-    <string name="text_all_devices_a8b16c" formatted="false">"\u2067كل الأجهزة\u2069"</string>
     <string name="text_all_rules_f0e38d" formatted="false">"\u2067كل القواعد\u2069"</string>
     <string name="text_all_time_dbad49" formatted="false">"\u2067كل الأوقات\u2069"</string>
-    <string name="text_all_tone_shaping_bypassed_a7e684" formatted="false">"\u2067تم تجاوز كل تشكيل للنغمة.\u2069"</string>
     <string name="text_all_tracks_d1ccb9">"\u2067كل المقاطع (%1$s)\u2069"</string>
     <string name="text_allow_access_in_the_browser_then_return_here_4c48b2" formatted="false">"\u2067اسمح بالوصول في المتصفح، ثم عد إلى هنا\u2069"</string>
     <string name="text_allow_aurora_to_install_updates_then_return_here_38efd8" formatted="false">"\u2067اسمح لـ Aurora بتثبيت التحديثات، ثم عد إلى هنا.\u2069"</string>
@@ -173,15 +161,12 @@
     <string name="text_app_updates_16213f" formatted="false">"\u2067تحديثات التطبيق\u2069"</string>
     <string name="text_appearance_41def7" formatted="false">"\u2067المظهر\u2069"</string>
     <string name="text_appearance_controls_76f34d" formatted="false">"\u2067المظهر وعناصر التحكم\u2069"</string>
-    <string name="text_append_6b3a60" formatted="false">"\u2067إلحاق\u2069"</string>
     <string name="text_append_at_the_end_of_the_rack_989ed5" formatted="false">"\u2067إلحاق في نهاية الرف.\u2069"</string>
-    <string name="text_append_correction_58f87b" formatted="false">"\u2067إلحاق التصحيح\u2069"</string>
     <string name="text_append_stages_b1532d" formatted="false">"\u2067إلحاق المراحل\u2069"</string>
     <string name="text_append_this_correction_b6edc0" formatted="false">"\u2067إلحاق هذا التصحيح؟\u2069"</string>
     <string name="text_appending_correction_7349e5" formatted="false">"\u2067جارٍ إلحاق التصحيح…\u2069"</string>
     <string name="text_application_api_key_f3749c" formatted="false">"\u2067مفتاح API للتطبيق\u2069"</string>
     <string name="text_applied_3d3cce">"\u2067تم تطبيق %1$s.\u2069"</string>
-    <string name="text_applied_60aafc">"\u2067تم التطبيق: %1$s\u2069"</string>
     <string name="text_applied_bands_db_preamp_cf3937">"\u2067تم تطبيق %1$s · النطاقات: %2$s، التضخيم المسبق %3$s dB\u2069"</string>
     <string name="text_applies_aurora_s_effects_before_sending_audio_a462ad" formatted="false">"\u2067يطبّق مؤثرات Aurora قبل إرسال الصوت.\u2069"</string>
     <string name="text_applies_to_this_session_check_signal_path_for_the_active_route_81fa8c" formatted="false">"\u2067ينطبق على هذه الجلسة. راجع مسار الإشارة لمعرفة المسار النشط.\u2069"</string>
@@ -193,7 +178,6 @@
     <string name="text_apply_profiles_to_confirmed_playback_outputs_038123" formatted="false">"\u2067تطبيق ملفات التعريف على مخارج التشغيل المؤكدة\u2069"</string>
     <string name="text_approximate_alarm_scheduled_f3c47b" formatted="false">"\u2067تمت جدولة منبّه تقريبي\u2069"</string>
     <string name="text_arrange_and_tune_your_audio_processing_stages_67b15f" formatted="false">"\u2067رتّب مراحل معالجة الصوت واضبطها\u2069"</string>
-    <string name="text_arrange_effects_with_64_bands_per_equalizer_071bbb" formatted="false">"\u2067ترتيب المؤثرات مع 64 نطاقًا لكل معادل\u2069"</string>
     <string name="text_arrange_your_effects_ded878" formatted="false">"\u2067رتّب مؤثراتك\u2069"</string>
     <string name="text_arrangement_48db54" formatted="false">"\u2067التوزيع\u2069"</string>
     <string name="text_artist_6c3f3d" formatted="false">"\u2067الفنان\u2069"</string>
@@ -218,7 +202,6 @@
     <string name="text_aurora_eeee9b" formatted="false">"Aurora"</string>
     <string name="text_aurora_players_373351" formatted="false">"\u2067مشغلات Aurora\u2069"</string>
     <string name="text_aurora_signal_path_b2764e" formatted="false">"\u2067مسار إشارة Aurora\u2069"</string>
-    <string name="text_aurora_software_dsp_works_on_any_device_overrides_bit_perfect_out_c3a42d" formatted="false">"\u2067DSP برمجي من Aurora — يعمل على أي جهاز. يتجاوز الإخراج المطابق بت ببت. أعد تشغيل المقطع بعد تبديل المحرك.\u2069"</string>
     <string name="text_aurora_streams_your_spotify_library_through_youtube_so_it_needs_y_23d0ad" formatted="false">"\u2067يبث Aurora مكتبة Spotify الخاصة بك عبر YouTube، لذا يحتاج إلى تطبيق Spotify المجاني الخاص بك:\u2069"</string>
     <string name="text_aurora_tuning_5ee0b6" formatted="false">"\u2067ضبط Aurora\u2069"</string>
     <string name="text_aurora_uses_youtube_music_s_unofficial_web_interface_and_stores_y_28fcb3" formatted="false">"\u2067يستخدم Aurora واجهة الويب غير الرسمية لـ YouTube Music ويخزّن جلستك مشفّرة على هذا الجهاز. البث بضغط مع فقدان؛ وقد لا تعمل المقاطع المرفوعة أو المقيّدة بالحساب.\u2069"</string>
@@ -254,14 +237,11 @@
     <string name="text_balance_90eef6" formatted="false">"\u2067التوازن\u2069"</string>
     <string name="text_balance_loud_tracks_during_overlap_to_prevent_volume_peaks_f14f26" formatted="false">"\u2067موازنة المقاطع الصاخبة أثناء التداخل لمنع قمم الصوت\u2069"</string>
     <string name="text_balances_overlapping_levels_to_prevent_overload_each_track_also_h_e99ff4" formatted="false">"\u2067يوازن المستويات المتداخلة لمنع التحميل الزائد. لكل مقطع أيضًا محدِّد أمان.\u2069"</string>
-    <string name="text_band_56a2c1">"\u2067%1$s نطاقات\u2069"</string>
     <string name="text_band_895f49" formatted="false">"\u2067النطاق\u2069"</string>
     <string name="text_band_a5870f">"\u2067%1$s نطاق%2$s\u2069"</string>
-    <string name="text_band_c6bf38">"\u2067النطاق %1$s\u2069"</string>
     <string name="text_band_graphic_eq_036641">"\u2067معادل رسومي بـ %1$s نطاقات\u2069"</string>
     <string name="text_band_reduction_f99df5" formatted="false">"\u2067تقليل النطاقات\u2069"</string>
     <string name="text_bands_256_across_rack_39ea04">"\u2067%1$s/%2$s نطاقات · %3$s/256 في الرف\u2069"</string>
-    <string name="text_bands_2bc0aa" formatted="false">"\u2067النطاقات\u2069"</string>
     <string name="text_banner_c8af83" formatted="false">"\u2067لافتة\u2069"</string>
     <string name="text_bar_count_faa792" formatted="false">"\u2067عدد الأشرطة\u2069"</string>
     <string name="text_bar_e496fd" formatted="false">"\u2067شريط\u2069"</string>
@@ -275,10 +255,7 @@
     <string name="text_before_app_processing_fb479a" formatted="false">"\u2067قبل معالجة التطبيق\u2069"</string>
     <string name="text_behaviour_171ca0" formatted="false">"\u2067السلوك\u2069"</string>
     <string name="text_best_source_playback_8c92cb" formatted="false">"\u2067التشغيل من أفضل مصدر\u2069"</string>
-    <string name="text_bind_and_apply_d9c71d" formatted="false">"\u2067ربط وتطبيق\u2069"</string>
-    <string name="text_bind_saved_preset_ee9b6b" formatted="false">"\u2067ربط إعداد مسبق محفوظ\u2069"</string>
     <string name="text_bind_to_75e438">"\u2067ربط \"%1$s\" بـ %2$s\u2069"</string>
-    <string name="text_bind_to_9fa6ec">"\u2067ربط بـ %1$s\u2069"</string>
     <string name="text_bit_fd7850">"\u2067%1$s بت\u2069"</string>
     <string name="text_bit_pcm_692bdd">"\u2067PCM بدقة %1$s بت\u2069"</string>
     <string name="text_bitrate_d153e7" formatted="false">"\u2067معدل البت\u2069"</string>
@@ -301,14 +278,9 @@
     <string name="text_built_with_jetpack_compose_material_3_6a2228" formatted="false">"\u2067مبني باستخدام Jetpack Compose وMaterial 3.\u2069"</string>
     <string name="text_busiest_day_min_per_active_day_8cd6fd">"\u2067أكثر الأيام نشاطًا: %1$s · %2$s دقيقة لكل يوم نشط\u2069"</string>
     <string name="text_business_d6663d" formatted="false">"\u2067أعمال\u2069"</string>
-    <string name="text_bypass_497852" formatted="false">"\u2067تجاوز\u2069"</string>
-    <string name="text_bypass_stage_2c4421" formatted="false">"\u2067تجاوز المرحلة\u2069"</string>
-    <string name="text_bypassed_4b6893" formatted="false">" \u2067· متجاوَز\u2069"</string>
-    <string name="text_bypassed_7a944b" formatted="false">"\u2067متجاوَز\u2069"</string>
     <string name="text_bypassed_c5c251" formatted="false">" \u2067(متجاوَز)\u2069"</string>
     <string name="text_calculated_eq_response_6dd321">"\u2067استجابة المعادل المحسوبة. %1$s\u2069"</string>
     <string name="text_calculated_response_a4a732" formatted="false">"\u2067الاستجابة المحسوبة\u2069"</string>
-    <string name="text_calculated_stage_response_afc25a" formatted="false">"\u2067استجابة المرحلة المحسوبة\u2069"</string>
     <string name="text_calibration_source_50c2e0" formatted="false">"\u2067مصدر المعايرة\u2069"</string>
     <string name="text_can_t_reach_the_server_1371a9" formatted="false">"\u2067تعذّر الوصول إلى الخادم.\u2069"</string>
     <string name="text_can_t_write_this_file_b1889c" formatted="false">"\u2067تعذّرت الكتابة في هذا الملف\u2069"</string>
@@ -330,8 +302,6 @@
     <string name="text_change_sign_d00c6c" formatted="false">"\u2067تغيير الإشارة\u2069"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"\u2067التغييرات معطّلة. استعد نسخة احتياطية لاسترجاع المكتبة.\u2069"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_saved_librar_ceffca" formatted="false">"\u2067التغييرات معطّلة. استعد نسخة احتياطية لاسترجاع المكتبة المحفوظة.\u2069"</string>
-    <string name="text_changes_save_automatically_b3fdb8" formatted="false">"\u2067تُحفظ التغييرات تلقائيًا.\u2069"</string>
-    <string name="text_channel_alignment_7c33be" formatted="false">"\u2067محاذاة القنوات\u2069"</string>
     <string name="text_channel_delay_209025" formatted="false">"\u2067تأخير القناة\u2069"</string>
     <string name="text_channel_intent_e006ec" formatted="false">"\u2067غرض القناة\u2069"</string>
     <string name="text_channel_limits_e045d3" formatted="false">"\u2067حدود القنوات\u2069"</string>
@@ -355,8 +325,6 @@
     <string name="text_choose_audio_ea6db7" formatted="false">"\u2067اختيار صوت\u2069"</string>
     <string name="text_choose_c2c00f">"\u2067اختيار %1$s\u2069"</string>
     <string name="text_choose_date_e7877f" formatted="false">"\u2067اختيار التاريخ\u2069"</string>
-    <string name="text_choose_distinct_inputs_00550b" formatted="false">"\u2067اختر مدخلات مختلفة.\u2069"</string>
-    <string name="text_choose_engine_dee9e6" formatted="false">"\u2067اختيار المحرك\u2069"</string>
     <string name="text_choose_filter_type_6698bc" formatted="false">"\u2067اختيار نوع المرشّح\u2069"</string>
     <string name="text_choose_preset_005541" formatted="false">"\u2067اختيار إعداد مسبق\u2069"</string>
     <string name="text_choose_saved_or_published_target_d050a2" formatted="false">"\u2067اختيار هدف محفوظ أو منشور\u2069"</string>
@@ -378,7 +346,6 @@
     <string name="text_color_1d0c83" formatted="false">"\u2067اللون\u2069"</string>
     <string name="text_colour_f28563" formatted="false">"\u2067اللون\u2069"</string>
     <string name="text_colour_source_92c52f" formatted="false">"\u2067مصدر اللون\u2069"</string>
-    <string name="text_combine_left_and_right_channels_where_the_active_path_supports_pr_3682b6" formatted="false">"\u2067دمج القناتين اليسرى واليمنى حيث يدعم المسار النشط المعالجة\u2069"</string>
     <string name="text_combo_dcae58" formatted="false">"\u2067مزيج\u2069"</string>
     <string name="text_comedy_11381a" formatted="false">"\u2067كوميديا\u2069"</string>
     <string name="text_compact_1df39a" formatted="false">"\u2067مضغوط\u2069"</string>
@@ -424,20 +391,15 @@
     <string name="text_controls_bee75c" formatted="false">"\u2067عناصر التحكم\u2069"</string>
     <string name="text_convolution_1c746e" formatted="false">"\u2067الالتفاف\u2069"</string>
     <string name="text_convolution_206000">"\u2067الالتفاف: %1$s\u2069"</string>
-    <string name="text_convolution_ir_d15d63" formatted="false">"\u2067الالتفاف (IR)\u2069"</string>
     <string name="text_copies_0ebf61">"\u2067%1$s • النسخ: %2$s\u2069"</string>
     <string name="text_copies_the_queue_before_playback_up_to_100_tracks_and_512_mb_aae54a" formatted="false">"\u2067ينسخ قائمة الانتظار قبل التشغيل. حتى 100 مقطع و512 ميغابايت.\u2069"</string>
     <string name="text_copy_37e469">"\u2067نسخة من %1$s\u2069"</string>
     <string name="text_copy_code_6c1069" formatted="false">"\u2067نسخ الرمز\u2069"</string>
     <string name="text_copy_diagnostic_report_7c8feb" formatted="false">"\u2067نسخ تقرير التشخيص\u2069"</string>
     <string name="text_copy_pairing_address_fc506d" formatted="false">"\u2067نسخ عنوان الاقتران\u2069"</string>
-    <string name="text_copy_software_dsp_and_current_channel_settings_7c4573" formatted="false">"\u2067نسخ DSP البرمجي وإعدادات القنوات الحالية\u2069"</string>
-    <string name="text_copy_standard_settings_d03497" formatted="false">"\u2067نسخ الإعدادات القياسية\u2069"</string>
     <string name="text_copy_the_app_s_client_id_and_paste_it_below_d4d070" formatted="false">"\u2067انسخ معرّف العميل للتطبيق والصقه أدناه.\u2069"</string>
     <string name="text_copy_the_full_address_from_the_other_device_825ae9" formatted="false">"\u2067انسخ العنوان الكامل من الجهاز الآخر.\u2069"</string>
     <string name="text_copy_this_from_your_listenbrainz_profile_458b1a" formatted="false">"\u2067انسخ هذا من ملفك على ListenBrainz\u2069"</string>
-    <string name="text_copy_your_standard_software_eq_effects_and_mono_setting_into_an_e_4eccb4" formatted="false">"\u2067انسخ المعادل البرمجي القياسي والمؤثرات وإعداد الصوت الأحادي إلى رف قابل للتعديل بترتيب المعالجة الأصلي."</string>
-    <string name="text_copy_your_standard_sound_settings_into_separate_stages_and_place_61d4ee" formatted="false">"\u2067انسخ إعدادات الصوت القياسية إلى مراحل منفصلة وضع محدِّدًا مفعّلًا في النهاية بعد الالتفاف. هذا يغيّر ترتيب المعالجة.\u2069"</string>
     <string name="text_coral_d27ca6" formatted="false">"\u2067مرجاني\u2069"</string>
     <string name="text_corners_f1fb13" formatted="false">"\u2067الزوايا\u2069"</string>
     <string name="text_correct_57cbf9">"\u2067الصحيح: %1$s\u2069"</string>
@@ -445,7 +407,6 @@
     <string name="text_correction_7f2640" formatted="false">"\u2067التصحيح\u2069"</string>
     <string name="text_correction_added_to_the_rack_66be55" formatted="false">"\u2067تمت إضافة التصحيح إلى الرف.\u2069"</string>
     <string name="text_correction_generated_21f0fd" formatted="false">"\u2067تم إنشاء التصحيح.\u2069"</string>
-    <string name="text_corrections_are_generated_on_device_from_live_squig_link_measurem_eb5940">"\u2067تُنشأ التصحيحات على الجهاز من قياسات squig.link الحية نحو هدف %1$s.\u2069"</string>
     <string name="text_could_not_append_subchain_b7d429" formatted="false">"\u2067تعذّر إلحاق السلسلة الفرعية.\u2069"</string>
     <string name="text_could_not_append_this_correction_the_rack_was_not_changed_9f04fe" formatted="false">"\u2067تعذّر إلحاق هذا التصحيح. لم يتغير الرف.\u2069"</string>
     <string name="text_could_not_bind_this_output_15b372" formatted="false">"\u2067تعذّر ربط هذا المخرج.\u2069"</string>
@@ -457,7 +418,6 @@
     <string name="text_could_not_export_the_result_151bea" formatted="false">"\u2067تعذّر تصدير النتيجة.\u2069"</string>
     <string name="text_could_not_generate_a_correction_for_these_inputs_95156d" formatted="false">"\u2067تعذّر إنشاء تصحيح لهذه المدخلات.\u2069"</string>
     <string name="text_could_not_load_more_recommendations_try_again_552ce1" formatted="false">"\u2067تعذّر تحميل المزيد من التوصيات. حاول مرة أخرى.\u2069"</string>
-    <string name="text_could_not_load_presets_try_another_search_8452dd" formatted="false">"\u2067تعذّر تحميل الإعدادات المسبقة. جرّب بحثًا آخر.\u2069"</string>
     <string name="text_could_not_load_songs_check_your_library_connection_65bfc8" formatted="false">"\u2067تعذّر تحميل الأغاني. تحقق من اتصال مكتبتك.\u2069"</string>
     <string name="text_could_not_load_the_home_feed_try_again_f756b3" formatted="false">"\u2067تعذّر تحميل الصفحة الرئيسية. حاول مرة أخرى.\u2069"</string>
     <string name="text_could_not_load_the_ir_library_f5856d" formatted="false">"\u2067تعذّر تحميل مكتبة IR.\u2069"</string>
@@ -503,7 +463,6 @@
     <string name="text_couldn_t_download_the_update_try_again_5d009e" formatted="false">"\u2067تعذّر تنزيل التحديث. حاول مرة أخرى.\u2069"</string>
     <string name="text_couldn_t_fingerprint_this_file_ccbec4" formatted="false">"\u2067تعذّر إنشاء بصمة لهذا الملف\u2069"</string>
     <string name="text_couldn_t_load_8b7b6b" formatted="false">"\u2067تعذّر التحميل\u2069"</string>
-    <string name="text_couldn_t_load_a_supported_correction_check_your_connection_or_try_ee72f6" formatted="false">"\u2067تعذّر تحميل تصحيح مدعوم — تحقق من اتصالك أو جرّب قياسًا آخر\u2069"</string>
     <string name="text_couldn_t_load_this_feed_d1428a" formatted="false">"\u2067تعذّر تحميل هذه الخلاصة\u2069"</string>
     <string name="text_couldn_t_open_the_installer_you_can_also_download_the_update_from_c2a33f" formatted="false">"\u2067تعذّر فتح المثبّت. يمكنك أيضًا تنزيل التحديث من GitHub.\u2069"</string>
     <string name="text_couldn_t_play_this_search_a68a3a" formatted="false">"\u2067تعذّر تشغيل نتائج هذا البحث.\u2069"</string>
@@ -532,7 +491,6 @@
     <string name="text_creator_817b79" formatted="false">"\u2067المنشئ\u2069"</string>
     <string name="text_crossfade_00acfc" formatted="false">"\u2067التلاشي المتقاطع\u2069"</string>
     <string name="text_crossfade_primary_player_only_8e7de0" formatted="false">"\u2067التلاشي المتقاطع: المشغّل الرئيسي فقط.\u2069"</string>
-    <string name="text_crossfeed_8f1996">"\u2067التغذية المتقاطعة %1$s%%\u2069"</string>
     <string name="text_crossfeed_e6b7b4" formatted="false">"\u2067التغذية المتقاطعة\u2069"</string>
     <string name="text_cue_in_52bfaa" formatted="false">"\u2067نقطة الدخول\u2069"</string>
     <string name="text_cue_out_d4b49c" formatted="false">"\u2067نقطة الخروج\u2069"</string>
@@ -561,7 +519,6 @@
     <string name="text_db_8bb555">"%1$s ±%2$s dB"</string>
     <string name="text_db_e44622" formatted="false">"dB"</string>
     <string name="text_db_oct_29dc5a">"\u2067%1$s dB/أوكتاف\u2069"</string>
-    <string name="text_db_oct_f8e265">" \u2067· %1$s dB/أوكتاف\u2069"</string>
     <string name="text_dc_blocker_d73679" formatted="false">"\u2067حاجب التيار المستمر\u2069"</string>
     <string name="text_de_esser_1fe14b" formatted="false">"\u2067مزيل الصفير\u2069"</string>
     <string name="text_dec_997f59" formatted="false">"\u2067إنقاص\u2069"</string>
@@ -579,7 +536,6 @@
     <string name="text_delete_f6fdbe" formatted="false">"\u2067حذف\u2069"</string>
     <string name="text_delete_playlist_b55b18" formatted="false">"\u2067حذف قائمة التشغيل\u2069"</string>
     <string name="text_delete_preset_f004e2" formatted="false">"\u2067حذف الإعداد المسبق؟\u2069"</string>
-    <string name="text_delete_rule_784bef" formatted="false">"\u2067حذف القاعدة\u2069"</string>
     <string name="text_delete_your_current_audio_settings_will_stay_as_they_are_243d73">"\u2067حذف \"%1$s\"؟ ستبقى إعدادات الصوت الحالية كما هي.\u2069"</string>
     <string name="text_deleted_c338d3">"\u2067تم حذف %1$s.\u2069"</string>
     <string name="text_deleted_preset_4bf611" formatted="false">"\u2067تم حذف الإعداد المسبق\u2069"</string>
@@ -596,7 +552,6 @@
     <string name="text_detector_8e9b36" formatted="false">"\u2067الكاشف\u2069"</string>
     <string name="text_detector_frequency_7df85c" formatted="false">"\u2067تردد الكاشف\u2069"</string>
     <string name="text_detector_q_480b14" formatted="false">"\u2067Q الكاشف\u2069"</string>
-    <string name="text_device_library_887a24" formatted="false">"\u2067مكتبة الجهاز\u2069"</string>
     <string name="text_digital_sample_levels_eed86c" formatted="false">"\u2067مستويات العينات الرقمية\u2069"</string>
     <string name="text_direct_bc8152" formatted="false">"\u2067مباشر\u2069"</string>
     <string name="text_direct_usb_bypasses_aurora_s_processing_switch_to_processed_mode_4a9301" formatted="false">"\u2067يتجاوز وضع USB المباشر معالجة Aurora. انتقل إلى الوضع المُعالَج لربط الإعدادات المسبقة بهذا DAC.\u2069"</string>
@@ -623,7 +578,6 @@
     <string name="text_dot_matrix_d4d639" formatted="false">"\u2067مصفوفة نقطية\u2069"</string>
     <string name="text_double_tap_the_player_artwork_9ef287" formatted="false">"\u2067انقر مرتين على غلاف المشغّل\u2069"</string>
     <string name="text_double_tap_to_play_pause_d5e7e4" formatted="false">"\u2067النقر المزدوج للتشغيل / الإيقاف المؤقت\u2069"</string>
-    <string name="text_down_bf93e5" formatted="false">"\u2067لأسفل\u2069"</string>
     <string name="text_download_a479c9" formatted="false">"\u2067تنزيل\u2069"</string>
     <string name="text_download_complete_95efb3" formatted="false">"\u2067اكتمل التنزيل\u2069"</string>
     <string name="text_download_failed_check_your_connection_and_storage_then_try_again_3e9e00" formatted="false">"\u2067فشل التنزيل. تحقق من الاتصال والمساحة، ثم حاول مرة أخرى.\u2069"</string>
@@ -644,7 +598,6 @@
     <string name="text_downloads_a862c2" formatted="false">"\u2067التنزيلات\u2069"</string>
     <string name="text_downloads_are_stored_privately_inside_the_app_and_removed_when_yo_ffbbf6" formatted="false">"\u2067تُخزَّن التنزيلات بشكل خاص داخل التطبيق وتُزال عند إلغاء التثبيت.\u2069"</string>
     <string name="text_downloads_storage_f7c580" formatted="false">"\u2067التنزيلات والتخزين\u2069"</string>
-    <string name="text_drive_7a34a5">"\u2067التشبع %1$s%%\u2069"</string>
     <string name="text_drive_a02bb4" formatted="false">"\u2067التشبع\u2069"</string>
     <string name="text_dsd_files_d4d480" formatted="false">"\u2067ملفات DSD\u2069"</string>
     <string name="text_dst_decoder_license_1e3fba" formatted="false">"\u2067ترخيص مفكّك DST\u2069"</string>
@@ -658,12 +611,9 @@
     <string name="text_e_g_4e041c00d85a40d9_b863af" formatted="false">"e.g. 4e041c00d85a40d9…"</string>
     <string name="text_ear_gain_center_hz_213d07" formatted="false">"\u2067مركز كسب الأذن · Hz\u2069"</string>
     <string name="text_ear_gain_db_91d15e" formatted="false">"\u2067كسب الأذن · dB\u2069"</string>
-    <string name="text_earbuds_open_ear_9a037e" formatted="false">"\u2067سماعات أذن / مفتوحة\u2069"</string>
     <string name="text_earpiece_90fd41" formatted="false">"\u2067سماعة المكالمات\u2069"</string>
     <string name="text_edit_530164" formatted="false">"\u2067تعديل\u2069"</string>
     <string name="text_edit_artist_replacement_2b228e" formatted="false">"\u2067تعديل استبدال الفنان\u2069"</string>
-    <string name="text_edit_band_903859">"\u2067تعديل النطاق %1$s\u2069"</string>
-    <string name="text_edit_bind_e977d1" formatted="false">"\u2067تعديل / ربط\u2069"</string>
     <string name="text_edit_filter_32d3bd" formatted="false">"\u2067تعديل المرشّح\u2069"</string>
     <string name="text_edit_local_profile_6f9d95" formatted="false">"\u2067تعديل الملف الشخصي المحلي\u2069"</string>
     <string name="text_edit_mix_in_studio_5e8df8" formatted="false">"\u2067تعديل المزيج في الاستوديو\u2069"</string>
@@ -672,15 +622,12 @@
     <string name="text_edit_preset_rule_21254a" formatted="false">"\u2067تعديل قاعدة الإعداد المسبق\u2069"</string>
     <string name="text_edit_profile_15141e" formatted="false">"\u2067تعديل الملف الشخصي\u2069"</string>
     <string name="text_edit_rules_83bf03" formatted="false">"\u2067تعديل القواعد\u2069"</string>
-    <string name="text_edit_settings_aea819" formatted="false">"\u2067تعديل الإعدادات\u2069"</string>
     <string name="text_edit_smart_playlist_5fd608" formatted="false">"\u2067تعديل قائمة التشغيل الذكية\u2069"</string>
     <string name="text_edit_source_text_f113e8" formatted="false">"\u2067تعديل النص المصدر\u2069"</string>
     <string name="text_edit_tags_d8a5fc" formatted="false">"\u2067تعديل الوسوم\u2069"</string>
-    <string name="text_edit_the_active_rack_to_change_your_sound_792bcb" formatted="false">"\u2067عدّل الرف النشط لتغيير صوتك.\u2069"</string>
     <string name="text_effect_720b5d" formatted="false">"\u2067المؤثر\u2069"</string>
     <string name="text_electrical_estimate_from_headphone_sensitivity_not_an_acoustic_me_1f4d0c" formatted="false">"\u2067تقدير كهربائي من حساسية سماعة الرأس. ليس قياسًا صوتيًا.\u2069"</string>
     <string name="text_enable_20063a" formatted="false">"\u2067تفعيل\u2069"</string>
-    <string name="text_enable_convolution_558c8c" formatted="false">"\u2067تفعيل الالتفاف\u2069"</string>
     <string name="text_enable_convolution_in_equalizer_or_processing_rack_a19cc2" formatted="false">"\u2067فعّل الالتفاف في المعادل أو رف المعالجة.\u2069"</string>
     <string name="text_enable_this_source_in_advanced_audio_extensions_579558" formatted="false">"\u2067فعّل هذا المصدر من الصوت المتقدم ← الإضافات.\u2069"</string>
     <string name="text_enabled_df174a" formatted="false">"\u2067مفعّل\u2069"</string>
@@ -688,15 +635,12 @@
     <string name="text_encode_m_s_3c88d0" formatted="false">"\u2067ترميز M/S\u2069"</string>
     <string name="text_end_frame_e4064a" formatted="false">"\u2067إطار النهاية\u2069"</string>
     <string name="text_end_of_track_9923e9" formatted="false">"\u2067نهاية المقطع\u2069"</string>
-    <string name="text_engine_c1f65d" formatted="false">"\u2067المحرك\u2069"</string>
-    <string name="text_enhancers_465e88" formatted="false">"\u2067المحسّنات\u2069"</string>
     <string name="text_enter_3ffccb">"\u2067أدخل %1$s.\u2069"</string>
     <string name="text_enter_a_finite_number_for_every_setting_49042c" formatted="false">"\u2067أدخل رقمًا محدودًا لكل إعداد.\u2069"</string>
     <string name="text_enter_a_number_12f340" formatted="false">"\u2067أدخل رقمًا.\u2069"</string>
     <string name="text_enter_a_range_within_the_original_frames_8c9532" formatted="false">"\u2067أدخل نطاقًا ضمن الإطارات الأصلية.\u2069"</string>
     <string name="text_enter_a_whole_number_priority_dde963" formatted="false">"\u2067أدخل أولوية بعدد صحيح.\u2069"</string>
     <string name="text_enter_a_whole_number_sample_rate_badff4" formatted="false">"\u2067أدخل معدل عينات بعدد صحيح.\u2069"</string>
-    <string name="text_enter_at_least_two_characters_to_search_squig_link_ca1a71" formatted="false">"\u2067أدخل حرفين على الأقل للبحث في squig.link.\u2069"</string>
     <string name="text_enter_five_valid_numbers_17625b" formatted="false">"\u2067أدخل خمسة أرقام صالحة.\u2069"</string>
     <string name="text_enter_the_address_of_your_server_3f01ed">"\u2067أدخل عنوان خادم %1$s الخاص بك.\u2069"</string>
     <string name="text_enter_your_api_key_and_shared_secret_first_651d89" formatted="false">"\u2067أدخل مفتاح API والسر المشترك أولًا.\u2069"</string>
@@ -705,10 +649,6 @@
     <string name="text_episodes_49d641" formatted="false">"\u2067الحلقات\u2069"</string>
     <string name="text_eps_singles_f6feb2" formatted="false">"\u2067الأسطوانات القصيرة والأغاني المنفردة\u2069"</string>
     <string name="text_eq_bands_6b80aa">"\u2067المعادل · %1$s · النطاقات: %2$s\u2069"</string>
-    <string name="text_eq_curve_stays_below_0_db_no_preamp_needed_701882" formatted="false">"\u2067يبقى منحنى المعادل تحت 0 dB — لا حاجة إلى تضخيم مسبق\u2069"</string>
-    <string name="text_eq_device_presets_convolution_and_channels_4e2569" formatted="false">"\u2067المعادل وإعدادات الجهاز المسبقة والالتفاف والقنوات\u2069"</string>
-    <string name="text_eq_peak_1f_db_1f_db_headroom_1db199" formatted="false">"\u2067ذروة المعادل +%.1f dB · هامش %.1f dB\u2069"</string>
-    <string name="text_eq_peak_1f_db_clipping_by_1f_db_7e0752" formatted="false">"\u2067ذروة المعادل +%.1f dB · تشبّع بمقدار %.1f dB\u2069"</string>
     <string name="text_eq_response_only_preamp_trim_and_delay_are_separate_3441df" formatted="false">"\u2067استجابة المعادل فقط. التضخيم المسبق والتقليم والتأخير منفصلة.\u2069"</string>
     <string name="text_eq_text_7e59d7" formatted="false">"\u2067نص المعادل\u2069"</string>
     <string name="text_eq_text_must_be_256_kib_or_smaller_7631fb" formatted="false">"\u2067يجب ألا يتجاوز نص المعادل 256 كيلوبايت.\u2069"</string>
@@ -717,7 +657,6 @@
     <string name="text_equalizer_effects_e6ad57" formatted="false">"\u2067المعادل والمؤثرات\u2069"</string>
     <string name="text_estimated_sound_level_3d1a1a" formatted="false">"\u2067مستوى الصوت المقدّر\u2069"</string>
     <string name="text_estimated_uncertainty_db_99228f" formatted="false">"\u2067عدم اليقين المقدّر (±dB)\u2069"</string>
-    <string name="text_even_out_loud_quiet_passages_5f8fe4" formatted="false">"\u2067موازنة المقاطع الصاخبة والهادئة\u2069"</string>
     <string name="text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d" formatted="false">"\u2067كل 30 ثانية. حتى 2,880 عينة مخزّنة محليًا.\u2069"</string>
     <string name="text_exact_alarm_access_is_unavailable_android_may_delay_this_alarm_an_97544e" formatted="false">"\u2067الوصول إلى المنبّهات الدقيقة غير متاح. قد يؤخّر Android هذا المنبّه، وقد يُقيَّد التشغيل في الخلفية.\u2069"</string>
     <string name="text_exact_alarm_scheduled_afe593" formatted="false">"\u2067تمت جدولة منبّه دقيق\u2069"</string>
@@ -750,7 +689,6 @@
     <string name="text_extension_f88c4d" formatted="false">"\u2067الإضافة\u2069"</string>
     <string name="text_extension_is_unavailable_ad061c" formatted="false">"\u2067الإضافة غير متاحة.\u2069"</string>
     <string name="text_extensions_656bcf" formatted="false">"\u2067الإضافات\u2069"</string>
-    <string name="text_external_inputs_become_the_subchain_input_3057fb" formatted="false">"\u2067تصبح المدخلات الخارجية مدخل السلسلة الفرعية.\u2069"</string>
     <string name="text_fade_curve_7089cd" formatted="false">"\u2067منحنى التلاشي\u2069"</string>
     <string name="text_fade_in_6b46f2" formatted="false">"\u2067ظهور تدريجي\u2069"</string>
     <string name="text_fade_in_music_from_your_library_every_day_51b4c6" formatted="false">"\u2067ابدأ الموسيقى من مكتبتك بظهور تدريجي كل يوم\u2069"</string>
@@ -774,7 +712,6 @@
     <string name="text_finish_signing_in_and_wait_for_your_youtube_music_library_then_tr_c7f0dd" formatted="false">"\u2067أكمل تسجيل الدخول وانتظر ظهور مكتبتك على YouTube Music، ثم حاول مرة أخرى.\u2069"</string>
     <string name="text_fire_the_wake_to_music_alarm_at_the_precise_time_bbac52" formatted="false">"\u2067تشغيل منبّه الموسيقى في الوقت المحدد بدقة\u2069"</string>
     <string name="text_first_match_3faa83">"\u2067أول تطابق: %1$s\u2069"</string>
-    <string name="text_fit_correction_7446db" formatted="false">"\u2067ملاءمة التصحيح\u2069"</string>
     <string name="text_fit_details_generated_filters_e9ff9a" formatted="false">"\u2067تفاصيل الملاءمة والمرشحات المُنشأة\u2069"</string>
     <string name="text_fit_limits_ec1134" formatted="false">"\u2067حدود الملاءمة\u2069"</string>
     <string name="text_fitted_eq_3bc5ee" formatted="false">"\u2067المعادل المُلاءَم\u2069"</string>
@@ -806,7 +743,6 @@
     <string name="text_gain_96dd91" formatted="false">"\u2067الكسب\u2069"</string>
     <string name="text_gain_db_455951" formatted="false">"\u2067الكسب · dB\u2069"</string>
     <string name="text_gain_db_cad396">"\u2067الكسب: %1$s (%2$s dB)\u2069"</string>
-    <string name="text_gain_headroom_5903cd" formatted="false">"\u2067الكسب والهامش\u2069"</string>
     <string name="text_gain_reduction_692931" formatted="false">"\u2067تخفيض الكسب\u2069"</string>
     <string name="text_gapless_playback_439221" formatted="false">"\u2067تشغيل بلا فواصل\u2069"</string>
     <string name="text_gaps_mark_undefined_values_below_db_eb6309">"\u2067تشير الفجوات إلى قيم غير محددة تحت %1$s dB.\u2069"</string>
@@ -816,7 +752,6 @@
     <string name="text_generate_correction_3e0605" formatted="false">"\u2067إنشاء تصحيح\u2069"</string>
     <string name="text_generated_correction_saved_b3c6de" formatted="false">"\u2067تم حفظ التصحيح المُنشأ\u2069"</string>
     <string name="text_generated_filters_5e5075" formatted="false">"\u2067المرشحات المُنشأة\u2069"</string>
-    <string name="text_generated_result_091d15" formatted="false">"\u2067النتيجة المُنشأة\u2069"</string>
     <string name="text_generating_correction_b3c463" formatted="false">"\u2067جارٍ إنشاء التصحيح…\u2069"</string>
     <string name="text_genre_2aa31f" formatted="false">"\u2067النوع الموسيقي\u2069"</string>
     <string name="text_gestures_behaviour_9d13b8" formatted="false">"\u2067الإيماءات والسلوك\u2069"</string>
@@ -845,30 +780,21 @@
     <string name="text_hardware_attenuation_db_a52110" formatted="false">"\u2067التخفيض العتادي (dB)\u2069"</string>
     <string name="text_hardware_attenuation_db_f75679">"\u2067التخفيض العتادي: %1$s dB\u2069"</string>
     <string name="text_hardware_settings_changed_442104" formatted="false">"\u2067تغيّرت إعدادات العتاد\u2069"</string>
-    <string name="text_harmonics_17ba48" formatted="false">"\u2067التوافقيات\u2069"</string>
     <string name="text_harmonograph_225500" formatted="false">"\u2067الهارمونوغراف\u2069"</string>
     <string name="text_hdmi_output_8346ec" formatted="false">"\u2067إخراج HDMI\u2069"</string>
     <string name="text_headphone_calibration_6fc5b1" formatted="false">"\u2067معايرة سماعات الرأس\u2069"</string>
     <string name="text_headphone_calibration_and_local_level_history_3c0581" formatted="false">"\u2067معايرة سماعات الرأس وسجل المستويات المحلي\u2069"</string>
     <string name="text_headphone_name_3e45cb" formatted="false">"\u2067اسم سماعة الرأس\u2069"</string>
     <string name="text_headphones_453cce" formatted="false">"\u2067سماعات الرأس\u2069"</string>
-    <string name="text_headphones_earbuds_speakers_675d43" formatted="false">"\u2067سماعات الرأس والأذن ومكبرات الصوت\u2069"</string>
     <string name="text_headphones_ecc393">"\u2067سماعات الرأس: %1$s\u2069"</string>
     <string name="text_headphones_empty_for_output_default_cff188" formatted="false">"\u2067سماعات الرأس (اتركه فارغًا لافتراضي المخرج)\u2069"</string>
     <string name="text_headphones_optional_995b8e" formatted="false">"\u2067سماعات الرأس (اختياري)\u2069"</string>
-    <string name="text_headphones_studio_1f6f07" formatted="false">"\u2067سماعات الرأس / الاستوديو\u2069"</string>
-    <string name="text_headroom_39deaf" formatted="false">"\u2067الهامش\u2069"</string>
     <string name="text_health_3703cd" formatted="false">"\u2067الصحة\u2069"</string>
     <string name="text_hearing_aid_375267" formatted="false">"\u2067سماعة طبية\u2069"</string>
     <string name="text_hide_connection_details_64711a" formatted="false">"\u2067إخفاء تفاصيل الاتصال\u2069"</string>
-    <string name="text_hide_fit_details_1c2734" formatted="false">"\u2067إخفاء تفاصيل الملاءمة\u2069"</string>
-    <string name="text_hide_graph_0a1c33" formatted="false">"\u2067إخفاء الرسم البياني\u2069"</string>
-    <string name="text_hide_measurement_details_a40be4" formatted="false">"\u2067إخفاء تفاصيل القياس\u2069"</string>
     <string name="text_hide_password_e40123" formatted="false">"\u2067إخفاء كلمة المرور\u2069"</string>
-    <string name="text_hide_playback_size_fd99cc" formatted="false">"\u2067إخفاء حجم التشغيل\u2069"</string>
     <string name="text_hide_saved_accounts_d0e9da" formatted="false">"\u2067إخفاء الحسابات المحفوظة\u2069"</string>
     <string name="text_hide_setup_instructions_9a08e8" formatted="false">"\u2067إخفاء تعليمات الإعداد\u2069"</string>
-    <string name="text_hide_stage_meters_c123cc" formatted="false">"\u2067إخفاء مقاييس المراحل\u2069"</string>
     <string name="text_high_b1a595" formatted="false">"\u2067عالٍ\u2069"</string>
     <string name="text_high_crossover_ade7d1" formatted="false">"\u2067التقاطع العالي\u2069"</string>
     <string name="text_high_cut_609ed9" formatted="false">"\u2067قطع الترددات العالية\u2069"</string>
@@ -886,7 +812,6 @@
     <string name="text_hz_db_text_rew_d34904" formatted="false">"\u2067نص Hz/dB · REW\u2069"</string>
     <string name="text_identify_tracks_from_their_audio_51a42b" formatted="false">"\u2067التعرّف على المقاطع من صوتها\u2069"</string>
     <string name="text_identifying_883ba7" formatted="false">"\u2067جارٍ التعرّف…\u2069"</string>
-    <string name="text_iems_wireless_buds_d69c4c" formatted="false">"\u2067سماعات IEM / لاسلكية\u2069"</string>
     <string name="text_if_usb_is_unavailable_7d21fd" formatted="false">"\u2067إذا لم يكن USB متاحًا\u2069"</string>
     <string name="text_ignore_battery_optimization_77313f" formatted="false">"\u2067تجاهل تحسين البطارية\u2069"</string>
     <string name="text_image_could_not_be_imported_d64587" formatted="false">"\u2067تعذّر استيراد الصورة.\u2069"</string>
@@ -894,7 +819,6 @@
     <string name="text_imgur_client_id_f5e499" formatted="false">"\u2067معرّف عميل Imgur\u2069"</string>
     <string name="text_impedance_ohms_3727d3" formatted="false">"\u2067المعاوقة (أوم)\u2069"</string>
     <string name="text_import_1219ef">"\u2067استيراد %1$s\u2069"</string>
-    <string name="text_import_as_new_project_d6935b" formatted="false">"\u2067استيراد كمشروع جديد\u2069"</string>
     <string name="text_import_at_least_one_measurement_to_generate_a_correction_1ea427" formatted="false">"\u2067استورد قياسًا واحدًا على الأقل لإنشاء تصحيح.\u2069"</string>
     <string name="text_import_both_measurements_for_an_explicit_linked_average_aab3d2" formatted="false">"\u2067استورد القياسين للحصول على متوسط مرتبط صريح.\u2069"</string>
     <string name="text_import_correction_curve_1f6dae" formatted="false">"\u2067استيراد منحنى التصحيح\u2069"</string>
@@ -915,8 +839,6 @@
     <string name="text_imported_eq_1d62f7" formatted="false">"\u2067المعادل المستورد\u2069"</string>
     <string name="text_imported_magnitude_269bf4" formatted="false">"\u2067المقدار المستورد\u2069"</string>
     <string name="text_imported_playlist_37a186" formatted="false">"\u2067قائمة تشغيل مستوردة\u2069"</string>
-    <string name="text_imported_presets_stay_inactive_until_applied_cdd01b" formatted="false">"\u2067تبقى الإعدادات المسبقة المستوردة غير نشطة حتى تطبيقها.\u2069"</string>
-    <string name="text_imported_tap_apply_when_you_want_to_use_it_b70105">"\u2067تم استيراد %1$s. انقر على تطبيق عندما تريد استخدامه.\u2069"</string>
     <string name="text_imported_tracks_45fc79">"\u2067تم استيراد المقاطع: %1$s.\u2069"</string>
     <string name="text_importing_820599" formatted="false">"\u2067جارٍ الاستيراد…\u2069"</string>
     <string name="text_importing_correction_05d728" formatted="false">"\u2067جارٍ استيراد التصحيح...\u2069"</string>
@@ -927,7 +849,6 @@
     <string name="text_impulse_library_ff955d" formatted="false">"\u2067مكتبة النبضات\u2069"</string>
     <string name="text_impulse_responses_b2ac6e" formatted="false">"\u2067الاستجابات النبضية\u2069"</string>
     <string name="text_impulse_waveform_frames_112fd2">"\u2067شكل موجة النبضة %1$s، الإطارات: %2$s\u2069"</string>
-    <string name="text_in_ear_monitors_and_sealed_wireless_earbuds_match_the_model_and_a_a24f40" formatted="false">"\u2067سماعات المراقبة داخل الأذن والسماعات اللاسلكية المغلقة. طابق الطراز ووضع إلغاء الضوضاء.\u2069"</string>
     <string name="text_in_progress_choose_date_0239bc" formatted="false">"\u2067قيد التقدم · اختر التاريخ\u2069"</string>
     <string name="text_in_user_management_add_your_own_spotify_account_email_2a3bd3" formatted="false">"\u2067في User Management، أضف بريد حساب Spotify الخاص بك.\u2069"</string>
     <string name="text_include_the_album_and_artwork_caption_1d812f" formatted="false">"\u2067تضمين الألبوم وتعليق الغلاف\u2069"</string>
@@ -935,12 +856,8 @@
     <string name="text_includes_estimated_time_for_older_plays_647a36" formatted="false">"\u2067يتضمن وقتًا مقدّرًا لمرات التشغيل الأقدم.\u2069"</string>
     <string name="text_independent_left_right_d80711" formatted="false">"\u2067أيسر / أيمن مستقلان\u2069"</string>
     <string name="text_independent_output_8bb01a" formatted="false">"\u2067إخراج مستقل\u2069"</string>
-    <string name="text_independent_output_off_request_audio_focus_ee8c22" formatted="false">"\u2067الإخراج المستقل متوقف · طلب تركيز الصوت\u2069"</string>
     <string name="text_independent_output_on_other_apps_can_keep_playing_b84f60" formatted="false">"\u2067الإخراج المستقل مفعّل · يمكن للتطبيقات الأخرى مواصلة التشغيل\u2069"</string>
     <string name="text_ink_bloom_32d8dc" formatted="false">"\u2067تفتّح الحبر\u2069"</string>
-    <string name="text_input_b568d4" formatted="false">"\u2067الإدخال\u2069"</string>
-    <string name="text_input_gain_39981c">"\u2067كسب الإدخال %1$s\u2069"</string>
-    <string name="text_inputs_43db9d">"\u2067المدخلات: %1$s\u2069"</string>
     <string name="text_insert_before_the_rack_s_final_limiter_stage_99ab75" formatted="false">"\u2067أدرج قبل مرحلة المحدِّد الأخيرة في الرف.\u2069"</string>
     <string name="text_inspect_playback_94b689" formatted="false">"\u2067فحص التشغيل\u2069"</string>
     <string name="text_inspect_the_active_processing_after_applying_a_preset_c9b6f4" formatted="false">"\u2067فحص المعالجة النشطة بعد تطبيق إعداد مسبق\u2069"</string>
@@ -957,7 +874,6 @@
     <string name="text_invert_left_2baeba" formatted="false">"\u2067عكس الأيسر\u2069"</string>
     <string name="text_invert_right_b4bd7d" formatted="false">"\u2067عكس الأيمن\u2069"</string>
     <string name="text_ir_imported_08d0ed" formatted="false">"\u2067تم استيراد IR.\u2069"</string>
-    <string name="text_ir_library_46a40d" formatted="false">"\u2067مكتبة IR\u2069"</string>
     <string name="text_ir_library_unavailable_ba529f" formatted="false">"\u2067مكتبة IR غير متاحة\u2069"</string>
     <string name="text_ir_selected_9c0796" formatted="false">"\u2067تم اختيار IR.\u2069"</string>
     <string name="text_is_available_see_github_for_downloads_b3be50">"\u2067الإصدار %1$s متاح. راجع GitHub للتنزيلات.\u2069"</string>
@@ -975,14 +891,12 @@
     <string name="text_keep_manual_settings_after_reconnecting_2f0892" formatted="false">"\u2067الإبقاء على الإعدادات اليدوية بعد إعادة الاتصال.\u2069"</string>
     <string name="text_keep_playing_similar_tracks_when_the_queue_ends_172967" formatted="false">"\u2067مواصلة تشغيل مقاطع مشابهة عند انتهاء قائمة الانتظار\u2069"</string>
     <string name="text_keep_scanning_playback_running_in_the_background_2e56ee" formatted="false">"\u2067إبقاء الفحص والتشغيل يعملان في الخلفية\u2069"</string>
-    <string name="text_keep_the_settings_while_passing_this_stage_unchanged_4d9857" formatted="false">"\u2067الإبقاء على الإعدادات مع تمرير هذه المرحلة دون تغيير\u2069"</string>
     <string name="text_keep_your_playlists_and_likes_close_explore_recommendations_along_fc1542" formatted="false">"\u2067أبقِ قوائم التشغيل والإعجابات قريبة. استكشف التوصيات إلى جانب مكتباتك المحلية ومكتبات الخادم.\u2069"</string>
     <string name="text_key_saved_163134" formatted="false">"\u2067تم حفظ المفتاح\u2069"</string>
     <string name="text_khz_32b265">"%1$s kHz · %2$s"</string>
     <string name="text_khz_368e33">"%1$s · %2$s kHz"</string>
     <string name="text_khz_dd177d">"%1$s kHz"</string>
     <string name="text_knee_116ee8" formatted="false">"\u2067الركبة\u2069"</string>
-    <string name="text_l_08eea2">"L %1$s%%"</string>
     <string name="text_l_1f_r_1f_ms_00e48f" formatted="false">"\u2067L %.1f · R %.1f مللي ثانية\u2069"</string>
     <string name="text_l_r_db_31102b">"L %1$s · R %2$s · ±%3$s dB"</string>
     <string name="text_last_fm_error_54ddf2">"\u2067خطأ Last.fm %1$s: %2$s\u2069"</string>
@@ -1011,8 +925,6 @@
     <string name="text_left_right_points_a4e1b9">"\u2067يسار %1$s · يمين %2$s نقطة · %3$s\u2069"</string>
     <string name="text_left_trim_9ad513" formatted="false">"\u2067تقليم اليسار\u2069"</string>
     <string name="text_left_trim_db_27818d" formatted="false">"\u2067تقليم اليسار - dB\u2069"</string>
-    <string name="text_legacy_dsp_block_cfa47f" formatted="false">"\u2067كتلة DSP القديمة\u2069"</string>
-    <string name="text_legacy_dsp_settings_9a91d5" formatted="false">"\u2067إعدادات DSP القديمة\u2069"</string>
     <string name="text_less_than_6bb2aa" formatted="false">"\u2067أقل من\u2069"</string>
     <string name="text_level_matched_a_b_and_blind_abx_611108" formatted="false">"\u2067A/B بمستوى متطابق وABX أعمى\u2069"</string>
     <string name="text_level_normalization_31c168" formatted="false">"\u2067تسوية المستوى\u2069"</string>
@@ -1056,7 +968,6 @@
     <string name="text_live_65c821" formatted="false">"\u2067مباشر\u2069"</string>
     <string name="text_live_6990f0" formatted="false">"\u2067مباشر\u2069"</string>
     <string name="text_live_preview_d44c24" formatted="false">"  \u2067معاينة مباشرة\u2069"</string>
-    <string name="text_live_squig_link_308ef5" formatted="false">"\u2067squig.link مباشر\u2069"</string>
     <string name="text_live_stations_f40694" formatted="false">"\u2067محطات مباشرة\u2069"</string>
     <string name="text_load_audio_preset_1be2c8" formatted="false">"\u2067تحميل إعداد صوت مسبق\u2069"</string>
     <string name="text_load_audio_preset_24bd13" formatted="false">"\u2067تحميل إعداد الصوت المسبق؟\u2069"</string>
@@ -1102,7 +1013,6 @@
     <string name="text_magnitude_f2c18d" formatted="false">"\u2067المقدار\u2069"</string>
     <string name="text_magnitude_phase_and_group_delay_for_this_stage_b32404" formatted="false">"\u2067المقدار والطور والتأخير الجماعي لهذه المرحلة\u2069"</string>
     <string name="text_make_room_for_your_own_mix_7600ed" formatted="false">"\u2067أفسح المجال لمزيجك الخاص\u2069"</string>
-    <string name="text_make_up_gain_5dc858" formatted="false">"\u2067كسب التعويض\u2069"</string>
     <string name="text_make_yourself_at_home_3ea2e2" formatted="false">"\u2067البيت بيتك.\u2069"</string>
     <string name="text_makeup_21c25b" formatted="false">"\u2067التعويض\u2069"</string>
     <string name="text_makeup_ae8f55">"\u2067التعويض %1$s\u2069"</string>
@@ -1113,7 +1023,7 @@
     <string name="text_mark_all_read_8958e2" formatted="false">"\u2067تعليم الكل كمقروء\u2069"</string>
     <string name="text_master_controls_1c46ae" formatted="false">"\u2067عناصر التحكم الرئيسية\u2069"</string>
     <string name="text_master_level_2293c4" formatted="false">"\u2067المستوى الرئيسي\u2069"</string>
-    <string name="text_match_033520" formatted="false">"\u2067مطابقة\u2069"</string>
+    <string name="text_match_033520" formatted="false">"\u2067يجب أن يطابق\u2069"</string>
     <string name="text_match_close_tempos_up_to_6_8b3c61" formatted="false">"\u2067مطابقة الإيقاعات المتقاربة (حتى 6%)\u2069"</string>
     <string name="text_match_mean_200_2000_hz_b8838a" formatted="false">"\u2067مطابقة المتوسط 200–2000 Hz\u2069"</string>
     <string name="text_match_mean_levels_over_200_2000_hz_31a6ab" formatted="false">"\u2067مطابقة متوسط المستويات عبر 200–2000 Hz\u2069"</string>
@@ -1139,19 +1049,15 @@
     <string name="text_maximum_treble_q_659c12" formatted="false">"\u2067أقصى Q للترددات العالية\u2069"</string>
     <string name="text_may_re_ask_on_reconnect_aurora_re_requests_automatically_when_bit_23facf" formatted="false">"قد يطلب DAC الإذن مجددًا عند إعادة التوصيل — يعيد Aurora الطلب تلقائيًا عند تفعيل وضع bit-perfect.\u2069"</string>
     <string name="text_me_b4d362" formatted="false">"\u2067أنا\u2069"</string>
-    <string name="text_measure_loudness_ebu_r128_to_level_playback_volume_30f01c" formatted="false">"\u2067قياس الجهارة (EBU R128) لموازنة مستوى صوت التشغيل\u2069"</string>
     <string name="text_measured_955037" formatted="false">"\u2067مُقاس\u2069"</string>
     <string name="text_measured_android_volume_points_e77c92" formatted="false">"\u2067نقاط مستوى صوت Android المقاسة\u2069"</string>
     <string name="text_measured_attenuation_after_the_dac_gain_use_0_for_a_verified_fixe_5ff94a" formatted="false">"\u2067التخفيض المقاس بعد كسب DAC. استخدم 0 لمخرج ثابت تم التحقق منه.\u2069"</string>
     <string name="text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789" formatted="false">"\u2067تستخدم مرشحات سماعات الرأس المكانية المقاسة نبضات WAV ستيريو حقيقية.\u2069"</string>
-    <string name="text_measured_presets_for_wired_and_bluetooth_headphones_earbuds_and_s_dbd541" formatted="false">"\u2067إعدادات مسبقة مقاسة لسماعات الرأس السلكية والبلوتوث وسماعات الأذن ومكبرات الصوت.\u2069"</string>
-    <string name="text_measured_speaker_correction_from_spinorama_including_bluetooth_mo_beaf02" formatted="false">"\u2067تصحيح مكبرات صوت مقاس من Spinorama، بما في ذلك طرازات البلوتوث. لا يزال الموضع وصوتيات الغرفة يؤثران في النتيجة.\u2069"</string>
     <string name="text_measured_target_level_offsets_640c07">"\u2067إزاحات مستوى القياس / الهدف: %1$s / %2$s\u2069"</string>
     <string name="text_measurement_details_edeee9" formatted="false">"\u2067تفاصيل القياس\u2069"</string>
     <string name="text_measurement_name_18f280" formatted="false">"\u2067اسم القياس\u2069"</string>
     <string name="text_measurement_text_must_be_512_kib_or_smaller_36d9de" formatted="false">"\u2067يجب ألا يتجاوز نص القياس 512 كيلوبايت.\u2069"</string>
     <string name="text_measurement_tuning_815052" formatted="false">"\u2067ضبط القياس\u2069"</string>
-    <string name="text_measurements_target_b6da10" formatted="false">"\u2067القياسات والهدف\u2069"</string>
     <string name="text_measurements_targets_and_saved_correction_projects_d6f94e" formatted="false">"\u2067القياسات والأهداف ومشاريع التصحيح المحفوظة\u2069"</string>
     <string name="text_merge_all_sources_004b13" formatted="false">"\u2067دمج كل المصادر\u2069"</string>
     <string name="text_metadata_lookups_af4cbd" formatted="false">"\u2067عمليات البحث عن البيانات الوصفية\u2069"</string>
@@ -1185,7 +1091,6 @@
     <string name="text_mix_tracklist_a8a9ff" formatted="false">"\u2067قائمة مقاطع المزيج\u2069"</string>
     <string name="text_mode_a7b93d" formatted="false">"\u2067الوضع\u2069"</string>
     <string name="text_modulation_f3c1a2" formatted="false">"\u2067التعديل\u2069"</string>
-    <string name="text_mono_audio_b977b4" formatted="false">"\u2067صوت أحادي\u2069"</string>
     <string name="text_mono_audio_channel_processing_and_tone_6a5bfe" formatted="false">"\u2067الصوت الأحادي ومعالجة القنوات والنغمة\u2069"</string>
     <string name="text_mono_bass_b1ddea" formatted="false">"\u2067جهير أحادي\u2069"</string>
     <string name="text_mono_bass_cutoff_605472" formatted="false">"\u2067قطع الجهير الأحادي\u2069"</string>
@@ -1199,8 +1104,6 @@
     <string name="text_most_played_14202e" formatted="false">"\u2067الأكثر تشغيلًا\u2069"</string>
     <string name="text_motion_quality_364852" formatted="false">"\u2067الحركة والجودة\u2069"</string>
     <string name="text_move_down_260ff8" formatted="false">"\u2067نقل لأسفل\u2069"</string>
-    <string name="text_move_down_533269">"\u2067نقل %1$s لأسفل\u2069"</string>
-    <string name="text_move_up_a55bd8">"\u2067نقل %1$s لأعلى\u2069"</string>
     <string name="text_move_up_b4f57c" formatted="false">"\u2067نقل لأعلى\u2069"</string>
     <string name="text_ms_1191ce">"\u2067%1$s مللي ثانية\u2069"</string>
     <string name="text_ms_delay_3db8d0">"\u2067تأخير %1$s مللي ثانية\u2069"</string>
@@ -1255,17 +1158,15 @@
     <string name="text_no_match_3518df" formatted="false">"\u2067لا تطابق\u2069"</string>
     <string name="text_no_matches_found_a68d28" formatted="false">"\u2067لم يُعثر على تطابقات\u2069"</string>
     <string name="text_no_matching_rule_6426f8" formatted="false">"\u2067لا توجد قاعدة مطابقة\u2069"</string>
-    <string name="text_no_measured_presets_found_try_another_model_name_or_device_catego_06b64c" formatted="false">"\u2067لم يُعثر على إعدادات مسبقة مقاسة. جرّب اسم طراز أو فئة جهاز أخرى.\u2069"</string>
     <string name="text_no_measurement_imported_1dca9a" formatted="false">"\u2067لم يتم استيراد قياس\u2069"</string>
     <string name="text_no_output_8ffd4d" formatted="false">"\u2067لا يوجد مخرج\u2069"</string>
     <string name="text_no_public_release_is_available_yet_54a115" formatted="false">"\u2067لا يوجد إصدار عام بعد.\u2069"</string>
     <string name="text_no_receivers_found_ec71c6" formatted="false">"\u2067لم يُعثر على مستقبلات.\u2069"</string>
     <string name="text_no_replacement_rules_b1f9fb" formatted="false">"\u2067لا توجد قواعد استبدال\u2069"</string>
     <string name="text_no_results_b993b0" formatted="false">"\u2067لا توجد نتائج\u2069"</string>
-    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"\u2067لا توجد استجابات نبضية محفوظة.\u2069"</string>
+    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"\u2067لا توجد استجابات نبضية محفوظة\u2069"</string>
     <string name="text_no_saved_presets_yet_a819ff" formatted="false">"\u2067لا توجد إعدادات مسبقة محفوظة بعد\u2069"</string>
-    <string name="text_no_saved_projects_7102b1" formatted="false">"\u2067لا توجد مشاريع محفوظة.\u2069"</string>
-    <string name="text_no_saved_subchains_27969b" formatted="false">"\u2067لا توجد سلاسل فرعية محفوظة.\u2069"</string>
+    <string name="text_no_saved_projects_7102b1" formatted="false">"\u2067لا توجد مشاريع محفوظة\u2069"</string>
     <string name="text_no_saved_targets_dd2df6" formatted="false">"\u2067لا توجد أهداف محفوظة.\u2069"</string>
     <string name="text_no_shows_found_2f293b" formatted="false">"\u2067لم يُعثر على برامج\u2069"</string>
     <string name="text_no_songs_e6bbe2" formatted="false">"\u2067لا توجد أغانٍ\u2069"</string>
@@ -1326,7 +1227,6 @@
     <string name="text_optional_publishes_local_and_private_server_covers_563e93" formatted="false">"\u2067اختياري: ينشر أغلفة الخوادم المحلية والخاصة\u2069"</string>
     <string name="text_orb_980143" formatted="false">"\u2067كرة\u2069"</string>
     <string name="text_original_c0a806" formatted="false">"\u2067الأصلي\u2069"</string>
-    <string name="text_original_effect_order_949d7d" formatted="false">"\u2067ترتيب المؤثرات الأصلي\u2069"</string>
     <string name="text_original_frames_26e777">"\u2067الأصلي: الإطارات %1$s · %2$s\u2069"</string>
     <string name="text_original_selected_634e39" formatted="false">"\u2067تم اختيار الأصلي\u2069"</string>
     <string name="text_other_branches_align_automatically_at_each_mix_e6de43" formatted="false">"\u2067تتحاذى الفروع الأخرى تلقائيًا عند كل مزج.\u2069"</string>
@@ -1343,7 +1243,6 @@
     <string name="text_output_presets_8523fd" formatted="false">"\u2067إعدادات الإخراج المسبقة\u2069"</string>
     <string name="text_output_rules_unavailable_e638bb" formatted="false">"\u2067قواعد الإخراج غير متاحة.\u2069"</string>
     <string name="text_output_unknown_ef4fdb" formatted="false">"\u2067المخرج غير معروف\u2069"</string>
-    <string name="text_over_ear_and_on_ear_headphones_including_studio_and_bluetooth_mod_d79653" formatted="false">"\u2067سماعات رأس محيطة بالأذن وفوق الأذن، بما في ذلك طرازات الاستوديو والبلوتوث.\u2069"</string>
     <string name="text_overlap_headroom_c1a0a1" formatted="false">"\u2067هامش التداخل\u2069"</string>
     <string name="text_overlay_249450" formatted="false">"\u2067تراكب\u2069"</string>
     <string name="text_oversampling_75358a" formatted="false">"\u2067زيادة معدل العينات\u2069"</string>
@@ -1355,7 +1254,6 @@
     <string name="text_pairing_address_0a7563" formatted="false">"\u2067عنوان الاقتران\u2069"</string>
     <string name="text_pairing_code_309e30" formatted="false">"\u2067رمز الاقتران\u2069"</string>
     <string name="text_pan_left_right_ef4fc7" formatted="false">"\u2067التوزيع · يسار / يمين\u2069"</string>
-    <string name="text_parametric_bands_68b3db">"\u2067النطاقات البارامترية: %1$s · %2$s\u2069"</string>
     <string name="text_parametric_eq_02ed4c">"\u2067المعادل البارامتري · %1$s %2$s\u2069"</string>
     <string name="text_parametric_eq_6e40f9" formatted="false">"\u2067المعادل البارامتري\u2069"</string>
     <string name="text_parametric_eq_text_exported_257cfa" formatted="false">"\u2067تم تصدير نص المعادل البارامتري.\u2069"</string>
@@ -1440,14 +1338,11 @@
     <string name="text_podcasts_fd52b4" formatted="false">"\u2067البودكاست\u2069"</string>
     <string name="text_points_d46e78">"\u2067النقاط: %1$s · %2$s–%3$s\u2069"</string>
     <string name="text_points_ee82a2">"\u2067%1$s · النقاط: %2$s\u2069\n\u2067%3$s–%4$s\u2069"</string>
-    <string name="text_policy_bb9cf1" formatted="false">"\u2067السياسة\u2069"</string>
     <string name="text_popular_9bc2c5" formatted="false">"\u2067الشائع\u2069"</string>
     <string name="text_popular_worldwide_b0f24f" formatted="false">"\u2067الشائع عالميًا\u2069"</string>
     <string name="text_position_calibration_notes_57c1cf" formatted="false">"\u2067الموضع والمعايرة والملاحظات\u2069"</string>
     <string name="text_power_c2b6b5" formatted="false">"\u2067القدرة\u2069"</string>
     <string name="text_powers_sonic_radio_auto_dj_and_mix_transitions_4e309b" formatted="false">"\u2067يشغّل راديو Sonic والمنسّق التلقائي وانتقالات المزج\u2069"</string>
-    <string name="text_pre_amp_7b79c8" formatted="false">"\u2067التضخيم المسبق\u2069"</string>
-    <string name="text_pre_amp_db_84974b">"\u2067التضخيم المسبق %1$s dB\u2069"</string>
     <string name="text_pre_delay_966730" formatted="false">"\u2067التأخير المسبق\u2069"</string>
     <string name="text_preamp_covers_this_fit_only_other_stages_may_add_gain_7864ec" formatted="false">"\u2067يغطي التضخيم المسبق هذه الملاءمة فقط. قد تضيف مراحل أخرى كسبًا.\u2069"</string>
     <string name="text_preamp_fa89ca" formatted="false">"\u2067التضخيم المسبق\u2069"</string>
@@ -1473,31 +1368,25 @@
     <string name="text_preset_rules_c9d4d1" formatted="false">"\u2067قواعد الإعدادات المسبقة\u2069"</string>
     <string name="text_preset_rules_unavailable_2c7cba" formatted="false">"\u2067قواعد الإعدادات المسبقة غير متاحة.\u2069"</string>
     <string name="text_presets_e709e7" formatted="false">"\u2067الإعدادات المسبقة\u2069"</string>
-    <string name="text_presets_showing_72ab09">"\u2067الإعدادات المسبقة: %1$s · المعروض: %2$s\u2069"</string>
     <string name="text_presets_unavailable_d18129" formatted="false">"\u2067الإعدادات المسبقة غير متاحة\u2069"</string>
     <string name="text_preview_artist_tag_ed9b03" formatted="false">"\u2067معاينة وسم الفنان\u2069"</string>
     <string name="text_preview_f1fbb2" formatted="false">"\u2067معاينة\u2069"</string>
     <string name="text_previous_50f942" formatted="false">"\u2067السابق\u2069"</string>
-    <string name="text_previous_stage_252786" formatted="false">"\u2067المرحلة السابقة\u2069"</string>
     <string name="text_previously_played_bf618e">"\u2067تم تشغيله سابقًا  •  %1$s\u2069"</string>
     <string name="text_primary_a9a96e" formatted="false">"\u2067أساسي\u2069"</string>
     <string name="text_primary_player_since_creation_a2795e" formatted="false">"\u2067المشغّل الرئيسي، منذ الإنشاء.\u2069"</string>
     <string name="text_priority_0168ee">"\u2067الأولوية %1$s · %2$s\u2069"</string>
-    <string name="text_priority_1000_to_1000_eb6c32" formatted="false">"\u2067الأولوية (من -1000 إلى 1000)\u2069"</string>
     <string name="text_private_session_ec7cef" formatted="false">"\u2067جلسة خاصة\u2069"</string>
     <string name="text_processed_8291b2" formatted="false">"\u2067مُعالَج\u2069"</string>
     <string name="text_processed_playback_uses_the_current_effects_when_each_track_start_23b137" formatted="false">"\u2067يستخدم التشغيل المعالَج المؤثرات الحالية عند بدء كل مقطع. تغيير السرعة والتلاشي المتقاطع غير متاحين.\u2069"</string>
     <string name="text_processing_e63451" formatted="false">"\u2067المعالجة\u2069"</string>
-    <string name="text_processing_mode_7f4d30" formatted="false">"\u2067وضع المعالجة\u2069"</string>
     <string name="text_processing_rack_f7dff1" formatted="false">"\u2067رف المعالجة\u2069"</string>
     <string name="text_processing_tuning_and_extensions_d9a2fc" formatted="false">"\u2067المعالجة والضبط والإضافات\u2069"</string>
     <string name="text_profile_ff4fc0" formatted="false">"\u2067الملف الشخصي\u2069"</string>
     <string name="text_progress_1b9027" formatted="false">"\u2067التقدم\u2069"</string>
     <string name="text_project_exported_4c0502" formatted="false">"\u2067تم تصدير المشروع.\u2069"</string>
-    <string name="text_project_files_playback_3c21f3" formatted="false">"\u2067ملفات المشروع والتشغيل\u2069"</string>
     <string name="text_project_name_ab9773" formatted="false">"\u2067اسم المشروع\u2069"</string>
     <string name="text_project_notes_7b2dc5" formatted="false">"\u2067ملاحظات المشروع\u2069"</string>
-    <string name="text_project_saved_3a58a0" formatted="false">"\u2067تم حفظ المشروع\u2069"</string>
     <string name="text_project_saved_bebad7" formatted="false">"\u2067تم حفظ المشروع.\u2069"</string>
     <string name="text_projects_keep_their_saved_target_copy_f1d9a0" formatted="false">"\u2067تحتفظ المشاريع بنسختها المحفوظة من الهدف.\u2069"</string>
     <string name="text_prominent_4b3579" formatted="false">"\u2067بارز\u2069"</string>
@@ -1510,11 +1399,7 @@
     <string name="text_purpose_listening_setup_observations_16e335" formatted="false">"\u2067الغرض وإعداد الاستماع والملاحظات\u2069"</string>
     <string name="text_push_notifications_03be2f" formatted="false">"\u2067الإشعارات الفورية\u2069"</string>
     <string name="text_queue_d325fc" formatted="false">"\u2067قائمة الانتظار\u2069"</string>
-    <string name="text_r_6b99ea">"R %1$s%%"</string>
-    <string name="text_r_peak_rms_dbfs_885a75">"\u2067R   الذروة %1$s · RMS %2$s dBFS\u2069"</string>
-    <string name="text_rack_f93caa" formatted="false">"\u2067الرف\u2069"</string>
     <string name="text_rack_inactive_preview_only_41e71b" formatted="false">"\u2067الرف غير نشط · معاينة فقط\u2069"</string>
-    <string name="text_rack_mode_stays_active_this_changes_playback_5703ec" formatted="false">"\u2067يبقى وضع الرف نشطًا؛ هذا يغيّر التشغيل.\u2069"</string>
     <string name="text_rack_restored_64ad64" formatted="false">"\u2067تمت استعادة الرف.\u2069"</string>
     <string name="text_radial_spectrum_477a35" formatted="false">"\u2067طيف شعاعي\u2069"</string>
     <string name="text_radial_wave_03beca" formatted="false">"\u2067موجة شعاعية\u2069"</string>
@@ -1548,20 +1433,16 @@
     <string name="text_reflect_the_spectrum_612298" formatted="false">"\u2067عكس الطيف\u2069"</string>
     <string name="text_refresh_56e3ba" formatted="false">"\u2067تحديث\u2069"</string>
     <string name="text_related_settings_661f04" formatted="false">"\u2067إعدادات ذات صلة\u2069"</string>
-    <string name="text_relative_volume_compensation_119ef9" formatted="false">"\u2067تعويض مستوى الصوت النسبي\u2069"</string>
     <string name="text_release_d41f56" formatted="false">"\u2067التحرير\u2069"</string>
     <string name="text_release_notes_cd5af7" formatted="false">"\u2067ملاحظات الإصدار\u2069"</string>
     <string name="text_reload_cce715" formatted="false">"\u2067إعادة التحميل\u2069"</string>
-    <string name="text_remove_436e1a">"\u2067إزالة %1$s؟\u2069"</string>
     <string name="text_remove_4d28b5">"\u2067إزالة %1$s\u2069"</string>
     <string name="text_remove_all_downloads_7bd406" formatted="false">"\u2067إزالة كل التنزيلات\u2069"</string>
-    <string name="text_remove_band_fb769d" formatted="false">"\u2067إزالة النطاق\u2069"</string>
     <string name="text_remove_download_147742" formatted="false">"\u2067إزالة التنزيل\u2069"</string>
     <string name="text_remove_downloads_cbe8be" formatted="false">"\u2067إزالة التنزيلات\u2069"</string>
     <string name="text_remove_e96390" formatted="false">"\u2067إزالة\u2069"</string>
     <string name="text_remove_from_liked_9d1568" formatted="false">"\u2067إزالة من المفضلة\u2069"</string>
     <string name="text_remove_from_mix_a1651c">"\u2067إزالة %1$s من المزيج\u2069"</string>
-    <string name="text_remove_input_d3f475" formatted="false">"\u2067إزالة الإدخال\u2069"</string>
     <string name="text_remove_rule_e0d4ff" formatted="false">"\u2067إزالة القاعدة\u2069"</string>
     <string name="text_remove_separator_8580c6" formatted="false">"\u2067إزالة الفاصل\u2069"</string>
     <string name="text_removed_download_8ad8f9" formatted="false">"\u2067تمت إزالة التنزيل\u2069"</string>
@@ -1586,11 +1467,9 @@
     <string name="text_replacement_rules_will_be_kept_6ce6ce" formatted="false">"\u2067سيتم الاحتفاظ بقواعد الاستبدال\u2069"</string>
     <string name="text_replaces_and_clears_the_generated_correction_a7baba">"\u2067يستبدل %1$s ويمسح التصحيح المُنشأ.\u2069"</string>
     <string name="text_replaygain_and_volume_leveling_39af19" formatted="false">"\u2067ReplayGain وموازنة مستوى الصوت\u2069"</string>
-    <string name="text_replaygain_off_d67cdc" formatted="false">"\u2067ReplayGain متوقف\u2069"</string>
     <string name="text_report_plays_to_your_server_262da5" formatted="false">"\u2067مزامنة السجل وما يُشغَّل الآن مع مصدر موسيقاك\u2069"</string>
     <string name="text_required_for_audio_identification_e2b915" formatted="false">"\u2067مطلوب للتعرّف على الصوت\u2069"</string>
     <string name="text_reset_defaults_7871b3" formatted="false">"\u2067استعادة الإعدادات الافتراضية\u2069"</string>
-    <string name="text_reset_graphic_eq_ace461" formatted="false">"\u2067إعادة ضبط المعادل الرسومي\u2069"</string>
     <string name="text_reset_to_default_39c90e" formatted="false">"\u2067إعادة الضبط إلى الافتراضي\u2069"</string>
     <string name="text_response_6e617e" formatted="false">"\u2067الاستجابة\u2069"</string>
     <string name="text_restart_aurora_to_activate_the_changed_output_or_engine_settings_b7046b" formatted="false">" \u2067أعد تشغيل Aurora لتفعيل إعدادات الإخراج أو المحرك المتغيّرة.\u2069"</string>
@@ -1602,7 +1481,6 @@
     <string name="text_reverb_052ba8" formatted="false">"\u2067الصدى\u2069"</string>
     <string name="text_reverting_correction_6de6e2" formatted="false">"\u2067جارٍ التراجع عن التصحيح...\u2069"</string>
     <string name="text_review_append_to_rack_8cbb43" formatted="false">"\u2067مراجعة وإلحاق بالرف\u2069"</string>
-    <string name="text_review_what_the_text_file_includes_before_saving_feb089" formatted="false">"\u2067راجع محتوى الملف النصي قبل الحفظ\u2069"</string>
     <string name="text_revoke_0be720" formatted="false">"\u2067إلغاء الإذن\u2069"</string>
     <string name="text_rig_404b11">"\u2067التجهيز: %1$s\u2069"</string>
     <string name="text_rig_microphone_coupler_ccd9a6" formatted="false">"\u2067التجهيز / الميكروفون / الوصلة\u2069"</string>
@@ -1640,18 +1518,14 @@
     <string name="text_save_as_reusable_target_8c3b0f" formatted="false">"\u2067الحفظ كهدف قابل لإعادة الاستخدام\u2069"</string>
     <string name="text_save_calibration_a1068b" formatted="false">"\u2067حفظ المعايرة\u2069"</string>
     <string name="text_save_changes_179359" formatted="false">"\u2067حفظ التغييرات\u2069"</string>
-    <string name="text_save_current_settings_0eaab9" formatted="false">"\u2067حفظ الإعدادات الحالية\u2069"</string>
     <string name="text_save_details_470658" formatted="false">"\u2067حفظ التفاصيل\u2069"</string>
     <string name="text_save_e7ced9">"\u2067حفظ %1$s\u2069"</string>
     <string name="text_save_efc007" formatted="false">"\u2067حفظ\u2069"</string>
-    <string name="text_save_eq_effects_loudness_and_output_settings_cfa9ad" formatted="false">"\u2067احفظ المعادل والمؤثرات والجهارة وإعدادات الإخراج.\u2069"</string>
     <string name="text_save_export_project_json_9f2b2c" formatted="false">"\u2067حفظ وتصدير JSON للمشروع\u2069"</string>
     <string name="text_save_failed_0a4444" formatted="false">"\u2067فشل الحفظ\u2069"</string>
-    <string name="text_save_inspect_3831d9" formatted="false">"\u2067حفظ وفحص\u2069"</string>
     <string name="text_save_leave_fc9cb3" formatted="false">"\u2067حفظ ومغادرة\u2069"</string>
     <string name="text_save_level_samples_c79a47" formatted="false">"\u2067حفظ عينات المستوى\u2069"</string>
     <string name="text_save_mix_bba953" formatted="false">"\u2067حفظ المزيج\u2069"</string>
-    <string name="text_save_or_append_stages_5f0cc3" formatted="false">"\u2067حفظ المراحل أو إلحاقها\u2069"</string>
     <string name="text_save_picture_ccdb19" formatted="false">"\u2067حفظ الصورة\u2069"</string>
     <string name="text_save_project_2dd802" formatted="false">"\u2067حفظ المشروع\u2069"</string>
     <string name="text_save_project_changes_026247" formatted="false">"\u2067حفظ تغييرات المشروع؟\u2069"</string>
@@ -1662,20 +1536,18 @@
     <string name="text_save_target_fa5df1" formatted="false">"\u2067حفظ الهدف\u2069"</string>
     <string name="text_save_text_file_5aabc3" formatted="false">"\u2067حفظ الملف النصي\u2069"</string>
     <string name="text_save_this_mix_first_if_you_want_to_keep_your_changes_655e48" formatted="false">"\u2067احفظ هذا المزيج أولًا إذا أردت الاحتفاظ بتغييراتك.\u2069"</string>
-    <string name="text_save_variant_35fac3" formatted="false">"\u2067حفظ النسخة البديلة\u2069"</string>
     <string name="text_save_your_first_mix_to_find_it_here_9d6680" formatted="false">"\u2067احفظ مزيجك الأول لتجده هنا.\u2069"</string>
     <string name="text_saved_290e9d">"\u2067تم حفظ %1$s.\u2069"</string>
     <string name="text_saved_bac2cc">"\u2067تم حفظ \"%1$s\"\u2069"</string>
     <string name="text_saved_c0ae8f" formatted="false">"\u2067محفوظ\u2069"</string>
     <string name="text_saved_mixes_could_not_be_read_7eab0e" formatted="false">"\u2067تعذّرت قراءة المزيجات المحفوظة.\u2069"</string>
     <string name="text_saved_mixes_fe1986" formatted="false">"\u2067المزيجات المحفوظة\u2069"</string>
-    <string name="text_saved_processing_presets_f22d4b" formatted="false">"\u2067إعدادات المعالجة المسبقة المحفوظة\u2069"</string>
+    <string name="text_saved_processing_presets_f22d4b" formatted="false">"\u2067الإعدادات المسبقة المحفوظة\u2069"</string>
     <string name="text_saved_projects_could_not_be_loaded_14d15f" formatted="false">"\u2067تعذّر تحميل المشاريع المحفوظة\u2069"</string>
     <string name="text_saved_subchains_46c948" formatted="false">"\u2067السلاسل الفرعية المحفوظة\u2069"</string>
     <string name="text_saved_tuning_projects_could_not_be_decoded_a1167f" formatted="false">"\u2067تعذّر فك ترميز مشاريع الضبط المحفوظة.\u2069"</string>
     <string name="text_saved_wavs_trimming_and_normalization_732c0c" formatted="false">"\u2067ملفات WAV المحفوظة والقص والتسوية\u2069"</string>
     <string name="text_saving_56a228" formatted="false">"\u2067جارٍ الحفظ…\u2069"</string>
-    <string name="text_saving_changes_804053" formatted="false">"\u2067جارٍ حفظ التغييرات…\u2069"</string>
     <string name="text_saving_project_69e697" formatted="false">"\u2067جارٍ حفظ المشروع…\u2069"</string>
     <string name="text_saving_project_for_export_cf6162" formatted="false">"\u2067جارٍ حفظ المشروع للتصدير…\u2069"</string>
     <string name="text_saving_selected_ir_1e5b57" formatted="false">"\u2067جارٍ حفظ IR المحددة…\u2069"</string>
@@ -1691,10 +1563,8 @@
     <string name="text_scrobbling_772be3" formatted="false">"\u2067تسجيل الاستماع\u2069"</string>
     <string name="text_scrobbling_presence_lyrics_and_metadata_687ea0" formatted="false">"\u2067تسجيل الاستماع والحالة وكلمات الأغاني والبيانات الوصفية\u2069"</string>
     <string name="text_search_bce064" formatted="false">"\u2067بحث\u2069"</string>
-    <string name="text_search_brand_or_model_673f49" formatted="false">"\u2067البحث عن علامة تجارية أو طراز\u2069"</string>
     <string name="text_search_for_a_show_or_pick_a_topic_above_to_get_started_681552" formatted="false">"\u2067ابحث عن برنامج أو اختر موضوعًا أعلاه للبدء.\u2069"</string>
     <string name="text_search_in_0dcb13">"\u2067البحث في %1$s\u2069"</string>
-    <string name="text_search_live_iem_measurements_24a92f" formatted="false">"\u2067البحث في قياسات IEM المباشرة\u2069"</string>
     <string name="text_search_podcasts_758c3a" formatted="false">"\u2067البحث عن بودكاست\u2069"</string>
     <string name="text_search_radio_stations_be278b" formatted="false">"\u2067البحث عن محطات راديو\u2069"</string>
     <string name="text_search_shows_topics_da6b61" formatted="false">"\u2067البحث عن برامج ومواضيع\u2069"</string>
@@ -1707,9 +1577,6 @@
     <string name="text_secondary_025de5" formatted="false">"\u2067ثانوي\u2069"</string>
     <string name="text_see_all_2941c5" formatted="false">"\u2067عرض الكل\u2069"</string>
     <string name="text_seek_bar_0030d0" formatted="false">"\u2067شريط التقدم\u2069"</string>
-    <string name="text_select_0fc8ec">"\u2067اختيار %1$s\u2069"</string>
-    <string name="text_select_a_wav_779ee2" formatted="false">"\u2067اختيار ملف WAV\u2069"</string>
-    <string name="text_select_rack_to_use_these_stages_e161dd" formatted="false">"\u2067اختر الرف لاستخدام هذه المراحل.\u2069"</string>
     <string name="text_selected_9a976f" formatted="false">"\u2067محدد\u2069"</string>
     <string name="text_selected_audio_file_fd51b5" formatted="false">"\u2067ملف الصوت المحدد\u2069"</string>
     <string name="text_selected_device_disconnected_c2d1b1" formatted="false">"\u2067انفصل الجهاز المحدد\u2069"</string>
@@ -1724,10 +1591,8 @@
     <string name="text_sensitivity_unit_e9d12c" formatted="false">"\u2067وحدة الحساسية\u2069"</string>
     <string name="text_separate_correction_per_channel_shares_the_band_budget_acace8" formatted="false">"\u2067تصحيح منفصل لكل قناة. يتشارك ميزانية النطاقات.\u2069"</string>
     <string name="text_separate_limits_require_independent_channels_60e8b3" formatted="false">"\u2067تتطلب الحدود المنفصلة قنوات مستقلة.\u2069"</string>
-    <string name="text_separate_stages_with_a_final_limiter_after_convolution_32ae6f" formatted="false">"\u2067مراحل منفصلة مع محدِّد أخير بعد الالتفاف\u2069"</string>
     <string name="text_separated_audio_ready_switch_between_vocals_backing_and_original_3658bb" formatted="false">"\u2067الصوت المفصول جاهز. بدّل بين الغناء والمرافقة والأصلي.\u2069"</string>
     <string name="text_separator_b4b289" formatted="false">"\u2067الفاصل\u2069"</string>
-    <string name="text_serial_83f8c3" formatted="false">"\u2067تسلسلي\u2069"</string>
     <string name="text_server_address_b06792" formatted="false">"\u2067عنوان الخادم\u2069"</string>
     <string name="text_server_cb0cb1" formatted="false">"\u2067الخادم\u2069"</string>
     <string name="text_server_error_c28ed6">"\u2067خطأ في الخادم (%1$s).\u2069"</string>
@@ -1804,10 +1669,8 @@
     <string name="text_source_priority_and_unified_library_5d9b2c" formatted="false">"\u2067أولوية المصادر والمكتبة الموحدة\u2069"</string>
     <string name="text_source_spectrum_5d8903" formatted="false">"\u2067طيف المصدر\u2069"</string>
     <string name="text_spaced_e2dd97" formatted="false">"\u2067متباعد\u2069"</string>
-    <string name="text_spatial_729ac1" formatted="false">"\u2067مكاني\u2069"</string>
     <string name="text_speak_to_search_91f0aa" formatted="false">"\u2067تحدّث للبحث\u2069"</string>
     <string name="text_speaker_7c23b0" formatted="false">"\u2067مكبر الصوت\u2069"</string>
-    <string name="text_speakers_bluetooth_6dc246" formatted="false">"\u2067مكبرات الصوت / البلوتوث\u2069"</string>
     <string name="text_spectral_river_b18902" formatted="false">"\u2067نهر طيفي\u2069"</string>
     <string name="text_spectrum_9620cf" formatted="false">"\u2067الطيف\u2069"</string>
     <string name="text_spectrum_bars_6379ce" formatted="false">"\u2067أشرطة الطيف\u2069"</string>
@@ -1822,13 +1685,9 @@
     <string name="text_squig_measurement_text_1ab632" formatted="false">"\u2067نص قياس Squig\u2069"</string>
     <string name="text_src_delay_ms_165eac">"\u2067تأخير SRC: %1$s مللي ثانية\u2069"</string>
     <string name="text_stage_ca6d0e" formatted="false">"\u2067المرحلة\u2069"</string>
-    <string name="text_stage_inputs_c5a9f4" formatted="false">"\u2067مدخلات المرحلة\u2069"</string>
     <string name="text_stage_meters_50fb37" formatted="false">"\u2067مقاييس المراحل\u2069"</string>
     <string name="text_stages_8e34a7">"\u2067%1$s · المراحل: %2$s\u2069"</string>
-    <string name="text_stages_b02622">"\u2067المراحل: %1$s\u2069"</string>
-    <string name="text_stages_run_from_top_to_bottom_008582" formatted="false">"\u2067تعمل المراحل من الأعلى إلى الأسفل.\u2069"</string>
     <string name="text_standard_2dfa66" formatted="false">"\u2067قياسي\u2069"</string>
-    <string name="text_standard_mode_stays_active_select_rack_mode_later_to_use_the_adde_5a9ebc" formatted="false">"\u2067يبقى الوضع القياسي نشطًا. اختر وضع الرف لاحقًا لاستخدام التصحيح المضاف.\u2069"</string>
     <string name="text_starred_5f1f99" formatted="false">"\u2067مميّز بنجمة\u2069"</string>
     <string name="text_start_a_b_6348cf" formatted="false">"\u2067بدء A/B\u2069"</string>
     <string name="text_start_abx_d3d188" formatted="false">"\u2067بدء ABX\u2069"</string>
@@ -1838,7 +1697,6 @@
     <string name="text_start_included_end_excluded_a1dbff" formatted="false">"\u2067البداية مشمولة. النهاية مستثناة.\u2069"</string>
     <string name="text_start_listening_without_an_account_2e734d" formatted="false">"\u2067ابدأ الاستماع دون حساب\u2069"</string>
     <string name="text_starting_download_43a6a6" formatted="false">"\u2067جارٍ بدء التنزيل…\u2069"</string>
-    <string name="text_starting_points_8df66e" formatted="false">"\u2067نقاط البداية\u2069"</string>
     <string name="text_starts_in_mix_0762f2" formatted="false">"\u2067يبدأ في المزيج\u2069"</string>
     <string name="text_starts_with_2e2ec9" formatted="false">"\u2067يبدأ بـ\u2069"</string>
     <string name="text_stereo_delay_d3073c" formatted="false">"\u2067تأخير ستيريو\u2069"</string>
@@ -1912,7 +1770,6 @@
     <string name="text_the_player_is_still_connecting_e52aa9" formatted="false">"\u2067لا يزال المشغّل يتصل.\u2069"</string>
     <string name="text_the_rack_does_not_have_enough_space_reduce_the_fit_s_band_budget_f8764d" formatted="false">"\u2067لا توجد مساحة كافية في الرف. قلّل ميزانية نطاقات الملاءمة أو أزل مراحل من الرف أولًا.\u2069"</string>
     <string name="text_the_rack_is_still_loading_0720e5" formatted="false">"\u2067لا يزال الرف قيد التحميل.\u2069"</string>
-    <string name="text_the_rack_stays_inactive_until_you_select_rack_mode_44737b" formatted="false">"\u2067يبقى الرف غير نشط حتى تختار وضع الرف.\u2069"</string>
     <string name="text_the_receiver_plays_the_source_aurora_s_effects_are_bypassed_e273f5" formatted="false">"\u2067يشغّل المستقبل المصدر. يتم تجاوز مؤثرات Aurora.\u2069"</string>
     <string name="text_the_release_apk_is_empty_38a3c2" formatted="false">"\u2067ملف APK للإصدار فارغ.\u2069"</string>
     <string name="text_the_release_has_no_version_745070" formatted="false">"\u2067لا يحتوي الإصدار على رقم إصدار.\u2069"</string>
@@ -1925,8 +1782,6 @@
     <string name="text_theme_a797e3" formatted="false">"\u2067السمة\u2069"</string>
     <string name="text_theme_accent_and_layout_cb0657" formatted="false">"\u2067السمة ولون التمييز والتخطيط\u2069"</string>
     <string name="text_these_filters_cannot_be_represented_in_the_eq_text_format_025451" formatted="false">"\u2067لا يمكن تمثيل هذه المرشحات بصيغة نص المعادل.\u2069"</string>
-    <string name="text_these_settings_belong_to_this_stage_the_original_eq_gain_saturati_989a35" formatted="false">"\u2067تنتمي هذه الإعدادات إلى هذه المرحلة. يُحتفظ بالترتيب الأصلي: المعادل ← الكسب ← التشبع ← الستيريو ← الديناميكيات ← التأخير.\u2069"</string>
-    <string name="text_these_settings_match_4e8e86" formatted="false">"\u2067هذه الإعدادات متطابقة\u2069"</string>
     <string name="text_third_column_is_phase_bf98b7" formatted="false">"\u2067العمود الثالث هو الطور\u2069"</string>
     <string name="text_this_collection_exceeds_the_10_000_track_mix_limit_b8885f" formatted="false">"\u2067تتجاوز هذه المجموعة حد المزج البالغ 10,000 مقطع.\u2069"</string>
     <string name="text_this_collection_needs_at_least_two_tracks_to_mix_142509" formatted="false">"\u2067تحتاج هذه المجموعة إلى مقطعين على الأقل للمزج.\u2069"</string>
@@ -1940,14 +1795,11 @@
     <string name="text_this_project_940087" formatted="false">"\u2067هذا المشروع\u2069"</string>
     <string name="text_this_project_is_no_longer_saved_33a1db" formatted="false">"\u2067لم يعد هذا المشروع محفوظًا.\u2069"</string>
     <string name="text_this_rack_is_active_appended_stages_will_affect_playback_92bdc8" formatted="false">"\u2067هذا الرف نشط؛ ستؤثر المراحل الملحقة في التشغيل.\u2069"</string>
-    <string name="text_this_rack_is_currently_inactive_f790d2" formatted="false">"\u2067هذا الرف غير نشط حاليًا\u2069"</string>
     <string name="text_this_release_s_apk_has_incompatible_version_information_please_ch_71cb07" formatted="false">"\u2067يحتوي ملف APK لهذا الإصدار على معلومات إصدار غير متوافقة. راجع الإصدار على GitHub.\u2069"</string>
     <string name="text_this_removes_the_saved_mix_your_songs_stay_in_your_library_1951d2" formatted="false">"\u2067سيؤدي هذا إلى إزالة المزيج المحفوظ. تبقى أغانيك في مكتبتك.\u2069"</string>
-    <string name="text_this_removes_the_stage_and_its_settings_from_this_rack_03575f" formatted="false">"\u2067سيؤدي هذا إلى إزالة المرحلة وإعداداتها من هذا الرف.\u2069"</string>
     <string name="text_this_replaces_the_current_rack_saved_presets_stay_available_19c825" formatted="false">"\u2067سيستبدل هذا الرف الحالي. تبقى الإعدادات المسبقة المحفوظة متاحة.\u2069"</string>
     <string name="text_this_style_includes_its_own_colors_and_corners_your_aurora_custom_9b4b82" formatted="false">"\u2067يتضمن هذا النمط ألوانه وزواياه الخاصة. تبقى تخصيصاتك في Aurora محفوظة.\u2069"</string>
     <string name="text_this_update_doesn_t_match_the_installed_app_s_signing_key_install_5af2e9" formatted="false">"\u2067لا يطابق هذا التحديث مفتاح توقيع التطبيق المثبّت. ثبّت التحديثات من المصدر نفسه.\u2069"</string>
-    <string name="text_three_linked_stereo_bands_8f36e9" formatted="false">"\u2067ثلاثة نطاقات ستيريو مرتبطة\u2069"</string>
     <string name="text_threshold_c51f7b" formatted="false">"\u2067العتبة\u2069"</string>
     <string name="text_tilt_db_octave_9349c9" formatted="false">"\u2067الميل · dB/أوكتاف\u2069"</string>
     <string name="text_time_to_wake_up_0b1ade" formatted="false">"\u2067حان وقت الاستيقاظ\u2069"</string>
@@ -1959,8 +1811,6 @@
     <string name="text_today_24345a" formatted="false">"\u2067اليوم\u2069"</string>
     <string name="text_toggle_layout_6169e7" formatted="false">"\u2067تبديل التخطيط\u2069"</string>
     <string name="text_tone_376990" formatted="false">"\u2067النغمة\u2069"</string>
-    <string name="text_tone_engine_79c7e5" formatted="false">"\u2067محرك النغمة\u2069"</string>
-    <string name="text_tone_shaping_is_bypassed_choose_system_or_custom_above_to_enable_1cdd7c" formatted="false">"\u2067تم تجاوز تشكيل النغمة. اختر النظام أو مخصص أعلاه لتفعيل المعادل.\u2069"</string>
     <string name="text_tone_shaping_off_37d5aa" formatted="false">"\u2067تشكيل النغمة متوقف\u2069"</string>
     <string name="text_too_long_at_khz_trim_first_79c65a">"\u2067طويل جدًا عند %1$s kHz. قصّه أولًا.\u2069"</string>
     <string name="text_top_albums_4dfdc0" formatted="false">"\u2067أفضل الألبومات\u2069"</string>
@@ -2002,12 +1852,10 @@
     <string name="text_true_black_surfaces_saves_power_on_oled_screens_2481a8" formatted="false">"\u2067أسطح سوداء تمامًا — توفر الطاقة على شاشات OLED.\u2069"</string>
     <string name="text_true_crime_7a3f06" formatted="false">"\u2067جرائم حقيقية\u2069"</string>
     <string name="text_try_again_042c86" formatted="false">"\u2067إعادة المحاولة\u2069"</string>
-    <string name="text_tube_419868">"\u2067الصمام %1$s%%\u2069"</string>
     <string name="text_tube_8315d0" formatted="false">"\u2067الصمام\u2069"</string>
     <string name="text_tube_saturation_8c63f8" formatted="false">"\u2067تشبع الصمام\u2069"</string>
     <string name="text_tuning_listening_b4bf76" formatted="false">"\u2067الضبط والاستماع\u2069"</string>
     <string name="text_tuning_project_fe107d" formatted="false">"\u2067مشروع الضبط\u2069"</string>
-    <string name="text_tuning_projects_e28bb7" formatted="false">"\u2067مشاريع الضبط\u2069"</string>
     <string name="text_turn_off_daily_alarm_6c0180" formatted="false">"\u2067إيقاف المنبّه اليومي\u2069"</string>
     <string name="text_unbind_e40303" formatted="false">"\u2067إلغاء الربط\u2069"</string>
     <string name="text_undefined_0646f4" formatted="false">"\u2067غير محدد\u2069"</string>
@@ -2028,10 +1876,8 @@
     <string name="text_unlike_e4fc40" formatted="false">"\u2067إلغاء الإعجاب\u2069"</string>
     <string name="text_unpin_from_library_5b3f2e" formatted="false">"\u2067إلغاء التثبيت من المكتبة\u2069"</string>
     <string name="text_unsaved_changes_292672" formatted="false">"\u2067تغييرات غير محفوظة\u2069"</string>
-    <string name="text_unsealed_earbuds_and_measured_open_ear_models_including_shokz_c45724" formatted="false">"\u2067سماعات أذن غير محكمة وطرازات مفتوحة مقاسة، بما فيها Shokz.\u2069"</string>
     <string name="text_untitled_621521" formatted="false">"\u2067بلا عنوان\u2069"</string>
     <string name="text_unwrapped_phase_degrees_7f6535" formatted="false">"\u2067الطور غير الملتف (بالدرجات)\u2069"</string>
-    <string name="text_up_2038bd" formatted="false">"\u2067لأعلى\u2069"</string>
     <string name="text_up_next_tracks_6055c6">"\u2067التالي  •  المقاطع: %1$s\u2069"</string>
     <string name="text_up_to_eight_tracks_can_overlap_at_once_move_this_track_later_in_t_5644e4" formatted="false">"\u2067يمكن أن تتداخل ثمانية مقاطع كحد أقصى في الوقت نفسه. انقل هذا المقطع إلى موضع لاحق في المزيج.\u2069"</string>
     <string name="text_update_available_21f186" formatted="false">"\u2067يتوفر تحديث\u2069"</string>
@@ -2057,13 +1903,7 @@
     <string name="text_use_flat_ed2b5f" formatted="false">"\u2067استخدام المستوي\u2069"</string>
     <string name="text_use_float32_when_supported_restart_aurora_to_apply_79edcd" formatted="false">"\u2067استخدم float32 عند دعمه. أعد تشغيل Aurora للتطبيق.\u2069"</string>
     <string name="text_use_lrclib_1d1cb5" formatted="false">"\u2067استخدام LRCLIB\u2069"</string>
-    <string name="text_use_notes_415641" formatted="false">"\u2067استخدام الملاحظات\u2069"</string>
-    <string name="text_use_settings_39966a" formatted="false">"\u2067استخدام الإعدادات\u2069"</string>
-    <string name="text_use_standard_impulse_289fd1" formatted="false">"\u2067استخدام النبضة القياسية\u2069"</string>
-    <string name="text_use_standard_settings_4e6ed9" formatted="false">"\u2067استخدام الإعدادات القياسية\u2069"</string>
-    <string name="text_use_target_69136c" formatted="false">"\u2067استخدام الهدف\u2069"</string>
     <string name="text_use_the_replacement_only_for_an_exact_artist_match_da4cc7" formatted="false">"\u2067استخدام الاستبدال فقط عند تطابق الفنان تمامًا\u2069"</string>
-    <string name="text_use_the_stage_mix_to_blend_with_the_original_audio_ff5a7b" formatted="false">"\u2067استخدم مزج المرحلة للدمج مع الصوت الأصلي.\u2069"</string>
     <string name="text_use_this_library_742704" formatted="false">"\u2067استخدام هذه المكتبة\u2069"</string>
     <string name="text_use_whole_numbers_for_sample_rate_and_band_budget_c979ce" formatted="false">"\u2067استخدم أعدادًا صحيحة لمعدل العينات وميزانية النطاقات.\u2069"</string>
     <string name="text_use_your_server_account_to_open_your_library_800ff2" formatted="false">"\u2067استخدم حساب الخادم لفتح مكتبتك.\u2069"</string>
@@ -2089,7 +1929,6 @@
     <string name="text_view_profile_b98795" formatted="false">"\u2067عرض الملف الشخصي\u2069"</string>
     <string name="text_view_queue_827a90" formatted="false">"\u2067عرض قائمة الانتظار\u2069"</string>
     <string name="text_violet_ddcd2f" formatted="false">"\u2067بنفسجي\u2069"</string>
-    <string name="text_virtualizer_headphone_widening_fc230c" formatted="false">"\u2067المحاكي الافتراضي (توسيع سماعات الرأس)\u2069"</string>
     <string name="text_visualizer_7177c7" formatted="false">"\u2067المرئيات\u2069"</string>
     <string name="text_vocal_separation_failed_please_retry_d89efc" formatted="false">"\u2067فشل فصل الغناء. حاول مرة أخرى.\u2069"</string>
     <string name="text_vocals_backing_d8ce42" formatted="false">"\u2067الغناء والمرافقة\u2069"</string>
@@ -2111,12 +1950,8 @@
     <string name="text_waveform_ready_tempo_uncertain_df52c4" formatted="false">"\u2067شكل الموجة جاهز · الإيقاع غير مؤكد\u2069"</string>
     <string name="text_wavelet_graphiceq_correction_230cc2" formatted="false">"\u2067Wavelet GraphicEQ · تصحيح\u2069"</string>
     <string name="text_weekly_158f3d" formatted="false">"\u2067أسبوعيًا\u2069"</string>
-    <string name="text_wet_1df0cd">"\u2067%1$s · نسبة المؤثر %2$s%%\u2069"</string>
-    <string name="text_wet_76d013">"\u2067نسبة المؤثر %1$s%%\u2069"</string>
-    <string name="text_wet_dry_6769a1" formatted="false">"\u2067المؤثر / الأصلي\u2069"</string>
     <string name="text_when_a_track_is_available_from_more_than_one_place_aurora_plays_i_99eef3" formatted="false">"\u2067عندما يتوفر مقطع من أكثر من مكان، يشغّله Aurora من أول "</string>
     <string name="text_whole_word_6171b6" formatted="false">"\u2067الكلمة كاملة\u2069"</string>
-    <string name="text_width_2f_276839" formatted="false">"\u2067العرض %.2f×\u2069"</string>
     <string name="text_windows_7_inspired_blue_glass_glossy_panels_27d09a" formatted="false">"\u2067مستوحى من Windows 7 · زجاج أزرق · ألواح لامعة\u2069"</string>
     <string name="text_wired_headphones_56e99c" formatted="false">"\u2067سماعات رأس سلكية\u2069"</string>
     <string name="text_wormhole_18880e" formatted="false">"\u2067ثقب دودي\u2069"</string>
@@ -2134,7 +1969,6 @@
     <string name="text_your_archive_3a5ad5" formatted="false">"\u2067أرشيفك\u2069"</string>
     <string name="text_your_collection_and_your_discoveries_together_in_one_player_093361" formatted="false">"\u2067مجموعتك واكتشافاتك معًا في مشغّل واحد.\u2069"</string>
     <string name="text_your_complete_history_990be7" formatted="false">"\u2067سجلك الكامل\u2069"</string>
-    <string name="text_your_complete_processing_settings_ready_to_recall_a6fd9f" formatted="false">"\u2067إعدادات المعالجة الكاملة، جاهزة للاستدعاء\u2069"</string>
     <string name="text_your_familiar_music_space_fab491" formatted="false">"\u2067مساحتك الموسيقية المألوفة\u2069"</string>
     <string name="text_your_favourites_mixes_and_new_discoveries_6c2fa1" formatted="false">"\u2067مفضلاتك ومزيجاتك واكتشافاتك الجديدة.\u2069"</string>
     <string name="text_your_google_account_playlists_and_mixes_120c0f" formatted="false">"\u2067حسابك على Google وقوائم التشغيل والمزيجات\u2069"</string>

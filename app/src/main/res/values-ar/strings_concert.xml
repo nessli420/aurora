@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"\u2067الطبقة العليا\u2069"</string>
     <string name="concert_loudness">"\u2067شدة الصوت\u2069"</string>
     <string name="concert_loudness_value">"\u2067%1$s ديسيبل\u2069"</string>
-    <string name="concert_crowd">"\u2067الجمهور\u2069"</string>
+    <string name="concert_crowd">"\u2067ضجيج الجمهور\u2069"</string>
     <string name="concert_earplugs">"\u2067سدادات الأذن\u2069"</string>
     <string name="concert_earplugs_none">"\u2067بدون\u2069"</string>
     <string name="concert_earplugs_musician">"\u2067للموسيقيين\u2069"</string>

@@ -24,9 +24,9 @@
     <string name="reverb_high_cut">"Срез ВЧ"</string>
     <string name="reverb_width">"Стереобаза"</string>
     <string name="reverb_modulation">"Модуляция"</string>
-    <string name="reverb_value_seconds">"%1$s s"</string>
-    <string name="reverb_value_ms">"%1$s ms"</string>
-    <string name="reverb_value_hz">"%1$s Hz"</string>
-    <string name="reverb_value_khz">"%1$s kHz"</string>
+    <string name="reverb_value_seconds">"%1$s с"</string>
+    <string name="reverb_value_ms">"%1$s мс"</string>
+    <string name="reverb_value_hz">"%1$s Гц"</string>
+    <string name="reverb_value_khz">"%1$s кГц"</string>
     <string name="reverb_note">"Реверберация работает внутри аудиодвижка Aurora, поэтому совместима со всеми режимами эквалайзера и изменением скорости и тональности. При битперфектном выводе по USB и прямой трансляции она пропускается."</string>
 </resources>

@@ -27,8 +27,8 @@
     <string name="nav_section_more">More</string>
     <string name="nav_section_hidden">Not Shown</string>
     <string name="nav_menu_hint">Opens from your profile picture, and becomes the sidebar on tablets and computers. Main items are listed directly; More items sit in a folder below them.</string>
-    <string name="nav_move_up">Move Up</string>
-    <string name="nav_move_down">Move Down</string>
+    <string name="nav_move_up">Move up</string>
+    <string name="nav_move_down">Move down</string>
     <string name="nav_move_to_main">Move To Main</string>
     <string name="nav_move_to_more">Move To More</string>
     <string name="nav_add_to_main">Add To Main</string>

@@ -4,6 +4,5 @@
     <string name="eq_slider_count">"Ползунки"</string>
     <string name="eq_fewer_sliders">"Меньше ползунков"</string>
     <string name="eq_more_sliders">"Больше ползунков"</string>
-    <string name="eq_simple_layers">"Ползунков здесь: %1$s, и поверх них полос из «Расширенного»: %2$s."</string>
     <string name="eq_waits_for_rack">"Цепочка обработки включена, поэтому эквалайзер устройства %1$s ждёт. Он применится, когда вы её выключите."</string>
 </resources>

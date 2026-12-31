@@ -215,6 +215,8 @@ internal object SettingsKeys {
     val LOUDNESS = intPreferencesKey("loudness_gain")
     val REPLAY_GAIN = intPreferencesKey("replay_gain")
     val DSP_MODE = intPreferencesKey("dsp_mode")
+    // what was on when all sound effects were turned off
+    val SOUND_BEFORE_OFF = stringPreferencesKey("sound_before_off")
     val DSP_GRAPHIC = stringPreferencesKey("dsp_graphic")
     val DSP_PARAMETRIC = stringPreferencesKey("dsp_parametric")
     val DSP_PREAMP = floatPreferencesKey("dsp_preamp")

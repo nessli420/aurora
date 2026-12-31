@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">अपना हेडफ़ोन खोजें</string>
+    <string name="headphones_database">डेटाबेस</string>
+    <string name="headphones_use">इसका उपयोग करें</string>
+    <string name="rule_priority">प्राथमिकता</string>
+</resources>

@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.WholeWords
+import com.aurora.music.ui.components.SideOrUnder
+import com.aurora.music.ui.components.EvenOrStacked
+import com.aurora.music.ui.components.rowLeast
 import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.components.lookLabelStyle
 import com.aurora.music.ui.components.LookSettingRow
@@ -80,6 +84,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.aurora.music.ui.components.FullPageButton
@@ -91,6 +96,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 val LocalSettingsPaneRoots = compositionLocalOf<Set<String>?> { null }
 
@@ -262,13 +269,12 @@ internal fun SettingsRowScaffold(
             leading()
             Spacer(Modifier.width(if (dense) 12.dp else 14.dp))
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+        SideOrUnder(Modifier.weight(1f), rowLeast(), 0.dp, 12.dp, text = { Column {
+            WholeWords(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor)
             }
-        }
-        trailing()
+        } }, side = { Row(verticalAlignment = Alignment.CenterVertically) { trailing() } })
     }
 }
 
@@ -288,11 +294,11 @@ fun SettingsNavRow(icon: ImageVector, title: String, subtitle: String? = null, v
 fun SettingsSwitchRow(icon: ImageVector? = null, title: String, subtitle: String? = null, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     RowScaffold(icon, title, subtitle, { onCheckedChange(!checked) }) {
         if (LocalUiPrefs.current.themeStyle == ThemeStyle.PAPER)
-            com.aurora.music.ui.theme.PaperSwitch(checked, onCheckedChange, Modifier.padding(start = 12.dp).pointerHoverIcon(PointerIcon.Hand))
+            com.aurora.music.ui.theme.PaperSwitch(checked, onCheckedChange, Modifier.padding(start = 12.dp).pointerHoverIcon(PointerIcon.Hand).semantics { contentDescription = title })
         else Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = Modifier.padding(start = if (isClassicLook()) 0.dp else 12.dp).pointerHoverIcon(PointerIcon.Hand),
+            modifier = Modifier.padding(start = 12.dp).pointerHoverIcon(PointerIcon.Hand).semantics { contentDescription = title },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
@@ -347,13 +353,12 @@ fun SettingsSliderRow(title: String, valueLabel: String, value: Float, range: Cl
 internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int = 0,
     onValueChangeFinished: () -> Unit = {}, onValueChange: (Float) -> Unit) {
     SettingsCell(8.dp) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = rowLabelStyle(), modifier = Modifier.weight(1f))
+        SideOrUnder(text = { Text(title, style = rowLabelStyle()) }) {
             Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
             value = value, onValueChange = onValueChange, valueRange = range, steps = steps, onValueChangeFinished = onValueChangeFinished,
-            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+            modifier = Modifier.semantics { contentDescription = title }.pointerHoverIcon(PointerIcon.Hand),
             colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary),
         )
     }
@@ -379,28 +384,28 @@ fun SegmentedRow(title: String, options: List<String>, selected: Int, subtitle: 
 @Composable
 fun SegmentedChoice(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     if (!isClassicLook()) return LookSegments(options, selected, modifier.widthIn(max = 560.dp), onSelect)
-    val shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(50) else MaterialTheme.shapes.small
-    Row(
-        modifier.fillMaxWidth().then(
+    val shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(24.dp) else MaterialTheme.shapes.small
+    EvenOrStacked(
+        modifier.then(
             if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA)
                 Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
             else Modifier.auroraPanel(shape)
         ).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        4.dp,
     ) {
         options.forEachIndexed { i, opt ->
             val active = i == selected
             val fill by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f), Motion.state(), label = "segmentFill")
             val ink by animateColorAsState(if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "segmentInk")
             Box(
-                Modifier.weight(1f).clip(shape)
+                Modifier.clip(shape)
                     .background(fill)
                     .pointerHoverIcon(PointerIcon.Hand)
-                    .selectable(selected = active, role = Role.Tab) { onSelect(i) }.padding(vertical = 8.dp),
+                    .selectable(selected = active, role = Role.Tab) { onSelect(i) }.padding(horizontal = 6.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(opt, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }

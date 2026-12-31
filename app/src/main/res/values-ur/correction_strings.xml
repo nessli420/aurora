@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"\u2067ہیڈفون کی درستی\u2069"</string>
     <string name="correction_subtitle" formatted="false">"\u2067اسی آؤٹ پٹ کے ساتھ رہتی ہے اور آپ کے اپنے ایکولائزر یا ریک سے پہلے چلتی ہے، انہیں کبھی نہیں بدلتی۔\u2069"</string>
     <string name="correction_play" formatted="false">"\u2067درستی چلائیں\u2069"</string>
     <string name="correction_output">"\u2067آؤٹ پٹ: %1$s\u2069"</string>
     <string name="correction_no_output" formatted="false">"\u2067اس آؤٹ پٹ کو دوبارہ پہچانا نہیں جا سکتا، اس لیے اس کے لیے درستی محفوظ نہیں ہو سکتی۔\u2069"</string>
-    <string name="correction_none" formatted="false">"\u2067اس آؤٹ پٹ کی کوئی درستی نہیں ہے۔\u2069"</string>
     <string name="correction_bypassed" formatted="false">"\u2067یہ آؤٹ پٹ Aurora کی پروسیسنگ کے بغیر چلتا ہے، اس لیے درستی ابھی سنائی نہیں دیتی۔\u2069"</string>
     <string name="correction_note" formatted="false">"\u2067درستی سطح کم کرتی ہے تاکہ اس کے بوسٹ سما سکیں، اس لیے موسیقی دھیمی چلتی ہے۔\u2069"</string>
-    <string name="correction_without" formatted="false">"\u2067بٹ پرفیکٹ آؤٹ پٹ، ڈائریکٹ USB اور نیٹ ورک ڈیوائس کو بھیجی گئی اصل فائلیں اس کے بغیر چلتی ہیں۔\u2069"</string>
-    <string name="correction_from_equalizer">"\u2067ایکولائزر کے %1$s کو اس آؤٹ پٹ کی درستی بنائیں\u2069"</string>
+    <string name="correction_from_equalizer">"\u2067اسے اس آؤٹ پٹ کی درستی بنائیں\u2069"</string>
     <string name="correction_from_equalizer_note" formatted="false">"\u2067اس کے بینڈ ایکولائزر سے نکل جاتے ہیں تاکہ دو بار نہ چلیں۔\u2069"</string>
-    <string name="correction_into" formatted="false">"\u2067پری سیٹ کو اس طور پر استعمال کریں\u2069"</string>
     <string name="correction_into_equalizer_note" formatted="false">"\u2067ایکولائزر کے پیرامیٹرک بینڈ اور پری ایمپ کو بدل دیتا ہے۔\u2069"</string>
     <string name="correction_import" formatted="false">"\u2067درستی درآمد کریں\u2069"</string>
     <string name="correction_name" formatted="false">"\u2067درستی کا نام\u2069"</string>

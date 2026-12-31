@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Коррекция наушников"</string>
     <string name="correction_subtitle" formatted="false">"Остаётся за этим выходом и работает перед вашим эквалайзером или цепочкой обработки, никогда их не меняя."</string>
     <string name="correction_play" formatted="false">"Применять коррекцию"</string>
     <string name="correction_output">"Выход: %1$s"</string>
     <string name="correction_no_output" formatted="false">"Этот выход нельзя будет узнать снова, поэтому сохранить для него коррекцию не получится."</string>
-    <string name="correction_none" formatted="false">"У этого выхода нет коррекции."</string>
     <string name="correction_bypassed" formatted="false">"Этот выход играет без обработки Aurora, поэтому коррекции сейчас не слышно."</string>
     <string name="correction_note" formatted="false">"Коррекция снижает уровень, чтобы её подъёмы поместились, поэтому музыка звучит тише."</string>
-    <string name="correction_without" formatted="false">"Побитовый вывод, прямой USB и исходные файлы, отправленные на сетевое устройство, играют без неё."</string>
-    <string name="correction_from_equalizer">"Сделать %1$s из эквалайзера коррекцией этого выхода"</string>
+    <string name="correction_from_equalizer">"Сделать коррекцией этого выхода"</string>
     <string name="correction_from_equalizer_note" formatted="false">"Её полосы уходят из эквалайзера, чтобы не действовать дважды."</string>
-    <string name="correction_into" formatted="false">"Использовать пресет как"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Заменяет параметрические полосы и предусиление эквалайзера."</string>
     <string name="correction_import" formatted="false">"Импортировать коррекцию"</string>
     <string name="correction_name" formatted="false">"Название коррекции"</string>

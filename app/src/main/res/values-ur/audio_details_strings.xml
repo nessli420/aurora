@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">\u2067اپنے ہیڈ فون تلاش کریں\u2069</string>
+    <string name="headphones_database">\u2067ڈیٹا بیس\u2069</string>
+    <string name="headphones_use">\u2067یہ استعمال کریں\u2069</string>
+    <string name="rule_priority">\u2067ترجیح\u2069</string>
+</resources>

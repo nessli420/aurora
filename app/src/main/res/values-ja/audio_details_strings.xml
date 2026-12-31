@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">ヘッドホンを探す</string>
+    <string name="headphones_database">データベース</string>
+    <string name="headphones_use">これを使う</string>
+    <string name="rule_priority">優先度</string>
+</resources>

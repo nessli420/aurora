@@ -11,17 +11,12 @@ import android.media.AudioMixerAttributes
 import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Route
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,13 +89,10 @@ fun AudioOutputSettingsScreen(
                 }
             }
             item {
-                Text(appString(R.string.text_applies_to_this_session_check_signal_path_for_the_active_route_81fa8c),
-                    Modifier.padding(horizontal = 20.dp, vertical = 10.dp), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                RackNote(appString(R.string.text_applies_to_this_session_check_signal_path_for_the_active_route_81fa8c))
             }
-            item { SettingsSectionTitle(appString(R.string.text_output_mode_ba6e71)) }
             item { OutputRateSettings(ratePolicy) { change -> scope.launch { store.updateOutputRatePolicy(change) } } }
-            item { Spacer(Modifier.height(8.dp)) }
+            item { AudioGap() }
             item {
                 SettingsGroup {
                     SettingsSwitchRow(
@@ -136,8 +128,7 @@ fun AudioOutputSettingsScreen(
             item { SettingsSectionTitle(appString(R.string.text_android_capabilities_5df566)) }
             item {
                 SettingsGroup {
-                    Text(capabilities.describe(), Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    RackNote(capabilities.describe())
                 }
             }
             item { SettingsSectionTitle(appString(R.string.text_inspect_playback_94b689)) }

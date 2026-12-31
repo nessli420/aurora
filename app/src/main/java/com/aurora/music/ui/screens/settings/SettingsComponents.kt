@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.WholeWords
+import com.aurora.music.ui.components.SideOrUnder
+import com.aurora.music.ui.components.EvenOrStacked
+import com.aurora.music.ui.components.rowLeast
 import com.aurora.music.ui.components.LookCell
 import com.aurora.music.ui.components.LookDivider
 import com.aurora.music.ui.components.LookGroup
@@ -21,9 +25,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.aurora.music.ui.theme.Motion
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,6 +87,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 val LocalSettingsPaneRoots = compositionLocalOf<Set<String>?> { null }
 
@@ -114,21 +120,21 @@ fun SettingsTopBar(title: String, onBack: () -> Unit, showBack: Boolean) {
                 }
                 Spacer(Modifier.width(12.dp))
             } else Spacer(Modifier.width(4.dp))
-            Text(title, style = MaterialTheme.typography.headlineMedium)
+            WholeWords(title, style = MaterialTheme.typography.headlineMedium)
         }
         return
     }
     Row(
         Modifier.fillMaxWidth()
             .then(if (LocalUiPrefs.current.themeStyle != ThemeStyle.AURORA) Modifier.auroraPanel(RectangleShape) else Modifier)
-            .padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp, bottom = 8.dp),
+            .padding(top = topInset + 6.dp, start = 4.dp, end = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp))
-            Spacer(Modifier.width(8.dp))
-        } else Spacer(Modifier.width(12.dp))
-        Text(title, style = MaterialTheme.typography.headlineSmall)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(12.dp))
+            Spacer(Modifier.width(4.dp))
+        } else Spacer(Modifier.width(16.dp))
+        WholeWords(title, style = MaterialTheme.typography.headlineSmall)
     }
 }
 
@@ -203,13 +209,12 @@ internal fun RowScaffold(
             ) { Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp)) }
             Spacer(Modifier.width(14.dp))
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+        SideOrUnder(Modifier.weight(1f), rowLeast(), 0.dp, 12.dp, text = { Column {
+            WholeWords(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-        trailing()
+        } }, side = { Row(verticalAlignment = Alignment.CenterVertically) { trailing() } })
     }
 }
 
@@ -228,12 +233,12 @@ fun SettingsNavRow(icon: ImageVector, title: String, subtitle: String? = null, v
 @Composable
 fun SettingsSwitchRow(icon: ImageVector? = null, title: String, subtitle: String? = null, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     RowScaffold(icon, title, subtitle, { onCheckedChange(!checked) }) {
-        if (isGlassTheme()) GlassToggle(checked, onCheckedChange, Modifier.padding(start = 12.dp))
-        else if (LocalUiPrefs.current.themeStyle == ThemeStyle.PAPER) com.aurora.music.ui.theme.PaperSwitch(checked, onCheckedChange, Modifier.padding(start = 12.dp))
+        if (isGlassTheme()) GlassToggle(checked, onCheckedChange, Modifier.padding(start = 12.dp).semantics { contentDescription = title })
+        else if (LocalUiPrefs.current.themeStyle == ThemeStyle.PAPER) com.aurora.music.ui.theme.PaperSwitch(checked, onCheckedChange, Modifier.padding(start = 12.dp).semantics { contentDescription = title })
         else Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = if (isClassicLook()) Modifier else Modifier.padding(start = 12.dp),
+            modifier = Modifier.padding(start = 12.dp).semantics { contentDescription = title },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
@@ -313,12 +318,12 @@ internal fun SettingsCell(vertical: Dp, content: @Composable androidx.compose.fo
 internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int = 0,
     onValueChangeFinished: () -> Unit = {}, onValueChange: (Float) -> Unit) {
     SettingsCell(8.dp) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = if (isClassicLook()) MaterialTheme.typography.titleSmall else lookLabelStyle(), fontWeight = if (isClassicLook()) FontWeight.Medium else null, modifier = Modifier.weight(1f))
+        SideOrUnder(text = { Text(title, style = if (isClassicLook()) MaterialTheme.typography.titleSmall else lookLabelStyle(), fontWeight = if (isClassicLook()) FontWeight.Medium else null) }) {
             Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
             value = value, onValueChange = onValueChange, valueRange = range, steps = steps, onValueChangeFinished = onValueChangeFinished,
+            modifier = Modifier.semantics { contentDescription = title },
             colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary),
         )
     }
@@ -340,27 +345,27 @@ fun SegmentedChoice(options: List<String>, selected: Int, modifier: Modifier = M
         return
     }
     if (!isClassicLook()) return LookSegments(options, selected, modifier, onSelect)
-    val shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(50) else MaterialTheme.shapes.small
-    Row(
-        modifier.fillMaxWidth().then(
+    val shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(24.dp) else MaterialTheme.shapes.small
+    EvenOrStacked(
+        modifier.then(
             if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA)
                 Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
             else Modifier.auroraPanel(shape)
         ).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        4.dp,
     ) {
         options.forEachIndexed { i, opt ->
             val active = i == selected
             val fill by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f), Motion.state(), label = "segmentFill")
             val ink by animateColorAsState(if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "segmentInk")
             Box(
-                Modifier.weight(1f).clip(shape)
+                Modifier.clip(shape)
                     .background(fill)
-                    .selectable(selected = active, role = Role.Tab) { onSelect(i) }.padding(vertical = 8.dp),
+                    .selectable(selected = active, role = Role.Tab) { onSelect(i) }.padding(horizontal = 6.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(opt, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ink,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }

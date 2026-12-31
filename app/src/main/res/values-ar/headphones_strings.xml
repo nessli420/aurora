@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">\u2067مستخدم على %1$s\u2069</string>
+    <string name="headphones_boosts">\u2067يرفع حتى %1$s\u2069</string>
+    <string name="headphones_cuts">\u2067يخفض حتى %1$s\u2069</string>
+    <string name="headphones_flat">\u2067هذه السماعة تطابق الهدف بالفعل، فلا شيء يحتاج إلى تصحيح.\u2069</string>
+    <string name="headphones_sound_off">\u2067المؤثرات الصوتية متوقفة، لذا لا يُسمع التصحيح.\u2069</string>
+    <string name="headphones_cast">\u2067الجهاز الذي تبث إليه يعمل من دون تصحيح.\u2069</string>
+    <string name="headphones_play_first">\u2067لا يعرف Aurora مخرجك بعد. شغّل أغنية أولًا، ثم اختر سماعتك.\u2069</string>
+    <string name="headphones_search">\u2067العلامة التجارية أو الطراز\u2069</string>
+    <string name="headphones_hint">\u2067اكتب اسم سماعتك أو مكبر الصوت، على سبيل المثال:\u2069</string>
+    <string name="headphones_kind_all">\u2067الكل\u2069</string>
+    <string name="headphones_kind_over">\u2067فوق الأذن\u2069</string>
+    <string name="headphones_kind_in">\u2067داخل الأذن\u2069</string>
+    <string name="headphones_kind_earbuds">\u2067سماعات صغيرة\u2069</string>
+    <string name="headphones_searching">\u2067جارٍ البحث في squig.link…\u2069</string>
+    <string name="headphones_web_failed">\u2067تعذّر الوصول إلى squig.link، لذا جرى البحث في المكتبة المثبتة فقط.\u2069</string>
+    <string name="headphones_retry">\u2067أعد المحاولة\u2069</string>
+    <string name="headphones_none">\u2067لم يُعثر على شيء باسم «%1$s». جرّب اسم الطراز أو رقمه فقط.\u2069</string>
+    <string name="headphones_none_kind">\u2067لم يُعثر على شيء من هذا النوع.\u2069</string>
+    <string name="headphones_show_all">\u2067عرض الكل\u2069</string>
+    <string name="headphones_loading">\u2067جارٍ تحميل المنحنى…\u2069</string>
+    <string name="headphones_load_failed">\u2067تعذّر تحميل هذا المنحنى. تحقق من الاتصال أو اختر نتيجة أخرى.\u2069</string>
+    <string name="headphones_use_equalizer">\u2067حمّل إلى المعادل\u2069</string>
+    <string name="headphones_into_equalizer">\u2067حمّل النتائج إلى المعادل بدلًا من ذلك\u2069</string>
+    <string name="headphones_output_changed">\u2067المخرج الآن %1$s. يضع الزر التصحيح هناك.\u2069</string>
+    <string name="headphones_in_equalizer">\u2067محمّل في المعادل\u2069</string>
+    <string name="headphones_both">\u2067يعمل هذا فوق التصحيح. إذا كان كلاهما لسماعة الرأس نفسها، فاحتفظ بواحد فقط.\u2069</string>
+    <string name="headphones_removed">\u2067أُزيل\u2069</string>
+    <string name="headphones_choices">\u2067الهدف وقاعدة البيانات\u2069</string>
+    <string name="headphones_choices_note">\u2067كلاهما يخص نتائج squig.link فقط. تصحيحات المكتبة جاهزة مسبقًا.\u2069</string>
+    <string name="headphones_harman">\u2067جهير أغنى. مبني على اختبارات لما يفضله معظم المستمعين.\u2069</string>
+    <string name="headphones_diffuse">\u2067جهير أخف. يتبع كيفية وصول الصوت من كل الجهات إلى الأذن.\u2069</string>
+    <string name="headphones_site_main">\u2067المجموعة الرئيسية، ومعظمها طرازات داخل الأذن.\u2069</string>
+    <string name="headphones_site_precog">\u2067قياسات المراجع Precog.\u2069</string>
+</resources>

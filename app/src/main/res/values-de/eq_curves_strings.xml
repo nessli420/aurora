@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Neutral</string>
+    <string name="eq_curve_more_bass">Mehr Bass</string>
+    <string name="eq_curve_less_bass">Weniger Bass</string>
+    <string name="eq_curve_more_treble">Mehr Höhen</string>
+    <string name="eq_curve_less_treble">Weniger Höhen</string>
+    <string name="eq_curve_warm">Warm</string>
+    <string name="eq_curve_bright">Hell</string>
+    <string name="eq_curve_late_night">Spätabends</string>
+    <string name="eq_curve_small_speakers">Kleine Lautsprecher</string>
+    <string name="eq_reset">Zurücksetzen</string>
+    <string name="eq_points">Punkte</string>
+    <string name="eq_point">Punkt %1$s</string>
+    <string name="eq_add_point">Punkt hinzufügen</string>
+    <string name="eq_edit_point">Punkt %1$s bearbeiten</string>
+    <string name="eq_remove_point">Punkt %1$s entfernen</string>
+    <string name="eq_points_empty">Noch keine Punkte. Ein Punkt hebt oder senkt den Klang rund um eine Frequenz.</string>
+    <string name="eq_points_hint">Ziehe einen Punkt, um ihn zu verschieben. Tippe doppelt auf eine freie Stelle, um einen hinzuzufügen.</string>
+    <string name="eq_points_limit">Dieser Equalizer fasst bis zu %1$s Punkte.</string>
+    <string name="eq_sliders_too">Die Regler formen diesen Klang ebenfalls.</string>
+    <string name="eq_show_sliders">Regler zeigen</string>
+    <string name="eq_show_points">Punkte zeigen</string>
+    <string name="eq_frequency">Frequenz</string>
+    <string name="eq_filter_type">Filtertyp</string>
+    <string name="eq_tilt">Neigung von hoch nach tief</string>
+    <string name="eq_graph">Equalizer-Kurve</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d Punkt formt diesen Klang ebenfalls.</item>
+        <item quantity="other">%1$d Punkte formen diesen Klang ebenfalls.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d Regler</item>
+        <item quantity="other">%1$d Regler</item>
+    </plurals>
+</resources>

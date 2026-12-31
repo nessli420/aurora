@@ -11,7 +11,6 @@ import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.tuning.*
@@ -20,6 +19,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.ui.Alignment
 
 @Composable
 internal fun TuningTargetLibraryDialog(project: TuningProject?, onDismiss: () -> Unit, onUse: (MeasurementCurve) -> Unit) {
@@ -53,26 +56,26 @@ internal fun TuningTargetLibraryDialog(project: TuningProject?, onDismiss: () ->
                     OutlinedButton(onClick = { importTarget = true }, enabled = !busy && !loadFailed, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_import_custom_target_6450b5)) }
                     if (targets.isEmpty()) Text(appString(R.string.text_no_saved_targets_dd2df6), style = MaterialTheme.typography.bodySmall)
                     targets.forEach { target ->
-                        Text(target.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(target.curve.provenance.rig.ifBlank { appString(R.string.text_rig_unspecified_6f488f) }, style = MaterialTheme.typography.bodySmall)
-                        Row {
-                            TextButton(onClick = { selected = target.curve }, enabled = !busy && project != null) { Text(appString(R.string.text_use_1d4d43)) }
-                            TextButton(onClick = { edit = target }, enabled = !busy && !loadFailed) { Text(appString(R.string.text_details_dc3dec)) }
-                            TextButton(onClick = { delete = target }, enabled = !busy && !loadFailed) { Text(appString(R.string.text_delete_f6fdbe)) }
+                        TargetRow(target.name, target.curve.provenance.rig.ifBlank { appString(R.string.text_rig_unspecified_6f488f) }, !busy && project != null, { selected = target.curve }) {
+                            RackMenu(appString(R.string.text_actions_for_cf6f1b, target.name)) { listOf(
+                                RackAction(appString(R.string.text_use_1d4d43), !busy && project != null) { selected = target.curve },
+                                RackAction(appString(R.string.text_details_dc3dec), !busy && !loadFailed) { edit = target },
+                                RackAction(appString(R.string.text_delete_f6fdbe), !busy && !loadFailed, danger = true) { delete = target },
+                            ) }
                         }
                     }
                 }
                 1 -> {
                     Text(appString(R.string.text_autoeq_snapshots_download_once_then_use_offline_ca6135), style = MaterialTheme.typography.bodySmall)
                     TuningTargetCatalog.published.forEach { source ->
-                        Text(source.name, style = MaterialTheme.typography.titleSmall)
-                        Text(source.rig, style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick = { action {
-                            val curve = TuningTargetCatalog.download(source)
-                            val existing = targets.firstOrNull { it.curve.provenance.source == source.url }
-                            store.saveTuningTarget(existing?.copy(curve = curve) ?: TuningTargetCatalog.fromCurve(curve)).getOrThrow()
-                            page = 0
-                        } }, enabled = !busy && !loadFailed) { Text(appString(R.string.text_download_target_d5fd60)) }
+                        TargetRow(source.name, source.rig, false, {}) {
+                            IconButton(onClick = { action {
+                                val curve = TuningTargetCatalog.download(source)
+                                val existing = targets.firstOrNull { it.curve.provenance.source == source.url }
+                                store.saveTuningTarget(existing?.copy(curve = curve) ?: TuningTargetCatalog.fromCurve(curve)).getOrThrow()
+                                page = 0
+                            } }, enabled = !busy && !loadFailed) { Icon(Icons.Filled.Download, appString(R.string.text_download_target_d5fd60) + ": " + source.name) }
+                        }
                     }
                     Text(appString(R.string.text_import_ief_neutral_or_other_targets_from_their_original_author_1ce32b), style = MaterialTheme.typography.bodySmall)
                 }
@@ -81,10 +84,13 @@ internal fun TuningTargetLibraryDialog(project: TuningProject?, onDismiss: () ->
                         .filter { it.format != TuningCurveFormat.WAVELET }.distinctBy { it.id }
                     if (curves.isEmpty()) Text(appString(R.string.text_open_a_project_with_measurements_first_5f1e78), style = MaterialTheme.typography.bodySmall)
                     curves.forEach { curve ->
-                        Text(curve.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Row {
-                            TextButton(onClick = { selected = curve }, enabled = !busy) { Text(appString(R.string.text_use_as_target_b5e4c2)) }
-                            TextButton(onClick = { action { store.saveTuningTarget(withContext(Dispatchers.Default) { TuningTargetCatalog.fromCurve(curve) }).getOrThrow(); page = 0 } }, enabled = !busy && !loadFailed) { Text(appString(R.string.text_save_target_fa5df1)) }
+                        TargetRow(curve.name, null, !busy, { selected = curve }) {
+                            RackMenu(appString(R.string.text_actions_for_cf6f1b, curve.name)) { listOf(
+                                RackAction(appString(R.string.text_use_as_target_b5e4c2), !busy) { selected = curve },
+                                RackAction(appString(R.string.text_save_target_fa5df1), !busy && !loadFailed) {
+                                    action { store.saveTuningTarget(withContext(Dispatchers.Default) { TuningTargetCatalog.fromCurve(curve) }).getOrThrow(); page = 0 }
+                                },
+                            ) }
                         }
                     }
                 }
@@ -113,6 +119,15 @@ internal fun TuningTargetLibraryDialog(project: TuningProject?, onDismiss: () ->
             }
             Text(appString(R.string.text_confirm_that_these_measurement_systems_are_compatible_f8e6ca), style = MaterialTheme.typography.bodySmall)
         }
-    }, confirmButton = { TextButton(onClick = { selected = null; onUse(curve) }) { Text(appString(R.string.text_use_target_69136c)) } },
+    }, confirmButton = { TextButton(onClick = { selected = null; onUse(curve) }) { Text(appString(R.string.text_use_1d4d43)) } },
         dismissButton = { TextButton(onClick = { selected = null }) { Text(appString(R.string.text_cancel_77dfd2)) } }) }
+}
+
+@Composable
+private fun TargetRow(name: String, rig: String?, enabled: Boolean, onUse: () -> Unit, side: @Composable () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f).clickable(enabled, onClick = onUse).heightIn(min = 48.dp).padding(vertical = 6.dp), verticalArrangement = Arrangement.Center) {
+        Text(name, style = MaterialTheme.typography.titleSmall)
+        if (rig != null) Text(rig, style = MaterialTheme.typography.bodySmall)
+    }
+    side()
 }

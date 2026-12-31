@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +30,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -45,13 +48,18 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measured
 import androidx.compose.ui.layout.VerticalAlignmentLine
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.PageLayout
 import com.aurora.music.ui.theme.Motion
@@ -62,6 +70,62 @@ import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperSquare
 
 // what every layout but classic builds its settings from, in both apps
+
+// goes under the text when that would keep less than [least] or break a word
+@Composable
+internal fun SideOrUnder(modifier: Modifier = Modifier, least: Dp = 160.dp, gap: Dp = 12.dp, hang: Dp = 0.dp, text: @Composable () -> Unit, side: @Composable () -> Unit) {
+    Layout(contents = listOf(text, side), modifier = modifier.fillMaxWidth()) { (texts, sides), constraints ->
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val end = sides.firstOrNull()?.measure(loose)?.takeIf { it.width > 0 }
+        val measurable = texts.first()
+        val room = if (end == null) width else width - end.width - gap.roundToPx()
+        val under = end != null && end.width > 48.dp.roundToPx() && room < maxOf(minOf(measurable.maxIntrinsicWidth(constraints.maxHeight), least.roundToPx()), measurable.minIntrinsicWidth(constraints.maxHeight))
+        val words = measurable.measure(loose.copy(maxWidth = if (under) width else room))
+        val height = constraints.constrainHeight(if (under) words.height + end!!.height else maxOf(words.height, end?.height ?: 0))
+        layout(width, height) {
+            words.placeRelative(0, if (under) 0 else (height - words.height) / 2)
+            end?.placeRelative(if (under) -hang.roundToPx() else width - end.width, if (under) words.height else (height - end.height) / 2)
+        }
+    }
+}
+
+// the least a row's words keep beside its switch or value; large words need more
+@Composable
+@ReadOnlyComposable
+internal fun rowLeast(): Dp = maxOf(160.dp, 120.dp * LocalDensity.current.fontScale)
+
+// a title that gets a little smaller before a word of it breaks in two
+@Composable
+internal fun WholeWords(text: String, style: TextStyle, modifier: Modifier = Modifier, fontWeight: FontWeight? = null, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip) {
+    var size by remember(text, style) { mutableFloatStateOf(1f) }
+    var width by remember(text, style) { mutableIntStateOf(0) }
+    Text(text, modifier, style = if (size == 1f) style else style.copy(fontSize = style.fontSize * size, lineHeight = if (style.lineHeight.isSp) style.lineHeight * size else style.lineHeight), fontWeight = fontWeight, maxLines = maxLines, overflow = overflow, onTextLayout = { laid ->
+        val room = laid.layoutInput.constraints.maxWidth
+        if (room > width) { width = room; size = 1f }
+        val broken = (0 until laid.lineCount - 1).any { line ->
+            val end = laid.getLineEnd(line)
+            // chinese, japanese and korean break anywhere
+            end in 1 until text.length && text[end - 1].isLetterOrDigit() && text[end - 1].code < 0x2E80 && (text[end].isLetterOrDigit() || text[end] == '-')
+        }
+        if (broken && size > 0.65f && style.fontSize.value * (size - 0.05f) >= 11f) size -= 0.05f
+    })
+}
+
+// choices side by side in equal parts, or one under the other when a name wouldn't fit
+@Composable
+internal fun EvenOrStacked(modifier: Modifier = Modifier, gap: Dp = 0.dp, content: @Composable () -> Unit) = Layout(content, modifier.fillMaxWidth()) { parts, limits ->
+    val space = gap.roundToPx()
+    val each = (limits.maxWidth - space * (parts.size - 1).coerceAtLeast(0)) / parts.size.coerceAtLeast(1)
+    val stacked = parts.any { it.maxIntrinsicWidth(Constraints.Infinity) > each }
+    val width = if (stacked) limits.maxWidth else each
+    val tall = if (stacked) 0 else parts.maxOfOrNull { it.minIntrinsicHeight(width) } ?: 0
+    val placed = parts.map { it.measure(Constraints(width, width, tall)) }
+    layout(limits.maxWidth, if (stacked) placed.sumOf { it.height } + space * (placed.size - 1) else placed.maxOfOrNull { it.height } ?: 0) {
+        var at = 0
+        placed.forEach { part -> if (stacked) { part.placeRelative(0, at); at += part.height + space } else { part.placeRelative(at, 0); at += width + space } }
+    }
+}
 
 // the space beside a page's rows, where the page doesn't take it from the layout
 val LocalLookSide = compositionLocalOf<Dp?> { null }
@@ -165,11 +229,10 @@ internal fun LookSettingRow(
                 })
                 Spacer(Modifier.width(if (console) 14.dp else 16.dp))
             }
-            Column(Modifier.weight(1f)) {
-                Text(title, style = if (words) type.headlineMedium else when (look) { PageLayout.COVER -> type.bodyLarge; PageLayout.DRIFT -> type.titleMedium; else -> type.titleSmall })
+            SideOrUnder(Modifier.weight(1f), rowLeast(), 0.dp, 12.dp, text = { Column {
+                WholeWords(title, style = if (words) type.headlineMedium else when (look) { PageLayout.COVER -> type.bodyLarge; PageLayout.DRIFT -> type.titleMedium; else -> type.titleSmall })
                 if (subtitle != null) Text(subtitle, style = type.bodySmall, color = if (inverse) colors.inverseOnSurface.copy(alpha = 0.8f) else if (subtitleColor == Color.Unspecified) colors.onSurfaceVariant else subtitleColor)
-            }
-            trailing()
+            } }, side = { Row(verticalAlignment = Alignment.CenterVertically) { trailing() } })
         }
     }
 }
@@ -237,21 +300,22 @@ internal fun LookSegments(options: List<String>, selected: Int, modifier: Modifi
         else -> if (colors.surface.luminance() > 0.5f) Color.White else lerp(colors.surface, colors.onSurface, 0.26f)
     }
     val mark = colors.primary
-    val shape = paperSquare(if (spotlight) CircleShape else MaterialTheme.shapes.small)
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).paperClip(shape).background(colors.onSurface.copy(alpha = if (console) 0.05f else 0.08f)).padding(if (spotlight) 4.dp else 3.dp)) {
+    val shape = paperSquare(if (spotlight) RoundedCornerShape(25.dp) else MaterialTheme.shapes.small)
+    EvenOrStacked(modifier.paperClip(shape).background(colors.onSurface.copy(alpha = if (console) 0.05f else 0.08f)).padding(if (spotlight) 4.dp else 3.dp)) {
         options.forEachIndexed { i, option ->
             val active = i == selected
             val on by animateFloatAsState(if (active) 1f else 0f, Motion.state(), label = "lookSegment")
             val ink by animateColorAsState(if (!active) colors.onSurfaceVariant else if (spotlight) colors.inverseOnSurface else colors.onSurface, Motion.state(), label = "lookSegmentInk")
             // a press and the focus are drawn in it too
             CompositionLocalProvider(LocalContentColor provides ink) { Box(
-                Modifier.weight(1f).paperClip(if (spotlight) CircleShape else RoundedCornerShape(if (console) 6.dp else 9.dp)).background(picked.copy(alpha = picked.alpha * on))
+                Modifier.paperClip(if (spotlight) CircleShape else RoundedCornerShape(if (console) 6.dp else 9.dp)).background(picked.copy(alpha = picked.alpha * on))
                     .then(if (console) Modifier.drawBehind { drawRect(mark, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx()), alpha = on) } else Modifier)
                     .pointerHoverIcon(PointerIcon.Hand).selectable(active, role = Role.Tab) { onSelect(i) }.heightIn(min = 42.dp).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 // five names side by side need the smaller label on a phone
-                Text(option, style = if (options.size > 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(option, style = if (options.size > 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             } }
         }
     }

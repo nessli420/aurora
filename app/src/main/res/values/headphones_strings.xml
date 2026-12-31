@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">Used on %1$s</string>
+    <string name="headphones_boosts">Raises by up to %1$s</string>
+    <string name="headphones_cuts">Lowers by up to %1$s</string>
+    <string name="headphones_flat">These headphones already match the target, so there is nothing to correct.</string>
+    <string name="headphones_sound_off">Sound effects are off, so the correction is not heard.</string>
+    <string name="headphones_cast">The device you cast to plays without a correction.</string>
+    <string name="headphones_play_first">Aurora doesn\'t know your output yet. Play a song first, then pick your headphones.</string>
+    <string name="headphones_search">Brand or model</string>
+    <string name="headphones_hint">Type the name of your headphones, earbuds or speaker, for example:</string>
+    <string name="headphones_kind_all">All</string>
+    <string name="headphones_kind_over">Over-ear</string>
+    <string name="headphones_kind_in">In-ear</string>
+    <string name="headphones_kind_earbuds">Earbuds</string>
+    <string name="headphones_searching">Searching squig.link…</string>
+    <string name="headphones_web_failed">squig.link can\'t be reached, so only the installed library was searched.</string>
+    <string name="headphones_retry">Try again</string>
+    <string name="headphones_none">Nothing found for “%1$s”. Try only the model name or number.</string>
+    <string name="headphones_none_kind">Nothing of this kind was found.</string>
+    <string name="headphones_show_all">Show all</string>
+    <string name="headphones_loading">Loading the curve…</string>
+    <string name="headphones_load_failed">This curve could not be loaded. Check your connection or pick another result.</string>
+    <string name="headphones_use_equalizer">Load into the equalizer</string>
+    <string name="headphones_into_equalizer">Load results into the equalizer instead</string>
+    <string name="headphones_output_changed">The output is now %1$s. The button sets the correction there.</string>
+    <string name="headphones_in_equalizer">Loaded into the equalizer</string>
+    <string name="headphones_both">This plays on top of the correction. If both are for the same headphones, keep only one.</string>
+    <string name="headphones_removed">Removed</string>
+    <string name="headphones_choices">Target and database</string>
+    <string name="headphones_choices_note">Both only count for results from squig.link. The corrections in the library are ready-made.</string>
+    <string name="headphones_harman">Fuller bass. Made from tests of what most listeners like.</string>
+    <string name="headphones_diffuse">Leaner bass. Follows how sound from all around reaches the ear.</string>
+    <string name="headphones_site_main">The main collection, mostly in-ear models.</string>
+    <string name="headphones_site_precog">The measurements of the reviewer Precog.</string>
+</resources>

@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Koreksi headphone"</string>
     <string name="correction_subtitle" formatted="false">"Tetap bersama output ini dan diputar sebelum equalizer atau rak milikmu, tanpa pernah mengubahnya."</string>
     <string name="correction_play" formatted="false">"Putar koreksi"</string>
     <string name="correction_output">"Output: %1$s"</string>
     <string name="correction_no_output" formatted="false">"Output ini tidak bisa dikenali lagi nanti, jadi koreksi tidak bisa disimpan untuknya."</string>
-    <string name="correction_none" formatted="false">"Output ini tidak punya koreksi."</string>
     <string name="correction_bypassed" formatted="false">"Output ini diputar tanpa pemrosesan Aurora, jadi koreksi tidak terdengar sekarang."</string>
     <string name="correction_note" formatted="false">"Koreksi menurunkan level supaya penguatannya muat, jadi musik terdengar lebih pelan."</string>
-    <string name="correction_without" formatted="false">"Output bit-perfect, USB langsung, dan file asli yang dikirim ke perangkat jaringan diputar tanpanya."</string>
-    <string name="correction_from_equalizer">"Jadikan %1$s dari equalizer sebagai koreksi output ini"</string>
+    <string name="correction_from_equalizer">"Jadikan koreksi output ini"</string>
     <string name="correction_from_equalizer_note" formatted="false">"Band-nya keluar dari equalizer supaya tidak diterapkan dua kali."</string>
-    <string name="correction_into" formatted="false">"Gunakan preset sebagai"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Mengganti band parametrik dan preamp equalizer."</string>
     <string name="correction_import" formatted="false">"Impor koreksi"</string>
     <string name="correction_name" formatted="false">"Nama koreksi"</string>

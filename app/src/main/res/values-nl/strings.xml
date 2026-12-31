@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">IEM-equalizer</string>
     <string name="setup_task_iem_eq_detail">EQ- en afstemopties voor je IEM\'s bekijken.</string>
     <string name="setup_task_autoeq">AutoEQ-preset</string>
-    <string name="setup_task_autoeq_detail">Zoek je exacte koptelefoon- of IEM-model in Equalizer.</string>
+    <string name="setup_task_autoeq_detail">Zoek je exacte koptelefoon- of IEM-model.</string>
     <string name="setup_task_advanced">Geavanceerde audio</string>
     <string name="setup_task_advanced_detail">Verwerkings- en uitvoerbediening bekijken.</string>
     <string name="setup_task_merge">Samengevoegde bibliotheek</string>

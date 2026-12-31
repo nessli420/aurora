@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Korekcja słuchawek"</string>
     <string name="correction_subtitle" formatted="false">"Należy do tego wyjścia i działa przed twoim korektorem lub rackiem, których nigdy nie zmienia."</string>
     <string name="correction_play" formatted="false">"Odtwarzaj korekcję"</string>
     <string name="correction_output">"Wyjście: %1$s"</string>
     <string name="correction_no_output" formatted="false">"Tego wyjścia nie da się później rozpoznać, więc nie można zapisać dla niego korekcji."</string>
-    <string name="correction_none" formatted="false">"To wyjście nie ma korekcji."</string>
     <string name="correction_bypassed" formatted="false">"To wyjście gra bez przetwarzania Aurory, więc korekcji teraz nie słychać."</string>
     <string name="correction_note" formatted="false">"Korekcja obniża poziom, aby zmieściły się jej podbicia, więc muzyka gra ciszej."</string>
-    <string name="correction_without" formatted="false">"Wyjście bit-perfect, bezpośrednie USB i oryginalne pliki wysyłane do urządzenia sieciowego grają bez niej."</string>
-    <string name="correction_from_equalizer">"Zmień %1$s z korektora w korekcję tego wyjścia"</string>
+    <string name="correction_from_equalizer">"Zmień w korekcję tego wyjścia"</string>
     <string name="correction_from_equalizer_note" formatted="false">"Pasma znikają z korektora, żeby nie działały dwa razy."</string>
-    <string name="correction_into" formatted="false">"Użyj presetu jako"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Zastępuje pasma parametryczne i przedwzmocnienie korektora."</string>
     <string name="correction_import" formatted="false">"Importuj korekcję"</string>
     <string name="correction_name" formatted="false">"Nazwa korekcji"</string>

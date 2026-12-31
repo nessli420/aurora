@@ -4,6 +4,5 @@
     <string name="eq_slider_count">"\u2067سلائیڈرز\u2069"</string>
     <string name="eq_fewer_sliders">"\u2067کم سلائیڈرز\u2069"</string>
     <string name="eq_more_sliders">"\u2067زیادہ سلائیڈرز\u2069"</string>
-    <string name="eq_simple_layers">"\u2067یہاں %1$s سلائیڈرز، اور ان کے اوپر ایڈوانسڈ کے %2$s بینڈز۔\u2069"</string>
     <string name="eq_waits_for_rack">"\u2067ریک آن ہے، اس لیے آلے کا EQ %1$s انتظار میں ہے۔ ریک بند کرنے پر یہ لاگو ہو جائے گا۔\u2069"</string>
 </resources>

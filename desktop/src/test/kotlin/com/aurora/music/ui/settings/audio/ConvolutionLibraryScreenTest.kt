@@ -1,41 +1,39 @@
 package com.aurora.music.ui.settings.audio
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import com.aurora.music.R
 import com.aurora.music.data.SignalPath
+import com.aurora.music.localization.appString
 import com.aurora.music.ui.screens.settings.ConvolutionLibraryScreen
-import com.aurora.music.ui.testing.differsFrom
-import com.aurora.music.ui.testing.distinctColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalTestApi::class)
 class ConvolutionLibraryScreenTest {
-    @Test fun opensAnImpulseAndSelectsIt() {
+    @Test fun aResponseIsOpenedUsedAndPrepared() {
         val events = mutableListOf<String>()
-        AudioSettingsScene("impulses", seed = { store ->
-            store.importImpulse(AudioFixtures.impulseWav().inputStream(), "Studio room.wav").getOrThrow()
-            store.importImpulse(AudioFixtures.impulseWav(4_096, 44_100).inputStream(), "Headphone HRIR.wav").getOrThrow()
-        }) {
-            ConvolutionLibraryScreen(PaddingValues(), MutableStateFlow(SignalPath()), onBack = { events += "back" })
-        }.use { scene ->
-            val list = scene.shot("-list")
-            assertTrue(list.distinctColors() > 10)
-            scene.click(100f, 178f)
-            val detail = scene.shot("-detail")
-            assertTrue(detail.differsFrom(list))
-            scene.click(420f, 562f)
-            val studio = scene.await(read = { it.impulseLibrary.first().first() }) { true }
-            scene.await(read = { it.audioPrefs.first().dspConvIrPath }) { it == studio.sourcePath }
-            scene.click(420f, 678f)
-            assertTrue(scene.shot("-prepare").differsFrom(detail))
-            scene.click(527f, 837f)
-            scene.click(36f, 52f)
-            scene.click(36f, 52f)
+        audioPage({
+            importImpulse(AudioFixtures.impulseWav().inputStream(), "Studio room.wav").getOrThrow()
+            importImpulse(AudioFixtures.impulseWav(4_096, 44_100).inputStream(), "Headphone HRIR.wav").getOrThrow()
+        }, { ConvolutionLibraryScreen(PaddingValues(), MutableStateFlow(SignalPath()), onBack = { events += "back" }) }) { store ->
+            press("Studio room")
+            ui.waitUntil("preview", 20_000) { ui.onAllNodes(hasText(appString(R.string.audio_ir_use)) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+            press(R.string.audio_ir_use)
+            until("selected") { store.audioPrefs.first().dspConvIrPath == store.impulseLibrary.first().first { it.name == "Studio room" }.sourcePath }
+            shows(R.string.audio_in_use)
+            press(R.string.text_prepare_impulse_828a45)
+            press(R.string.text_cancel_77dfd2)
+            icon(appString(R.string.text_back_b52b36))
+            shows("Headphone HRIR")
+            shows(R.string.text_original_selected_634e39)
+            icon(appString(R.string.text_back_b52b36))
             assertEquals(listOf("back"), events)
-            val entries = scene.await(read = { it.impulseLibrary.first() }) { it.size == 2 }
-            assertEquals(listOf("Studio room", "Headphone HRIR"), entries.map { it.name })
+            until("both stay") { store.impulseLibrary.first().map { it.name } == listOf("Studio room", "Headphone HRIR") }
         }
     }
 }

@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">\u2067IEM ایکولائزر\u2069</string>
     <string name="setup_task_iem_eq_detail">\u2067اپنے IEMs کے لیے EQ اور ٹیوننگ کے اختیارات کا جائزہ لیں۔\u2069</string>
     <string name="setup_task_autoeq">\u2067AutoEQ پری سیٹ\u2069</string>
-    <string name="setup_task_autoeq_detail">\u2067ایکولائزر میں اپنے ہیڈ فون یا IEM کا عین ماڈل تلاش کریں۔\u2069</string>
+    <string name="setup_task_autoeq_detail">\u2067اپنے ہیڈ فون یا IEM کا عین ماڈل تلاش کریں۔\u2069</string>
     <string name="setup_task_advanced">\u2067ایڈوانسڈ آڈیو\u2069</string>
     <string name="setup_task_advanced_detail">\u2067پروسیسنگ اور آؤٹ پٹ کنٹرولز کا جائزہ لیں۔\u2069</string>
     <string name="setup_task_merge">\u2067ضم شدہ لائبریری\u2069</string>

@@ -28,14 +28,14 @@
     <string name="search_collection">"Search This Collection"</string>
     <string name="downloaded_collection">"Downloaded"</string>
     <string name="signal_start_playback">"Start playback to inspect its signal path."</string>
-    <string name="text_source_rate_cf5128">"Source Rate"</string>
-    <string name="text_current_playback_27f5a5">"Current Playback"</string>
-    <string name="text_true_stereo_ll_lr_rl_rr_f8b7db">"True Stereo · LL/LR/RL/RR"</string>
+    <string name="text_source_rate_cf5128">"Source rate"</string>
+    <string name="text_current_playback_27f5a5">"Current playback"</string>
+    <string name="text_true_stereo_ll_lr_rl_rr_f8b7db">"True stereo · LL/LR/RL/RR"</string>
     <string name="text_any_322444">"Any"</string>
-    <string name="text_saved_impulse_response_a5fc40">"Saved Impulse Response"</string>
+    <string name="text_saved_impulse_response_a5fc40">"Saved impulse response"</string>
     <string name="text_hide_34d8b6">"Hide"</string>
     <string name="text_show_d97d1e">"Show"</string>
-    <string name="text_flat_target_7a50d3">"Flat Target"</string>
+    <string name="text_flat_target_7a50d3">"Flat target"</string>
     <string name="text_unspecified_a6e7eb">"Unspecified"</string>
     <plurals name="track_count">
         <item quantity="one">%1$d track</item>
@@ -76,10 +76,6 @@
     <plurals name="group_count">
         <item quantity="one">%1$d group</item>
         <item quantity="other">%1$d groups</item>
-    </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d band</item>
-        <item quantity="other">%1$d bands</item>
     </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d bar</item>

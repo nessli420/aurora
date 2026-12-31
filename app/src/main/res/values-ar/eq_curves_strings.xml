@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">\u2067مسطّح\u2069</string>
+    <string name="eq_curve_more_bass">\u2067جهير أكثر\u2069</string>
+    <string name="eq_curve_less_bass">\u2067جهير أقل\u2069</string>
+    <string name="eq_curve_more_treble">\u2067طبقات عالية أكثر\u2069</string>
+    <string name="eq_curve_less_treble">\u2067طبقات عالية أقل\u2069</string>
+    <string name="eq_curve_warm">\u2067دافئ\u2069</string>
+    <string name="eq_curve_bright">\u2067ساطع\u2069</string>
+    <string name="eq_curve_late_night">\u2067آخر الليل\u2069</string>
+    <string name="eq_curve_small_speakers">\u2067سماعات صغيرة\u2069</string>
+    <string name="eq_reset">\u2067إعادة الضبط\u2069</string>
+    <string name="eq_points">\u2067النقاط\u2069</string>
+    <string name="eq_point">\u2067النقطة %1$s\u2069</string>
+    <string name="eq_add_point">\u2067إضافة نقطة\u2069</string>
+    <string name="eq_edit_point">\u2067تعديل النقطة %1$s\u2069</string>
+    <string name="eq_remove_point">\u2067إزالة النقطة %1$s\u2069</string>
+    <string name="eq_points_empty">\u2067لا توجد نقاط بعد. ترفع النقطة الصوت أو تخفضه حول تردد واحد.\u2069</string>
+    <string name="eq_points_hint">\u2067اسحب نقطة لتحريكها. انقر مرتين على مكان فارغ لإضافة نقطة.\u2069</string>
+    <string name="eq_points_limit">\u2067يتسع هذا المعادل لما يصل إلى %1$s نقاط.\u2069</string>
+    <string name="eq_sliders_too">\u2067المنزلقات تؤثر أيضًا في هذا الصوت.\u2069</string>
+    <string name="eq_show_sliders">\u2067عرض المنزلقات\u2069</string>
+    <string name="eq_show_points">\u2067عرض النقاط\u2069</string>
+    <string name="eq_frequency">\u2067التردد\u2069</string>
+    <string name="eq_filter_type">\u2067نوع المرشّح\u2069</string>
+    <string name="eq_tilt">\u2067الميل من العالي إلى المنخفض\u2069</string>
+    <string name="eq_graph">\u2067منحنى المعادل\u2069</string>
+    <plurals name="eq_points_too">
+        <item quantity="zero">\u2067نقاط تؤثر أيضًا في هذا الصوت: %1$d\u2069</item>
+        <item quantity="one">\u2067نقاط تؤثر أيضًا في هذا الصوت: %1$d\u2069</item>
+        <item quantity="two">\u2067نقاط تؤثر أيضًا في هذا الصوت: %1$d\u2069</item>
+        <item quantity="few">\u2067نقاط تؤثر أيضًا في هذا الصوت: %1$d\u2069</item>
+        <item quantity="many">\u2067نقاط تؤثر أيضًا في هذا الصوت: %1$d\u2069</item>
+        <item quantity="other">\u2067نقاط تؤثر أيضًا في هذا الصوت: %1$d\u2069</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="zero">\u2067المنزلقات: %1$d\u2069</item>
+        <item quantity="one">\u2067المنزلقات: %1$d\u2069</item>
+        <item quantity="two">\u2067المنزلقات: %1$d\u2069</item>
+        <item quantity="few">\u2067المنزلقات: %1$d\u2069</item>
+        <item quantity="many">\u2067المنزلقات: %1$d\u2069</item>
+        <item quantity="other">\u2067المنزلقات: %1$d\u2069</item>
+    </plurals>
+</resources>

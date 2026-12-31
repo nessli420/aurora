@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">Utilisé sur %1$s</string>
+    <string name="headphones_boosts">Augmente jusqu\'à %1$s</string>
+    <string name="headphones_cuts">Baisse jusqu\'à %1$s</string>
+    <string name="headphones_flat">Ce casque correspond déjà à la cible, il n\'y a rien à corriger.</string>
+    <string name="headphones_sound_off">Les effets sonores sont désactivés, la correction ne s\'entend donc pas.</string>
+    <string name="headphones_cast">L\'appareil vers lequel vous diffusez joue sans correction.</string>
+    <string name="headphones_play_first">Aurora ne connaît pas encore votre sortie. Lancez d\'abord un titre, puis choisissez votre casque.</string>
+    <string name="headphones_search">Marque ou modèle</string>
+    <string name="headphones_hint">Saisissez le nom de votre casque, de vos écouteurs ou de votre enceinte, par exemple :</string>
+    <string name="headphones_kind_all">Tous</string>
+    <string name="headphones_kind_over">Casques</string>
+    <string name="headphones_kind_in">Intra-auriculaires</string>
+    <string name="headphones_kind_earbuds">Écouteurs boutons</string>
+    <string name="headphones_searching">Recherche sur squig.link…</string>
+    <string name="headphones_web_failed">squig.link est injoignable, seule la bibliothèque installée a été consultée.</string>
+    <string name="headphones_retry">Réessayer</string>
+    <string name="headphones_none">Aucun résultat pour « %1$s ». Essayez seulement le nom ou le numéro du modèle.</string>
+    <string name="headphones_none_kind">Rien de ce type n\'a été trouvé.</string>
+    <string name="headphones_show_all">Tout afficher</string>
+    <string name="headphones_loading">Chargement de la courbe…</string>
+    <string name="headphones_load_failed">Cette courbe n\'a pas pu être chargée. Vérifiez votre connexion ou choisissez un autre résultat.</string>
+    <string name="headphones_use_equalizer">Charger dans l\'égaliseur</string>
+    <string name="headphones_into_equalizer">Charger plutôt les résultats dans l\'égaliseur</string>
+    <string name="headphones_output_changed">La sortie est maintenant %1$s. Le bouton y applique la correction.</string>
+    <string name="headphones_in_equalizer">Chargé dans l\'égaliseur</string>
+    <string name="headphones_both">Ceci s\'ajoute à la correction. Si les deux concernent le même casque, ne gardez que l\'un des deux.</string>
+    <string name="headphones_removed">Supprimé</string>
+    <string name="headphones_choices">Cible et base de données</string>
+    <string name="headphones_choices_note">Les deux ne comptent que pour les résultats de squig.link. Les corrections de la bibliothèque sont déjà prêtes.</string>
+    <string name="headphones_harman">Basses plus pleines. Issue de tests sur ce que préfèrent la plupart des auditeurs.</string>
+    <string name="headphones_diffuse">Basses plus légères. Suit la façon dont le son venu de partout atteint l\'oreille.</string>
+    <string name="headphones_site_main">La collection principale, surtout des intra-auriculaires.</string>
+    <string name="headphones_site_precog">Les mesures du testeur Precog.</string>
+</resources>

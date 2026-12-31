@@ -51,6 +51,8 @@ interface DspSettings {
     suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection, expectedKey: String? = null): Result<Unit>
     suspend fun removeHeadphoneCorrection(deviceKey: String): Result<Unit>
     suspend fun setHeadphoneCorrectionsEnabled(v: Boolean): Result<Unit>
+    // all at once, for an undo
+    suspend fun setHeadphoneCorrections(all: HeadphoneCorrections): Result<Unit>
     /** Device EQs become corrections, and leave the equalizer if one of them is in it. Outputs that have a correction keep theirs. */
     suspend fun useEqBindingsAsCorrections(): Result<Unit>
     /** The profile loaded into the equalizer becomes the correction of the output in use and leaves the equalizer. */
@@ -63,6 +65,9 @@ interface DspSettings {
     suspend fun setLoudness(v: Int): Preferences
     suspend fun setReplayGain(v: Int): Preferences
     suspend fun setDspMode(v: Int): Preferences
+    fun soundState(systemEffects: Boolean = false): Flow<SoundState>
+    suspend fun setSoundOn(on: Boolean, systemEffects: Boolean = false)
+    suspend fun useSoundEngine(engine: SoundEngine, systemEffects: Boolean = false)
     suspend fun setDspGraphicBands(v: List<Float>): Preferences
     suspend fun setDspGraphic(layout: Int, bands: List<Float>): Preferences
     suspend fun setDspParametric(v: List<ParamBand>): Preferences
@@ -249,7 +254,13 @@ internal class DspSettingsStore(
         }
         require(correction.preampDb.isFinite() && correction.preampDb in -60f..24f) { "Invalid equalizer preamp." }
         val bands = ParamBandCodec.encodePreference(correction.bands)
+        val route = editor.processingRoutes.heard.first()
         editor.editManualProcessing(strict) { p ->
+            // the same filters never run twice, a correction with others stays
+            HeadphoneCorrectionCodec.decode(p[Keys.HEADPHONE_CORRECTIONS]).getOrNull()?.let { all ->
+                val same = all.of(route)?.takeIf { it.correction.eq.sameAs(correction.preampDb, correction.bands) } ?: return@let
+                p[Keys.HEADPHONE_CORRECTIONS] = HeadphoneCorrectionCodec.encode(all.copy(devices = all.devices - same))
+            }
             p[Keys.DSP_PARAMETRIC] = bands
             // these profiles are made with the bilinear filters
             p[Keys.DSP_EQ_CURVE] = EqCurve.COMPATIBLE.name
@@ -344,6 +355,8 @@ internal class DspSettingsStore(
 
     override suspend fun setHeadphoneCorrectionsEnabled(v: Boolean): Result<Unit> = editCorrections { _, all -> all.copy(enabled = v) }
 
+    override suspend fun setHeadphoneCorrections(all: HeadphoneCorrections): Result<Unit> = editCorrections { _, _ -> all }
+
     override suspend fun useEqBindingsAsCorrections(): Result<Unit> = editCorrections { p, all ->
         val route = editor.processingRoutes.heard.first()
         val (moved, kept) = editor.parseBindings(p[Keys.EQ_BINDINGS]).partition { binding ->
@@ -380,6 +393,27 @@ internal class DspSettingsStore(
             if (rack?.enabled == true) p[Keys.PROCESSING_RACK] = ProcessingRackCodec.encode(rack.copy(enabled = false))
         }
     }
+
+    private fun soundSwitch(system: Boolean) = SoundSwitch(system) { p -> p[Keys.PROCESSING_RACK]?.let(editor::decodeRack) }
+
+    override fun soundState(systemEffects: Boolean): Flow<SoundState> =
+        dataStore.data.map(soundSwitch(systemEffects)::read).distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    override suspend fun setSoundOn(on: Boolean, systemEffects: Boolean) {
+        editor.editManualProcessing(strict) { p -> soundSwitch(systemEffects).run { if (on) on(p) else off(p) } }
+    }
+
+    // a slider starts the sound from its own coroutine, so a failed save must not throw here
+    override suspend fun useSoundEngine(engine: SoundEngine, systemEffects: Boolean) {
+        dataStore.edit { p ->
+            val switch = soundSwitch(systemEffects)
+            // a device eq that waits for the rack to go off gets its turn now
+            val leavesRack = engine == SoundEngine.OWN && switch.read(p).let { it.running && it.engine == SoundEngine.RACK }
+            switch.start(p, engine)
+            editor.holdManualRoute(p, rackEdit = leavesRack)
+        }
+    }
+
     override suspend fun setDspGraphicBands(v: List<Float>) = editor.editManualProcessing { keepCurve(it); it[Keys.DSP_GRAPHIC] = v.joinToString(",") }
     override suspend fun setDspGraphic(layout: Int, bands: List<Float>) = editor.editManualProcessing {
         keepCurve(it)

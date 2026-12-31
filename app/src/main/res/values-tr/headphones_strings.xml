@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">%1$s üzerinde kullanılıyor</string>
+    <string name="headphones_boosts">En fazla %1$s yükseltir</string>
+    <string name="headphones_cuts">En fazla %1$s düşürür</string>
+    <string name="headphones_flat">Bu kulaklık hedefe zaten uyuyor, düzeltilecek bir şey yok.</string>
+    <string name="headphones_sound_off">Ses efektleri kapalı, bu yüzden düzeltme duyulmuyor.</string>
+    <string name="headphones_cast">Yayın yaptığın cihaz düzeltme olmadan çalıyor.</string>
+    <string name="headphones_play_first">Aurora çıkışını henüz bilmiyor. Önce bir şarkı çal, sonra kulaklığını seç.</string>
+    <string name="headphones_search">Marka veya model</string>
+    <string name="headphones_hint">Kulaklığının veya hoparlörünün adını yaz, örneğin:</string>
+    <string name="headphones_kind_all">Tümü</string>
+    <string name="headphones_kind_over">Kulak üstü</string>
+    <string name="headphones_kind_in">Kulak içi</string>
+    <string name="headphones_kind_earbuds">Earbud</string>
+    <string name="headphones_searching">squig.link aranıyor…</string>
+    <string name="headphones_web_failed">squig.link adresine ulaşılamıyor, bu yüzden yalnızca yüklü kitaplık arandı.</string>
+    <string name="headphones_retry">Tekrar dene</string>
+    <string name="headphones_none">“%1$s” için bir şey bulunamadı. Yalnızca model adını veya numarasını dene.</string>
+    <string name="headphones_none_kind">Bu türde bir şey bulunamadı.</string>
+    <string name="headphones_show_all">Tümünü göster</string>
+    <string name="headphones_loading">Eğri yükleniyor…</string>
+    <string name="headphones_load_failed">Bu eğri yüklenemedi. Bağlantını kontrol et veya başka bir sonuç seç.</string>
+    <string name="headphones_use_equalizer">Ekolayzere yükle</string>
+    <string name="headphones_into_equalizer">Sonuçları bunun yerine ekolayzere yükle</string>
+    <string name="headphones_output_changed">Çıkış artık %1$s. Düğme düzeltmeyi oraya ayarlar.</string>
+    <string name="headphones_in_equalizer">Ekolayzere yüklendi</string>
+    <string name="headphones_both">Bu, düzeltmenin üstüne eklenir. İkisi de aynı kulaklık içinse yalnızca birini tut.</string>
+    <string name="headphones_removed">Kaldırıldı</string>
+    <string name="headphones_choices">Hedef ve veritabanı</string>
+    <string name="headphones_choices_note">İkisi de yalnızca squig.link sonuçları için geçerlidir. Kitaplıktaki düzeltmeler hazırdır.</string>
+    <string name="headphones_harman">Daha dolgun bas. Çoğu dinleyicinin beğenisini ölçen testlerden çıktı.</string>
+    <string name="headphones_diffuse">Daha hafif bas. Her yönden gelen sesin kulağa ulaşma biçimini izler.</string>
+    <string name="headphones_site_main">Ana koleksiyon, çoğunlukla kulak içi modeller.</string>
+    <string name="headphones_site_precog">İncelemeci Precog\'un ölçümleri.</string>
+</resources>

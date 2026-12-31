@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Kulaklık düzeltmesi"</string>
     <string name="correction_subtitle" formatted="false">"Bu çıkışa bağlı kalır ve kendi ekolayzerinden veya rafından önce çalışır, onları hiç değiştirmez."</string>
     <string name="correction_play" formatted="false">"Düzeltmeyi çal"</string>
     <string name="correction_output">"Çıkış: %1$s"</string>
     <string name="correction_no_output" formatted="false">"Bu çıkış yeniden tanınamıyor, bu yüzden onun için düzeltme saklanamaz."</string>
-    <string name="correction_none" formatted="false">"Bu çıkışın düzeltmesi yok."</string>
     <string name="correction_bypassed" formatted="false">"Bu çıkış Aurora\'nın işlemesi olmadan çalıyor, bu yüzden düzeltme şu an duyulmuyor."</string>
     <string name="correction_note" formatted="false">"Düzeltme, yükseltmeleri sığsın diye seviyeyi düşürür, bu yüzden müzik daha kısık çalar."</string>
-    <string name="correction_without" formatted="false">"Bit-perfect çıkış, doğrudan USB ve ağ cihazına gönderilen özgün dosyalar onsuz çalar."</string>
-    <string name="correction_from_equalizer">"Ekolayzerdeki %1$s profilini bu çıkışın düzeltmesi yap"</string>
+    <string name="correction_from_equalizer">"Bu çıkışın düzeltmesi yap"</string>
     <string name="correction_from_equalizer_note" formatted="false">"Bantları iki kez etki etmesin diye ekolayzerden çıkar."</string>
-    <string name="correction_into" formatted="false">"Ön ayarı şu şekilde kullan"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Ekolayzerin parametrik bantlarını ve ön yükseltmesini değiştirir."</string>
     <string name="correction_import" formatted="false">"Düzeltme içe aktar"</string>
     <string name="correction_name" formatted="false">"Düzeltmenin adı"</string>

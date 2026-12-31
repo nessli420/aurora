@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">Equalizador para IEM</string>
     <string name="setup_task_iem_eq_detail">Revise as opções de equalizador e de ajuste para seus IEMs.</string>
     <string name="setup_task_autoeq">Predefinição do AutoEQ</string>
-    <string name="setup_task_autoeq_detail">Encontre o modelo exato dos seus fones ou IEMs em Equalizador.</string>
+    <string name="setup_task_autoeq_detail">Encontre o modelo exato dos seus fones ou IEMs.</string>
     <string name="setup_task_advanced">Áudio avançado</string>
     <string name="setup_task_advanced_detail">Revise os controles de processamento e de saída.</string>
     <string name="setup_task_merge">Biblioteca mesclada</string>

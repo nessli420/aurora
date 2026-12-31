@@ -77,10 +77,6 @@
         <item quantity="one">%1$d grup</item>
         <item quantity="other">%1$d grup</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d bant</item>
-        <item quantity="other">%1$d bant</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d ölçü</item>
         <item quantity="other">%1$d ölçü</item>

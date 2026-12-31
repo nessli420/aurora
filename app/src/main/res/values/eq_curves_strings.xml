@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Flat</string>
+    <string name="eq_curve_more_bass">More bass</string>
+    <string name="eq_curve_less_bass">Less bass</string>
+    <string name="eq_curve_more_treble">More treble</string>
+    <string name="eq_curve_less_treble">Less treble</string>
+    <string name="eq_curve_warm">Warm</string>
+    <string name="eq_curve_bright">Bright</string>
+    <string name="eq_curve_late_night">Late night</string>
+    <string name="eq_curve_small_speakers">Small speakers</string>
+    <string name="eq_reset">Reset</string>
+    <string name="eq_points">Points</string>
+    <string name="eq_point">Point %1$s</string>
+    <string name="eq_add_point">Add point</string>
+    <string name="eq_edit_point">Edit point %1$s</string>
+    <string name="eq_remove_point">Remove point %1$s</string>
+    <string name="eq_points_empty">No points yet. A point lifts or lowers the sound around one frequency.</string>
+    <string name="eq_points_hint">Drag a point to move it. Double-tap an empty spot to add one.</string>
+    <string name="eq_points_limit">This equalizer holds up to %1$s points.</string>
+    <string name="eq_sliders_too">The sliders also shape this sound.</string>
+    <string name="eq_show_sliders">Show sliders</string>
+    <string name="eq_show_points">Show points</string>
+    <string name="eq_frequency">Frequency</string>
+    <string name="eq_filter_type">Filter type</string>
+    <string name="eq_tilt">High-to-low tilt</string>
+    <string name="eq_graph">Equalizer curve</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d point also shapes this sound.</item>
+        <item quantity="other">%1$d points also shape this sound.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d slider</item>
+        <item quantity="other">%1$d sliders</item>
+    </plurals>
+</resources>

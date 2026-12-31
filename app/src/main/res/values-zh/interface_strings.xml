@@ -9,14 +9,10 @@
     <string name="text_0_combines_the_channels_to_mono_1_keeps_the_stereo_width_unchange_18be43" formatted="false">"0 将声道合并为单声道。1 保持立体声宽度不变。"</string>
     <string name="text_0_mb_f921c9" formatted="false">"0 MB"</string>
     <string name="text_0_ms_3faf04" formatted="false">"0 ms"</string>
-    <string name="text_0f_db_fd1f4d" formatted="false">"%.0f dB"</string>
-    <string name="text_0f_hz_1f_db_range_f6e243" formatted="false">"%.0f Hz · 范围 %.1f dB"</string>
-    <string name="text_0f_hz_7d94a7" formatted="false">"%.0f Hz"</string>
     <string name="text_10_24_000_hz_70fbdf" formatted="false">"10-24,000 Hz"</string>
     <string name="text_10_24_000_hz_below_the_maximum_921163" formatted="false">"10–24,000 Hz；低于最大值"</string>
     <string name="text_10_24_000_hz_limited_by_shared_data_and_nyquist_8302ea" formatted="false">"10–24,000 Hz；受共享数据和奈奎斯特频率限制"</string>
     <string name="text_15_min_1028d6" formatted="false">"15 分钟"</string>
-    <string name="text_16_stages_256_parametric_bands_cc3e87">"%1$s/16 个阶段 · %2$s/256 个参数频段"</string>
     <string name="text_1_128_total_up_to_64_per_channel_336445" formatted="false">"共 1–128 个；每声道最多 64 个"</string>
     <string name="text_1_hour_f030c3" formatted="false">"1 小时"</string>
     <string name="text_1f_db_02557a" formatted="false">"%.1f dB"</string>
@@ -59,29 +55,24 @@
     <string name="text_accounts_36bae3" formatted="false">"账号"</string>
     <string name="text_actions_for_band_c9bc9b">"频段 %1$s 的操作"</string>
     <string name="text_actions_for_cf6f1b">"%1$s 的操作"</string>
-    <string name="text_active_4a0251">"已启用 · %1$s"</string>
     <string name="text_active_a733b8" formatted="false">"已启用"</string>
     <string name="text_active_days_340f3c" formatted="false">"活跃天数"</string>
     <string name="text_activity_name_09adc3" formatted="false">"活动名称"</string>
     <string name="text_adaptive_loudness_dbbc9d" formatted="false">"自适应响度"</string>
     <string name="text_add_61cc55" formatted="false">"添加"</string>
-    <string name="text_add_a_stage_to_begin_an_empty_rack_passes_audio_through_5edd41" formatted="false">"添加一个阶段即可开始。空机架会让音频原样通过。"</string>
     <string name="text_add_all_to_queue_6cb104" formatted="false">"全部添加到队列"</string>
     <string name="text_add_an_application_id_to_show_real_cover_artwork_faca69" formatted="false">"添加应用 ID 以显示真实封面。"</string>
     <string name="text_add_another_account_5dcc79" formatted="false">"添加其他账号"</string>
     <string name="text_add_artist_replacement_1379e2" formatted="false">"添加艺人替换"</string>
     <string name="text_add_at_least_two_tracks_to_play_a_mix_367edf" formatted="false">"至少添加两首曲目才能播放混音。"</string>
     <string name="text_add_b61b5a">"添加%1$s"</string>
-    <string name="text_add_band_563c3b" formatted="false">"+ 添加频段"</string>
     <string name="text_add_calibration_d9508f" formatted="false">"添加校准"</string>
     <string name="text_add_condition_42fe69" formatted="false">"添加条件"</string>
     <string name="text_add_custom_stream_638147" formatted="false">"添加自定义流"</string>
-    <string name="text_add_input_2a21ea" formatted="false">"添加输入"</string>
     <string name="text_add_parametric_band_0c91fd" formatted="false">"添加参数频段"</string>
     <string name="text_add_preset_rule_ce17da" formatted="false">"添加预设规则"</string>
     <string name="text_add_radio_stream_48fecc" formatted="false">"添加电台流"</string>
     <string name="text_add_rule_11cc2b" formatted="false">"添加规则"</string>
-    <string name="text_add_selected_ir_to_library_d9c2a9" formatted="false">"将所选 IR 添加到库"</string>
     <string name="text_add_separator_230f65" formatted="false">"添加分隔符"</string>
     <string name="text_add_stage_931c98" formatted="false">"添加阶段"</string>
     <string name="text_add_to_liked_b99f26" formatted="false">"添加到喜欢"</string>
@@ -93,7 +84,6 @@
     <string name="text_additional_gain_db_b50044" formatted="false">"附加增益 (dB)"</string>
     <string name="text_adds_gain_equalizer_at_the_end_of_the_rack_5266e9">"在机架末尾添加增益 (%1$s) → 均衡器。"</string>
     <string name="text_adds_one_equalizer_stage_at_the_end_of_the_rack_fdf7b1" formatted="false">"在机架末尾添加一个均衡器阶段。"</string>
-    <string name="text_adjusted_7bba98" formatted="false">"已调整"</string>
     <string name="text_advanced_audio_decbca" formatted="false">"高级音频"</string>
     <string name="text_after_79ba5e" formatted="false">"处理后"</string>
     <string name="text_after_app_processing_2b0263" formatted="false">"应用处理之后"</string>
@@ -122,10 +112,8 @@
     <string name="text_all_6a7208" formatted="false">"全部"</string>
     <string name="text_all_conditions_771ea0" formatted="false">"所有条件"</string>
     <string name="text_all_conditions_must_match_2a5764" formatted="false">"必须满足所有条件。"</string>
-    <string name="text_all_devices_a8b16c" formatted="false">"所有设备"</string>
     <string name="text_all_rules_f0e38d" formatted="false">"所有规则"</string>
     <string name="text_all_time_dbad49" formatted="false">"全部时间"</string>
-    <string name="text_all_tone_shaping_bypassed_a7e684" formatted="false">"所有音色塑造均已旁通。"</string>
     <string name="text_all_tracks_d1ccb9">"全部 %1$s 首曲目"</string>
     <string name="text_allow_access_in_the_browser_then_return_here_4c48b2" formatted="false">"在浏览器中允许访问，然后返回此处"</string>
     <string name="text_allow_aurora_to_install_updates_then_return_here_38efd8" formatted="false">"允许 Aurora 安装更新，然后返回此处。"</string>
@@ -173,15 +161,12 @@
     <string name="text_app_updates_16213f" formatted="false">"应用更新"</string>
     <string name="text_appearance_41def7" formatted="false">"外观"</string>
     <string name="text_appearance_controls_76f34d" formatted="false">"外观与控制"</string>
-    <string name="text_append_6b3a60" formatted="false">"追加"</string>
     <string name="text_append_at_the_end_of_the_rack_989ed5" formatted="false">"追加到机架末尾。"</string>
-    <string name="text_append_correction_58f87b" formatted="false">"追加校正"</string>
     <string name="text_append_stages_b1532d" formatted="false">"追加阶段"</string>
     <string name="text_append_this_correction_b6edc0" formatted="false">"追加此校正？"</string>
     <string name="text_appending_correction_7349e5" formatted="false">"正在追加校正…"</string>
     <string name="text_application_api_key_f3749c" formatted="false">"应用 API 密钥"</string>
     <string name="text_applied_3d3cce">"已应用 %1$s。"</string>
-    <string name="text_applied_60aafc">"已应用：%1$s"</string>
     <string name="text_applied_bands_db_preamp_cf3937">"已应用 %1$s · %2$s 个频段，前置放大 %3$s dB"</string>
     <string name="text_applies_aurora_s_effects_before_sending_audio_a462ad" formatted="false">"在发送音频前应用 Aurora 的效果。"</string>
     <string name="text_applies_to_this_session_check_signal_path_for_the_active_route_81fa8c" formatted="false">"适用于本次会话。请在“信号路径”中查看当前路由。"</string>
@@ -193,7 +178,6 @@
     <string name="text_apply_profiles_to_confirmed_playback_outputs_038123" formatted="false">"将配置文件应用于已确认的播放输出"</string>
     <string name="text_approximate_alarm_scheduled_f3c47b" formatted="false">"已设定大致时间的闹钟"</string>
     <string name="text_arrange_and_tune_your_audio_processing_stages_67b15f" formatted="false">"排列并调校你的音频处理阶段"</string>
-    <string name="text_arrange_effects_with_64_bands_per_equalizer_071bbb" formatted="false">"排列效果，每个均衡器 64 个频段"</string>
     <string name="text_arrange_your_effects_ded878" formatted="false">"排列你的效果"</string>
     <string name="text_arrangement_48db54" formatted="false">"编排"</string>
     <string name="text_artist_6c3f3d" formatted="false">"艺人"</string>
@@ -218,7 +202,6 @@
     <string name="text_aurora_eeee9b" formatted="false">"Aurora"</string>
     <string name="text_aurora_players_373351" formatted="false">"Aurora 播放器"</string>
     <string name="text_aurora_signal_path_b2764e" formatted="false">"Aurora 信号路径"</string>
-    <string name="text_aurora_software_dsp_works_on_any_device_overrides_bit_perfect_out_c3a42d" formatted="false">"Aurora 软件 DSP，适用于任何设备。会覆盖 bit-perfect 输出。切换引擎后请重新开始播放。"</string>
     <string name="text_aurora_streams_your_spotify_library_through_youtube_so_it_needs_y_23d0ad" formatted="false">"Aurora 通过 YouTube 播放你的 Spotify 音乐库，因此需要你自己的免费 Spotify 应用："</string>
     <string name="text_aurora_tuning_5ee0b6" formatted="false">"Aurora 调校"</string>
     <string name="text_aurora_uses_youtube_music_s_unofficial_web_interface_and_stores_y_28fcb3" formatted="false">"Aurora 使用 YouTube Music 的非官方网页接口，并将你的会话加密存储在此设备上。流媒体为有损音质；上传的曲目和受账号限制的曲目可能无法播放。"</string>
@@ -254,14 +237,11 @@
     <string name="text_balance_90eef6" formatted="false">"平衡"</string>
     <string name="text_balance_loud_tracks_during_overlap_to_prevent_volume_peaks_f14f26" formatted="false">"在重叠时平衡响亮的曲目，防止音量峰值"</string>
     <string name="text_balances_overlapping_levels_to_prevent_overload_each_track_also_h_e99ff4" formatted="false">"平衡重叠部分的电平以防止过载。每条音轨还有一个安全限制器。"</string>
-    <string name="text_band_56a2c1">"%1$s 段"</string>
     <string name="text_band_895f49" formatted="false">"频段"</string>
     <string name="text_band_a5870f">"%1$s%2$s 个频段"</string>
-    <string name="text_band_c6bf38">"频段 %1$s"</string>
     <string name="text_band_graphic_eq_036641">"%1$s 段图示均衡器"</string>
     <string name="text_band_reduction_f99df5" formatted="false">"频段衰减量"</string>
     <string name="text_bands_256_across_rack_39ea04">"%1$s/%2$s 个频段 · 整个机架 %3$s/256"</string>
-    <string name="text_bands_2bc0aa" formatted="false">"频段"</string>
     <string name="text_banner_c8af83" formatted="false">"横幅"</string>
     <string name="text_bar_count_faa792" formatted="false">"柱条数量"</string>
     <string name="text_bar_e496fd" formatted="false">"小节"</string>
@@ -275,10 +255,7 @@
     <string name="text_before_app_processing_fb479a" formatted="false">"应用处理之前"</string>
     <string name="text_behaviour_171ca0" formatted="false">"行为"</string>
     <string name="text_best_source_playback_8c92cb" formatted="false">"最佳来源播放"</string>
-    <string name="text_bind_and_apply_d9c71d" formatted="false">"绑定并应用"</string>
-    <string name="text_bind_saved_preset_ee9b6b" formatted="false">"绑定已保存的预设"</string>
     <string name="text_bind_to_75e438">"将“%1$s”绑定到%2$s"</string>
-    <string name="text_bind_to_9fa6ec">"绑定到%1$s"</string>
     <string name="text_bit_fd7850">"%1$s 位"</string>
     <string name="text_bit_pcm_692bdd">"%1$s 位 PCM"</string>
     <string name="text_bitrate_d153e7" formatted="false">"比特率"</string>
@@ -301,14 +278,9 @@
     <string name="text_built_with_jetpack_compose_material_3_6a2228" formatted="false">"使用 Jetpack Compose 和 Material 3 构建。"</string>
     <string name="text_busiest_day_min_per_active_day_8cd6fd">"最活跃的一天：%1$s · 每个活跃日 %2$s 分钟"</string>
     <string name="text_business_d6663d" formatted="false">"商业"</string>
-    <string name="text_bypass_497852" formatted="false">"旁通"</string>
-    <string name="text_bypass_stage_2c4421" formatted="false">"旁通此阶段"</string>
-    <string name="text_bypassed_4b6893" formatted="false">" · 已旁通"</string>
-    <string name="text_bypassed_7a944b" formatted="false">"已旁通"</string>
     <string name="text_bypassed_c5c251" formatted="false">" （已旁通）"</string>
     <string name="text_calculated_eq_response_6dd321">"计算得出的均衡器响应。%1$s"</string>
     <string name="text_calculated_response_a4a732" formatted="false">"计算响应"</string>
-    <string name="text_calculated_stage_response_afc25a" formatted="false">"计算得出的阶段响应"</string>
     <string name="text_calibration_source_50c2e0" formatted="false">"校准来源"</string>
     <string name="text_can_t_reach_the_server_1371a9" formatted="false">"无法连接到服务器。"</string>
     <string name="text_can_t_write_this_file_b1889c" formatted="false">"无法写入此文件"</string>
@@ -330,8 +302,6 @@
     <string name="text_change_sign_d00c6c" formatted="false">"更改符号"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"更改已停用。请恢复备份以找回音乐库。"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_saved_librar_ceffca" formatted="false">"更改已停用。请恢复备份以找回已保存的库。"</string>
-    <string name="text_changes_save_automatically_b3fdb8" formatted="false">"更改会自动保存。"</string>
-    <string name="text_channel_alignment_7c33be" formatted="false">"声道对齐"</string>
     <string name="text_channel_delay_209025" formatted="false">"声道延迟"</string>
     <string name="text_channel_intent_e006ec" formatted="false">"声道用途"</string>
     <string name="text_channel_limits_e045d3" formatted="false">"声道限制"</string>
@@ -355,8 +325,6 @@
     <string name="text_choose_audio_ea6db7" formatted="false">"选择音频"</string>
     <string name="text_choose_c2c00f">"选择%1$s"</string>
     <string name="text_choose_date_e7877f" formatted="false">"选择日期"</string>
-    <string name="text_choose_distinct_inputs_00550b" formatted="false">"请选择不同的输入。"</string>
-    <string name="text_choose_engine_dee9e6" formatted="false">"选择引擎"</string>
     <string name="text_choose_filter_type_6698bc" formatted="false">"选择滤波器类型"</string>
     <string name="text_choose_preset_005541" formatted="false">"选择预设"</string>
     <string name="text_choose_saved_or_published_target_d050a2" formatted="false">"选择已保存或已发布的目标"</string>
@@ -378,7 +346,6 @@
     <string name="text_color_1d0c83" formatted="false">"颜色"</string>
     <string name="text_colour_f28563" formatted="false">"颜色"</string>
     <string name="text_colour_source_92c52f" formatted="false">"颜色来源"</string>
-    <string name="text_combine_left_and_right_channels_where_the_active_path_supports_pr_3682b6" formatted="false">"在当前路径支持处理时合并左右声道"</string>
     <string name="text_combo_dcae58" formatted="false">"组合"</string>
     <string name="text_comedy_11381a" formatted="false">"喜剧"</string>
     <string name="text_compact_1df39a" formatted="false">"紧凑"</string>
@@ -424,20 +391,15 @@
     <string name="text_controls_bee75c" formatted="false">"控件"</string>
     <string name="text_convolution_1c746e" formatted="false">"卷积"</string>
     <string name="text_convolution_206000">"卷积：%1$s"</string>
-    <string name="text_convolution_ir_d15d63" formatted="false">"卷积 (IR)"</string>
     <string name="text_copies_0ebf61">"%1$s • %2$s 个副本"</string>
     <string name="text_copies_the_queue_before_playback_up_to_100_tracks_and_512_mb_aae54a" formatted="false">"播放前复制队列。最多 100 首曲目和 512 MB。"</string>
     <string name="text_copy_37e469">"%1$s 副本"</string>
     <string name="text_copy_code_6c1069" formatted="false">"复制代码"</string>
     <string name="text_copy_diagnostic_report_7c8feb" formatted="false">"复制诊断报告"</string>
     <string name="text_copy_pairing_address_fc506d" formatted="false">"复制配对地址"</string>
-    <string name="text_copy_software_dsp_and_current_channel_settings_7c4573" formatted="false">"复制软件 DSP 和当前声道设置"</string>
-    <string name="text_copy_standard_settings_d03497" formatted="false">"复制标准设置"</string>
     <string name="text_copy_the_app_s_client_id_and_paste_it_below_d4d070" formatted="false">"复制应用的 Client ID 并粘贴到下方。"</string>
     <string name="text_copy_the_full_address_from_the_other_device_825ae9" formatted="false">"从另一台设备复制完整地址。"</string>
     <string name="text_copy_this_from_your_listenbrainz_profile_458b1a" formatted="false">"从你的 ListenBrainz 个人资料中复制"</string>
-    <string name="text_copy_your_standard_software_eq_effects_and_mono_setting_into_an_e_4eccb4" formatted="false">"将你的标准软件均衡器、效果和单声道设置复制到可编辑的机架中，并保持原有的处理顺序。"</string>
-    <string name="text_copy_your_standard_sound_settings_into_separate_stages_and_place_61d4ee" formatted="false">"将你的标准声音设置复制到独立的阶段，并在卷积之后的末尾放置一个已启用的限制器。这会改变处理顺序。"</string>
     <string name="text_coral_d27ca6" formatted="false">"珊瑚色"</string>
     <string name="text_corners_f1fb13" formatted="false">"圆角"</string>
     <string name="text_correct_57cbf9">"正确：%1$s"</string>
@@ -445,7 +407,6 @@
     <string name="text_correction_7f2640" formatted="false">"校正"</string>
     <string name="text_correction_added_to_the_rack_66be55" formatted="false">"校正已添加到机架。"</string>
     <string name="text_correction_generated_21f0fd" formatted="false">"校正已生成。"</string>
-    <string name="text_corrections_are_generated_on_device_from_live_squig_link_measurem_eb5940">"校正在设备上根据 squig.link 的实时测量数据生成，以 %1$s 目标为基准。"</string>
     <string name="text_could_not_append_subchain_b7d429" formatted="false">"无法追加子链。"</string>
     <string name="text_could_not_append_this_correction_the_rack_was_not_changed_9f04fe" formatted="false">"无法追加此校正。机架未更改。"</string>
     <string name="text_could_not_bind_this_output_15b372" formatted="false">"无法绑定此输出。"</string>
@@ -457,7 +418,6 @@
     <string name="text_could_not_export_the_result_151bea" formatted="false">"无法导出结果。"</string>
     <string name="text_could_not_generate_a_correction_for_these_inputs_95156d" formatted="false">"无法根据这些输入生成校正。"</string>
     <string name="text_could_not_load_more_recommendations_try_again_552ce1" formatted="false">"无法加载更多推荐。请重试。"</string>
-    <string name="text_could_not_load_presets_try_another_search_8452dd" formatted="false">"无法加载预设。请尝试其他搜索。"</string>
     <string name="text_could_not_load_songs_check_your_library_connection_65bfc8" formatted="false">"无法加载歌曲。请检查音乐库连接。"</string>
     <string name="text_could_not_load_the_home_feed_try_again_f756b3" formatted="false">"无法加载首页内容。请重试。"</string>
     <string name="text_could_not_load_the_ir_library_f5856d" formatted="false">"无法加载 IR 库。"</string>
@@ -503,7 +463,6 @@
     <string name="text_couldn_t_download_the_update_try_again_5d009e" formatted="false">"无法下载更新。请重试。"</string>
     <string name="text_couldn_t_fingerprint_this_file_ccbec4" formatted="false">"无法为此文件生成指纹"</string>
     <string name="text_couldn_t_load_8b7b6b" formatted="false">"无法加载"</string>
-    <string name="text_couldn_t_load_a_supported_correction_check_your_connection_or_try_ee72f6" formatted="false">"无法加载受支持的校正，请检查网络连接或尝试其他测量"</string>
     <string name="text_couldn_t_load_this_feed_d1428a" formatted="false">"无法加载此内容"</string>
     <string name="text_couldn_t_open_the_installer_you_can_also_download_the_update_from_c2a33f" formatted="false">"无法打开安装程序。你也可以从 GitHub 下载更新。"</string>
     <string name="text_couldn_t_play_this_search_a68a3a" formatted="false">"无法播放此搜索结果。"</string>
@@ -532,7 +491,6 @@
     <string name="text_creator_817b79" formatted="false">"创作者"</string>
     <string name="text_crossfade_00acfc" formatted="false">"淡入淡出"</string>
     <string name="text_crossfade_primary_player_only_8e7de0" formatted="false">"淡入淡出：仅限主播放器。"</string>
-    <string name="text_crossfeed_8f1996">"交叉馈送 %1$s%%"</string>
     <string name="text_crossfeed_e6b7b4" formatted="false">"交叉馈送"</string>
     <string name="text_cue_in_52bfaa" formatted="false">"切入点"</string>
     <string name="text_cue_out_d4b49c" formatted="false">"切出点"</string>
@@ -561,7 +519,6 @@
     <string name="text_db_8bb555">"%1$s ±%2$s dB"</string>
     <string name="text_db_e44622" formatted="false">"dB"</string>
     <string name="text_db_oct_29dc5a">"%1$s dB/oct"</string>
-    <string name="text_db_oct_f8e265">" · %1$s dB/oct"</string>
     <string name="text_dc_blocker_d73679" formatted="false">"直流阻断器"</string>
     <string name="text_de_esser_1fe14b" formatted="false">"齿音消除器"</string>
     <string name="text_dec_997f59" formatted="false">"12月"</string>
@@ -579,7 +536,6 @@
     <string name="text_delete_f6fdbe" formatted="false">"删除"</string>
     <string name="text_delete_playlist_b55b18" formatted="false">"删除播放列表"</string>
     <string name="text_delete_preset_f004e2" formatted="false">"删除预设？"</string>
-    <string name="text_delete_rule_784bef" formatted="false">"删除规则"</string>
     <string name="text_delete_your_current_audio_settings_will_stay_as_they_are_243d73">"删除“%1$s”？你当前的音频设置将保持不变。"</string>
     <string name="text_deleted_c338d3">"已删除 %1$s。"</string>
     <string name="text_deleted_preset_4bf611" formatted="false">"预设已删除"</string>
@@ -596,7 +552,6 @@
     <string name="text_detector_8e9b36" formatted="false">"检测器"</string>
     <string name="text_detector_frequency_7df85c" formatted="false">"检测器频率"</string>
     <string name="text_detector_q_480b14" formatted="false">"检测器 Q 值"</string>
-    <string name="text_device_library_887a24" formatted="false">"设备库"</string>
     <string name="text_digital_sample_levels_eed86c" formatted="false">"数字采样电平"</string>
     <string name="text_direct_bc8152" formatted="false">"直通"</string>
     <string name="text_direct_usb_bypasses_aurora_s_processing_switch_to_processed_mode_4a9301" formatted="false">"直通 USB 会绕过 Aurora 的处理。请切换到处理模式，以便将预设绑定到此 DAC。"</string>
@@ -623,7 +578,6 @@
     <string name="text_dot_matrix_d4d639" formatted="false">"点阵"</string>
     <string name="text_double_tap_the_player_artwork_9ef287" formatted="false">"双击播放器封面"</string>
     <string name="text_double_tap_to_play_pause_d5e7e4" formatted="false">"双击播放 / 暂停"</string>
-    <string name="text_down_bf93e5" formatted="false">"下"</string>
     <string name="text_download_a479c9" formatted="false">"下载"</string>
     <string name="text_download_complete_95efb3" formatted="false">"下载完成"</string>
     <string name="text_download_failed_check_your_connection_and_storage_then_try_again_3e9e00" formatted="false">"下载失败。请检查网络连接和存储空间，然后重试。"</string>
@@ -644,7 +598,6 @@
     <string name="text_downloads_a862c2" formatted="false">"下载"</string>
     <string name="text_downloads_are_stored_privately_inside_the_app_and_removed_when_yo_ffbbf6" formatted="false">"下载内容以私密方式存储在应用内，卸载时会被移除。"</string>
     <string name="text_downloads_storage_f7c580" formatted="false">"下载与存储"</string>
-    <string name="text_drive_7a34a5">"驱动 %1$s%%"</string>
     <string name="text_drive_a02bb4" formatted="false">"驱动"</string>
     <string name="text_dsd_files_d4d480" formatted="false">"DSD 文件"</string>
     <string name="text_dst_decoder_license_1e3fba" formatted="false">"DST 解码器许可"</string>
@@ -658,12 +611,9 @@
     <string name="text_e_g_4e041c00d85a40d9_b863af" formatted="false">"e.g. 4e041c00d85a40d9…"</string>
     <string name="text_ear_gain_center_hz_213d07" formatted="false">"耳增益中心 · Hz"</string>
     <string name="text_ear_gain_db_91d15e" formatted="false">"耳增益 · dB"</string>
-    <string name="text_earbuds_open_ear_9a037e" formatted="false">"耳塞 / 开放式"</string>
     <string name="text_earpiece_90fd41" formatted="false">"听筒"</string>
     <string name="text_edit_530164" formatted="false">"编辑"</string>
     <string name="text_edit_artist_replacement_2b228e" formatted="false">"编辑艺人替换"</string>
-    <string name="text_edit_band_903859">"编辑频段 %1$s"</string>
-    <string name="text_edit_bind_e977d1" formatted="false">"编辑 / 绑定"</string>
     <string name="text_edit_filter_32d3bd" formatted="false">"编辑滤波器"</string>
     <string name="text_edit_local_profile_6f9d95" formatted="false">"编辑本地个人资料"</string>
     <string name="text_edit_mix_in_studio_5e8df8" formatted="false">"在工作室中编辑混音"</string>
@@ -672,15 +622,12 @@
     <string name="text_edit_preset_rule_21254a" formatted="false">"编辑预设规则"</string>
     <string name="text_edit_profile_15141e" formatted="false">"编辑个人资料"</string>
     <string name="text_edit_rules_83bf03" formatted="false">"编辑规则"</string>
-    <string name="text_edit_settings_aea819" formatted="false">"编辑设置"</string>
     <string name="text_edit_smart_playlist_5fd608" formatted="false">"编辑智能播放列表"</string>
     <string name="text_edit_source_text_f113e8" formatted="false">"编辑源文本"</string>
     <string name="text_edit_tags_d8a5fc" formatted="false">"编辑标签"</string>
-    <string name="text_edit_the_active_rack_to_change_your_sound_792bcb" formatted="false">"编辑当前机架以改变你的声音。"</string>
     <string name="text_effect_720b5d" formatted="false">"效果"</string>
     <string name="text_electrical_estimate_from_headphone_sensitivity_not_an_acoustic_me_1f4d0c" formatted="false">"根据耳机灵敏度得出的电学估算值，并非声学测量结果。"</string>
     <string name="text_enable_20063a" formatted="false">"启用"</string>
-    <string name="text_enable_convolution_558c8c" formatted="false">"启用卷积"</string>
     <string name="text_enable_convolution_in_equalizer_or_processing_rack_a19cc2" formatted="false">"请在“均衡器”或“处理机架”中启用卷积。"</string>
     <string name="text_enable_this_source_in_advanced_audio_extensions_579558" formatted="false">"请在“高级音频 → 扩展”中启用此来源。"</string>
     <string name="text_enabled_df174a" formatted="false">"已启用"</string>
@@ -688,15 +635,12 @@
     <string name="text_encode_m_s_3c88d0" formatted="false">"M/S 编码"</string>
     <string name="text_end_frame_e4064a" formatted="false">"结束帧"</string>
     <string name="text_end_of_track_9923e9" formatted="false">"曲目结束时"</string>
-    <string name="text_engine_c1f65d" formatted="false">"引擎"</string>
-    <string name="text_enhancers_465e88" formatted="false">"增强器"</string>
     <string name="text_enter_3ffccb">"请输入%1$s。"</string>
     <string name="text_enter_a_finite_number_for_every_setting_49042c" formatted="false">"请为每项设置输入有限的数值。"</string>
     <string name="text_enter_a_number_12f340" formatted="false">"请输入数字。"</string>
     <string name="text_enter_a_range_within_the_original_frames_8c9532" formatted="false">"请输入原始帧范围内的区间。"</string>
     <string name="text_enter_a_whole_number_priority_dde963" formatted="false">"请输入整数优先级。"</string>
     <string name="text_enter_a_whole_number_sample_rate_badff4" formatted="false">"请输入整数采样率。"</string>
-    <string name="text_enter_at_least_two_characters_to_search_squig_link_ca1a71" formatted="false">"至少输入两个字符才能搜索 squig.link。"</string>
     <string name="text_enter_five_valid_numbers_17625b" formatted="false">"请输入五个有效数字。"</string>
     <string name="text_enter_the_address_of_your_server_3f01ed">"输入你的 %1$s 服务器地址。"</string>
     <string name="text_enter_your_api_key_and_shared_secret_first_651d89" formatted="false">"请先输入 API 密钥和共享密钥。"</string>
@@ -705,10 +649,6 @@
     <string name="text_episodes_49d641" formatted="false">"单集"</string>
     <string name="text_eps_singles_f6feb2" formatted="false">"EP 与单曲"</string>
     <string name="text_eq_bands_6b80aa">"EQ · %1$s · %2$s 个频段"</string>
-    <string name="text_eq_curve_stays_below_0_db_no_preamp_needed_701882" formatted="false">"均衡器曲线保持在 0 dB 以下，无需前置放大"</string>
-    <string name="text_eq_device_presets_convolution_and_channels_4e2569" formatted="false">"均衡器、设备预设、卷积和声道"</string>
-    <string name="text_eq_peak_1f_db_1f_db_headroom_1db199" formatted="false">"均衡器峰值 +%.1f dB · 余量 %.1f dB"</string>
-    <string name="text_eq_peak_1f_db_clipping_by_1f_db_7e0752" formatted="false">"均衡器峰值 +%.1f dB · 削波 %.1f dB"</string>
     <string name="text_eq_response_only_preamp_trim_and_delay_are_separate_3441df" formatted="false">"仅均衡器响应。前置放大、微调和延迟是分开的。"</string>
     <string name="text_eq_text_7e59d7" formatted="false">"均衡器文本"</string>
     <string name="text_eq_text_must_be_256_kib_or_smaller_7631fb" formatted="false">"均衡器文本不得超过 256 KiB。"</string>
@@ -717,7 +657,6 @@
     <string name="text_equalizer_effects_e6ad57" formatted="false">"均衡器与效果"</string>
     <string name="text_estimated_sound_level_3d1a1a" formatted="false">"估算声压级"</string>
     <string name="text_estimated_uncertainty_db_99228f" formatted="false">"估算不确定度 (±dB)"</string>
-    <string name="text_even_out_loud_quiet_passages_5f8fe4" formatted="false">"拉平响亮和安静的段落"</string>
     <string name="text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d" formatted="false">"每 30 秒一次。最多在本地存储 2,880 个样本。"</string>
     <string name="text_exact_alarm_access_is_unavailable_android_may_delay_this_alarm_an_97544e" formatted="false">"无法使用精确闹钟权限。Android 可能会延迟此闹钟，后台播放也可能受到限制。"</string>
     <string name="text_exact_alarm_scheduled_afe593" formatted="false">"已设定精确闹钟"</string>
@@ -750,7 +689,6 @@
     <string name="text_extension_f88c4d" formatted="false">"扩展"</string>
     <string name="text_extension_is_unavailable_ad061c" formatted="false">"扩展不可用。"</string>
     <string name="text_extensions_656bcf" formatted="false">"扩展"</string>
-    <string name="text_external_inputs_become_the_subchain_input_3057fb" formatted="false">"外部输入将成为子链的输入。"</string>
     <string name="text_fade_curve_7089cd" formatted="false">"淡变曲线"</string>
     <string name="text_fade_in_6b46f2" formatted="false">"淡入"</string>
     <string name="text_fade_in_music_from_your_library_every_day_51b4c6" formatted="false">"每天以淡入方式播放你音乐库中的音乐"</string>
@@ -774,7 +712,6 @@
     <string name="text_finish_signing_in_and_wait_for_your_youtube_music_library_then_tr_c7f0dd" formatted="false">"请完成登录并等待 YouTube Music 音乐库加载，然后重试。"</string>
     <string name="text_fire_the_wake_to_music_alarm_at_the_precise_time_bbac52" formatted="false">"在精确时间触发音乐闹钟"</string>
     <string name="text_first_match_3faa83">"首个匹配：%1$s"</string>
-    <string name="text_fit_correction_7446db" formatted="false">"拟合校正"</string>
     <string name="text_fit_details_generated_filters_e9ff9a" formatted="false">"拟合详情与生成的滤波器"</string>
     <string name="text_fit_limits_ec1134" formatted="false">"拟合限制"</string>
     <string name="text_fitted_eq_3bc5ee" formatted="false">"拟合后的均衡器"</string>
@@ -806,7 +743,6 @@
     <string name="text_gain_96dd91" formatted="false">"增益"</string>
     <string name="text_gain_db_455951" formatted="false">"增益 · dB"</string>
     <string name="text_gain_db_cad396">"增益：%1$s (%2$s dB)"</string>
-    <string name="text_gain_headroom_5903cd" formatted="false">"增益与余量"</string>
     <string name="text_gain_reduction_692931" formatted="false">"增益衰减量"</string>
     <string name="text_gapless_playback_439221" formatted="false">"无缝播放"</string>
     <string name="text_gaps_mark_undefined_values_below_db_eb6309">"缺口表示低于 %1$s dB 的未定义值。"</string>
@@ -816,7 +752,6 @@
     <string name="text_generate_correction_3e0605" formatted="false">"生成校正"</string>
     <string name="text_generated_correction_saved_b3c6de" formatted="false">"已保存生成的校正"</string>
     <string name="text_generated_filters_5e5075" formatted="false">"生成的滤波器"</string>
-    <string name="text_generated_result_091d15" formatted="false">"生成结果"</string>
     <string name="text_generating_correction_b3c463" formatted="false">"正在生成校正…"</string>
     <string name="text_genre_2aa31f" formatted="false">"流派"</string>
     <string name="text_gestures_behaviour_9d13b8" formatted="false">"手势与行为"</string>
@@ -845,30 +780,21 @@
     <string name="text_hardware_attenuation_db_a52110" formatted="false">"硬件衰减 (dB)"</string>
     <string name="text_hardware_attenuation_db_f75679">"硬件衰减：%1$s dB"</string>
     <string name="text_hardware_settings_changed_442104" formatted="false">"硬件设置已更改"</string>
-    <string name="text_harmonics_17ba48" formatted="false">"谐波"</string>
     <string name="text_harmonograph_225500" formatted="false">"谐振图"</string>
     <string name="text_hdmi_output_8346ec" formatted="false">"HDMI 输出"</string>
     <string name="text_headphone_calibration_6fc5b1" formatted="false">"耳机校准"</string>
     <string name="text_headphone_calibration_and_local_level_history_3c0581" formatted="false">"耳机校准和本地电平历史"</string>
     <string name="text_headphone_name_3e45cb" formatted="false">"耳机名称"</string>
     <string name="text_headphones_453cce" formatted="false">"耳机"</string>
-    <string name="text_headphones_earbuds_speakers_675d43" formatted="false">"耳机、耳塞和扬声器"</string>
     <string name="text_headphones_ecc393">"耳机：%1$s"</string>
     <string name="text_headphones_empty_for_output_default_cff188" formatted="false">"耳机（留空则使用输出默认值）"</string>
     <string name="text_headphones_optional_995b8e" formatted="false">"耳机（可选）"</string>
-    <string name="text_headphones_studio_1f6f07" formatted="false">"耳机 / 录音室"</string>
-    <string name="text_headroom_39deaf" formatted="false">"余量"</string>
     <string name="text_health_3703cd" formatted="false">"健康"</string>
     <string name="text_hearing_aid_375267" formatted="false">"助听器"</string>
     <string name="text_hide_connection_details_64711a" formatted="false">"隐藏连接详情"</string>
-    <string name="text_hide_fit_details_1c2734" formatted="false">"隐藏拟合详情"</string>
-    <string name="text_hide_graph_0a1c33" formatted="false">"隐藏图表"</string>
-    <string name="text_hide_measurement_details_a40be4" formatted="false">"隐藏测量详情"</string>
     <string name="text_hide_password_e40123" formatted="false">"隐藏密码"</string>
-    <string name="text_hide_playback_size_fd99cc" formatted="false">"隐藏播放大小"</string>
     <string name="text_hide_saved_accounts_d0e9da" formatted="false">"隐藏已保存的账号"</string>
     <string name="text_hide_setup_instructions_9a08e8" formatted="false">"隐藏设置说明"</string>
-    <string name="text_hide_stage_meters_c123cc" formatted="false">"隐藏阶段电平表"</string>
     <string name="text_high_b1a595" formatted="false">"高"</string>
     <string name="text_high_crossover_ade7d1" formatted="false">"高频分频点"</string>
     <string name="text_high_cut_609ed9" formatted="false">"高切"</string>
@@ -886,7 +812,6 @@
     <string name="text_hz_db_text_rew_d34904" formatted="false">"Hz/dB 文本 · REW"</string>
     <string name="text_identify_tracks_from_their_audio_51a42b" formatted="false">"根据音频识别曲目"</string>
     <string name="text_identifying_883ba7" formatted="false">"正在识别…"</string>
-    <string name="text_iems_wireless_buds_d69c4c" formatted="false">"入耳式 / 无线耳塞"</string>
     <string name="text_if_usb_is_unavailable_7d21fd" formatted="false">"USB 不可用时"</string>
     <string name="text_ignore_battery_optimization_77313f" formatted="false">"忽略电池优化"</string>
     <string name="text_image_could_not_be_imported_d64587" formatted="false">"无法导入图片。"</string>
@@ -894,7 +819,6 @@
     <string name="text_imgur_client_id_f5e499" formatted="false">"Imgur 客户端 ID"</string>
     <string name="text_impedance_ohms_3727d3" formatted="false">"阻抗（欧姆）"</string>
     <string name="text_import_1219ef">"导入%1$s"</string>
-    <string name="text_import_as_new_project_d6935b" formatted="false">"作为新项目导入"</string>
     <string name="text_import_at_least_one_measurement_to_generate_a_correction_1ea427" formatted="false">"至少导入一次测量才能生成校正。"</string>
     <string name="text_import_both_measurements_for_an_explicit_linked_average_aab3d2" formatted="false">"导入两次测量以明确使用关联平均值。"</string>
     <string name="text_import_correction_curve_1f6dae" formatted="false">"导入校正曲线"</string>
@@ -915,8 +839,6 @@
     <string name="text_imported_eq_1d62f7" formatted="false">"导入的均衡器"</string>
     <string name="text_imported_magnitude_269bf4" formatted="false">"导入的幅度"</string>
     <string name="text_imported_playlist_37a186" formatted="false">"导入的播放列表"</string>
-    <string name="text_imported_presets_stay_inactive_until_applied_cdd01b" formatted="false">"导入的预设在应用前保持未启用状态。"</string>
-    <string name="text_imported_tap_apply_when_you_want_to_use_it_b70105">"已导入 %1$s。想使用时请点按“应用”。"</string>
     <string name="text_imported_tracks_45fc79">"已导入 %1$s 首曲目。"</string>
     <string name="text_importing_820599" formatted="false">"正在导入…"</string>
     <string name="text_importing_correction_05d728" formatted="false">"正在导入校正..."</string>
@@ -927,7 +849,6 @@
     <string name="text_impulse_library_ff955d" formatted="false">"脉冲库"</string>
     <string name="text_impulse_responses_b2ac6e" formatted="false">"脉冲响应"</string>
     <string name="text_impulse_waveform_frames_112fd2">"%1$s 脉冲波形，%2$s 帧"</string>
-    <string name="text_in_ear_monitors_and_sealed_wireless_earbuds_match_the_model_and_a_a24f40" formatted="false">"入耳式监听耳机和密闭式无线耳塞。请匹配型号和降噪模式。"</string>
     <string name="text_in_progress_choose_date_0239bc" formatted="false">"进行中 · 选择日期"</string>
     <string name="text_in_user_management_add_your_own_spotify_account_email_2a3bd3" formatted="false">"在 User Management 中添加你自己的 Spotify 账号邮箱。"</string>
     <string name="text_include_the_album_and_artwork_caption_1d812f" formatted="false">"包含专辑和封面说明"</string>
@@ -935,12 +856,8 @@
     <string name="text_includes_estimated_time_for_older_plays_647a36" formatted="false">"包含对较早播放记录的估算时长。"</string>
     <string name="text_independent_left_right_d80711" formatted="false">"左 / 右独立"</string>
     <string name="text_independent_output_8bb01a" formatted="false">"独立输出"</string>
-    <string name="text_independent_output_off_request_audio_focus_ee8c22" formatted="false">"独立输出已关闭 · 请求音频焦点"</string>
     <string name="text_independent_output_on_other_apps_can_keep_playing_b84f60" formatted="false">"独立输出已开启 · 其他应用可继续播放"</string>
     <string name="text_ink_bloom_32d8dc" formatted="false">"墨晕"</string>
-    <string name="text_input_b568d4" formatted="false">"输入"</string>
-    <string name="text_input_gain_39981c">"输入 %1$s 增益"</string>
-    <string name="text_inputs_43db9d">"%1$s 个输入"</string>
     <string name="text_insert_before_the_rack_s_final_limiter_stage_99ab75" formatted="false">"插入到机架末尾的限制器阶段之前。"</string>
     <string name="text_inspect_playback_94b689" formatted="false">"检查播放"</string>
     <string name="text_inspect_the_active_processing_after_applying_a_preset_c9b6f4" formatted="false">"应用预设后检查当前生效的处理"</string>
@@ -957,7 +874,6 @@
     <string name="text_invert_left_2baeba" formatted="false">"反转左声道"</string>
     <string name="text_invert_right_b4bd7d" formatted="false">"反转右声道"</string>
     <string name="text_ir_imported_08d0ed" formatted="false">"IR 已导入。"</string>
-    <string name="text_ir_library_46a40d" formatted="false">"IR 库"</string>
     <string name="text_ir_library_unavailable_ba529f" formatted="false">"IR 库不可用"</string>
     <string name="text_ir_selected_9c0796" formatted="false">"IR 已选择。"</string>
     <string name="text_is_available_see_github_for_downloads_b3be50">"%1$s 已发布。请前往 GitHub 下载。"</string>
@@ -975,14 +891,12 @@
     <string name="text_keep_manual_settings_after_reconnecting_2f0892" formatted="false">"重新连接后保留手动设置。"</string>
     <string name="text_keep_playing_similar_tracks_when_the_queue_ends_172967" formatted="false">"队列结束后继续播放相似曲目"</string>
     <string name="text_keep_scanning_playback_running_in_the_background_2e56ee" formatted="false">"让扫描和播放在后台持续运行"</string>
-    <string name="text_keep_the_settings_while_passing_this_stage_unchanged_4d9857" formatted="false">"保留设置，同时让音频原样通过此阶段"</string>
     <string name="text_keep_your_playlists_and_likes_close_explore_recommendations_along_fc1542" formatted="false">"让你的播放列表和喜欢触手可及。在本地和服务器音乐库旁浏览推荐内容。"</string>
     <string name="text_key_saved_163134" formatted="false">"密钥已保存"</string>
     <string name="text_khz_32b265">"%1$s kHz · %2$s"</string>
     <string name="text_khz_368e33">"%1$s · %2$s kHz"</string>
     <string name="text_khz_dd177d">"%1$s kHz"</string>
     <string name="text_knee_116ee8" formatted="false">"拐点"</string>
-    <string name="text_l_08eea2">"L %1$s%%"</string>
     <string name="text_l_1f_r_1f_ms_00e48f" formatted="false">"L %.1f · R %.1f ms"</string>
     <string name="text_l_r_db_31102b">"L %1$s · R %2$s · ±%3$s dB"</string>
     <string name="text_last_fm_error_54ddf2">"Last.fm 错误 %1$s：%2$s"</string>
@@ -1011,8 +925,6 @@
     <string name="text_left_right_points_a4e1b9">"左 %1$s · 右 %2$s 个点 · %3$s"</string>
     <string name="text_left_trim_9ad513" formatted="false">"左声道微调"</string>
     <string name="text_left_trim_db_27818d" formatted="false">"左声道微调 - dB"</string>
-    <string name="text_legacy_dsp_block_cfa47f" formatted="false">"旧版 DSP 模块"</string>
-    <string name="text_legacy_dsp_settings_9a91d5" formatted="false">"旧版 DSP 设置"</string>
     <string name="text_less_than_6bb2aa" formatted="false">"小于"</string>
     <string name="text_level_matched_a_b_and_blind_abx_611108" formatted="false">"电平匹配的 A/B 和盲听 ABX"</string>
     <string name="text_level_normalization_31c168" formatted="false">"电平归一化"</string>
@@ -1056,7 +968,6 @@
     <string name="text_live_65c821" formatted="false">"直播"</string>
     <string name="text_live_6990f0" formatted="false">"直播"</string>
     <string name="text_live_preview_d44c24" formatted="false">"  实时预览"</string>
-    <string name="text_live_squig_link_308ef5" formatted="false">"squig.link 实时数据"</string>
     <string name="text_live_stations_f40694" formatted="false">"直播电台"</string>
     <string name="text_load_audio_preset_1be2c8" formatted="false">"加载音频预设"</string>
     <string name="text_load_audio_preset_24bd13" formatted="false">"加载音频预设？"</string>
@@ -1102,7 +1013,6 @@
     <string name="text_magnitude_f2c18d" formatted="false">"幅度"</string>
     <string name="text_magnitude_phase_and_group_delay_for_this_stage_b32404" formatted="false">"此阶段的幅度、相位和群延迟"</string>
     <string name="text_make_room_for_your_own_mix_7600ed" formatted="false">"为你自己的混音腾出空间"</string>
-    <string name="text_make_up_gain_5dc858" formatted="false">"补偿增益"</string>
     <string name="text_make_yourself_at_home_3ea2e2" formatted="false">"当成自己家就好。"</string>
     <string name="text_makeup_21c25b" formatted="false">"补偿"</string>
     <string name="text_makeup_ae8f55">"补偿 %1$s"</string>
@@ -1113,7 +1023,7 @@
     <string name="text_mark_all_read_8958e2" formatted="false">"全部标为已读"</string>
     <string name="text_master_controls_1c46ae" formatted="false">"主控"</string>
     <string name="text_master_level_2293c4" formatted="false">"主电平"</string>
-    <string name="text_match_033520" formatted="false">"匹配"</string>
+    <string name="text_match_033520" formatted="false">"匹配条件"</string>
     <string name="text_match_close_tempos_up_to_6_8b3c61" formatted="false">"匹配相近的速度（最多 6%）"</string>
     <string name="text_match_mean_200_2000_hz_b8838a" formatted="false">"匹配 200–2000 Hz 均值"</string>
     <string name="text_match_mean_levels_over_200_2000_hz_31a6ab" formatted="false">"匹配 200–2000 Hz 范围内的平均电平"</string>
@@ -1139,19 +1049,15 @@
     <string name="text_maximum_treble_q_659c12" formatted="false">"高音最大 Q 值"</string>
     <string name="text_may_re_ask_on_reconnect_aurora_re_requests_automatically_when_bit_23facf" formatted="false">"重新连接时可能会再次询问；开启 bit-perfect 时，Aurora 会自动重新请求。"</string>
     <string name="text_me_b4d362" formatted="false">"我"</string>
-    <string name="text_measure_loudness_ebu_r128_to_level_playback_volume_30f01c" formatted="false">"测量响度 (EBU R128) 以平衡播放音量"</string>
     <string name="text_measured_955037" formatted="false">"实测"</string>
     <string name="text_measured_android_volume_points_e77c92" formatted="false">"实测的 Android 音量点"</string>
     <string name="text_measured_attenuation_after_the_dac_gain_use_0_for_a_verified_fixe_5ff94a" formatted="false">"DAC 增益之后的实测衰减。对于已验证的固定输出，请填 0。"</string>
     <string name="text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789" formatted="false">"实测的耳机空间滤波器使用真立体声 WAV 脉冲。"</string>
-    <string name="text_measured_presets_for_wired_and_bluetooth_headphones_earbuds_and_s_dbd541" formatted="false">"适用于有线和蓝牙耳机、耳塞及扬声器的实测预设。"</string>
-    <string name="text_measured_speaker_correction_from_spinorama_including_bluetooth_mo_beaf02" formatted="false">"基于 Spinorama 的实测扬声器校正，包括蓝牙型号。摆位和房间声学仍会影响结果。"</string>
     <string name="text_measured_target_level_offsets_640c07">"实测 / 目标电平偏移：%1$s / %2$s"</string>
     <string name="text_measurement_details_edeee9" formatted="false">"测量详情"</string>
     <string name="text_measurement_name_18f280" formatted="false">"测量名称"</string>
     <string name="text_measurement_text_must_be_512_kib_or_smaller_36d9de" formatted="false">"测量文本不得超过 512 KiB。"</string>
     <string name="text_measurement_tuning_815052" formatted="false">"测量调校"</string>
-    <string name="text_measurements_target_b6da10" formatted="false">"测量与目标"</string>
     <string name="text_measurements_targets_and_saved_correction_projects_d6f94e" formatted="false">"测量、目标和已保存的校正项目"</string>
     <string name="text_merge_all_sources_004b13" formatted="false">"合并所有来源"</string>
     <string name="text_metadata_lookups_af4cbd" formatted="false">"元数据查询"</string>
@@ -1185,7 +1091,6 @@
     <string name="text_mix_tracklist_a8a9ff" formatted="false">"混音曲目列表"</string>
     <string name="text_mode_a7b93d" formatted="false">"模式"</string>
     <string name="text_modulation_f3c1a2" formatted="false">"调制"</string>
-    <string name="text_mono_audio_b977b4" formatted="false">"单声道音频"</string>
     <string name="text_mono_audio_channel_processing_and_tone_6a5bfe" formatted="false">"单声道音频、声道处理和音色"</string>
     <string name="text_mono_bass_b1ddea" formatted="false">"单声道低音"</string>
     <string name="text_mono_bass_cutoff_605472" formatted="false">"单声道低音截止频率"</string>
@@ -1199,8 +1104,6 @@
     <string name="text_most_played_14202e" formatted="false">"播放最多"</string>
     <string name="text_motion_quality_364852" formatted="false">"动效与画质"</string>
     <string name="text_move_down_260ff8" formatted="false">"下移"</string>
-    <string name="text_move_down_533269">"下移 %1$s"</string>
-    <string name="text_move_up_a55bd8">"上移 %1$s"</string>
     <string name="text_move_up_b4f57c" formatted="false">"上移"</string>
     <string name="text_ms_1191ce">"%1$s ms"</string>
     <string name="text_ms_delay_3db8d0">"延迟 %1$s ms"</string>
@@ -1255,17 +1158,15 @@
     <string name="text_no_match_3518df" formatted="false">"无匹配"</string>
     <string name="text_no_matches_found_a68d28" formatted="false">"未找到匹配项"</string>
     <string name="text_no_matching_rule_6426f8" formatted="false">"没有匹配的规则"</string>
-    <string name="text_no_measured_presets_found_try_another_model_name_or_device_catego_06b64c" formatted="false">"未找到实测预设。请尝试其他型号名称或设备类别。"</string>
     <string name="text_no_measurement_imported_1dca9a" formatted="false">"未导入测量数据"</string>
     <string name="text_no_output_8ffd4d" formatted="false">"无输出"</string>
     <string name="text_no_public_release_is_available_yet_54a115" formatted="false">"目前还没有公开发布的版本。"</string>
     <string name="text_no_receivers_found_ec71c6" formatted="false">"未找到接收器。"</string>
     <string name="text_no_replacement_rules_b1f9fb" formatted="false">"没有替换规则"</string>
     <string name="text_no_results_b993b0" formatted="false">"无结果"</string>
-    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"没有已保存的脉冲响应。"</string>
+    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"没有已保存的脉冲响应"</string>
     <string name="text_no_saved_presets_yet_a819ff" formatted="false">"还没有已保存的预设"</string>
-    <string name="text_no_saved_projects_7102b1" formatted="false">"没有已保存的项目。"</string>
-    <string name="text_no_saved_subchains_27969b" formatted="false">"没有已保存的子链。"</string>
+    <string name="text_no_saved_projects_7102b1" formatted="false">"没有已保存的项目"</string>
     <string name="text_no_saved_targets_dd2df6" formatted="false">"没有已保存的目标。"</string>
     <string name="text_no_shows_found_2f293b" formatted="false">"未找到节目"</string>
     <string name="text_no_songs_e6bbe2" formatted="false">"没有歌曲"</string>
@@ -1326,7 +1227,6 @@
     <string name="text_optional_publishes_local_and_private_server_covers_563e93" formatted="false">"可选：发布本地和私有服务器的封面"</string>
     <string name="text_orb_980143" formatted="false">"光球"</string>
     <string name="text_original_c0a806" formatted="false">"原始"</string>
-    <string name="text_original_effect_order_949d7d" formatted="false">"原始效果顺序"</string>
     <string name="text_original_frames_26e777">"原始：%1$s 帧 · %2$s"</string>
     <string name="text_original_selected_634e39" formatted="false">"已选择原始版本"</string>
     <string name="text_other_branches_align_automatically_at_each_mix_e6de43" formatted="false">"其他分支会在每次混合时自动对齐。"</string>
@@ -1343,7 +1243,6 @@
     <string name="text_output_presets_8523fd" formatted="false">"输出预设"</string>
     <string name="text_output_rules_unavailable_e638bb" formatted="false">"输出规则不可用。"</string>
     <string name="text_output_unknown_ef4fdb" formatted="false">"输出未知"</string>
-    <string name="text_over_ear_and_on_ear_headphones_including_studio_and_bluetooth_mod_d79653" formatted="false">"头戴式和贴耳式耳机，包括录音室和蓝牙型号。"</string>
     <string name="text_overlap_headroom_c1a0a1" formatted="false">"重叠余量"</string>
     <string name="text_overlay_249450" formatted="false">"叠加"</string>
     <string name="text_oversampling_75358a" formatted="false">"过采样"</string>
@@ -1355,7 +1254,6 @@
     <string name="text_pairing_address_0a7563" formatted="false">"配对地址"</string>
     <string name="text_pairing_code_309e30" formatted="false">"配对码"</string>
     <string name="text_pan_left_right_ef4fc7" formatted="false">"声像 · 左 / 右"</string>
-    <string name="text_parametric_bands_68b3db">"%1$s 个参数频段 · %2$s"</string>
     <string name="text_parametric_eq_02ed4c">"参数均衡器 · %1$s %2$s"</string>
     <string name="text_parametric_eq_6e40f9" formatted="false">"参数均衡器"</string>
     <string name="text_parametric_eq_text_exported_257cfa" formatted="false">"参数均衡器文本已导出。"</string>
@@ -1440,14 +1338,11 @@
     <string name="text_podcasts_fd52b4" formatted="false">"播客"</string>
     <string name="text_points_d46e78">"%1$s 个点 · %2$s–%3$s"</string>
     <string name="text_points_ee82a2">"%1$s · %2$s 个点\n%3$s–%4$s"</string>
-    <string name="text_policy_bb9cf1" formatted="false">"策略"</string>
     <string name="text_popular_9bc2c5" formatted="false">"热门"</string>
     <string name="text_popular_worldwide_b0f24f" formatted="false">"全球热门"</string>
     <string name="text_position_calibration_notes_57c1cf" formatted="false">"位置、校准和备注"</string>
     <string name="text_power_c2b6b5" formatted="false">"电源"</string>
     <string name="text_powers_sonic_radio_auto_dj_and_mix_transitions_4e309b" formatted="false">"为 Sonic 电台、自动 DJ 和混音过渡提供支持"</string>
-    <string name="text_pre_amp_7b79c8" formatted="false">"前置放大"</string>
-    <string name="text_pre_amp_db_84974b">"前置放大 %1$s dB"</string>
     <string name="text_pre_delay_966730" formatted="false">"预延迟"</string>
     <string name="text_preamp_covers_this_fit_only_other_stages_may_add_gain_7864ec" formatted="false">"前置放大仅针对此次拟合。其他阶段可能会增加增益。"</string>
     <string name="text_preamp_fa89ca" formatted="false">"前置放大"</string>
@@ -1473,31 +1368,25 @@
     <string name="text_preset_rules_c9d4d1" formatted="false">"预设规则"</string>
     <string name="text_preset_rules_unavailable_2c7cba" formatted="false">"预设规则不可用。"</string>
     <string name="text_presets_e709e7" formatted="false">"预设"</string>
-    <string name="text_presets_showing_72ab09">"%1$s 个预设 · 显示 %2$s 个"</string>
     <string name="text_presets_unavailable_d18129" formatted="false">"预设不可用"</string>
     <string name="text_preview_artist_tag_ed9b03" formatted="false">"预览艺人标签"</string>
     <string name="text_preview_f1fbb2" formatted="false">"预览"</string>
     <string name="text_previous_50f942" formatted="false">"上一首"</string>
-    <string name="text_previous_stage_252786" formatted="false">"上一个阶段"</string>
     <string name="text_previously_played_bf618e">"之前播放  •  %1$s"</string>
     <string name="text_primary_a9a96e" formatted="false">"主要"</string>
     <string name="text_primary_player_since_creation_a2795e" formatted="false">"主播放器，自创建以来。"</string>
     <string name="text_priority_0168ee">"优先级 %1$s · %2$s"</string>
-    <string name="text_priority_1000_to_1000_eb6c32" formatted="false">"优先级（-1000 至 1000）"</string>
     <string name="text_private_session_ec7cef" formatted="false">"私密会话"</string>
     <string name="text_processed_8291b2" formatted="false">"处理后"</string>
     <string name="text_processed_playback_uses_the_current_effects_when_each_track_start_23b137" formatted="false">"处理后播放会在每首曲目开始时使用当前效果。无法更改速度或使用淡入淡出。"</string>
     <string name="text_processing_e63451" formatted="false">"处理"</string>
-    <string name="text_processing_mode_7f4d30" formatted="false">"处理模式"</string>
     <string name="text_processing_rack_f7dff1" formatted="false">"处理机架"</string>
     <string name="text_processing_tuning_and_extensions_d9a2fc" formatted="false">"处理、调校和扩展"</string>
     <string name="text_profile_ff4fc0" formatted="false">"个人资料"</string>
     <string name="text_progress_1b9027" formatted="false">"进度"</string>
     <string name="text_project_exported_4c0502" formatted="false">"项目已导出。"</string>
-    <string name="text_project_files_playback_3c21f3" formatted="false">"项目文件与播放"</string>
     <string name="text_project_name_ab9773" formatted="false">"项目名称"</string>
     <string name="text_project_notes_7b2dc5" formatted="false">"项目备注"</string>
-    <string name="text_project_saved_3a58a0" formatted="false">"项目已保存"</string>
     <string name="text_project_saved_bebad7" formatted="false">"项目已保存。"</string>
     <string name="text_projects_keep_their_saved_target_copy_f1d9a0" formatted="false">"项目会保留其保存的目标副本。"</string>
     <string name="text_prominent_4b3579" formatted="false">"醒目"</string>
@@ -1510,11 +1399,7 @@
     <string name="text_purpose_listening_setup_observations_16e335" formatted="false">"用途、聆听配置和观察记录"</string>
     <string name="text_push_notifications_03be2f" formatted="false">"推送通知"</string>
     <string name="text_queue_d325fc" formatted="false">"队列"</string>
-    <string name="text_r_6b99ea">"R %1$s%%"</string>
-    <string name="text_r_peak_rms_dbfs_885a75">"R   峰值 %1$s · RMS %2$s dBFS"</string>
-    <string name="text_rack_f93caa" formatted="false">"机架"</string>
     <string name="text_rack_inactive_preview_only_41e71b" formatted="false">"机架未启用 · 仅预览"</string>
-    <string name="text_rack_mode_stays_active_this_changes_playback_5703ec" formatted="false">"机架模式保持启用；这会改变播放。"</string>
     <string name="text_rack_restored_64ad64" formatted="false">"机架已恢复。"</string>
     <string name="text_radial_spectrum_477a35" formatted="false">"环形频谱"</string>
     <string name="text_radial_wave_03beca" formatted="false">"环形波形"</string>
@@ -1548,20 +1433,16 @@
     <string name="text_reflect_the_spectrum_612298" formatted="false">"镜像频谱"</string>
     <string name="text_refresh_56e3ba" formatted="false">"刷新"</string>
     <string name="text_related_settings_661f04" formatted="false">"相关设置"</string>
-    <string name="text_relative_volume_compensation_119ef9" formatted="false">"相对音量补偿"</string>
     <string name="text_release_d41f56" formatted="false">"释放时间"</string>
     <string name="text_release_notes_cd5af7" formatted="false">"版本说明"</string>
     <string name="text_reload_cce715" formatted="false">"重新加载"</string>
-    <string name="text_remove_436e1a">"移除%1$s？"</string>
     <string name="text_remove_4d28b5">"移除%1$s"</string>
     <string name="text_remove_all_downloads_7bd406" formatted="false">"移除所有下载"</string>
-    <string name="text_remove_band_fb769d" formatted="false">"移除频段"</string>
     <string name="text_remove_download_147742" formatted="false">"移除下载"</string>
     <string name="text_remove_downloads_cbe8be" formatted="false">"移除下载"</string>
     <string name="text_remove_e96390" formatted="false">"移除"</string>
     <string name="text_remove_from_liked_9d1568" formatted="false">"从喜欢中移除"</string>
     <string name="text_remove_from_mix_a1651c">"从混音中移除 %1$s"</string>
-    <string name="text_remove_input_d3f475" formatted="false">"移除输入"</string>
     <string name="text_remove_rule_e0d4ff" formatted="false">"移除规则"</string>
     <string name="text_remove_separator_8580c6" formatted="false">"移除分隔符"</string>
     <string name="text_removed_download_8ad8f9" formatted="false">"已移除下载"</string>
@@ -1586,11 +1467,9 @@
     <string name="text_replacement_rules_will_be_kept_6ce6ce" formatted="false">"替换规则将被保留"</string>
     <string name="text_replaces_and_clears_the_generated_correction_a7baba">"替换 %1$s 并清除已生成的校正。"</string>
     <string name="text_replaygain_and_volume_leveling_39af19" formatted="false">"ReplayGain 和音量平衡"</string>
-    <string name="text_replaygain_off_d67cdc" formatted="false">"ReplayGain 已关闭"</string>
     <string name="text_report_plays_to_your_server_262da5" formatted="false">"将历史记录和正在播放的内容同步到你的音乐来源"</string>
     <string name="text_required_for_audio_identification_e2b915" formatted="false">"音频识别所必需"</string>
     <string name="text_reset_defaults_7871b3" formatted="false">"恢复默认设置"</string>
-    <string name="text_reset_graphic_eq_ace461" formatted="false">"重置图示均衡器"</string>
     <string name="text_reset_to_default_39c90e" formatted="false">"恢复为默认值"</string>
     <string name="text_response_6e617e" formatted="false">"响应"</string>
     <string name="text_restart_aurora_to_activate_the_changed_output_or_engine_settings_b7046b" formatted="false">" 重启 Aurora 以使更改后的输出或引擎设置生效。"</string>
@@ -1602,7 +1481,6 @@
     <string name="text_reverb_052ba8" formatted="false">"混响"</string>
     <string name="text_reverting_correction_6de6e2" formatted="false">"正在撤销校正..."</string>
     <string name="text_review_append_to_rack_8cbb43" formatted="false">"检查并追加到机架"</string>
-    <string name="text_review_what_the_text_file_includes_before_saving_feb089" formatted="false">"保存前检查文本文件包含的内容"</string>
     <string name="text_revoke_0be720" formatted="false">"撤销"</string>
     <string name="text_rig_404b11">"设备：%1$s"</string>
     <string name="text_rig_microphone_coupler_ccd9a6" formatted="false">"测量设备 / 麦克风 / 耦合器"</string>
@@ -1640,18 +1518,14 @@
     <string name="text_save_as_reusable_target_8c3b0f" formatted="false">"保存为可重复使用的目标"</string>
     <string name="text_save_calibration_a1068b" formatted="false">"保存校准"</string>
     <string name="text_save_changes_179359" formatted="false">"保存更改"</string>
-    <string name="text_save_current_settings_0eaab9" formatted="false">"保存当前设置"</string>
     <string name="text_save_details_470658" formatted="false">"保存详情"</string>
     <string name="text_save_e7ced9">"保存%1$s"</string>
     <string name="text_save_efc007" formatted="false">"保存"</string>
-    <string name="text_save_eq_effects_loudness_and_output_settings_cfa9ad" formatted="false">"保存均衡器、效果、响度和输出设置。"</string>
     <string name="text_save_export_project_json_9f2b2c" formatted="false">"保存并导出项目 JSON"</string>
     <string name="text_save_failed_0a4444" formatted="false">"保存失败"</string>
-    <string name="text_save_inspect_3831d9" formatted="false">"保存并检查"</string>
     <string name="text_save_leave_fc9cb3" formatted="false">"保存并离开"</string>
     <string name="text_save_level_samples_c79a47" formatted="false">"保存电平采样"</string>
     <string name="text_save_mix_bba953" formatted="false">"保存混音"</string>
-    <string name="text_save_or_append_stages_5f0cc3" formatted="false">"保存或追加阶段"</string>
     <string name="text_save_picture_ccdb19" formatted="false">"保存图片"</string>
     <string name="text_save_project_2dd802" formatted="false">"保存项目"</string>
     <string name="text_save_project_changes_026247" formatted="false">"保存对项目的更改？"</string>
@@ -1662,20 +1536,18 @@
     <string name="text_save_target_fa5df1" formatted="false">"保存目标"</string>
     <string name="text_save_text_file_5aabc3" formatted="false">"保存文本文件"</string>
     <string name="text_save_this_mix_first_if_you_want_to_keep_your_changes_655e48" formatted="false">"如果想保留修改，请先保存此混音。"</string>
-    <string name="text_save_variant_35fac3" formatted="false">"保存变体"</string>
     <string name="text_save_your_first_mix_to_find_it_here_9d6680" formatted="false">"保存你的第一个混音后，即可在这里找到它。"</string>
     <string name="text_saved_290e9d">"已保存 %1$s。"</string>
     <string name="text_saved_bac2cc">"已保存“%1$s”"</string>
     <string name="text_saved_c0ae8f" formatted="false">"已保存"</string>
     <string name="text_saved_mixes_could_not_be_read_7eab0e" formatted="false">"无法读取已保存的混音。"</string>
     <string name="text_saved_mixes_fe1986" formatted="false">"已保存的混音"</string>
-    <string name="text_saved_processing_presets_f22d4b" formatted="false">"已保存的处理预设"</string>
+    <string name="text_saved_processing_presets_f22d4b" formatted="false">"已保存的预设"</string>
     <string name="text_saved_projects_could_not_be_loaded_14d15f" formatted="false">"无法加载已保存的项目"</string>
     <string name="text_saved_subchains_46c948" formatted="false">"已保存的子链"</string>
     <string name="text_saved_tuning_projects_could_not_be_decoded_a1167f" formatted="false">"无法解码已保存的调校项目。"</string>
     <string name="text_saved_wavs_trimming_and_normalization_732c0c" formatted="false">"已保存的 WAV、裁剪和归一化"</string>
     <string name="text_saving_56a228" formatted="false">"正在保存…"</string>
-    <string name="text_saving_changes_804053" formatted="false">"正在保存更改…"</string>
     <string name="text_saving_project_69e697" formatted="false">"正在保存项目…"</string>
     <string name="text_saving_project_for_export_cf6162" formatted="false">"正在保存项目以便导出…"</string>
     <string name="text_saving_selected_ir_1e5b57" formatted="false">"正在保存所选 IR…"</string>
@@ -1691,10 +1563,8 @@
     <string name="text_scrobbling_772be3" formatted="false">"Scrobble"</string>
     <string name="text_scrobbling_presence_lyrics_and_metadata_687ea0" formatted="false">"Scrobble、状态、歌词和元数据"</string>
     <string name="text_search_bce064" formatted="false">"搜索"</string>
-    <string name="text_search_brand_or_model_673f49" formatted="false">"搜索品牌或型号"</string>
     <string name="text_search_for_a_show_or_pick_a_topic_above_to_get_started_681552" formatted="false">"搜索节目或在上方选择一个主题即可开始。"</string>
     <string name="text_search_in_0dcb13">"在 %1$s 中搜索"</string>
-    <string name="text_search_live_iem_measurements_24a92f" formatted="false">"搜索实时入耳式耳机测量数据"</string>
     <string name="text_search_podcasts_758c3a" formatted="false">"搜索播客"</string>
     <string name="text_search_radio_stations_be278b" formatted="false">"搜索电台"</string>
     <string name="text_search_shows_topics_da6b61" formatted="false">"搜索节目和主题"</string>
@@ -1707,9 +1577,6 @@
     <string name="text_secondary_025de5" formatted="false">"次要"</string>
     <string name="text_see_all_2941c5" formatted="false">"查看全部"</string>
     <string name="text_seek_bar_0030d0" formatted="false">"进度条"</string>
-    <string name="text_select_0fc8ec">"选择%1$s"</string>
-    <string name="text_select_a_wav_779ee2" formatted="false">"选择一个 WAV"</string>
-    <string name="text_select_rack_to_use_these_stages_e161dd" formatted="false">"选择“机架”以使用这些阶段。"</string>
     <string name="text_selected_9a976f" formatted="false">"已选择"</string>
     <string name="text_selected_audio_file_fd51b5" formatted="false">"所选音频文件"</string>
     <string name="text_selected_device_disconnected_c2d1b1" formatted="false">"所选设备已断开连接"</string>
@@ -1724,10 +1591,8 @@
     <string name="text_sensitivity_unit_e9d12c" formatted="false">"灵敏度单位"</string>
     <string name="text_separate_correction_per_channel_shares_the_band_budget_acace8" formatted="false">"每个声道单独校正。共用频段预算。"</string>
     <string name="text_separate_limits_require_independent_channels_60e8b3" formatted="false">"单独的限制需要独立的声道。"</string>
-    <string name="text_separate_stages_with_a_final_limiter_after_convolution_32ae6f" formatted="false">"独立的阶段，卷积之后带有末级限制器"</string>
     <string name="text_separated_audio_ready_switch_between_vocals_backing_and_original_3658bb" formatted="false">"分离后的音频已就绪。可在人声、伴奏和原曲之间切换。"</string>
     <string name="text_separator_b4b289" formatted="false">"分隔符"</string>
-    <string name="text_serial_83f8c3" formatted="false">"串行"</string>
     <string name="text_server_address_b06792" formatted="false">"服务器地址"</string>
     <string name="text_server_cb0cb1" formatted="false">"服务器"</string>
     <string name="text_server_error_c28ed6">"服务器错误 (%1$s)。"</string>
@@ -1804,10 +1669,8 @@
     <string name="text_source_priority_and_unified_library_5d9b2c" formatted="false">"来源优先级和统一音乐库"</string>
     <string name="text_source_spectrum_5d8903" formatted="false">"音源频谱"</string>
     <string name="text_spaced_e2dd97" formatted="false">"宽松"</string>
-    <string name="text_spatial_729ac1" formatted="false">"空间"</string>
     <string name="text_speak_to_search_91f0aa" formatted="false">"说话即可搜索"</string>
     <string name="text_speaker_7c23b0" formatted="false">"扬声器"</string>
-    <string name="text_speakers_bluetooth_6dc246" formatted="false">"扬声器 / 蓝牙"</string>
     <string name="text_spectral_river_b18902" formatted="false">"频谱河流"</string>
     <string name="text_spectrum_9620cf" formatted="false">"频谱"</string>
     <string name="text_spectrum_bars_6379ce" formatted="false">"频谱柱条"</string>
@@ -1822,13 +1685,9 @@
     <string name="text_squig_measurement_text_1ab632" formatted="false">"Squig 测量文本"</string>
     <string name="text_src_delay_ms_165eac">"SRC 延迟：%1$s ms"</string>
     <string name="text_stage_ca6d0e" formatted="false">"阶段"</string>
-    <string name="text_stage_inputs_c5a9f4" formatted="false">"阶段输入"</string>
     <string name="text_stage_meters_50fb37" formatted="false">"阶段电平表"</string>
     <string name="text_stages_8e34a7">"%1$s · %2$s 个阶段"</string>
-    <string name="text_stages_b02622">"%1$s 个阶段"</string>
-    <string name="text_stages_run_from_top_to_bottom_008582" formatted="false">"阶段按从上到下的顺序运行。"</string>
     <string name="text_standard_2dfa66" formatted="false">"标准"</string>
-    <string name="text_standard_mode_stays_active_select_rack_mode_later_to_use_the_adde_5a9ebc" formatted="false">"标准模式保持启用。稍后选择机架模式即可使用添加的校正。"</string>
     <string name="text_starred_5f1f99" formatted="false">"已加星标"</string>
     <string name="text_start_a_b_6348cf" formatted="false">"开始 A/B"</string>
     <string name="text_start_abx_d3d188" formatted="false">"开始 ABX"</string>
@@ -1838,7 +1697,6 @@
     <string name="text_start_included_end_excluded_a1dbff" formatted="false">"包含起点。不包含终点。"</string>
     <string name="text_start_listening_without_an_account_2e734d" formatted="false">"无需账号即可开始聆听"</string>
     <string name="text_starting_download_43a6a6" formatted="false">"正在开始下载…"</string>
-    <string name="text_starting_points_8df66e" formatted="false">"入门推荐"</string>
     <string name="text_starts_in_mix_0762f2" formatted="false">"在混音中的起点"</string>
     <string name="text_starts_with_2e2ec9" formatted="false">"开头是"</string>
     <string name="text_stereo_delay_d3073c" formatted="false">"立体声延迟"</string>
@@ -1912,7 +1770,6 @@
     <string name="text_the_player_is_still_connecting_e52aa9" formatted="false">"播放器仍在连接。"</string>
     <string name="text_the_rack_does_not_have_enough_space_reduce_the_fit_s_band_budget_f8764d" formatted="false">"机架空间不足。请先减少拟合的频段预算或移除机架阶段。"</string>
     <string name="text_the_rack_is_still_loading_0720e5" formatted="false">"机架仍在加载。"</string>
-    <string name="text_the_rack_stays_inactive_until_you_select_rack_mode_44737b" formatted="false">"在你选择机架模式之前，机架保持未启用状态。"</string>
     <string name="text_the_receiver_plays_the_source_aurora_s_effects_are_bypassed_e273f5" formatted="false">"由接收器播放音源。Aurora 的效果已旁通。"</string>
     <string name="text_the_release_apk_is_empty_38a3c2" formatted="false">"发布的 APK 为空。"</string>
     <string name="text_the_release_has_no_version_745070" formatted="false">"该发布没有版本号。"</string>
@@ -1925,8 +1782,6 @@
     <string name="text_theme_a797e3" formatted="false">"主题"</string>
     <string name="text_theme_accent_and_layout_cb0657" formatted="false">"主题、强调色和布局"</string>
     <string name="text_these_filters_cannot_be_represented_in_the_eq_text_format_025451" formatted="false">"这些滤波器无法用均衡器文本格式表示。"</string>
-    <string name="text_these_settings_belong_to_this_stage_the_original_eq_gain_saturati_989a35" formatted="false">"这些设置属于此阶段。保留原有的 均衡器 → 增益 → 饱和 → 立体声 → 动态 → 延迟 顺序。"</string>
-    <string name="text_these_settings_match_4e8e86" formatted="false">"这些设置一致"</string>
     <string name="text_third_column_is_phase_bf98b7" formatted="false">"第三列为相位"</string>
     <string name="text_this_collection_exceeds_the_10_000_track_mix_limit_b8885f" formatted="false">"此合集超过了 10,000 首曲目的混音上限。"</string>
     <string name="text_this_collection_needs_at_least_two_tracks_to_mix_142509" formatted="false">"此合集至少需要两首曲目才能混音。"</string>
@@ -1940,14 +1795,11 @@
     <string name="text_this_project_940087" formatted="false">"此项目"</string>
     <string name="text_this_project_is_no_longer_saved_33a1db" formatted="false">"此项目已不再保存。"</string>
     <string name="text_this_rack_is_active_appended_stages_will_affect_playback_92bdc8" formatted="false">"此机架已启用；追加的阶段会影响播放。"</string>
-    <string name="text_this_rack_is_currently_inactive_f790d2" formatted="false">"此机架当前未启用"</string>
     <string name="text_this_release_s_apk_has_incompatible_version_information_please_ch_71cb07" formatted="false">"此发布的 APK 包含不兼容的版本信息。请查看 GitHub 上的发布。"</string>
     <string name="text_this_removes_the_saved_mix_your_songs_stay_in_your_library_1951d2" formatted="false">"这会移除已保存的混音。你的歌曲仍保留在音乐库中。"</string>
-    <string name="text_this_removes_the_stage_and_its_settings_from_this_rack_03575f" formatted="false">"这会从此机架中移除该阶段及其设置。"</string>
     <string name="text_this_replaces_the_current_rack_saved_presets_stay_available_19c825" formatted="false">"这会替换当前机架。已保存的预设仍然可用。"</string>
     <string name="text_this_style_includes_its_own_colors_and_corners_your_aurora_custom_9b4b82" formatted="false">"此样式自带颜色和圆角。你对 Aurora 的自定义设置会被保存。"</string>
     <string name="text_this_update_doesn_t_match_the_installed_app_s_signing_key_install_5af2e9" formatted="false">"此更新与已安装应用的签名密钥不匹配。请从同一来源安装更新。"</string>
-    <string name="text_three_linked_stereo_bands_8f36e9" formatted="false">"三个关联的立体声频段"</string>
     <string name="text_threshold_c51f7b" formatted="false">"阈值"</string>
     <string name="text_tilt_db_octave_9349c9" formatted="false">"倾斜 · dB/倍频程"</string>
     <string name="text_time_to_wake_up_0b1ade" formatted="false">"该起床了"</string>
@@ -1959,8 +1811,6 @@
     <string name="text_today_24345a" formatted="false">"今天"</string>
     <string name="text_toggle_layout_6169e7" formatted="false">"切换布局"</string>
     <string name="text_tone_376990" formatted="false">"音色"</string>
-    <string name="text_tone_engine_79c7e5" formatted="false">"音色引擎"</string>
-    <string name="text_tone_shaping_is_bypassed_choose_system_or_custom_above_to_enable_1cdd7c" formatted="false">"音色塑造已旁通。在上方选择“系统”或“自定义”以启用均衡器。"</string>
     <string name="text_tone_shaping_off_37d5aa" formatted="false">"音色塑造已关闭"</string>
     <string name="text_too_long_at_khz_trim_first_79c65a">"在 %1$s kHz 下过长。请先裁剪。"</string>
     <string name="text_top_albums_4dfdc0" formatted="false">"热门专辑"</string>
@@ -2002,12 +1852,10 @@
     <string name="text_true_black_surfaces_saves_power_on_oled_screens_2481a8" formatted="false">"纯黑表面，在 OLED 屏幕上更省电。"</string>
     <string name="text_true_crime_7a3f06" formatted="false">"真实罪案"</string>
     <string name="text_try_again_042c86" formatted="false">"重试"</string>
-    <string name="text_tube_419868">"电子管 %1$s%%"</string>
     <string name="text_tube_8315d0" formatted="false">"电子管"</string>
     <string name="text_tube_saturation_8c63f8" formatted="false">"电子管饱和"</string>
     <string name="text_tuning_listening_b4bf76" formatted="false">"调校与聆听"</string>
     <string name="text_tuning_project_fe107d" formatted="false">"调校项目"</string>
-    <string name="text_tuning_projects_e28bb7" formatted="false">"调校项目"</string>
     <string name="text_turn_off_daily_alarm_6c0180" formatted="false">"关闭每日闹钟"</string>
     <string name="text_unbind_e40303" formatted="false">"解除绑定"</string>
     <string name="text_undefined_0646f4" formatted="false">"未定义"</string>
@@ -2028,10 +1876,8 @@
     <string name="text_unlike_e4fc40" formatted="false">"取消喜欢"</string>
     <string name="text_unpin_from_library_5b3f2e" formatted="false">"从音乐库取消固定"</string>
     <string name="text_unsaved_changes_292672" formatted="false">"未保存的更改"</string>
-    <string name="text_unsealed_earbuds_and_measured_open_ear_models_including_shokz_c45724" formatted="false">"非密闭式耳塞和实测的开放式型号，包括 Shokz。"</string>
     <string name="text_untitled_621521" formatted="false">"未命名"</string>
     <string name="text_unwrapped_phase_degrees_7f6535" formatted="false">"展开相位（度）"</string>
-    <string name="text_up_2038bd" formatted="false">"上"</string>
     <string name="text_up_next_tracks_6055c6">"即将播放  •  %1$s 首曲目"</string>
     <string name="text_up_to_eight_tracks_can_overlap_at_once_move_this_track_later_in_t_5644e4" formatted="false">"最多可同时重叠八首曲目。请将此曲目在混音中后移。"</string>
     <string name="text_update_available_21f186" formatted="false">"有可用更新"</string>
@@ -2057,13 +1903,7 @@
     <string name="text_use_flat_ed2b5f" formatted="false">"使用平直响应"</string>
     <string name="text_use_float32_when_supported_restart_aurora_to_apply_79edcd" formatted="false">"在支持时使用 float32。重启 Aurora 后生效。"</string>
     <string name="text_use_lrclib_1d1cb5" formatted="false">"使用 LRCLIB"</string>
-    <string name="text_use_notes_415641" formatted="false">"使用备注"</string>
-    <string name="text_use_settings_39966a" formatted="false">"使用设置"</string>
-    <string name="text_use_standard_impulse_289fd1" formatted="false">"使用标准脉冲"</string>
-    <string name="text_use_standard_settings_4e6ed9" formatted="false">"使用标准设置"</string>
-    <string name="text_use_target_69136c" formatted="false">"使用目标"</string>
     <string name="text_use_the_replacement_only_for_an_exact_artist_match_da4cc7" formatted="false">"仅在艺人完全匹配时使用替换"</string>
-    <string name="text_use_the_stage_mix_to_blend_with_the_original_audio_ff5a7b" formatted="false">"使用阶段的混合比例与原始音频混合。"</string>
     <string name="text_use_this_library_742704" formatted="false">"使用此音乐库"</string>
     <string name="text_use_whole_numbers_for_sample_rate_and_band_budget_c979ce" formatted="false">"采样率和频段预算请使用整数。"</string>
     <string name="text_use_your_server_account_to_open_your_library_800ff2" formatted="false">"使用你的服务器账号打开音乐库。"</string>
@@ -2089,7 +1929,6 @@
     <string name="text_view_profile_b98795" formatted="false">"查看个人资料"</string>
     <string name="text_view_queue_827a90" formatted="false">"查看队列"</string>
     <string name="text_violet_ddcd2f" formatted="false">"紫罗兰"</string>
-    <string name="text_virtualizer_headphone_widening_fc230c" formatted="false">"虚拟器（耳机声场扩展）"</string>
     <string name="text_visualizer_7177c7" formatted="false">"可视化效果"</string>
     <string name="text_vocal_separation_failed_please_retry_d89efc" formatted="false">"人声分离失败。请重试。"</string>
     <string name="text_vocals_backing_d8ce42" formatted="false">"人声和伴奏"</string>
@@ -2111,12 +1950,8 @@
     <string name="text_waveform_ready_tempo_uncertain_df52c4" formatted="false">"波形已就绪 · 速度不确定"</string>
     <string name="text_wavelet_graphiceq_correction_230cc2" formatted="false">"Wavelet GraphicEQ · 校正"</string>
     <string name="text_weekly_158f3d" formatted="false">"每周"</string>
-    <string name="text_wet_1df0cd">"%1$s · 湿声 %2$s%%"</string>
-    <string name="text_wet_76d013">"湿声 %1$s%%"</string>
-    <string name="text_wet_dry_6769a1" formatted="false">"干 / 湿"</string>
     <string name="text_when_a_track_is_available_from_more_than_one_place_aurora_plays_i_99eef3" formatted="false">"当一首曲目可从多个位置获取时，Aurora 会从下方第一个拥有它的"</string>
     <string name="text_whole_word_6171b6" formatted="false">"全词匹配"</string>
-    <string name="text_width_2f_276839" formatted="false">"宽度 %.2f×"</string>
     <string name="text_windows_7_inspired_blue_glass_glossy_panels_27d09a" formatted="false">"灵感来自 Windows 7 · 蓝色玻璃 · 光泽面板"</string>
     <string name="text_wired_headphones_56e99c" formatted="false">"有线耳机"</string>
     <string name="text_wormhole_18880e" formatted="false">"虫洞"</string>
@@ -2134,7 +1969,6 @@
     <string name="text_your_archive_3a5ad5" formatted="false">"你的存档"</string>
     <string name="text_your_collection_and_your_discoveries_together_in_one_player_093361" formatted="false">"你的收藏和你的新发现，汇聚在一个播放器中。"</string>
     <string name="text_your_complete_history_990be7" formatted="false">"你的完整历史"</string>
-    <string name="text_your_complete_processing_settings_ready_to_recall_a6fd9f" formatted="false">"你的完整处理设置，随时可以调用"</string>
     <string name="text_your_familiar_music_space_fab491" formatted="false">"你熟悉的音乐空间"</string>
     <string name="text_your_favourites_mixes_and_new_discoveries_6c2fa1" formatted="false">"你的收藏、混音和新发现。"</string>
     <string name="text_your_google_account_playlists_and_mixes_120c0f" formatted="false">"你的 Google 账号、播放列表和混音"</string>

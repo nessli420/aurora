@@ -1,26 +1,26 @@
 package com.aurora.music.ui.screens.settings
 
-import com.aurora.music.ui.theme.OutlinedTextField
-import com.aurora.music.localization.appString
-import com.aurora.music.R
-
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Exposure
 import androidx.compose.material3.*
-import com.aurora.music.ui.theme.TextButton
-import com.aurora.music.ui.theme.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.aurora.music.R
 import com.aurora.music.data.tuning.*
+import com.aurora.music.localization.appString
+import com.aurora.music.ui.theme.OutlinedTextField
+import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.util.parseDecimal
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,20 +29,21 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun TuningFitSettingsDialog(project: TuningProject, onDismiss: () -> Unit, onSave: (TuningFitConfig) -> Unit) {
     val initial = project.config
-    var values by remember { mutableStateOf(mapOf(
-        "rate" to initial.sampleRate.toString(), "bands" to initial.bandBudget.toString(),
-        "low" to initial.minFrequencyHz.toString(), "high" to initial.maxFrequencyHz.toString(),
-        "boost" to initial.maxBoostDb.toString(), "cut" to initial.maxCutDb.toString(),
-        "minQ" to initial.minQ.toString(), "maxQ" to initial.maxQ.toString(), "smooth" to initial.smoothingOctaves.toString(),
-        "bass" to initial.bassDb.toString(), "bassHz" to initial.bassFrequencyHz.toString(),
-        "tilt" to initial.tiltDbPerOctave.toString(), "ear" to initial.earGainDb.toString(), "earHz" to initial.earGainFrequencyHz.toString(),
-        "trebleHz" to initial.trebleStartHz.toString(), "trebleBoost" to (initial.trebleMaxBoostDb ?: 3.0).toString(),
-        "trebleCut" to (initial.trebleMaxCutDb ?: 6.0).toString(), "trebleQ" to (initial.trebleMaxQ ?: 2.0).toString(),
-        "leftTrim" to initial.leftTrimDb.toString(), "rightTrim" to initial.rightTrimDb.toString(),
-        "leftDelay" to initial.leftDelayMs.toString(), "rightDelay" to initial.rightDelayMs.toString(),
+    val saved = remember { mapOf(
+        "rate" to initial.sampleRate.plain(), "bands" to initial.bandBudget.plain(),
+        "low" to initial.minFrequencyHz.plain(), "high" to initial.maxFrequencyHz.plain(),
+        "boost" to initial.maxBoostDb.plain(), "cut" to initial.maxCutDb.plain(),
+        "minQ" to initial.minQ.plain(), "maxQ" to initial.maxQ.plain(), "smooth" to String.format(Locale.ROOT, "%.4f", initial.smoothingOctaves).trimEnd('0').trimEnd('.'),
+        "bass" to initial.bassDb.plain(), "bassHz" to initial.bassFrequencyHz.plain(),
+        "tilt" to initial.tiltDbPerOctave.plain(), "ear" to initial.earGainDb.plain(), "earHz" to initial.earGainFrequencyHz.plain(),
+        "trebleHz" to initial.trebleStartHz.plain(), "trebleBoost" to (initial.trebleMaxBoostDb ?: 3.0).plain(),
+        "trebleCut" to (initial.trebleMaxCutDb ?: 6.0).plain(), "trebleQ" to (initial.trebleMaxQ ?: 2.0).plain(),
+        "leftTrim" to initial.leftTrimDb.plain(), "rightTrim" to initial.rightTrimDb.plain(),
+        "leftDelay" to initial.leftDelayMs.plain(), "rightDelay" to initial.rightDelayMs.plain(),
     ) + listOf("l" to initial.leftLimits, "r" to initial.rightLimits).flatMap { (prefix, limits) -> listOf(
-        "${prefix}Boost" to (limits?.maxBoostDb ?: initial.maxBoostDb).toString(), "${prefix}Cut" to (limits?.maxCutDb ?: initial.maxCutDb).toString(),
-        "${prefix}MinQ" to (limits?.minQ ?: initial.minQ).toString(), "${prefix}MaxQ" to (limits?.maxQ ?: initial.maxQ).toString()) }.toMap()) }
+        "${prefix}Boost" to (limits?.maxBoostDb ?: initial.maxBoostDb).plain(), "${prefix}Cut" to (limits?.maxCutDb ?: initial.maxCutDb).plain(),
+        "${prefix}MinQ" to (limits?.minQ ?: initial.minQ).plain(), "${prefix}MaxQ" to (limits?.maxQ ?: initial.maxQ).plain()) }.toMap() }
+    var values by remember { mutableStateOf(saved) }
     var channelMode by remember { mutableStateOf(initial.channelMode) }
     var normalization by remember { mutableStateOf(initial.normalization) }
     var treble by remember { mutableStateOf(initial.trebleMaxBoostDb != null || initial.trebleMaxCutDb != null || initial.trebleMaxQ != null) }
@@ -97,10 +98,12 @@ internal fun TuningFitSettingsDialog(project: TuningProject, onDismiss: () -> Un
                 Triple("smooth", appString(R.string.text_smoothing_width_octaves_52255d), appString(R.string.text_0_1_0_is_off_0_1666667_is_about_1_6_octave_4ddee3)),
             )
             }
-            fields.forEach { (key, label, _) ->
+            fields.forEach { (key, label, range) ->
+                // these names are long, on the outline they would run into the value
+                Text(label, Modifier.padding(top = 8.dp).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(values.getValue(key), { values = values + (key to it); error = null },
-                    label = { Text(label) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(), enabled = !busy,
+                    singleLine = true, supportingText = range.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }, enabled = !busy,
                     trailingIcon = {
                         if (key in listOf("bass", "tilt", "ear", "leftTrim", "rightTrim")) IconButton(enabled = !busy, onClick = {
                             val value = values.getValue(key)
@@ -122,7 +125,7 @@ internal fun TuningFitSettingsDialog(project: TuningProject, onDismiss: () -> Un
             fun number(key: String): Double = parseDecimal(submitted.getValue(key)) ?: throw IllegalArgumentException(appString(R.string.text_enter_a_finite_number_for_every_setting_49042c))
             fun integer(key: String): Int = submitted.getValue(key).toIntOrNull() ?: throw IllegalArgumentException(appString(R.string.text_use_whole_numbers_for_sample_rate_and_band_budget_c979ce))
             val next = TuningFitConfig(integer("rate"), integer("bands"), number("low"), number("high"),
-                number("boost"), number("cut"), number("minQ"), number("maxQ"), mode, norm, number("smooth"),
+                number("boost"), number("cut"), number("minQ"), number("maxQ"), mode, norm, if (submitted["smooth"] == saved["smooth"]) initial.smoothingOctaves else number("smooth"),
                 bassDb = number("bass"), bassFrequencyHz = number("bassHz"), tiltDbPerOctave = number("tilt"),
                 earGainDb = number("ear"), earGainFrequencyHz = number("earHz"), trebleStartHz = number("trebleHz"),
                 trebleMaxBoostDb = if (limitTreble) number("trebleBoost") else null, trebleMaxCutDb = if (limitTreble) number("trebleCut") else null,
@@ -137,27 +140,16 @@ internal fun TuningFitSettingsDialog(project: TuningProject, onDismiss: () -> Un
           catch (failure: Exception) { error = failure.message ?: appString(R.string.text_check_the_fitting_limits_5de573) }
           finally { busy = false }
         }
-    }) { Text(if (busy) appString(R.string.text_validating_c07434) else appString(R.string.text_use_settings_39966a)) } }, dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(appString(R.string.text_cancel_77dfd2)) } })
+    }) { Text(if (busy) appString(R.string.text_validating_c07434) else appString(R.string.text_apply_cfea41)) } }, dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(appString(R.string.text_cancel_77dfd2)) } })
 }
 
 @Composable
-internal fun TuningChoiceRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth()) {
-        Text(title, style = MaterialTheme.typography.labelLarge)
-        Box {
-            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(options.getOrElse(selected) { options.first() }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.Filled.ArrowDropDown, appString(R.string.text_choose_c2c00f, (title)))
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEachIndexed { index, name -> DropdownMenuItem(text = { Text(name) }, onClick = { expanded = false; onSelect(index) }) }
-            }
-        }
-    }
-}
+internal fun TuningChoiceRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) =
+    AudioChoiceField(title, options, selected, options.first(), onSelect = onSelect)
 
 internal fun TuningChannelMode.label(): String = when (this) {
     TuningChannelMode.LEFT -> appString(R.string.text_left_only_6241b8); TuningChannelMode.RIGHT -> appString(R.string.text_right_only_ef29b6)
     TuningChannelMode.INDEPENDENT -> appString(R.string.text_independent_left_right_d80711); TuningChannelMode.LINKED_AVERAGE -> appString(R.string.text_linked_average_of_left_right_80c6d6)
 }
+
+private fun Number.plain() = toString().removeSuffix(".0")

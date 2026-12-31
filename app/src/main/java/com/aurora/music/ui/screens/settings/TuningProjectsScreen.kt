@@ -1,52 +1,51 @@
 package com.aurora.music.ui.screens.settings
 
-import com.aurora.music.ui.components.settingsSide
-import com.aurora.music.ui.theme.OutlinedTextField
-import com.aurora.music.localization.appString
-import com.aurora.music.R
-
+import com.aurora.music.ui.components.SideOrUnder
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import com.aurora.music.ui.theme.TextButton
-import com.aurora.music.ui.theme.OutlinedButton
-import com.aurora.music.ui.theme.Button
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.aurora.music.ui.components.EmptyState
-import com.aurora.music.ui.components.LoadingState
-import com.aurora.music.ui.theme.pressClickable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
+import com.aurora.music.R
 import com.aurora.music.data.HeadphoneCorrectionCodec
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackCodec
 import com.aurora.music.data.RackNodeKind
 import com.aurora.music.data.tuning.*
+import com.aurora.music.localization.appString
+import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.components.LoadingState
+import com.aurora.music.ui.components.settingsSide
+import com.aurora.music.ui.theme.Button
+import com.aurora.music.ui.theme.OutlinedButton
+import com.aurora.music.ui.theme.OutlinedTextField
+import com.aurora.music.ui.theme.TextButton
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 @Composable
 fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenRack: () -> Unit) {
@@ -201,60 +200,78 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
     }
     BackHandler { if (selectedId != null) safelyLeave(::closeProject) else if (!busy) onBack() }
     val current = draft
+    val listState = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            SettingsTopBar(if (selectedId == null) appString(R.string.text_tuning_projects_e28bb7) else current?.name ?: appString(R.string.text_tuning_project_fe107d)) {
-                if (selectedId != null) safelyLeave(::closeProject) else if (!busy) onBack()
+            val title = if (selectedId == null) appString(R.string.text_measurement_tuning_815052) else current?.name ?: appString(R.string.text_tuning_project_fe107d)
+            val editable = !busy && fitJob == null && loadError == null
+            RackTopBar(title, inner = selectedId != null, onBack = { if (selectedId != null) safelyLeave(::closeProject) else if (!busy) onBack() }) {
+                RackMenu(appString(R.string.text_actions_for_cf6f1b, title)) {
+                    if (selectedId == null || current == null) listOf(RackAction(appString(R.string.text_import_project_json_4f2253), editable) {
+                        runCatching { importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }.onFailure { notify(appString(R.string.text_no_file_picker_is_available_fb12a4)) }
+                    }) else listOfNotNull(
+                        RackAction(appString(R.string.text_undo_39fc72), editable && history.isNotEmpty()) { history.lastOrNull()?.let { draft = it; history = history.dropLast(1) } },
+                        RackAction(appString(R.string.text_rename_d3f4cb), editable) { rename = current },
+                        RackAction(appString(R.string.text_project_notes_7b2dc5), editable) { notes = true },
+                        RackAction(appString(R.string.text_save_export_project_json_9f2b2c), editable) { export(current) },
+                        RackAction(appString(R.string.text_open_processing_rack_728e5d), editable) { safelyLeave(onOpenRack) },
+                    )
+                }
             }
-            AudioSection(busy) {
-                Text(workingText, Modifier.padding(horizontal = settingsSide(), vertical = 6.dp), style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
+            AudioBusy(busy, workingText)
             loadError?.let { message ->
                 SettingsGroup {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(appString(R.string.text_saved_projects_could_not_be_loaded_14d15f), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
-                        Text(message, style = MaterialTheme.typography.bodySmall)
-                        Text(appString(R.string.text_changes_are_disabled_restore_a_backup_to_recover_the_saved_librar_ceffca), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = onOpenRack) { Text(appString(R.string.text_open_processing_rack_728e5d)) }
+                    AudioCard(appString(R.string.text_saved_projects_could_not_be_loaded_14d15f), error = true) {
+                        AudioLine(message)
+                        AudioLine(appString(R.string.text_changes_are_disabled_restore_a_backup_to_recover_the_saved_librar_ceffca))
                     }
                 }
             }
             if (selectedId == null) {
-                LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item {
-                        Column(Modifier.padding(horizontal = settingsSide()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { create = true }, enabled = !busy && loadError == null, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Filled.Add, null); Text(appString(R.string.text_new_tuning_project_97a69f), Modifier.padding(start = 8.dp)) }
-                            OutlinedButton(onClick = { runCatching { importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
-                                .onFailure { notify(appString(R.string.text_no_file_picker_is_available_fb12a4)) } }, enabled = !busy && loadError == null, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_import_project_json_4f2253)) }
+                RackList(contentPadding, listState) {
+                    val saved = projects
+                    if (loadError == null && saved != null && saved.isEmpty()) item {
+                        EmptyState(Icons.Filled.ShowChart, appString(R.string.text_no_saved_projects_7102b1), subtitle = appString(R.string.audio_tuning_about),
+                            action = appString(R.string.text_new_tuning_project_97a69f)) { if (editable) create = true }
+                    }
+                    if (loadError == null && saved == null) item { LoadingState() }
+                    if (loadError == null && !saved.isNullOrEmpty()) item {
+                        RackNote(appString(R.string.audio_tuning_about))
+                        Button(onClick = { create = true }, enabled = editable, modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp)) {
+                            Icon(Icons.Filled.Add, null); Text(appString(R.string.text_new_tuning_project_97a69f), Modifier.padding(start = 8.dp))
+                        }
+                        SettingsGroup {
+                            saved.forEachIndexed { index, project ->
+                                if (index > 0) RackDivider(settingsSide())
+                                AudioItemRow(project.name, project.inputSummary(), mark = if (drafts[project] != null) appString(R.string.text_unsaved_changes_292672)
+                                    else if (project.generatedFit == null) appString(R.string.text_no_generated_correction_1d3dac) else appString(R.string.text_generated_correction_saved_b3c6de),
+                                    enabled = !busy, onClick = { open(project) }) {
+                                    RackMenu(appString(R.string.text_actions_for_cf6f1b, project.name)) { listOf(
+                                        RackAction(appString(R.string.text_rename_d3f4cb), editable) { rename = project },
+                                        RackAction(appString(R.string.text_export_project_json_57cf46), editable) { export(project) },
+                                        RackAction(appString(R.string.text_delete_f6fdbe), editable, danger = true) { delete = project },
+                                    ) }
+                                }
+                            }
                         }
                     }
-                    when {
-                        loadError != null -> Unit
-                        projects == null -> item { LoadingState() }
-                        projects!!.isEmpty() -> item { EmptyState(Icons.Filled.ShowChart, appString(R.string.text_no_saved_projects_7102b1)) }
-                        else -> items(projects!!, key = { it.id }) { project ->
-                            TuningProjectCard(project, unsaved = drafts[project] != null, enabled = !busy, onOpen = { open(project) }, onRename = { rename = project },
-                                onDelete = { delete = project }, onExport = { export(project) })
-                        }
-                    }
+                    item { SettingsSectionTitle(appString(R.string.nav_section_more)) }
                     item { SettingsGroup {
                         SettingsNavRow(Icons.Filled.ShowChart, appString(R.string.text_import_wavelet_correction_2fe17e), onClick = { correctionImport = true })
+                        SettingsRowDivider()
                         SettingsNavRow(Icons.Filled.LibraryBooks, appString(R.string.text_target_library_45e3b8), onClick = { targetLibrary = true })
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.Tune, appString(R.string.text_processing_rack_f7dff1), onClick = onOpenRack)
                     } }
-                    item { SettingsGroup { SettingsNavRow(Icons.Filled.Tune, appString(R.string.text_processing_rack_f7dff1), onClick = onOpenRack) } }
                 }
             } else if (current != null) {
                 TuningProjectEditor(current, current != baseline, enabled = !busy && fitJob == null && loadError == null, fitting = fitJob != null,
                     padding = contentPadding, onSave = { perform(appString(R.string.text_saving_project_69e697)) { saveCurrent(current); notify(appString(R.string.text_project_saved_bebad7)) } },
-                    onRename = { rename = current }, onNotes = { notes = true }, onImport = { importSlot = it },
+                    onImport = { importSlot = it },
                     onProvenance = { provenanceSlot = it }, onClear = { slot -> update { it.withCurve(slot, null) } },
                     onSettings = { settings = true }, onGenerate = { generate(current) }, onCancelFit = { fitJob?.cancel() },
-                    onReview = { review = current; reviewError = null }, onExport = { export(current) },
-                    onOpenRack = { safelyLeave(onOpenRack) }, onTargets = { targetLibrary = true },
+                    onReview = { review = current; reviewError = null }, onTargets = { targetLibrary = true },
                     onSaveTarget = { curve -> perform(appString(R.string.text_saving_target_0672fd)) { store.saveTuningTarget(withContext(Dispatchers.Default) { TuningTargetCatalog.fromCurve(curve) }).getOrThrow(); notify(appString(R.string.text_target_saved_79a16c)) } },
-                    canUndo = history.isNotEmpty(), onUndo = { history.lastOrNull()?.let { draft = it; history = history.dropLast(1) } },
                     canRevert = appliedUndo != null, onRevert = { appliedUndo?.let { (before, after) -> perform(appString(R.string.text_reverting_correction_6de6e2)) {
                         store.revertTuningAppend(after, before).getOrThrow(); appliedUndo = null; notify(appString(R.string.text_rack_restored_64ad64))
                     } } })
@@ -298,14 +315,14 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
     leaveAfterSave?.let { action -> AlertDialog(onDismissRequest = { if (!busy) leaveAfterSave = null }, title = { AudioDialogTitle(appString(R.string.text_save_project_changes_026247)) },
         text = { Column {
             TextButton(enabled = !busy, onClick = { leaveAfterSave = null; current?.let { drafts.forget(it.id) }; action() }) { Text(appString(R.string.text_leave_without_saving_634bae)) } } },
-        confirmButton = { TextButton(enabled = !busy, onClick = { current?.let { perform(appString(R.string.text_saving_project_69e697)) { saveCurrent(it); leaveAfterSave = null; action() } } }) { Text(appString(R.string.text_save_leave_fc9cb3)) } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { leaveAfterSave = null }) { Text(appString(R.string.text_keep_editing_d4d9e3)) } }) }
+        confirmButton = { TextButton(enabled = !busy, onClick = { current?.let { perform(appString(R.string.text_saving_project_69e697)) { saveCurrent(it); leaveAfterSave = null; action() } } }) { Text(appString(R.string.text_save_efc007)) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { leaveAfterSave = null }) { Text(appString(R.string.text_cancel_77dfd2)) } }) }
     importedProject?.let { project -> AlertDialog(onDismissRequest = { if (!busy) importedProject = null }, title = { AudioDialogTitle(appString(R.string.text_import_tuning_project_2df594)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(project.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(project.inputSummary(), style = MaterialTheme.typography.bodyMedium)
             Text(appString(R.string.text_creates_a_new_project_regenerate_correction_before_applying_it_423e23), style = MaterialTheme.typography.bodySmall)
-        } }, confirmButton = { TextButton(enabled = !busy, onClick = { perform(appString(R.string.text_importing_project_5b661a)) { store.saveTuningProject(project).getOrThrow(); importedProject = null; open(project) } }) { Text(appString(R.string.text_import_as_new_project_d6935b)) } },
+        } }, confirmButton = { TextButton(enabled = !busy, onClick = { perform(appString(R.string.text_importing_project_5b661a)) { store.saveTuningProject(project).getOrThrow(); importedProject = null; open(project) } }) { Text(appString(R.string.text_add_61cc55)) } },
         dismissButton = { TextButton(enabled = !busy, onClick = { importedProject = null }) { Text(appString(R.string.text_cancel_77dfd2)) } }) }
     review?.let { project -> TuningApplyDialog(project, rack, busy, reviewError, onDismiss = { if (!busy) review = null }, onApply = {
         perform(appString(R.string.text_appending_correction_7349e5)) {
@@ -328,116 +345,82 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
     }) }
 }
 
+// the four steps in the order they are done
 @Composable
-private fun TuningProjectCard(project: TuningProject, unsaved: Boolean, enabled: Boolean, onOpen: () -> Unit,
-    onRename: () -> Unit, onDelete: () -> Unit, onExport: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    SettingsGroup {
-        Row(Modifier.fillMaxWidth().pressClickable(enabled = enabled, onClick = onOpen).padding(start = settingsSide(), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = 16.dp)) {
-                Text(project.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(project.inputSummary(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(if (unsaved) appString(R.string.text_unsaved_changes_292672) else if (project.generatedFit == null) appString(R.string.text_no_generated_correction_1d3dac) else appString(R.string.text_generated_correction_saved_b3c6de), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            }
-            Box {
-                IconButton(enabled = enabled, onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, appString(R.string.text_actions_for_cf6f1b, (project.name))) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(appString(R.string.text_rename_d3f4cb)) }, onClick = { menu = false; onRename() })
-                    DropdownMenuItem(text = { Text(appString(R.string.text_export_project_json_57cf46)) }, onClick = { menu = false; onExport() })
-                    DropdownMenuItem(text = { Text(appString(R.string.text_delete_f6fdbe)) }, onClick = { menu = false; onDelete() })
-                }
-            }
+private fun ColumnScope.TuningProjectEditor(project: TuningProject, dirty: Boolean, enabled: Boolean, fitting: Boolean, padding: PaddingValues,
+    onSave: () -> Unit, onImport: (TuningMeasurementSlot) -> Unit, onProvenance: (TuningMeasurementSlot) -> Unit, onClear: (TuningMeasurementSlot) -> Unit,
+    onSettings: () -> Unit, onGenerate: () -> Unit, onCancelFit: () -> Unit, onReview: () -> Unit, onTargets: () -> Unit, onSaveTarget: (MeasurementCurve) -> Unit,
+    canRevert: Boolean, onRevert: () -> Unit) = RackPage(padding) {
+    val wide = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 12.dp)
+    SettingsReveal(dirty) {
+        SideOrUnder(Modifier.padding(start = settingsSide(), end = 8.dp), hang = 12.dp, text = { Text(appString(R.string.text_unsaved_changes_292672), style = MaterialTheme.typography.labelLarge) }) {
+            TextButton(onClick = onSave, enabled = enabled) { Text(appString(R.string.text_save_project_2dd802)) }
         }
     }
+    if (project.notes.isNotBlank()) RackNote(project.notes)
+
+    SettingsSectionTitle(appString(R.string.audio_tuning_step_measure))
+    RackNote(appString(R.string.audio_tuning_measure_note))
+    SettingsGroup {
+        TuningSlotRow(project, TuningMeasurementSlot.LEFT, enabled, onImport, onProvenance, onClear, onTargets, onSaveTarget)
+        RackDivider(settingsSide())
+        TuningSlotRow(project, TuningMeasurementSlot.RIGHT, enabled, onImport, onProvenance, onClear, onTargets, onSaveTarget)
+    }
+
+    SettingsSectionTitle(appString(R.string.audio_tuning_step_target))
+    RackNote(appString(R.string.audio_tuning_target_note))
+    SettingsGroup { TuningSlotRow(project, TuningMeasurementSlot.TARGET, enabled, onImport, onProvenance, onClear, onTargets, onSaveTarget) }
+
+    SettingsSectionTitle(appString(R.string.audio_tuning_step_fit))
+    val config = project.config
+    SettingsGroup {
+        RowScaffold(null, appString(R.string.text_fitting_settings_d58cce), listOfNotNull(config.channelMode.label(),
+            appString(R.string.text_total_bands_boost_db_cut_db_2d77f8, (config.bandBudget), (eqFrequency(config.sampleRate.toDouble())), (eqFrequency(config.minFrequencyHz)),
+                (eqFrequency(config.maxFrequencyHz)), (eqNumber(config.maxBoostDb)), (eqNumber(config.maxCutDb))),
+            if (config.leftLimits == null && config.rightLimits == null) null else {
+                val left = config.forChannel(TuningFitChannel.LEFT)
+                val right = config.forChannel(TuningFitChannel.RIGHT)
+                appString(R.string.text_channel_overrides_l_db_r_db_59779e, (eqNumber(left.maxBoostDb)), (eqNumber(left.maxCutDb)), (eqNumber(right.maxBoostDb)), (eqNumber(right.maxCutDb)))
+            }, if (config.normalization == TuningNormalization.NONE) appString(R.string.text_normalization_off_3e378d) else appString(R.string.text_match_mean_levels_over_200_2000_hz_31a6ab)).joinToString("\n"),
+            { if (enabled) onSettings() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.padding(start = 12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    val missing = project.fitInputProblem()
+    val fit = project.generatedFit
+    if (missing != null) RackNote(missing)
+    if (fitting) {
+        AudioBusy(true, appString(R.string.text_generating_correction_b3c463))
+        OutlinedButton(onClick = onCancelFit, modifier = wide) { Text(appString(R.string.text_cancel_fitting_492826)) }
+    } else if (fit == null) Button(onClick = onGenerate, enabled = enabled && missing == null, modifier = wide) { Text(appString(R.string.text_generate_correction_3e0605)) }
+    else OutlinedButton(onClick = onGenerate, enabled = enabled && missing == null, modifier = wide) { Text(appString(R.string.text_generate_again_3efce7)) }
+    if (fit != null) TuningFitResultCard(fit)
+
+    SettingsSectionTitle(appString(R.string.audio_tuning_step_use))
+    if (fit == null) RackNote(appString(R.string.audio_tuning_use_note))
+    else {
+        val useful = fit.preampDb < 0f || fit.channels.any { it.bands.isNotEmpty() } || fit.config.hasChannelAlignment
+        RackNote(appString(if (useful) R.string.audio_tuning_ready_note else R.string.text_no_correction_needed_within_these_limits_0fdcba))
+        Button(onClick = onReview, enabled = enabled && useful, modifier = wide) { Text(appString(R.string.text_review_append_to_rack_8cbb43)) }
+    }
+    if (canRevert) SettingsGroup { RowScaffold(Icons.Filled.Undo, appString(R.string.text_undo_last_rack_append_babadf), null, { if (enabled) onRevert() }) {} }
 }
 
 @Composable
-private fun TuningProjectEditor(project: TuningProject, dirty: Boolean, enabled: Boolean, fitting: Boolean, padding: PaddingValues,
-    onSave: () -> Unit, onRename: () -> Unit, onNotes: () -> Unit, onImport: (TuningMeasurementSlot) -> Unit,
-    onProvenance: (TuningMeasurementSlot) -> Unit, onClear: (TuningMeasurementSlot) -> Unit,
-    onSettings: () -> Unit, onGenerate: () -> Unit, onCancelFit: () -> Unit, onReview: () -> Unit,
-    onExport: () -> Unit, onOpenRack: () -> Unit, onTargets: () -> Unit, onSaveTarget: (MeasurementCurve) -> Unit,
-    canUndo: Boolean, onUndo: () -> Unit, canRevert: Boolean, onRevert: () -> Unit) {
-    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            SettingsGroup {
-                Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (dirty) appString(R.string.text_unsaved_changes_292672) else appString(R.string.text_project_saved_3a58a0), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                    TextButton(onClick = onSave, enabled = enabled && dirty) { Text(appString(R.string.text_save_project_2dd802)) }
-                }
-                Row(Modifier.padding(horizontal = 12.dp)) {
-                    TextButton(onClick = onRename, enabled = enabled) { Text(appString(R.string.text_rename_d3f4cb)) }
-                    TextButton(onClick = onNotes, enabled = enabled) { Text(appString(R.string.text_project_notes_7b2dc5)) }
-                    TextButton(onClick = onUndo, enabled = enabled && canUndo) { Text(appString(R.string.text_undo_39fc72)) }
-                }
-                if (project.notes.isNotBlank()) TuningDescription(project.notes)
-            }
-        }
-        item { SettingsSectionTitle(appString(R.string.text_measurements_target_b6da10)) }
-        items(TuningMeasurementSlot.entries) { slot ->
-            val curve = project.curve(slot)
-            SettingsGroup {
-                Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(slot.label, style = MaterialTheme.typography.titleMedium)
-                    Text(curve?.let { appString(R.string.text_points_ee82a2, (it.name), (it.points.size), (eqFrequency(it.points.first().frequencyHz)), (eqFrequency(it.points.last().frequencyHz))) }
-                        ?: if (slot == TuningMeasurementSlot.TARGET) appString(R.string.text_flat_relative_target_0_db_1f020f) else appString(R.string.text_no_measurement_imported_1dca9a), style = MaterialTheme.typography.bodySmall)
-                    if (curve?.provenance?.rig?.isNotBlank() == true) Text(appString(R.string.text_rig_404b11, (curve.provenance.rig)), style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { onImport(slot) }, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(if (curve == null) appString(R.string.text_import_file_or_paste_3aaac6) else appString(R.string.text_replace_measurement_1a74ba)) }
-                    if (slot == TuningMeasurementSlot.TARGET) OutlinedButton(onClick = onTargets, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_choose_saved_or_published_target_d050a2)) }
-                    if (curve != null) Row {
-                        TextButton(onClick = { onProvenance(slot) }, enabled = enabled) { Text(appString(R.string.text_details_rig_notes_d17254)) }
-                        TextButton(onClick = { onClear(slot) }, enabled = enabled) { Text(if (slot == TuningMeasurementSlot.TARGET) appString(R.string.text_use_flat_ed2b5f) else appString(R.string.text_remove_e96390)) }
-                    }
-                    if (curve != null && curve.format != TuningCurveFormat.WAVELET) TextButton(onClick = { onSaveTarget(curve) }, enabled = enabled) { Text(appString(R.string.text_save_as_reusable_target_8c3b0f)) }
-                }
-            }
-        }
-        item {
-            SettingsSectionTitle(appString(R.string.text_fit_correction_7446db))
-            SettingsGroup {
-                Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(project.config.channelMode.label(), style = MaterialTheme.typography.titleMedium)
-                    Text(appString(R.string.text_total_bands_boost_db_cut_db_2d77f8, (project.config.bandBudget), (eqFrequency(project.config.sampleRate.toDouble())), (eqFrequency(project.config.minFrequencyHz)), (eqFrequency(project.config.maxFrequencyHz)), (eqNumber(project.config.maxBoostDb)), (eqNumber(project.config.maxCutDb))),
-                        style = MaterialTheme.typography.bodySmall)
-                    if (project.config.leftLimits != null || project.config.rightLimits != null) {
-                        val left = project.config.forChannel(TuningFitChannel.LEFT)
-                        val right = project.config.forChannel(TuningFitChannel.RIGHT)
-                        Text(appString(R.string.text_channel_overrides_l_db_r_db_59779e, (eqNumber(left.maxBoostDb)), (eqNumber(left.maxCutDb)), (eqNumber(right.maxBoostDb)), (eqNumber(right.maxCutDb))), style = MaterialTheme.typography.bodySmall)
-                    }
-                    Text(if (project.config.normalization == TuningNormalization.NONE) appString(R.string.text_normalization_off_3e378d) else appString(R.string.text_match_mean_levels_over_200_2000_hz_31a6ab), style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = onSettings, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_fitting_settings_d58cce)) }
-                    val missing = project.fitInputProblem()
-                    if (missing != null) Text(missing, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (fitting) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text(appString(R.string.text_generating_correction_b3c463), style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick = onCancelFit, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_cancel_fitting_492826)) }
-                    } else Button(onClick = onGenerate, enabled = enabled && missing == null, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (project.generatedFit == null) appString(R.string.text_generate_correction_3e0605) else appString(R.string.text_generate_again_3efce7))
-                    }
-                }
-            }
-        }
-        project.generatedFit?.let { fit ->
-            item { SettingsSectionTitle(appString(R.string.text_generated_result_091d15)) }
-            item { TuningFitResultCard(fit) }
-            item {
-                Button(onClick = onReview, enabled = enabled && (fit.preampDb < 0f || fit.channels.any { it.bands.isNotEmpty() } || fit.config.hasChannelAlignment),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide())) { Text(appString(R.string.text_review_append_to_rack_8cbb43)) }
-                if (fit.preampDb >= 0f && fit.channels.all { it.bands.isEmpty() } && !fit.config.hasChannelAlignment) TuningDescription(appString(R.string.text_no_correction_needed_within_these_limits_0fdcba))
-            }
-        }
-        item {
-            SettingsSectionTitle(appString(R.string.text_project_files_playback_3c21f3))
-            SettingsGroup {
-                Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_save_export_project_json_9f2b2c)) }
-                    OutlinedButton(onClick = onOpenRack, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_open_processing_rack_728e5d)) }
-                    if (canRevert) OutlinedButton(onClick = onRevert, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_undo_last_rack_append_babadf)) }
-                }
-            }
-        }
+private fun TuningSlotRow(project: TuningProject, slot: TuningMeasurementSlot, enabled: Boolean, onImport: (TuningMeasurementSlot) -> Unit, onProvenance: (TuningMeasurementSlot) -> Unit,
+    onClear: (TuningMeasurementSlot) -> Unit, onTargets: () -> Unit, onSaveTarget: (MeasurementCurve) -> Unit) {
+    val curve = project.curve(slot)
+    val target = slot == TuningMeasurementSlot.TARGET
+    val summary = curve?.let { appString(R.string.text_points_ee82a2, (it.name), (it.points.size), (eqFrequency(it.points.first().frequencyHz)), (eqFrequency(it.points.last().frequencyHz))) +
+        if (it.provenance.rig.isBlank()) "" else "\n" + appString(R.string.text_rig_404b11, (it.provenance.rig)) }
+        ?: appString(if (target) R.string.text_flat_relative_target_0_db_1f020f else R.string.text_no_measurement_imported_1dca9a)
+    AudioItemRow(slot.label, summary, mark = if (target) appString(R.string.text_choose_saved_or_published_target_d050a2) else if (curve == null) appString(R.string.text_import_file_or_paste_3aaac6) else null,
+        enabled = enabled, onClick = { if (target) onTargets() else onImport(slot) }) {
+        RackMenu(appString(R.string.text_actions_for_cf6f1b, slot.label)) { listOfNotNull(
+            RackAction(appString(if (curve == null || target) R.string.text_import_file_or_paste_3aaac6 else R.string.text_replace_measurement_1a74ba), enabled) { onImport(slot) },
+            if (target) RackAction(appString(R.string.text_choose_saved_or_published_target_d050a2), enabled) { onTargets() } else null,
+            curve?.let { RackAction(appString(R.string.text_details_rig_notes_d17254), enabled) { onProvenance(slot) } },
+            curve?.takeIf { it.format != TuningCurveFormat.WAVELET }?.let { RackAction(appString(R.string.text_save_as_reusable_target_8c3b0f), enabled) { onSaveTarget(it) } },
+            curve?.let { RackAction(appString(if (target) R.string.text_use_flat_ed2b5f else R.string.text_remove_e96390), enabled, danger = !target) { onClear(slot) } },
+        ) }
     }
 }
 
@@ -451,25 +434,24 @@ private fun TuningFitResultCard(fit: TuningFitResult) {
         TuningPlotCurve(appString(R.string.text_target_61ad50), channel.targetDb.toDoubleArray()), TuningPlotCurve(appString(R.string.text_fitted_eq_3bc5ee), channel.fittedDb.toDoubleArray()),
         TuningPlotCurve(appString(R.string.text_predicted_a49225), channel.predictedDb.toDoubleArray())) }
     SettingsGroup {
-        Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TuningChoiceRow(appString(R.string.text_displayed_channel_2ae515), fit.channels.map { it.channel.name.channelLabel() }, selected) { selected = it }
-            Text(appString(R.string.text_rms_fitting_error_db_fc001a, (eqNumber(channel.errorBeforeDb)), (eqNumber(channel.errorAfterDb))), style = MaterialTheme.typography.titleSmall)
-            Text(appString(R.string.text_peaking_filters_coverage_550db0, (channel.bands.size), (eqFrequency(fit.minFrequencyHz)), (eqFrequency(fit.maxFrequencyHz))),
-                style = MaterialTheme.typography.bodySmall)
-            Text(appString(R.string.text_proposed_preamp_3473b1, (eqDb(fit.preampDb.toDouble()))), style = MaterialTheme.typography.titleSmall)
-            Text(appString(R.string.text_preamp_covers_this_fit_only_other_stages_may_add_gain_7864ec), style = MaterialTheme.typography.bodySmall)
+        if (fit.channels.size > 1) RackChoiceRow(appString(R.string.text_displayed_channel_2ae515), fit.channels.map { it.channel.name.channelLabel() }, selected) { selected = it }
+        AudioCard(appString(R.string.text_rms_fitting_error_db_fc001a, (eqNumber(channel.errorBeforeDb)), (eqNumber(channel.errorAfterDb)))) {
+            if (fit.channels.size == 1) AudioLine(channel.channel.name.channelLabel())
+            AudioLine(appString(R.string.text_peaking_filters_coverage_550db0, (channel.bands.size), (eqFrequency(fit.minFrequencyHz)), (eqFrequency(fit.maxFrequencyHz))))
+            AudioLine(appString(R.string.text_proposed_preamp_3473b1, (eqDb(fit.preampDb.toDouble()))))
+            AudioLine(appString(R.string.text_preamp_covers_this_fit_only_other_stages_may_add_gain_7864ec))
         }
         TuningCurveChart(frequencies, curves, appString(R.string.text_eq_response_only_preamp_trim_and_delay_are_separate_3441df))
-        Column(Modifier.padding(horizontal = settingsSide(), vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            TextButton(onClick = { details = !details }) { Text(if (details) appString(R.string.text_hide_fit_details_1c2734) else appString(R.string.text_fit_details_generated_filters_e9ff9a)) }
-            AudioSection(details, spacing = 5.dp) {
-                Text(appString(R.string.text_measured_target_level_offsets_640c07, (eqDb(fit.measuredNormalizationDb)), (eqDb(fit.targetNormalizationDb))), style = MaterialTheme.typography.bodySmall)
-                Text(appString(R.string.text_fitted_response_boost_db_cut_db_fd80a4, (eqNumber(fit.peakBoostDb)), (eqNumber(fit.peakCutDb))), style = MaterialTheme.typography.bodySmall)
-                fit.notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Text(appString(R.string.text_generated_filters_5e5075), style = MaterialTheme.typography.titleSmall)
-                channel.bands.forEachIndexed { index, band ->
-                    Text("${index + 1}. ${eqFrequency(band.freqHz.toDouble())} · ${eqDb(band.gainDb.toDouble())} · Q ${eqNumber(band.q.toDouble())}", style = MaterialTheme.typography.bodySmall)
-                }
+    }
+    AudioGap()
+    RackFold(appString(R.string.text_fit_details_generated_filters_e9ff9a), null, details, { details = !details }) {
+        AudioCard(null) {
+            AudioLine(appString(R.string.text_measured_target_level_offsets_640c07, (eqDb(fit.measuredNormalizationDb)), (eqDb(fit.targetNormalizationDb))))
+            AudioLine(appString(R.string.text_fitted_response_boost_db_cut_db_fd80a4, (eqNumber(fit.peakBoostDb)), (eqNumber(fit.peakCutDb))))
+            fit.notes.forEach { AudioLine(it) }
+            Text(appString(R.string.text_generated_filters_5e5075), style = MaterialTheme.typography.titleSmall)
+            channel.bands.forEachIndexed { index, band ->
+                AudioLine("${index + 1}. ${eqFrequency(band.freqHz.toDouble())} · ${eqDb(band.gainDb.toDouble())} · Q ${eqNumber(band.q.toDouble())}")
             }
         }
     }
@@ -492,21 +474,21 @@ private fun TuningApplyDialog(project: TuningProject, rack: ProcessingRack?, bus
             addedChannels.forEach { Text(appString(R.string.text_eq_bands_6b80aa, (it.channel.name.channelLabel()), (it.bands.size)), style = MaterialTheme.typography.bodyMedium) }
             Text(if (rack?.nodes?.lastOrNull()?.kind == RackNodeKind.LIMITER) appString(R.string.text_insert_before_the_rack_s_final_limiter_stage_99ab75) else appString(R.string.text_append_at_the_end_of_the_rack_989ed5), style = MaterialTheme.typography.bodySmall)
             Text(appString(R.string.text_existing_stages_stay_unchanged_fc1b79), style = MaterialTheme.typography.bodySmall)
-            Text(if (rack?.enabled == true) appString(R.string.text_rack_mode_stays_active_this_changes_playback_5703ec) else appString(R.string.text_standard_mode_stays_active_select_rack_mode_later_to_use_the_adde_5a9ebc), style = MaterialTheme.typography.bodySmall)
+            Text(if (rack?.enabled == true) appString(R.string.tuning_rack_on) else appString(R.string.tuning_rack_off, appString(R.string.rack_use)), style = MaterialTheme.typography.bodySmall)
             Text(appString(R.string.text_other_rack_stages_may_need_extra_headroom_8776c9), style = MaterialTheme.typography.bodySmall)
             if (rack != null) Text(appString(R.string.text_after_append_16_stages_parametric_bands_590e32, (rack.nodes.size + addedNodes), (oldBands + bands), (ProcessingRackCodec.MAX_TOTAL_PARAMETRIC_BANDS)), style = MaterialTheme.typography.bodySmall)
             if (!capacityOkay) Text(if (rack == null) appString(R.string.text_loading_the_current_rack_24a39a) else appString(R.string.text_the_rack_does_not_have_enough_space_reduce_the_fit_s_band_budget_f8764d),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             if (addedChannels.isNotEmpty()) {
                 val pinnable = bands <= HeadphoneCorrectionCodec.MAX_FILTERS
-                TextButton(enabled = !busy && pinnable, onClick = onPin) { Text(appString(R.string.correction_from_tuning)) }
+                OutlinedButton(enabled = !busy && pinnable, onClick = onPin, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.correction_from_tuning), textAlign = TextAlign.Center) }
                 if (pinnable) Text(appString(R.string.correction_from_tuning_note), style = MaterialTheme.typography.bodySmall)
                 else Text(appString(R.string.correction_from_tuning_limit), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
-    }, confirmButton = { TextButton(enabled = !busy && capacityOkay, onClick = onApply) { Text(appString(R.string.text_append_correction_58f87b)) } },
+    }, confirmButton = { TextButton(enabled = !busy && capacityOkay, onClick = onApply) { Text(appString(R.string.text_add_61cc55)) } },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } })
 }
 
@@ -526,12 +508,8 @@ private fun TuningNotesDialog(initial: String, onDismiss: () -> Unit, onSave: (S
     var notes by remember { mutableStateOf(initial) }
     AlertDialog(onDismissRequest = onDismiss, title = { AudioDialogTitle(appString(R.string.text_project_notes_7b2dc5)) }, text = {
         OutlinedTextField(notes, { notes = it.take(4096) }, label = { Text(appString(R.string.text_purpose_listening_setup_observations_16e335)) }, minLines = 5, maxLines = 10, modifier = Modifier.fillMaxWidth())
-    }, confirmButton = { TextButton(onClick = { onSave(notes) }) { Text(appString(R.string.text_use_notes_415641)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } })
+    }, confirmButton = { TextButton(onClick = { onSave(notes) }) { Text(appString(R.string.text_apply_cfea41)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } })
 }
-
-@Composable
-private fun TuningDescription(text: String) = Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
-    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 private fun TuningProject.curve(slot: TuningMeasurementSlot): MeasurementCurve? = when (slot) {
     TuningMeasurementSlot.LEFT -> measurementLeft; TuningMeasurementSlot.RIGHT -> measurementRight; TuningMeasurementSlot.TARGET -> target

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">Используется на: %1$s</string>
+    <string name="headphones_boosts">Поднимает до %1$s</string>
+    <string name="headphones_cuts">Понижает до %1$s</string>
+    <string name="headphones_flat">Эти наушники уже соответствуют цели, корректировать нечего.</string>
+    <string name="headphones_sound_off">Звуковые эффекты выключены, поэтому коррекции не слышно.</string>
+    <string name="headphones_cast">Устройство, на которое идёт трансляция, играет без коррекции.</string>
+    <string name="headphones_play_first">Aurora ещё не знает ваш выход. Сначала включите песню, затем выберите наушники.</string>
+    <string name="headphones_search">Марка или модель</string>
+    <string name="headphones_hint">Введите название наушников или колонки, например:</string>
+    <string name="headphones_kind_all">Все</string>
+    <string name="headphones_kind_over">Полноразмерные</string>
+    <string name="headphones_kind_in">Внутриканальные</string>
+    <string name="headphones_kind_earbuds">Вкладыши</string>
+    <string name="headphones_searching">Поиск на squig.link…</string>
+    <string name="headphones_web_failed">squig.link недоступен, поэтому поиск шёл только по установленной библиотеке.</string>
+    <string name="headphones_retry">Повторить</string>
+    <string name="headphones_none">По запросу «%1$s» ничего не найдено. Попробуйте только название или номер модели.</string>
+    <string name="headphones_none_kind">Ничего такого типа не найдено.</string>
+    <string name="headphones_show_all">Показать все</string>
+    <string name="headphones_loading">Загрузка кривой…</string>
+    <string name="headphones_load_failed">Не удалось загрузить эту кривую. Проверьте соединение или выберите другой результат.</string>
+    <string name="headphones_use_equalizer">Загрузить в эквалайзер</string>
+    <string name="headphones_into_equalizer">Загружать результаты в эквалайзер</string>
+    <string name="headphones_output_changed">Теперь выход — %1$s. Кнопка установит коррекцию для него.</string>
+    <string name="headphones_in_equalizer">Загружено в эквалайзер</string>
+    <string name="headphones_both">Это звучит поверх коррекции. Если оба варианта для одних наушников, оставьте только один.</string>
+    <string name="headphones_removed">Удалено</string>
+    <string name="headphones_choices">Цель и база данных</string>
+    <string name="headphones_choices_note">Обе настройки действуют только на результаты squig.link. Коррекции из библиотеки уже готовы.</string>
+    <string name="headphones_harman">Более полный бас. Основано на тестах того, что нравится большинству слушателей.</string>
+    <string name="headphones_diffuse">Более лёгкий бас. Повторяет то, как звук со всех сторон доходит до уха.</string>
+    <string name="headphones_site_main">Основная коллекция, в основном внутриканальные модели.</string>
+    <string name="headphones_site_precog">Измерения обозревателя Precog.</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">%1$s पर इस्तेमाल होता है</string>
+    <string name="headphones_boosts">%1$s तक बढ़ाता है</string>
+    <string name="headphones_cuts">%1$s तक घटाता है</string>
+    <string name="headphones_flat">यह हेडफ़ोन पहले से टारगेट जैसा है, इसलिए सुधारने को कुछ नहीं है।</string>
+    <string name="headphones_sound_off">ध्वनि प्रभाव बंद हैं, इसलिए सुधार सुनाई नहीं देता।</string>
+    <string name="headphones_cast">जिस डिवाइस पर आप कास्ट करते हैं, वह बिना सुधार के चलता है।</string>
+    <string name="headphones_play_first">Aurora अभी आपका आउटपुट नहीं जानता। पहले कोई गाना चलाएँ, फिर अपना हेडफ़ोन चुनें।</string>
+    <string name="headphones_search">ब्रांड या मॉडल</string>
+    <string name="headphones_hint">अपने हेडफ़ोन, ईयरबड या स्पीकर का नाम लिखें, जैसे:</string>
+    <string name="headphones_kind_all">सभी</string>
+    <string name="headphones_kind_over">ओवर-ईयर</string>
+    <string name="headphones_kind_in">इन-ईयर</string>
+    <string name="headphones_kind_earbuds">ईयरबड</string>
+    <string name="headphones_searching">squig.link पर खोजा जा रहा है…</string>
+    <string name="headphones_web_failed">squig.link तक नहीं पहुँचा जा सका, इसलिए केवल इंस्टॉल की गई लाइब्रेरी में खोजा गया।</string>
+    <string name="headphones_retry">फिर कोशिश करें</string>
+    <string name="headphones_none">“%1$s” के लिए कुछ नहीं मिला। केवल मॉडल का नाम या नंबर आज़माएँ।</string>
+    <string name="headphones_none_kind">इस प्रकार का कुछ नहीं मिला।</string>
+    <string name="headphones_show_all">सभी दिखाएँ</string>
+    <string name="headphones_loading">कर्व लोड हो रहा है…</string>
+    <string name="headphones_load_failed">यह कर्व लोड नहीं हो सका। कनेक्शन जाँचें या दूसरा नतीजा चुनें।</string>
+    <string name="headphones_use_equalizer">इक्वलाइज़र में लोड करें</string>
+    <string name="headphones_into_equalizer">नतीजे इसके बजाय इक्वलाइज़र में लोड करें</string>
+    <string name="headphones_output_changed">आउटपुट अब %1$s है। बटन सुधार वहीं लगाता है।</string>
+    <string name="headphones_in_equalizer">इक्वलाइज़र में लोड किया गया</string>
+    <string name="headphones_both">यह सुधार के ऊपर अलग से चलता है। अगर दोनों एक ही हेडफ़ोन के लिए हैं, तो केवल एक रखें।</string>
+    <string name="headphones_removed">हटाया गया</string>
+    <string name="headphones_choices">टारगेट और डेटाबेस</string>
+    <string name="headphones_choices_note">दोनों केवल squig.link के नतीजों पर लागू होते हैं। लाइब्रेरी के सुधार पहले से तैयार हैं।</string>
+    <string name="headphones_harman">भरा हुआ बेस। अधिकतर श्रोताओं की पसंद के परीक्षणों से बना।</string>
+    <string name="headphones_diffuse">हल्का बेस। चारों ओर से आती ध्वनि कान तक जैसे पहुँचती है, उसके अनुसार।</string>
+    <string name="headphones_site_main">मुख्य संग्रह, ज़्यादातर इन-ईयर मॉडल।</string>
+    <string name="headphones_site_precog">समीक्षक Precog के माप।</string>
+</resources>

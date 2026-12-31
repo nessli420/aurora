@@ -68,6 +68,7 @@ class RackDialogsTest {
         dialog({ RackRoutingDialog("Inputs", stages, chosen, onDismiss = {}, onSave = { saved += it }) }) { press(appString(R.string.text_save_efc007)) }
         assertEquals(listOf<List<RackInput>?>(chosen), saved)
         dialog({ RackRoutingDialog("Inputs", stages, null, onDismiss = {}, onSave = { saved += it }) }) {
+            press(appString(R.string.rack_choose_sources))
             press(appString(R.string.text_stereo_f4f390))
             press(appString(R.string.text_mid_9a6af7))
             press(appString(R.string.text_save_efc007))

@@ -77,10 +77,6 @@
         <item quantity="one">그룹 %1$d개</item>
         <item quantity="other">그룹 %1$d개</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">밴드 %1$d개</item>
-        <item quantity="other">밴드 %1$d개</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">막대 %1$d개</item>
         <item quantity="other">막대 %1$d개</item>

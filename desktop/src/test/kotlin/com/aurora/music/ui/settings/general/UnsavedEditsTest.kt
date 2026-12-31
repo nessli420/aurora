@@ -108,10 +108,15 @@ class UnsavedEditsTest {
         }
     }
 
+    private fun ComposeUiTest.menu(entry: Int) {
+        onNodeWithContentDescription(appString(R.string.text_actions_for_cf6f1b, "Headphones")).performClick()
+        press(appString(entry))
+    }
+
     private fun ComposeUiTest.writeNotes(text: String) {
-        press(appString(R.string.text_project_notes_7b2dc5))
+        menu(R.string.text_project_notes_7b2dc5)
         onNodeWithText(appString(R.string.text_purpose_listening_setup_observations_16e335)).performTextReplacement(text)
-        press(appString(R.string.text_use_notes_415641))
+        press(appString(R.string.text_apply_cfea41))
     }
 
     private fun tuning(pickSave: (String, String) -> File? = { _, _ -> null }, test: ComposeUiTest.(stored: () -> TuningProject) -> Unit) {
@@ -135,7 +140,7 @@ class UnsavedEditsTest {
         onNodeWithText(unsaved).assertExists()
         assertEquals("", stored().notes)
 
-        press(appString(R.string.text_undo_39fc72))
+        menu(R.string.text_undo_39fc72)
         onNodeWithText("new pads").assertDoesNotExist()
         writeNotes("old pads")
         goBack()
@@ -157,15 +162,15 @@ class UnsavedEditsTest {
         val suggestions = mutableListOf<String>()
         try {
             tuning(pickSave = { _, name -> suggestions += name; target.takeIf { suggestions.size > 1 } }) { stored ->
-                val export = appString(R.string.text_save_export_project_json_9f2b2c)
+                val export = R.string.text_save_export_project_json_9f2b2c
                 press("Headphones")
                 writeNotes("new pads")
-                press(export)
+                menu(export)
                 waitUntil(timeoutMillis = 10_000) { suggestions.size == 1 }
                 assertEquals("new pads", stored().notes)
                 assertTrue(folder.list().isNullOrEmpty())
 
-                press(export)
+                menu(export)
                 waitUntilExactlyOneExists(hasText(appString(R.string.text_project_exported_4c0502)), 10_000)
                 assertEquals(listOf("Headphones.json", "Headphones.json"), suggestions)
                 assertEquals(stored(), TuningProjectCodec.decodeProject(target.readText()).getOrThrow())

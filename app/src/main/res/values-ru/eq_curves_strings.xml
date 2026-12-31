@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Ровно</string>
+    <string name="eq_curve_more_bass">Больше басов</string>
+    <string name="eq_curve_less_bass">Меньше басов</string>
+    <string name="eq_curve_more_treble">Больше высоких</string>
+    <string name="eq_curve_less_treble">Меньше высоких</string>
+    <string name="eq_curve_warm">Тепло</string>
+    <string name="eq_curve_bright">Ярко</string>
+    <string name="eq_curve_late_night">Поздний вечер</string>
+    <string name="eq_curve_small_speakers">Маленькие колонки</string>
+    <string name="eq_reset">Сбросить</string>
+    <string name="eq_points">Точки</string>
+    <string name="eq_point">Точка %1$s</string>
+    <string name="eq_add_point">Добавить точку</string>
+    <string name="eq_edit_point">Изменить точку %1$s</string>
+    <string name="eq_remove_point">Удалить точку %1$s</string>
+    <string name="eq_points_empty">Точек пока нет. Точка усиливает или ослабляет звук вокруг одной частоты.</string>
+    <string name="eq_points_hint">Перетащите точку, чтобы сдвинуть её. Дважды коснитесь пустого места, чтобы добавить новую.</string>
+    <string name="eq_points_limit">Точек в этом эквалайзере может быть не больше %1$s.</string>
+    <string name="eq_sliders_too">Ползунки тоже влияют на этот звук.</string>
+    <string name="eq_show_sliders">Показать ползунки</string>
+    <string name="eq_show_points">Показать точки</string>
+    <string name="eq_frequency">Частота</string>
+    <string name="eq_filter_type">Тип фильтра</string>
+    <string name="eq_tilt">Наклон от высоких к низким</string>
+    <string name="eq_graph">Кривая эквалайзера</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d точка тоже влияет на этот звук.</item>
+        <item quantity="few">%1$d точки тоже влияют на этот звук.</item>
+        <item quantity="many">%1$d точек тоже влияют на этот звук.</item>
+        <item quantity="other">%1$d точки тоже влияют на этот звук.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d ползунок</item>
+        <item quantity="few">%1$d ползунка</item>
+        <item quantity="many">%1$d ползунков</item>
+        <item quantity="other">%1$d ползунка</item>
+    </plurals>
+</resources>

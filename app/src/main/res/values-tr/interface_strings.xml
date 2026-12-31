@@ -9,14 +9,10 @@
     <string name="text_0_combines_the_channels_to_mono_1_keeps_the_stereo_width_unchange_18be43" formatted="false">"0 kanalları monoya birleştirir. 1 stereo genişliğini değiştirmez."</string>
     <string name="text_0_mb_f921c9" formatted="false">"0 MB"</string>
     <string name="text_0_ms_3faf04" formatted="false">"0 ms"</string>
-    <string name="text_0f_db_fd1f4d" formatted="false">"%.0f dB"</string>
-    <string name="text_0f_hz_1f_db_range_f6e243" formatted="false">"%.0f Hz · %.1f dB aralık"</string>
-    <string name="text_0f_hz_7d94a7" formatted="false">"%.0f Hz"</string>
     <string name="text_10_24_000_hz_70fbdf" formatted="false">"10-24.000 Hz"</string>
     <string name="text_10_24_000_hz_below_the_maximum_921163" formatted="false">"10–24.000 Hz; en yüksek değerin altında"</string>
     <string name="text_10_24_000_hz_limited_by_shared_data_and_nyquist_8302ea" formatted="false">"10–24.000 Hz; paylaşılan veri ve Nyquist ile sınırlı"</string>
     <string name="text_15_min_1028d6" formatted="false">"15 dk"</string>
-    <string name="text_16_stages_256_parametric_bands_cc3e87">"%1$s/16 aşama · %2$s/256 parametrik bant"</string>
     <string name="text_1_128_total_up_to_64_per_channel_336445" formatted="false">"Toplam 1–128; kanal başına en fazla 64"</string>
     <string name="text_1_hour_f030c3" formatted="false">"1 saat"</string>
     <string name="text_1f_db_02557a" formatted="false">"%.1f dB"</string>
@@ -59,29 +55,24 @@
     <string name="text_accounts_36bae3" formatted="false">"Hesaplar"</string>
     <string name="text_actions_for_band_c9bc9b">"%1$s. bant için işlemler"</string>
     <string name="text_actions_for_cf6f1b">"%1$s için işlemler"</string>
-    <string name="text_active_4a0251">"Etkin · %1$s"</string>
     <string name="text_active_a733b8" formatted="false">"Etkin"</string>
     <string name="text_active_days_340f3c" formatted="false">"Etkin günler"</string>
     <string name="text_activity_name_09adc3" formatted="false">"Etkinlik adı"</string>
     <string name="text_adaptive_loudness_dbbc9d" formatted="false">"Uyarlanabilir ses yüksekliği"</string>
     <string name="text_add_61cc55" formatted="false">"Ekle"</string>
-    <string name="text_add_a_stage_to_begin_an_empty_rack_passes_audio_through_5edd41" formatted="false">"Başlamak için bir aşama ekleyin. Boş bir raf sesi olduğu gibi geçirir."</string>
     <string name="text_add_all_to_queue_6cb104" formatted="false">"Tümünü sıraya ekle"</string>
     <string name="text_add_an_application_id_to_show_real_cover_artwork_faca69" formatted="false">"Gerçek kapak resmini göstermek için bir uygulama kimliği ekleyin."</string>
     <string name="text_add_another_account_5dcc79" formatted="false">"Başka bir hesap ekle"</string>
     <string name="text_add_artist_replacement_1379e2" formatted="false">"Sanatçı değiştirme kuralı ekle"</string>
     <string name="text_add_at_least_two_tracks_to_play_a_mix_367edf" formatted="false">"Miks çalmak için en az iki parça ekleyin."</string>
     <string name="text_add_b61b5a">"%1$s ekle"</string>
-    <string name="text_add_band_563c3b" formatted="false">"+ Bant ekle"</string>
     <string name="text_add_calibration_d9508f" formatted="false">"Kalibrasyon ekle"</string>
     <string name="text_add_condition_42fe69" formatted="false">"Koşul ekle"</string>
     <string name="text_add_custom_stream_638147" formatted="false">"Özel akış ekle"</string>
-    <string name="text_add_input_2a21ea" formatted="false">"Giriş ekle"</string>
     <string name="text_add_parametric_band_0c91fd" formatted="false">"Parametrik bant ekle"</string>
     <string name="text_add_preset_rule_ce17da" formatted="false">"Ön ayar kuralı ekle"</string>
     <string name="text_add_radio_stream_48fecc" formatted="false">"Radyo akışı ekle"</string>
     <string name="text_add_rule_11cc2b" formatted="false">"Kural ekle"</string>
-    <string name="text_add_selected_ir_to_library_d9c2a9" formatted="false">"Seçilen IR\'yi kitaplığa ekle"</string>
     <string name="text_add_separator_230f65" formatted="false">"Ayırıcı ekle"</string>
     <string name="text_add_stage_931c98" formatted="false">"Aşama ekle"</string>
     <string name="text_add_to_liked_b99f26" formatted="false">"Beğenilenlere ekle"</string>
@@ -93,7 +84,6 @@
     <string name="text_additional_gain_db_b50044" formatted="false">"Ek kazanç (dB)"</string>
     <string name="text_adds_gain_equalizer_at_the_end_of_the_rack_5266e9">"Rafın sonuna Kazanç (%1$s) → Ekolayzer ekler."</string>
     <string name="text_adds_one_equalizer_stage_at_the_end_of_the_rack_fdf7b1" formatted="false">"Rafın sonuna bir Ekolayzer aşaması ekler."</string>
-    <string name="text_adjusted_7bba98" formatted="false">"Ayarlandı"</string>
     <string name="text_advanced_audio_decbca" formatted="false">"Gelişmiş ses"</string>
     <string name="text_after_79ba5e" formatted="false">"Sonra"</string>
     <string name="text_after_app_processing_2b0263" formatted="false">"Uygulama işlemesinden sonra"</string>
@@ -122,10 +112,8 @@
     <string name="text_all_6a7208" formatted="false">"Tümü"</string>
     <string name="text_all_conditions_771ea0" formatted="false">"Tüm koşullar"</string>
     <string name="text_all_conditions_must_match_2a5764" formatted="false">"Tüm koşullar eşleşmelidir."</string>
-    <string name="text_all_devices_a8b16c" formatted="false">"Tüm cihazlar"</string>
     <string name="text_all_rules_f0e38d" formatted="false">"Tüm kurallar"</string>
     <string name="text_all_time_dbad49" formatted="false">"Tüm zamanlar"</string>
-    <string name="text_all_tone_shaping_bypassed_a7e684" formatted="false">"Tüm ton şekillendirme atlandı."</string>
     <string name="text_all_tracks_d1ccb9">"Tüm %1$s parça"</string>
     <string name="text_allow_access_in_the_browser_then_return_here_4c48b2" formatted="false">"Tarayıcıda erişime izin verin, sonra buraya dönün"</string>
     <string name="text_allow_aurora_to_install_updates_then_return_here_38efd8" formatted="false">"Aurora\'nın güncelleme yüklemesine izin verin, sonra buraya dönün."</string>
@@ -173,15 +161,12 @@
     <string name="text_app_updates_16213f" formatted="false">"Uygulama güncellemeleri"</string>
     <string name="text_appearance_41def7" formatted="false">"Görünüm"</string>
     <string name="text_appearance_controls_76f34d" formatted="false">"Görünüm ve denetimler"</string>
-    <string name="text_append_6b3a60" formatted="false">"Sona ekle"</string>
     <string name="text_append_at_the_end_of_the_rack_989ed5" formatted="false">"Rafın sonuna ekle."</string>
-    <string name="text_append_correction_58f87b" formatted="false">"Düzeltmeyi sona ekle"</string>
     <string name="text_append_stages_b1532d" formatted="false">"Aşamaları sona ekle"</string>
     <string name="text_append_this_correction_b6edc0" formatted="false">"Bu düzeltme sona eklensin mi?"</string>
     <string name="text_appending_correction_7349e5" formatted="false">"Düzeltme ekleniyor…"</string>
     <string name="text_application_api_key_f3749c" formatted="false">"Uygulama API anahtarı"</string>
     <string name="text_applied_3d3cce">"%1$s uygulandı."</string>
-    <string name="text_applied_60aafc">"Uygulanan: %1$s"</string>
     <string name="text_applied_bands_db_preamp_cf3937">"%1$s uygulandı · %2$s bant, %3$s dB ön amfi"</string>
     <string name="text_applies_aurora_s_effects_before_sending_audio_a462ad" formatted="false">"Sesi göndermeden önce Aurora\'nın efektlerini uygular."</string>
     <string name="text_applies_to_this_session_check_signal_path_for_the_active_route_81fa8c" formatted="false">"Bu oturum için geçerlidir. Etkin yolu Sinyal Yolu\'nda denetleyin."</string>
@@ -193,7 +178,6 @@
     <string name="text_apply_profiles_to_confirmed_playback_outputs_038123" formatted="false">"Profilleri onaylanan oynatma çıkışlarına uygula"</string>
     <string name="text_approximate_alarm_scheduled_f3c47b" formatted="false">"Yaklaşık alarm zamanlandı"</string>
     <string name="text_arrange_and_tune_your_audio_processing_stages_67b15f" formatted="false">"Ses işleme aşamalarınızı düzenleyin ve ayarlayın"</string>
-    <string name="text_arrange_effects_with_64_bands_per_equalizer_071bbb" formatted="false">"Efektleri Ekolayzer başına 64 bantla düzenleyin"</string>
     <string name="text_arrange_your_effects_ded878" formatted="false">"Efektlerinizi düzenleyin"</string>
     <string name="text_arrangement_48db54" formatted="false">"DÜZEN"</string>
     <string name="text_artist_6c3f3d" formatted="false">"Sanatçı"</string>
@@ -218,7 +202,6 @@
     <string name="text_aurora_eeee9b" formatted="false">"Aurora"</string>
     <string name="text_aurora_players_373351" formatted="false">"Aurora oynatıcıları"</string>
     <string name="text_aurora_signal_path_b2764e" formatted="false">"Aurora sinyal yolu"</string>
-    <string name="text_aurora_software_dsp_works_on_any_device_overrides_bit_perfect_out_c3a42d" formatted="false">"Aurora yazılım DSP\'si — her cihazda çalışır. Bit-perfect çıkışı geçersiz kılar. Motor değiştirdikten sonra oynatmayı yeniden başlatın."</string>
     <string name="text_aurora_streams_your_spotify_library_through_youtube_so_it_needs_y_23d0ad" formatted="false">"Aurora, Spotify kitaplığınızı YouTube üzerinden çalar, bu yüzden kendi ücretsiz Spotify uygulamanız gerekir:"</string>
     <string name="text_aurora_tuning_5ee0b6" formatted="false">"Aurora ayarı"</string>
     <string name="text_aurora_uses_youtube_music_s_unofficial_web_interface_and_stores_y_28fcb3" formatted="false">"Aurora, YouTube Music\'in resmi olmayan web arayüzünü kullanır ve oturumunuzu bu cihazda şifreli olarak saklar. Akışlar kayıplıdır; yüklenen ve hesaba kısıtlı parçalar çalmayabilir."</string>
@@ -254,14 +237,11 @@
     <string name="text_balance_90eef6" formatted="false">"Denge"</string>
     <string name="text_balance_loud_tracks_during_overlap_to_prevent_volume_peaks_f14f26" formatted="false">"Ses düzeyi tepelerini önlemek için üst üste binme sırasında yüksek sesli parçaları dengele"</string>
     <string name="text_balances_overlapping_levels_to_prevent_overload_each_track_also_h_e99ff4" formatted="false">"Aşırı yüklenmeyi önlemek için üst üste binen düzeyleri dengeler. Her parçanın ayrıca bir güvenlik sınırlayıcısı vardır."</string>
-    <string name="text_band_56a2c1">"%1$s bantlı"</string>
     <string name="text_band_895f49" formatted="false">"Bant"</string>
     <string name="text_band_a5870f">"%1$s%2$s bant"</string>
-    <string name="text_band_c6bf38">"Bant %1$s"</string>
     <string name="text_band_graphic_eq_036641">"%1$s bantlı grafik EQ"</string>
     <string name="text_band_reduction_f99df5" formatted="false">"Bant azaltma"</string>
     <string name="text_bands_256_across_rack_39ea04">"%1$s/%2$s bant · rafta %3$s/256"</string>
-    <string name="text_bands_2bc0aa" formatted="false">"Bantlar"</string>
     <string name="text_banner_c8af83" formatted="false">"Afiş"</string>
     <string name="text_bar_count_faa792" formatted="false">"Çubuk sayısı"</string>
     <string name="text_bar_e496fd" formatted="false">"Çubuk"</string>
@@ -275,10 +255,7 @@
     <string name="text_before_app_processing_fb479a" formatted="false">"Uygulama işlemesinden önce"</string>
     <string name="text_behaviour_171ca0" formatted="false">"Davranış"</string>
     <string name="text_best_source_playback_8c92cb" formatted="false">"En iyi kaynaktan oynatma"</string>
-    <string name="text_bind_and_apply_d9c71d" formatted="false">"Bağla ve uygula"</string>
-    <string name="text_bind_saved_preset_ee9b6b" formatted="false">"Kayıtlı ön ayarı bağla"</string>
     <string name="text_bind_to_75e438">"\"%1$s\" ön ayarını %2$s çıkışına bağla"</string>
-    <string name="text_bind_to_9fa6ec">"%1$s çıkışına bağla"</string>
     <string name="text_bit_fd7850">"%1$s bit"</string>
     <string name="text_bit_pcm_692bdd">"%1$s bit PCM"</string>
     <string name="text_bitrate_d153e7" formatted="false">"Bit hızı"</string>
@@ -301,14 +278,9 @@
     <string name="text_built_with_jetpack_compose_material_3_6a2228" formatted="false">"Jetpack Compose ve Material 3 ile geliştirildi."</string>
     <string name="text_busiest_day_min_per_active_day_8cd6fd">"En yoğun gün: %1$s · etkin gün başına %2$s dk"</string>
     <string name="text_business_d6663d" formatted="false">"İş"</string>
-    <string name="text_bypass_497852" formatted="false">"Atla"</string>
-    <string name="text_bypass_stage_2c4421" formatted="false">"Aşamayı atla"</string>
-    <string name="text_bypassed_4b6893" formatted="false">" · Atlandı"</string>
-    <string name="text_bypassed_7a944b" formatted="false">"Atlandı"</string>
     <string name="text_bypassed_c5c251" formatted="false">" (atlandı)"</string>
     <string name="text_calculated_eq_response_6dd321">"Hesaplanan EQ yanıtı. %1$s"</string>
     <string name="text_calculated_response_a4a732" formatted="false">"Hesaplanan yanıt"</string>
-    <string name="text_calculated_stage_response_afc25a" formatted="false">"Hesaplanan aşama yanıtı"</string>
     <string name="text_calibration_source_50c2e0" formatted="false">"Kalibrasyon kaynağı"</string>
     <string name="text_can_t_reach_the_server_1371a9" formatted="false">"Sunucuya ulaşılamıyor."</string>
     <string name="text_can_t_write_this_file_b1889c" formatted="false">"Bu dosyaya yazılamıyor"</string>
@@ -330,8 +302,6 @@
     <string name="text_change_sign_d00c6c" formatted="false">"İşareti değiştir"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"Değişiklikler devre dışı. Kitaplığı kurtarmak için bir yedeği geri yükleyin."</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_saved_librar_ceffca" formatted="false">"Değişiklikler devre dışı. Kayıtlı kitaplığı kurtarmak için bir yedeği geri yükleyin."</string>
-    <string name="text_changes_save_automatically_b3fdb8" formatted="false">"Değişiklikler otomatik olarak kaydedilir."</string>
-    <string name="text_channel_alignment_7c33be" formatted="false">"Kanal hizalama"</string>
     <string name="text_channel_delay_209025" formatted="false">"Kanal gecikmesi"</string>
     <string name="text_channel_intent_e006ec" formatted="false">"Kanal amacı"</string>
     <string name="text_channel_limits_e045d3" formatted="false">"Kanal sınırları"</string>
@@ -355,8 +325,6 @@
     <string name="text_choose_audio_ea6db7" formatted="false">"Ses seç"</string>
     <string name="text_choose_c2c00f">"%1$s seç"</string>
     <string name="text_choose_date_e7877f" formatted="false">"Tarih seç"</string>
-    <string name="text_choose_distinct_inputs_00550b" formatted="false">"Farklı girişler seçin."</string>
-    <string name="text_choose_engine_dee9e6" formatted="false">"Motor seç"</string>
     <string name="text_choose_filter_type_6698bc" formatted="false">"Filtre türü seç"</string>
     <string name="text_choose_preset_005541" formatted="false">"Ön ayar seç"</string>
     <string name="text_choose_saved_or_published_target_d050a2" formatted="false">"Kayıtlı veya yayınlanmış hedef seç"</string>
@@ -378,7 +346,6 @@
     <string name="text_color_1d0c83" formatted="false">"Renk"</string>
     <string name="text_colour_f28563" formatted="false">"Renk"</string>
     <string name="text_colour_source_92c52f" formatted="false">"Renk kaynağı"</string>
-    <string name="text_combine_left_and_right_channels_where_the_active_path_supports_pr_3682b6" formatted="false">"Etkin yol işlemeyi desteklediğinde sol ve sağ kanalları birleştir"</string>
     <string name="text_combo_dcae58" formatted="false">"Karma"</string>
     <string name="text_comedy_11381a" formatted="false">"Komedi"</string>
     <string name="text_compact_1df39a" formatted="false">"Kompakt"</string>
@@ -424,20 +391,15 @@
     <string name="text_controls_bee75c" formatted="false">"Denetimler"</string>
     <string name="text_convolution_1c746e" formatted="false">"Konvolüsyon"</string>
     <string name="text_convolution_206000">"Konvolüsyon: %1$s"</string>
-    <string name="text_convolution_ir_d15d63" formatted="false">"Konvolüsyon (IR)"</string>
     <string name="text_copies_0ebf61">"%1$s • %2$s kopya"</string>
     <string name="text_copies_the_queue_before_playback_up_to_100_tracks_and_512_mb_aae54a" formatted="false">"Oynatmadan önce sırayı kopyalar. En fazla 100 parça ve 512 MB."</string>
     <string name="text_copy_37e469">"%1$s kopya"</string>
     <string name="text_copy_code_6c1069" formatted="false">"Kodu kopyala"</string>
     <string name="text_copy_diagnostic_report_7c8feb" formatted="false">"Tanılama raporunu kopyala"</string>
     <string name="text_copy_pairing_address_fc506d" formatted="false">"Eşleştirme adresini kopyala"</string>
-    <string name="text_copy_software_dsp_and_current_channel_settings_7c4573" formatted="false">"Yazılım DSP\'sini ve geçerli kanal ayarlarını kopyala"</string>
-    <string name="text_copy_standard_settings_d03497" formatted="false">"Standart ayarları kopyala"</string>
     <string name="text_copy_the_app_s_client_id_and_paste_it_below_d4d070" formatted="false">"Uygulamanın İstemci Kimliği\'ni kopyalayıp aşağıya yapıştırın."</string>
     <string name="text_copy_the_full_address_from_the_other_device_825ae9" formatted="false">"Diğer cihazdaki adresin tamamını kopyalayın."</string>
     <string name="text_copy_this_from_your_listenbrainz_profile_458b1a" formatted="false">"Bunu ListenBrainz profilinizden kopyalayın"</string>
-    <string name="text_copy_your_standard_software_eq_effects_and_mono_setting_into_an_e_4eccb4" formatted="false">"Standart yazılım EQ\'nuzu, efektlerinizi ve mono ayarınızı özgün işleme sırasıyla düzenlenebilir bir rafa kopyalayın."</string>
-    <string name="text_copy_your_standard_sound_settings_into_separate_stages_and_place_61d4ee" formatted="false">"Standart ses ayarlarınızı ayrı aşamalara kopyalayın ve etkin bir sınırlayıcıyı konvolüsyondan sonra en sona yerleştirin. Bu, işleme sırasını değiştirir."</string>
     <string name="text_coral_d27ca6" formatted="false">"Mercan"</string>
     <string name="text_corners_f1fb13" formatted="false">"Köşeler"</string>
     <string name="text_correct_57cbf9">"Doğru: %1$s"</string>
@@ -445,7 +407,6 @@
     <string name="text_correction_7f2640" formatted="false">"Düzeltme"</string>
     <string name="text_correction_added_to_the_rack_66be55" formatted="false">"Düzeltme rafa eklendi."</string>
     <string name="text_correction_generated_21f0fd" formatted="false">"Düzeltme oluşturuldu."</string>
-    <string name="text_corrections_are_generated_on_device_from_live_squig_link_measurem_eb5940">"Düzeltmeler, canlı squig.link ölçümlerinden %1$s hedefine göre cihazda oluşturulur."</string>
     <string name="text_could_not_append_subchain_b7d429" formatted="false">"Alt zincir sona eklenemedi."</string>
     <string name="text_could_not_append_this_correction_the_rack_was_not_changed_9f04fe" formatted="false">"Bu düzeltme sona eklenemedi. Raf değiştirilmedi."</string>
     <string name="text_could_not_bind_this_output_15b372" formatted="false">"Bu çıkış bağlanamadı."</string>
@@ -457,7 +418,6 @@
     <string name="text_could_not_export_the_result_151bea" formatted="false">"Sonuç dışa aktarılamadı."</string>
     <string name="text_could_not_generate_a_correction_for_these_inputs_95156d" formatted="false">"Bu girişler için düzeltme oluşturulamadı."</string>
     <string name="text_could_not_load_more_recommendations_try_again_552ce1" formatted="false">"Daha fazla öneri yüklenemedi. Tekrar deneyin."</string>
-    <string name="text_could_not_load_presets_try_another_search_8452dd" formatted="false">"Ön ayarlar yüklenemedi. Başka bir arama deneyin."</string>
     <string name="text_could_not_load_songs_check_your_library_connection_65bfc8" formatted="false">"Şarkılar yüklenemedi. Kitaplık bağlantınızı denetleyin."</string>
     <string name="text_could_not_load_the_home_feed_try_again_f756b3" formatted="false">"Ana sayfa akışı yüklenemedi. Tekrar deneyin."</string>
     <string name="text_could_not_load_the_ir_library_f5856d" formatted="false">"IR kitaplığı yüklenemedi."</string>
@@ -503,7 +463,6 @@
     <string name="text_couldn_t_download_the_update_try_again_5d009e" formatted="false">"Güncelleme indirilemedi. Tekrar deneyin."</string>
     <string name="text_couldn_t_fingerprint_this_file_ccbec4" formatted="false">"Bu dosyanın parmak izi alınamadı"</string>
     <string name="text_couldn_t_load_8b7b6b" formatted="false">"Yüklenemedi"</string>
-    <string name="text_couldn_t_load_a_supported_correction_check_your_connection_or_try_ee72f6" formatted="false">"Desteklenen bir düzeltme yüklenemedi — bağlantınızı denetleyin veya başka bir ölçüm deneyin"</string>
     <string name="text_couldn_t_load_this_feed_d1428a" formatted="false">"Bu akış yüklenemedi"</string>
     <string name="text_couldn_t_open_the_installer_you_can_also_download_the_update_from_c2a33f" formatted="false">"Yükleyici açılamadı. Güncellemeyi GitHub\'dan da indirebilirsiniz."</string>
     <string name="text_couldn_t_play_this_search_a68a3a" formatted="false">"Bu arama çalınamadı."</string>
@@ -532,7 +491,6 @@
     <string name="text_creator_817b79" formatted="false">"Oluşturan"</string>
     <string name="text_crossfade_00acfc" formatted="false">"Çapraz geçiş"</string>
     <string name="text_crossfade_primary_player_only_8e7de0" formatted="false">"Çapraz geçiş: yalnızca birincil oynatıcı."</string>
-    <string name="text_crossfeed_8f1996">"Çapraz besleme %1$s%%"</string>
     <string name="text_crossfeed_e6b7b4" formatted="false">"Çapraz besleme"</string>
     <string name="text_cue_in_52bfaa" formatted="false">"Giriş noktası"</string>
     <string name="text_cue_out_d4b49c" formatted="false">"Çıkış noktası"</string>
@@ -561,7 +519,6 @@
     <string name="text_db_8bb555">"%1$s ±%2$s dB"</string>
     <string name="text_db_e44622" formatted="false">"dB"</string>
     <string name="text_db_oct_29dc5a">"%1$s dB/oktav"</string>
-    <string name="text_db_oct_f8e265">" · %1$s dB/oktav"</string>
     <string name="text_dc_blocker_d73679" formatted="false">"DC engelleyici"</string>
     <string name="text_de_esser_1fe14b" formatted="false">"De-esser"</string>
     <string name="text_dec_997f59" formatted="false">"Ara"</string>
@@ -579,7 +536,6 @@
     <string name="text_delete_f6fdbe" formatted="false">"Sil"</string>
     <string name="text_delete_playlist_b55b18" formatted="false">"Çalma listesini sil"</string>
     <string name="text_delete_preset_f004e2" formatted="false">"Ön ayar silinsin mi?"</string>
-    <string name="text_delete_rule_784bef" formatted="false">"Kuralı sil"</string>
     <string name="text_delete_your_current_audio_settings_will_stay_as_they_are_243d73">"“%1$s” silinsin mi? Geçerli ses ayarlarınız olduğu gibi kalır."</string>
     <string name="text_deleted_c338d3">"%1$s silindi."</string>
     <string name="text_deleted_preset_4bf611" formatted="false">"Ön ayar silindi"</string>
@@ -596,7 +552,6 @@
     <string name="text_detector_8e9b36" formatted="false">"Algılayıcı"</string>
     <string name="text_detector_frequency_7df85c" formatted="false">"Algılayıcı frekansı"</string>
     <string name="text_detector_q_480b14" formatted="false">"Algılayıcı Q"</string>
-    <string name="text_device_library_887a24" formatted="false">"Cihaz kitaplığı"</string>
     <string name="text_digital_sample_levels_eed86c" formatted="false">"Dijital örnek düzeyleri"</string>
     <string name="text_direct_bc8152" formatted="false">"Doğrudan"</string>
     <string name="text_direct_usb_bypasses_aurora_s_processing_switch_to_processed_mode_4a9301" formatted="false">"Doğrudan USB, Aurora\'nın işlemesini atlar. Bu DAC\'a ön ayar bağlamak için işlenmiş moda geçin."</string>
@@ -623,7 +578,6 @@
     <string name="text_dot_matrix_d4d639" formatted="false">"Nokta matris"</string>
     <string name="text_double_tap_the_player_artwork_9ef287" formatted="false">"Oynatıcı kapak resmine çift dokunun"</string>
     <string name="text_double_tap_to_play_pause_d5e7e4" formatted="false">"Oynatmak / duraklatmak için çift dokun"</string>
-    <string name="text_down_bf93e5" formatted="false">"Aşağı"</string>
     <string name="text_download_a479c9" formatted="false">"İndir"</string>
     <string name="text_download_complete_95efb3" formatted="false">"İndirme tamamlandı"</string>
     <string name="text_download_failed_check_your_connection_and_storage_then_try_again_3e9e00" formatted="false">"İndirme başarısız oldu. Bağlantınızı ve depolama alanınızı denetleyin, sonra tekrar deneyin."</string>
@@ -644,7 +598,6 @@
     <string name="text_downloads_a862c2" formatted="false">"İndirilenler"</string>
     <string name="text_downloads_are_stored_privately_inside_the_app_and_removed_when_yo_ffbbf6" formatted="false">"İndirilenler uygulama içinde özel olarak saklanır ve uygulamayı kaldırdığınızda silinir."</string>
     <string name="text_downloads_storage_f7c580" formatted="false">"İndirilenler ve depolama"</string>
-    <string name="text_drive_7a34a5">"%%%1$s sürüş"</string>
     <string name="text_drive_a02bb4" formatted="false">"Sürüş"</string>
     <string name="text_dsd_files_d4d480" formatted="false">"DSD dosyaları"</string>
     <string name="text_dst_decoder_license_1e3fba" formatted="false">"DST çözücü lisansı"</string>
@@ -658,12 +611,9 @@
     <string name="text_e_g_4e041c00d85a40d9_b863af" formatted="false">"e.g. 4e041c00d85a40d9…"</string>
     <string name="text_ear_gain_center_hz_213d07" formatted="false">"Kulak kazancı merkezi · Hz"</string>
     <string name="text_ear_gain_db_91d15e" formatted="false">"Kulak kazancı · dB"</string>
-    <string name="text_earbuds_open_ear_9a037e" formatted="false">"Kulak içi / açık kulak"</string>
     <string name="text_earpiece_90fd41" formatted="false">"Ahize"</string>
     <string name="text_edit_530164" formatted="false">"Düzenle"</string>
     <string name="text_edit_artist_replacement_2b228e" formatted="false">"Sanatçı değiştirme kuralını düzenle"</string>
-    <string name="text_edit_band_903859">"%1$s. bandı düzenle"</string>
-    <string name="text_edit_bind_e977d1" formatted="false">"Düzenle / bağla"</string>
     <string name="text_edit_filter_32d3bd" formatted="false">"Filtreyi düzenle"</string>
     <string name="text_edit_local_profile_6f9d95" formatted="false">"Yerel profili düzenle"</string>
     <string name="text_edit_mix_in_studio_5e8df8" formatted="false">"Miksi Stüdyo\'da düzenle"</string>
@@ -672,15 +622,12 @@
     <string name="text_edit_preset_rule_21254a" formatted="false">"Ön ayar kuralını düzenle"</string>
     <string name="text_edit_profile_15141e" formatted="false">"Profili düzenle"</string>
     <string name="text_edit_rules_83bf03" formatted="false">"Kuralları düzenle"</string>
-    <string name="text_edit_settings_aea819" formatted="false">"Ayarları düzenle"</string>
     <string name="text_edit_smart_playlist_5fd608" formatted="false">"Akıllı çalma listesini düzenle"</string>
     <string name="text_edit_source_text_f113e8" formatted="false">"Kaynak metni düzenle"</string>
     <string name="text_edit_tags_d8a5fc" formatted="false">"Etiketleri düzenle"</string>
-    <string name="text_edit_the_active_rack_to_change_your_sound_792bcb" formatted="false">"Sesinizi değiştirmek için etkin rafı düzenleyin."</string>
     <string name="text_effect_720b5d" formatted="false">"Efekt"</string>
     <string name="text_electrical_estimate_from_headphone_sensitivity_not_an_acoustic_me_1f4d0c" formatted="false">"Kulaklık duyarlılığından elektriksel tahmin. Akustik bir ölçüm değildir."</string>
     <string name="text_enable_20063a" formatted="false">"Etkinleştir"</string>
-    <string name="text_enable_convolution_558c8c" formatted="false">"Konvolüsyonu etkinleştir"</string>
     <string name="text_enable_convolution_in_equalizer_or_processing_rack_a19cc2" formatted="false">"Konvolüsyonu Ekolayzer\'de veya İşleme rafında etkinleştirin."</string>
     <string name="text_enable_this_source_in_advanced_audio_extensions_579558" formatted="false">"Bu kaynağı Gelişmiş ses → Uzantılar bölümünde etkinleştirin."</string>
     <string name="text_enabled_df174a" formatted="false">"Etkin"</string>
@@ -688,15 +635,12 @@
     <string name="text_encode_m_s_3c88d0" formatted="false">"M/S kodla"</string>
     <string name="text_end_frame_e4064a" formatted="false">"Bitiş karesi"</string>
     <string name="text_end_of_track_9923e9" formatted="false">"Parça sonu"</string>
-    <string name="text_engine_c1f65d" formatted="false">"Motor"</string>
-    <string name="text_enhancers_465e88" formatted="false">"Zenginleştiriciler"</string>
     <string name="text_enter_3ffccb">"%1$s girin."</string>
     <string name="text_enter_a_finite_number_for_every_setting_49042c" formatted="false">"Her ayar için sonlu bir sayı girin."</string>
     <string name="text_enter_a_number_12f340" formatted="false">"Bir sayı girin."</string>
     <string name="text_enter_a_range_within_the_original_frames_8c9532" formatted="false">"Özgün kareler içinde bir aralık girin."</string>
     <string name="text_enter_a_whole_number_priority_dde963" formatted="false">"Tam sayı bir öncelik girin."</string>
     <string name="text_enter_a_whole_number_sample_rate_badff4" formatted="false">"Tam sayı bir örnekleme hızı girin."</string>
-    <string name="text_enter_at_least_two_characters_to_search_squig_link_ca1a71" formatted="false">"squig.link\'te aramak için en az iki karakter girin."</string>
     <string name="text_enter_five_valid_numbers_17625b" formatted="false">"Beş geçerli sayı girin."</string>
     <string name="text_enter_the_address_of_your_server_3f01ed">"%1$s sunucunuzun adresini girin."</string>
     <string name="text_enter_your_api_key_and_shared_secret_first_651d89" formatted="false">"Önce API anahtarınızı ve paylaşılan gizli anahtarı girin."</string>
@@ -705,10 +649,6 @@
     <string name="text_episodes_49d641" formatted="false">"Bölümler"</string>
     <string name="text_eps_singles_f6feb2" formatted="false">"EP\'ler ve single\'lar"</string>
     <string name="text_eq_bands_6b80aa">"EQ · %1$s · %2$s bant"</string>
-    <string name="text_eq_curve_stays_below_0_db_no_preamp_needed_701882" formatted="false">"EQ eğrisi 0 dB\'nin altında kalıyor — ön amfi gerekmez"</string>
-    <string name="text_eq_device_presets_convolution_and_channels_4e2569" formatted="false">"EQ, cihaz ön ayarları, konvolüsyon ve kanallar"</string>
-    <string name="text_eq_peak_1f_db_1f_db_headroom_1db199" formatted="false">"EQ tepesi +%.1f dB · %.1f dB pay"</string>
-    <string name="text_eq_peak_1f_db_clipping_by_1f_db_7e0752" formatted="false">"EQ tepesi +%.1f dB · %.1f dB kırpılma"</string>
     <string name="text_eq_response_only_preamp_trim_and_delay_are_separate_3441df" formatted="false">"Yalnızca EQ yanıtı. Ön amfi, ince ayar ve gecikme ayrıdır."</string>
     <string name="text_eq_text_7e59d7" formatted="false">"EQ metni"</string>
     <string name="text_eq_text_must_be_256_kib_or_smaller_7631fb" formatted="false">"EQ metni 256 KiB veya daha küçük olmalıdır."</string>
@@ -717,7 +657,6 @@
     <string name="text_equalizer_effects_e6ad57" formatted="false">"Ekolayzer ve efektler"</string>
     <string name="text_estimated_sound_level_3d1a1a" formatted="false">"Tahmini ses düzeyi"</string>
     <string name="text_estimated_uncertainty_db_99228f" formatted="false">"Tahmini belirsizlik (±dB)"</string>
-    <string name="text_even_out_loud_quiet_passages_5f8fe4" formatted="false">"Yüksek ve alçak sesli bölümleri dengele"</string>
     <string name="text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d" formatted="false">"Her 30 saniyede bir. Yerel olarak en fazla 2.880 örnek saklanır."</string>
     <string name="text_exact_alarm_access_is_unavailable_android_may_delay_this_alarm_an_97544e" formatted="false">"Tam zamanlı alarm erişimi kullanılamıyor. Android bu alarmı geciktirebilir ve arka planda oynatma kısıtlanabilir."</string>
     <string name="text_exact_alarm_scheduled_afe593" formatted="false">"Tam zamanlı alarm zamanlandı"</string>
@@ -750,7 +689,6 @@
     <string name="text_extension_f88c4d" formatted="false">"UZANTI"</string>
     <string name="text_extension_is_unavailable_ad061c" formatted="false">"Uzantı kullanılamıyor."</string>
     <string name="text_extensions_656bcf" formatted="false">"Uzantılar"</string>
-    <string name="text_external_inputs_become_the_subchain_input_3057fb" formatted="false">"Harici girişler alt zincir girişi olur."</string>
     <string name="text_fade_curve_7089cd" formatted="false">"Geçiş eğrisi"</string>
     <string name="text_fade_in_6b46f2" formatted="false">"Yavaşça aç"</string>
     <string name="text_fade_in_music_from_your_library_every_day_51b4c6" formatted="false">"Her gün kitaplığınızdaki müziği yavaşça açarak başlat"</string>
@@ -774,7 +712,6 @@
     <string name="text_finish_signing_in_and_wait_for_your_youtube_music_library_then_tr_c7f0dd" formatted="false">"Giriş yapmayı bitirin ve YouTube Music kitaplığınızı bekleyin, sonra tekrar deneyin."</string>
     <string name="text_fire_the_wake_to_music_alarm_at_the_precise_time_bbac52" formatted="false">"Müzikle uyandırma alarmını tam zamanında çal"</string>
     <string name="text_first_match_3faa83">"İlk eşleşme: %1$s"</string>
-    <string name="text_fit_correction_7446db" formatted="false">"Düzeltmeyi uydur"</string>
     <string name="text_fit_details_generated_filters_e9ff9a" formatted="false">"Uydurma ayrıntıları ve oluşturulan filtreler"</string>
     <string name="text_fit_limits_ec1134" formatted="false">"Uydurma sınırları"</string>
     <string name="text_fitted_eq_3bc5ee" formatted="false">"Uydurulmuş EQ"</string>
@@ -806,7 +743,6 @@
     <string name="text_gain_96dd91" formatted="false">"Kazanç"</string>
     <string name="text_gain_db_455951" formatted="false">"Kazanç · dB"</string>
     <string name="text_gain_db_cad396">"Kazanç: %1$s (%2$s dB)"</string>
-    <string name="text_gain_headroom_5903cd" formatted="false">"Kazanç ve pay"</string>
     <string name="text_gain_reduction_692931" formatted="false">"Kazanç azaltma"</string>
     <string name="text_gapless_playback_439221" formatted="false">"Kesintisiz oynatma"</string>
     <string name="text_gaps_mark_undefined_values_below_db_eb6309">"Boşluklar, %1$s dB\'nin altındaki tanımsız değerleri gösterir."</string>
@@ -816,7 +752,6 @@
     <string name="text_generate_correction_3e0605" formatted="false">"Düzeltme oluştur"</string>
     <string name="text_generated_correction_saved_b3c6de" formatted="false">"Oluşturulan düzeltme kaydedildi"</string>
     <string name="text_generated_filters_5e5075" formatted="false">"Oluşturulan filtreler"</string>
-    <string name="text_generated_result_091d15" formatted="false">"Oluşturulan sonuç"</string>
     <string name="text_generating_correction_b3c463" formatted="false">"Düzeltme oluşturuluyor…"</string>
     <string name="text_genre_2aa31f" formatted="false">"Tür"</string>
     <string name="text_gestures_behaviour_9d13b8" formatted="false">"Hareketler ve davranış"</string>
@@ -845,30 +780,21 @@
     <string name="text_hardware_attenuation_db_a52110" formatted="false">"Donanımsal zayıflatma (dB)"</string>
     <string name="text_hardware_attenuation_db_f75679">"Donanımsal zayıflatma: %1$s dB"</string>
     <string name="text_hardware_settings_changed_442104" formatted="false">"Donanım ayarları değişti"</string>
-    <string name="text_harmonics_17ba48" formatted="false">"Harmonikler"</string>
     <string name="text_harmonograph_225500" formatted="false">"Harmonograf"</string>
     <string name="text_hdmi_output_8346ec" formatted="false">"HDMI çıkışı"</string>
     <string name="text_headphone_calibration_6fc5b1" formatted="false">"Kulaklık kalibrasyonu"</string>
     <string name="text_headphone_calibration_and_local_level_history_3c0581" formatted="false">"Kulaklık kalibrasyonu ve yerel düzey geçmişi"</string>
     <string name="text_headphone_name_3e45cb" formatted="false">"Kulaklık adı"</string>
     <string name="text_headphones_453cce" formatted="false">"Kulaklık"</string>
-    <string name="text_headphones_earbuds_speakers_675d43" formatted="false">"Kulaklıklar, kulak içi kulaklıklar ve hoparlörler"</string>
     <string name="text_headphones_ecc393">"Kulaklık: %1$s"</string>
     <string name="text_headphones_empty_for_output_default_cff188" formatted="false">"Kulaklık (çıkış varsayılanı için boş bırakın)"</string>
     <string name="text_headphones_optional_995b8e" formatted="false">"Kulaklık (isteğe bağlı)"</string>
-    <string name="text_headphones_studio_1f6f07" formatted="false">"Kulaklık / stüdyo"</string>
-    <string name="text_headroom_39deaf" formatted="false">"Pay"</string>
     <string name="text_health_3703cd" formatted="false">"Sağlık"</string>
     <string name="text_hearing_aid_375267" formatted="false">"İşitme cihazı"</string>
     <string name="text_hide_connection_details_64711a" formatted="false">"Bağlantı ayrıntılarını gizle"</string>
-    <string name="text_hide_fit_details_1c2734" formatted="false">"Uydurma ayrıntılarını gizle"</string>
-    <string name="text_hide_graph_0a1c33" formatted="false">"Grafiği gizle"</string>
-    <string name="text_hide_measurement_details_a40be4" formatted="false">"Ölçüm ayrıntılarını gizle"</string>
     <string name="text_hide_password_e40123" formatted="false">"Parolayı gizle"</string>
-    <string name="text_hide_playback_size_fd99cc" formatted="false">"Oynatma boyutunu gizle"</string>
     <string name="text_hide_saved_accounts_d0e9da" formatted="false">"Kayıtlı hesapları gizle"</string>
     <string name="text_hide_setup_instructions_9a08e8" formatted="false">"Kurulum yönergelerini gizle"</string>
-    <string name="text_hide_stage_meters_c123cc" formatted="false">"Aşama ölçerlerini gizle"</string>
     <string name="text_high_b1a595" formatted="false">"Yüksek"</string>
     <string name="text_high_crossover_ade7d1" formatted="false">"Yüksek geçiş frekansı"</string>
     <string name="text_high_cut_609ed9" formatted="false">"Yüksek kesme"</string>
@@ -886,7 +812,6 @@
     <string name="text_hz_db_text_rew_d34904" formatted="false">"Hz/dB metni · REW"</string>
     <string name="text_identify_tracks_from_their_audio_51a42b" formatted="false">"Parçaları seslerinden tanımla"</string>
     <string name="text_identifying_883ba7" formatted="false">"Tanımlanıyor…"</string>
-    <string name="text_iems_wireless_buds_d69c4c" formatted="false">"IEM\'ler / kablosuz kulak içi kulaklıklar"</string>
     <string name="text_if_usb_is_unavailable_7d21fd" formatted="false">"USB kullanılamıyorsa"</string>
     <string name="text_ignore_battery_optimization_77313f" formatted="false">"Pil iyileştirmesini yok say"</string>
     <string name="text_image_could_not_be_imported_d64587" formatted="false">"Görüntü içe aktarılamadı."</string>
@@ -894,7 +819,6 @@
     <string name="text_imgur_client_id_f5e499" formatted="false">"Imgur istemci kimliği"</string>
     <string name="text_impedance_ohms_3727d3" formatted="false">"Empedans (ohm)"</string>
     <string name="text_import_1219ef">"%1$s içe aktar"</string>
-    <string name="text_import_as_new_project_d6935b" formatted="false">"Yeni proje olarak içe aktar"</string>
     <string name="text_import_at_least_one_measurement_to_generate_a_correction_1ea427" formatted="false">"Düzeltme oluşturmak için en az bir ölçüm içe aktarın."</string>
     <string name="text_import_both_measurements_for_an_explicit_linked_average_aab3d2" formatted="false">"Açık bir bağlı ortalama için iki ölçümü de içe aktarın."</string>
     <string name="text_import_correction_curve_1f6dae" formatted="false">"Düzeltme eğrisini içe aktar"</string>
@@ -915,8 +839,6 @@
     <string name="text_imported_eq_1d62f7" formatted="false">"İçe aktarılan EQ"</string>
     <string name="text_imported_magnitude_269bf4" formatted="false">"İçe aktarılan genlik"</string>
     <string name="text_imported_playlist_37a186" formatted="false">"İçe aktarılan çalma listesi"</string>
-    <string name="text_imported_presets_stay_inactive_until_applied_cdd01b" formatted="false">"İçe aktarılan ön ayarlar uygulanana kadar etkin olmaz."</string>
-    <string name="text_imported_tap_apply_when_you_want_to_use_it_b70105">"%1$s içe aktarıldı. Kullanmak istediğinizde Uygula\'ya dokunun."</string>
     <string name="text_imported_tracks_45fc79">"%1$s parça içe aktarıldı."</string>
     <string name="text_importing_820599" formatted="false">"İçe aktarılıyor…"</string>
     <string name="text_importing_correction_05d728" formatted="false">"Düzeltme içe aktarılıyor..."</string>
@@ -927,7 +849,6 @@
     <string name="text_impulse_library_ff955d" formatted="false">"Dürtü kitaplığı"</string>
     <string name="text_impulse_responses_b2ac6e" formatted="false">"Dürtü yanıtları"</string>
     <string name="text_impulse_waveform_frames_112fd2">"%1$s dürtü dalga biçimi, %2$s kare"</string>
-    <string name="text_in_ear_monitors_and_sealed_wireless_earbuds_match_the_model_and_a_a24f40" formatted="false">"Kulak içi monitörler ve kapalı kablosuz kulaklıklar. Modeli ve ANC modunu eşleştirin."</string>
     <string name="text_in_progress_choose_date_0239bc" formatted="false">"Sürüyor · Tarih seç"</string>
     <string name="text_in_user_management_add_your_own_spotify_account_email_2a3bd3" formatted="false">"Kullanıcı Yönetimi\'nde kendi Spotify hesabınızın e-postasını ekleyin."</string>
     <string name="text_include_the_album_and_artwork_caption_1d812f" formatted="false">"Albümü ve kapak alt yazısını dahil et"</string>
@@ -935,12 +856,8 @@
     <string name="text_includes_estimated_time_for_older_plays_647a36" formatted="false">"Eski çalmalar için tahmini süreyi içerir."</string>
     <string name="text_independent_left_right_d80711" formatted="false">"Bağımsız sol / sağ"</string>
     <string name="text_independent_output_8bb01a" formatted="false">"Bağımsız çıkış"</string>
-    <string name="text_independent_output_off_request_audio_focus_ee8c22" formatted="false">"Bağımsız çıkış kapalı · ses odağı iste"</string>
     <string name="text_independent_output_on_other_apps_can_keep_playing_b84f60" formatted="false">"Bağımsız çıkış açık · diğer uygulamalar çalmaya devam edebilir"</string>
     <string name="text_ink_bloom_32d8dc" formatted="false">"Mürekkep parıltısı"</string>
-    <string name="text_input_b568d4" formatted="false">"Giriş"</string>
-    <string name="text_input_gain_39981c">"%1$s. giriş kazancı"</string>
-    <string name="text_inputs_43db9d">"%1$s giriş"</string>
     <string name="text_insert_before_the_rack_s_final_limiter_stage_99ab75" formatted="false">"Rafın son Sınırlayıcı aşamasından önce ekle."</string>
     <string name="text_inspect_playback_94b689" formatted="false">"Oynatmayı incele"</string>
     <string name="text_inspect_the_active_processing_after_applying_a_preset_c9b6f4" formatted="false">"Bir ön ayar uyguladıktan sonra etkin işlemeyi inceleyin"</string>
@@ -957,7 +874,6 @@
     <string name="text_invert_left_2baeba" formatted="false">"Solu ters çevir"</string>
     <string name="text_invert_right_b4bd7d" formatted="false">"Sağı ters çevir"</string>
     <string name="text_ir_imported_08d0ed" formatted="false">"IR içe aktarıldı."</string>
-    <string name="text_ir_library_46a40d" formatted="false">"IR kitaplığı"</string>
     <string name="text_ir_library_unavailable_ba529f" formatted="false">"IR kitaplığı kullanılamıyor"</string>
     <string name="text_ir_selected_9c0796" formatted="false">"IR seçildi."</string>
     <string name="text_is_available_see_github_for_downloads_b3be50">"%1$s kullanılabilir. İndirmeler için GitHub\'a bakın."</string>
@@ -975,14 +891,12 @@
     <string name="text_keep_manual_settings_after_reconnecting_2f0892" formatted="false">"Yeniden bağlandıktan sonra elle yapılan ayarları koru."</string>
     <string name="text_keep_playing_similar_tracks_when_the_queue_ends_172967" formatted="false">"Sıra bittiğinde benzer parçaları çalmaya devam et"</string>
     <string name="text_keep_scanning_playback_running_in_the_background_2e56ee" formatted="false">"Taramayı ve oynatmayı arka planda çalışır durumda tut"</string>
-    <string name="text_keep_the_settings_while_passing_this_stage_unchanged_4d9857" formatted="false">"Bu aşamayı değiştirmeden geçirirken ayarları koru"</string>
     <string name="text_keep_your_playlists_and_likes_close_explore_recommendations_along_fc1542" formatted="false">"Çalma listelerinizi ve beğenilerinizi yakınınızda tutun. Yerel ve sunucu kitaplıklarınızın yanında önerileri keşfedin."</string>
     <string name="text_key_saved_163134" formatted="false">"Anahtar kaydedildi"</string>
     <string name="text_khz_32b265">"%1$s kHz · %2$s"</string>
     <string name="text_khz_368e33">"%1$s · %2$s kHz"</string>
     <string name="text_khz_dd177d">"%1$s kHz"</string>
     <string name="text_knee_116ee8" formatted="false">"Diz"</string>
-    <string name="text_l_08eea2">"L %1$s%%"</string>
     <string name="text_l_1f_r_1f_ms_00e48f" formatted="false">"L %.1f · R %.1f ms"</string>
     <string name="text_l_r_db_31102b">"L %1$s · R %2$s · ±%3$s dB"</string>
     <string name="text_last_fm_error_54ddf2">"Last.fm hatası %1$s: %2$s"</string>
@@ -1011,8 +925,6 @@
     <string name="text_left_right_points_a4e1b9">"Sol %1$s · Sağ %2$s nokta · %3$s"</string>
     <string name="text_left_trim_9ad513" formatted="false">"Sol ince ayar"</string>
     <string name="text_left_trim_db_27818d" formatted="false">"Sol ince ayar - dB"</string>
-    <string name="text_legacy_dsp_block_cfa47f" formatted="false">"Eski DSP bloğu"</string>
-    <string name="text_legacy_dsp_settings_9a91d5" formatted="false">"Eski DSP ayarları"</string>
     <string name="text_less_than_6bb2aa" formatted="false">"küçüktür"</string>
     <string name="text_level_matched_a_b_and_blind_abx_611108" formatted="false">"Düzeyi eşitlenmiş A/B ve kör ABX"</string>
     <string name="text_level_normalization_31c168" formatted="false">"Düzey normalleştirme"</string>
@@ -1056,7 +968,6 @@
     <string name="text_live_65c821" formatted="false">"Canlı"</string>
     <string name="text_live_6990f0" formatted="false">"CANLI"</string>
     <string name="text_live_preview_d44c24" formatted="false">"  Canlı önizleme"</string>
-    <string name="text_live_squig_link_308ef5" formatted="false">"Canlı squig.link"</string>
     <string name="text_live_stations_f40694" formatted="false">"Canlı istasyonlar"</string>
     <string name="text_load_audio_preset_1be2c8" formatted="false">"Ses ön ayarını yükle"</string>
     <string name="text_load_audio_preset_24bd13" formatted="false">"Ses ön ayarı yüklensin mi?"</string>
@@ -1102,7 +1013,6 @@
     <string name="text_magnitude_f2c18d" formatted="false">"Genlik"</string>
     <string name="text_magnitude_phase_and_group_delay_for_this_stage_b32404" formatted="false">"Bu aşama için genlik, faz ve grup gecikmesi"</string>
     <string name="text_make_room_for_your_own_mix_7600ed" formatted="false">"Kendi miksinize yer açın"</string>
-    <string name="text_make_up_gain_5dc858" formatted="false">"Telafi kazancı"</string>
     <string name="text_make_yourself_at_home_3ea2e2" formatted="false">"Kendinizi evinizde hissedin."</string>
     <string name="text_makeup_21c25b" formatted="false">"Telafi"</string>
     <string name="text_makeup_ae8f55">"Telafi %1$s"</string>
@@ -1113,7 +1023,7 @@
     <string name="text_mark_all_read_8958e2" formatted="false">"Tümünü okundu işaretle"</string>
     <string name="text_master_controls_1c46ae" formatted="false">"Ana denetimler"</string>
     <string name="text_master_level_2293c4" formatted="false">"Ana düzey"</string>
-    <string name="text_match_033520" formatted="false">"Eşleştir"</string>
+    <string name="text_match_033520" formatted="false">"Eşleşmesi gereken"</string>
     <string name="text_match_close_tempos_up_to_6_8b3c61" formatted="false">"Yakın tempoları eşleştir (%6\'ya kadar)"</string>
     <string name="text_match_mean_200_2000_hz_b8838a" formatted="false">"200–2000 Hz ortalamasını eşleştir"</string>
     <string name="text_match_mean_levels_over_200_2000_hz_31a6ab" formatted="false">"200–2000 Hz aralığındaki ortalama düzeyleri eşleştir"</string>
@@ -1139,19 +1049,15 @@
     <string name="text_maximum_treble_q_659c12" formatted="false">"En yüksek tiz Q"</string>
     <string name="text_may_re_ask_on_reconnect_aurora_re_requests_automatically_when_bit_23facf" formatted="false">"izni tekrar isteyebilir — bit-perfect açıkken Aurora otomatik olarak yeniden ister."</string>
     <string name="text_me_b4d362" formatted="false">"BEN"</string>
-    <string name="text_measure_loudness_ebu_r128_to_level_playback_volume_30f01c" formatted="false">"Oynatma ses düzeyini dengelemek için ses yüksekliğini (EBU R128) ölç"</string>
     <string name="text_measured_955037" formatted="false">"Ölçülen"</string>
     <string name="text_measured_android_volume_points_e77c92" formatted="false">"Ölçülen Android ses noktaları"</string>
     <string name="text_measured_attenuation_after_the_dac_gain_use_0_for_a_verified_fixe_5ff94a" formatted="false">"DAC kazancından sonra ölçülen zayıflatma. Doğrulanmış sabit bir çıkış için 0 kullanın."</string>
     <string name="text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789" formatted="false">"Ölçülmüş kulaklık uzamsal filtreleri gerçek stereo WAV dürtüleri kullanır."</string>
-    <string name="text_measured_presets_for_wired_and_bluetooth_headphones_earbuds_and_s_dbd541" formatted="false">"Kablolu ve Bluetooth kulaklıklar, kulak içi kulaklıklar ve hoparlörler için ölçülmüş ön ayarlar."</string>
-    <string name="text_measured_speaker_correction_from_spinorama_including_bluetooth_mo_beaf02" formatted="false">"Bluetooth modeller dahil, Spinorama\'dan ölçülmüş hoparlör düzeltmesi. Yerleşim ve oda akustiği sonucu yine de etkiler."</string>
     <string name="text_measured_target_level_offsets_640c07">"Ölçülen / hedef düzey farkları: %1$s / %2$s"</string>
     <string name="text_measurement_details_edeee9" formatted="false">"Ölçüm ayrıntıları"</string>
     <string name="text_measurement_name_18f280" formatted="false">"Ölçüm adı"</string>
     <string name="text_measurement_text_must_be_512_kib_or_smaller_36d9de" formatted="false">"Ölçüm metni 512 KiB veya daha küçük olmalıdır."</string>
     <string name="text_measurement_tuning_815052" formatted="false">"Ölçüm ayarı"</string>
-    <string name="text_measurements_target_b6da10" formatted="false">"Ölçümler ve hedef"</string>
     <string name="text_measurements_targets_and_saved_correction_projects_d6f94e" formatted="false">"Ölçümler, hedefler ve kayıtlı düzeltme projeleri"</string>
     <string name="text_merge_all_sources_004b13" formatted="false">"Tüm kaynakları birleştir"</string>
     <string name="text_metadata_lookups_af4cbd" formatted="false">"Meta veri aramaları"</string>
@@ -1185,7 +1091,6 @@
     <string name="text_mix_tracklist_a8a9ff" formatted="false">"Miks parça listesi"</string>
     <string name="text_mode_a7b93d" formatted="false">"Mod"</string>
     <string name="text_modulation_f3c1a2" formatted="false">"Modülasyon"</string>
-    <string name="text_mono_audio_b977b4" formatted="false">"Mono ses"</string>
     <string name="text_mono_audio_channel_processing_and_tone_6a5bfe" formatted="false">"Mono ses, kanal işleme ve ton"</string>
     <string name="text_mono_bass_b1ddea" formatted="false">"Mono bas"</string>
     <string name="text_mono_bass_cutoff_605472" formatted="false">"Mono bas kesimi"</string>
@@ -1199,8 +1104,6 @@
     <string name="text_most_played_14202e" formatted="false">"En çok çalınan"</string>
     <string name="text_motion_quality_364852" formatted="false">"Hareket ve kalite"</string>
     <string name="text_move_down_260ff8" formatted="false">"Aşağı taşı"</string>
-    <string name="text_move_down_533269">"%1$s öğesini aşağı taşı"</string>
-    <string name="text_move_up_a55bd8">"%1$s öğesini yukarı taşı"</string>
     <string name="text_move_up_b4f57c" formatted="false">"Yukarı taşı"</string>
     <string name="text_ms_1191ce">"%1$s ms"</string>
     <string name="text_ms_delay_3db8d0">"%1$s ms gecikme"</string>
@@ -1255,17 +1158,15 @@
     <string name="text_no_match_3518df" formatted="false">"Eşleşme yok"</string>
     <string name="text_no_matches_found_a68d28" formatted="false">"Eşleşme bulunamadı"</string>
     <string name="text_no_matching_rule_6426f8" formatted="false">"Eşleşen kural yok"</string>
-    <string name="text_no_measured_presets_found_try_another_model_name_or_device_catego_06b64c" formatted="false">"Ölçülmüş ön ayar bulunamadı. Başka bir model adı veya cihaz kategorisi deneyin."</string>
     <string name="text_no_measurement_imported_1dca9a" formatted="false">"İçe aktarılan ölçüm yok"</string>
     <string name="text_no_output_8ffd4d" formatted="false">"Çıkış yok"</string>
     <string name="text_no_public_release_is_available_yet_54a115" formatted="false">"Henüz herkese açık bir sürüm yok."</string>
     <string name="text_no_receivers_found_ec71c6" formatted="false">"Alıcı bulunamadı."</string>
     <string name="text_no_replacement_rules_b1f9fb" formatted="false">"Değiştirme kuralı yok"</string>
     <string name="text_no_results_b993b0" formatted="false">"Sonuç yok"</string>
-    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"Kayıtlı dürtü yanıtı yok."</string>
+    <string name="text_no_saved_impulse_responses_5d3fa1" formatted="false">"Kayıtlı dürtü yanıtı yok"</string>
     <string name="text_no_saved_presets_yet_a819ff" formatted="false">"Henüz kayıtlı ön ayar yok"</string>
-    <string name="text_no_saved_projects_7102b1" formatted="false">"Kayıtlı proje yok."</string>
-    <string name="text_no_saved_subchains_27969b" formatted="false">"Kayıtlı alt zincir yok."</string>
+    <string name="text_no_saved_projects_7102b1" formatted="false">"Kayıtlı proje yok"</string>
     <string name="text_no_saved_targets_dd2df6" formatted="false">"Kayıtlı hedef yok."</string>
     <string name="text_no_shows_found_2f293b" formatted="false">"Program bulunamadı"</string>
     <string name="text_no_songs_e6bbe2" formatted="false">"Şarkı yok"</string>
@@ -1326,7 +1227,6 @@
     <string name="text_optional_publishes_local_and_private_server_covers_563e93" formatted="false">"İsteğe bağlı: yerel ve özel sunucu kapaklarını yayınlar"</string>
     <string name="text_orb_980143" formatted="false">"Küre"</string>
     <string name="text_original_c0a806" formatted="false">"Özgün"</string>
-    <string name="text_original_effect_order_949d7d" formatted="false">"Özgün efekt sırası"</string>
     <string name="text_original_frames_26e777">"Özgün: %1$s kare · %2$s"</string>
     <string name="text_original_selected_634e39" formatted="false">"Özgün seçildi"</string>
     <string name="text_other_branches_align_automatically_at_each_mix_e6de43" formatted="false">"Diğer dallar her mikste otomatik olarak hizalanır."</string>
@@ -1343,7 +1243,6 @@
     <string name="text_output_presets_8523fd" formatted="false">"Çıkış ön ayarları"</string>
     <string name="text_output_rules_unavailable_e638bb" formatted="false">"Çıkış kuralları kullanılamıyor."</string>
     <string name="text_output_unknown_ef4fdb" formatted="false">"Çıkış bilinmiyor"</string>
-    <string name="text_over_ear_and_on_ear_headphones_including_studio_and_bluetooth_mod_d79653" formatted="false">"Stüdyo ve Bluetooth modeller dahil, kulak üstü ve kulak çevresi kulaklıklar."</string>
     <string name="text_overlap_headroom_c1a0a1" formatted="false">"Üst üste binme payı"</string>
     <string name="text_overlay_249450" formatted="false">"Katman"</string>
     <string name="text_oversampling_75358a" formatted="false">"Aşırı örnekleme"</string>
@@ -1355,7 +1254,6 @@
     <string name="text_pairing_address_0a7563" formatted="false">"Eşleştirme adresi"</string>
     <string name="text_pairing_code_309e30" formatted="false">"Eşleştirme kodu"</string>
     <string name="text_pan_left_right_ef4fc7" formatted="false">"Pan · sol / sağ"</string>
-    <string name="text_parametric_bands_68b3db">"%1$s parametrik bant · %2$s"</string>
     <string name="text_parametric_eq_02ed4c">"Parametrik EQ · %1$s %2$s"</string>
     <string name="text_parametric_eq_6e40f9" formatted="false">"Parametrik EQ"</string>
     <string name="text_parametric_eq_text_exported_257cfa" formatted="false">"Parametrik EQ metni dışa aktarıldı."</string>
@@ -1440,14 +1338,11 @@
     <string name="text_podcasts_fd52b4" formatted="false">"Podcast\'ler"</string>
     <string name="text_points_d46e78">"%1$s nokta · %2$s–%3$s"</string>
     <string name="text_points_ee82a2">"%1$s · %2$s nokta\n%3$s–%4$s"</string>
-    <string name="text_policy_bb9cf1" formatted="false">"İlke"</string>
     <string name="text_popular_9bc2c5" formatted="false">"Popüler"</string>
     <string name="text_popular_worldwide_b0f24f" formatted="false">"Dünya genelinde popüler"</string>
     <string name="text_position_calibration_notes_57c1cf" formatted="false">"Konum, kalibrasyon ve notlar"</string>
     <string name="text_power_c2b6b5" formatted="false">"GÜÇ"</string>
     <string name="text_powers_sonic_radio_auto_dj_and_mix_transitions_4e309b" formatted="false">"Sonic radyoyu, Otomatik DJ\'i ve miks geçişlerini besler"</string>
-    <string name="text_pre_amp_7b79c8" formatted="false">"Ön amfi"</string>
-    <string name="text_pre_amp_db_84974b">"Ön amfi %1$s dB"</string>
     <string name="text_pre_delay_966730" formatted="false">"Ön gecikme"</string>
     <string name="text_preamp_covers_this_fit_only_other_stages_may_add_gain_7864ec" formatted="false">"Ön amfi yalnızca bu uydurmayı kapsar. Diğer aşamalar kazanç ekleyebilir."</string>
     <string name="text_preamp_fa89ca" formatted="false">"Ön amfi"</string>
@@ -1473,31 +1368,25 @@
     <string name="text_preset_rules_c9d4d1" formatted="false">"Ön ayar kuralları"</string>
     <string name="text_preset_rules_unavailable_2c7cba" formatted="false">"Ön ayar kuralları kullanılamıyor."</string>
     <string name="text_presets_e709e7" formatted="false">"Ön ayarlar"</string>
-    <string name="text_presets_showing_72ab09">"%1$s ön ayar · %2$s gösteriliyor"</string>
     <string name="text_presets_unavailable_d18129" formatted="false">"Ön ayarlar kullanılamıyor"</string>
     <string name="text_preview_artist_tag_ed9b03" formatted="false">"Sanatçı etiketini önizle"</string>
     <string name="text_preview_f1fbb2" formatted="false">"Önizleme"</string>
     <string name="text_previous_50f942" formatted="false">"Önceki"</string>
-    <string name="text_previous_stage_252786" formatted="false">"Önceki aşama"</string>
     <string name="text_previously_played_bf618e">"DAHA ÖNCE ÇALINAN  •  %1$s"</string>
     <string name="text_primary_a9a96e" formatted="false">"Birincil"</string>
     <string name="text_primary_player_since_creation_a2795e" formatted="false">"Birincil oynatıcı, oluşturulduğundan beri."</string>
     <string name="text_priority_0168ee">"Öncelik %1$s · %2$s"</string>
-    <string name="text_priority_1000_to_1000_eb6c32" formatted="false">"Öncelik (-1000 ile 1000 arası)"</string>
     <string name="text_private_session_ec7cef" formatted="false">"Gizli oturum"</string>
     <string name="text_processed_8291b2" formatted="false">"İşlenmiş"</string>
     <string name="text_processed_playback_uses_the_current_effects_when_each_track_start_23b137" formatted="false">"İşlenmiş oynatma, her parça başladığında geçerli efektleri kullanır. Hız değişiklikleri ve çapraz geçiş kullanılamaz."</string>
     <string name="text_processing_e63451" formatted="false">"İşleme"</string>
-    <string name="text_processing_mode_7f4d30" formatted="false">"İşleme modu"</string>
     <string name="text_processing_rack_f7dff1" formatted="false">"İşleme rafı"</string>
     <string name="text_processing_tuning_and_extensions_d9a2fc" formatted="false">"İşleme, ayar ve uzantılar"</string>
     <string name="text_profile_ff4fc0" formatted="false">"Profil"</string>
     <string name="text_progress_1b9027" formatted="false">"İlerleme"</string>
     <string name="text_project_exported_4c0502" formatted="false">"Proje dışa aktarıldı."</string>
-    <string name="text_project_files_playback_3c21f3" formatted="false">"Proje dosyaları ve oynatma"</string>
     <string name="text_project_name_ab9773" formatted="false">"Proje adı"</string>
     <string name="text_project_notes_7b2dc5" formatted="false">"Proje notları"</string>
-    <string name="text_project_saved_3a58a0" formatted="false">"Proje kaydedildi"</string>
     <string name="text_project_saved_bebad7" formatted="false">"Proje kaydedildi."</string>
     <string name="text_projects_keep_their_saved_target_copy_f1d9a0" formatted="false">"Projeler kayıtlı hedef kopyalarını korur."</string>
     <string name="text_prominent_4b3579" formatted="false">"Belirgin"</string>
@@ -1510,11 +1399,7 @@
     <string name="text_purpose_listening_setup_observations_16e335" formatted="false">"Amaç, dinleme düzeni ve gözlemler"</string>
     <string name="text_push_notifications_03be2f" formatted="false">"Anlık bildirimler"</string>
     <string name="text_queue_d325fc" formatted="false">"Sıra"</string>
-    <string name="text_r_6b99ea">"R %1$s%%"</string>
-    <string name="text_r_peak_rms_dbfs_885a75">"R   Tepe %1$s · RMS %2$s dBFS"</string>
-    <string name="text_rack_f93caa" formatted="false">"Raf"</string>
     <string name="text_rack_inactive_preview_only_41e71b" formatted="false">"Raf etkin değil · yalnızca önizleme"</string>
-    <string name="text_rack_mode_stays_active_this_changes_playback_5703ec" formatted="false">"Raf modu etkin kalır; bu, oynatmayı değiştirir."</string>
     <string name="text_rack_restored_64ad64" formatted="false">"Raf geri yüklendi."</string>
     <string name="text_radial_spectrum_477a35" formatted="false">"Radyal spektrum"</string>
     <string name="text_radial_wave_03beca" formatted="false">"Radyal dalga"</string>
@@ -1548,20 +1433,16 @@
     <string name="text_reflect_the_spectrum_612298" formatted="false">"Spektrumu yansıt"</string>
     <string name="text_refresh_56e3ba" formatted="false">"Yenile"</string>
     <string name="text_related_settings_661f04" formatted="false">"İlgili ayarlar"</string>
-    <string name="text_relative_volume_compensation_119ef9" formatted="false">"Göreli ses düzeyi telafisi"</string>
     <string name="text_release_d41f56" formatted="false">"Bırakma"</string>
     <string name="text_release_notes_cd5af7" formatted="false">"Sürüm notları"</string>
     <string name="text_reload_cce715" formatted="false">"Yeniden yükle"</string>
-    <string name="text_remove_436e1a">"%1$s kaldırılsın mı?"</string>
     <string name="text_remove_4d28b5">"%1$s öğesini kaldır"</string>
     <string name="text_remove_all_downloads_7bd406" formatted="false">"Tüm indirilenleri kaldır"</string>
-    <string name="text_remove_band_fb769d" formatted="false">"Bandı kaldır"</string>
     <string name="text_remove_download_147742" formatted="false">"İndirileni kaldır"</string>
     <string name="text_remove_downloads_cbe8be" formatted="false">"İndirilenleri kaldır"</string>
     <string name="text_remove_e96390" formatted="false">"Kaldır"</string>
     <string name="text_remove_from_liked_9d1568" formatted="false">"Beğenilenlerden kaldır"</string>
     <string name="text_remove_from_mix_a1651c">"%1$s parçasını miksten kaldır"</string>
-    <string name="text_remove_input_d3f475" formatted="false">"Girişi kaldır"</string>
     <string name="text_remove_rule_e0d4ff" formatted="false">"Kuralı kaldır"</string>
     <string name="text_remove_separator_8580c6" formatted="false">"Ayırıcıyı kaldır"</string>
     <string name="text_removed_download_8ad8f9" formatted="false">"İndirilen kaldırıldı"</string>
@@ -1586,11 +1467,9 @@
     <string name="text_replacement_rules_will_be_kept_6ce6ce" formatted="false">"Değiştirme kuralları korunacak"</string>
     <string name="text_replaces_and_clears_the_generated_correction_a7baba">"%1$s ölçümünü değiştirir ve oluşturulan düzeltmeyi temizler."</string>
     <string name="text_replaygain_and_volume_leveling_39af19" formatted="false">"ReplayGain ve ses düzeyi dengeleme"</string>
-    <string name="text_replaygain_off_d67cdc" formatted="false">"ReplayGain kapalı"</string>
     <string name="text_report_plays_to_your_server_262da5" formatted="false">"Geçmişi ve şimdi çalanı müzik kaynağınızla eşitle"</string>
     <string name="text_required_for_audio_identification_e2b915" formatted="false">"Sesle tanımlama için gerekli"</string>
     <string name="text_reset_defaults_7871b3" formatted="false">"Varsayılanlara sıfırla"</string>
-    <string name="text_reset_graphic_eq_ace461" formatted="false">"Grafik EQ\'yu sıfırla"</string>
     <string name="text_reset_to_default_39c90e" formatted="false">"Varsayılana sıfırla"</string>
     <string name="text_response_6e617e" formatted="false">"Yanıt"</string>
     <string name="text_restart_aurora_to_activate_the_changed_output_or_engine_settings_b7046b" formatted="false">" Değişen çıkış veya motor ayarlarını etkinleştirmek için Aurora\'yı yeniden başlatın."</string>
@@ -1602,7 +1481,6 @@
     <string name="text_reverb_052ba8" formatted="false">"Yankı"</string>
     <string name="text_reverting_correction_6de6e2" formatted="false">"Düzeltme geri alınıyor..."</string>
     <string name="text_review_append_to_rack_8cbb43" formatted="false">"Gözden geçir ve rafa ekle"</string>
-    <string name="text_review_what_the_text_file_includes_before_saving_feb089" formatted="false">"Kaydetmeden önce metin dosyasının neleri içerdiğini gözden geçirin"</string>
     <string name="text_revoke_0be720" formatted="false">"İptal et"</string>
     <string name="text_rig_404b11">"Düzenek: %1$s"</string>
     <string name="text_rig_microphone_coupler_ccd9a6" formatted="false">"Düzenek / mikrofon / kuplör"</string>
@@ -1640,18 +1518,14 @@
     <string name="text_save_as_reusable_target_8c3b0f" formatted="false">"Yeniden kullanılabilir hedef olarak kaydet"</string>
     <string name="text_save_calibration_a1068b" formatted="false">"Kalibrasyonu kaydet"</string>
     <string name="text_save_changes_179359" formatted="false">"Değişiklikleri kaydet"</string>
-    <string name="text_save_current_settings_0eaab9" formatted="false">"Geçerli ayarları kaydet"</string>
     <string name="text_save_details_470658" formatted="false">"Ayrıntıları kaydet"</string>
     <string name="text_save_e7ced9">"%1$s kaydet"</string>
     <string name="text_save_efc007" formatted="false">"Kaydet"</string>
-    <string name="text_save_eq_effects_loudness_and_output_settings_cfa9ad" formatted="false">"EQ, efektler, ses yüksekliği ve çıkış ayarlarını kaydedin."</string>
     <string name="text_save_export_project_json_9f2b2c" formatted="false">"Proje JSON\'unu kaydet ve dışa aktar"</string>
     <string name="text_save_failed_0a4444" formatted="false">"Kaydetme başarısız oldu"</string>
-    <string name="text_save_inspect_3831d9" formatted="false">"Kaydet ve incele"</string>
     <string name="text_save_leave_fc9cb3" formatted="false">"Kaydet ve çık"</string>
     <string name="text_save_level_samples_c79a47" formatted="false">"Düzey örneklerini kaydet"</string>
     <string name="text_save_mix_bba953" formatted="false">"Miksi kaydet"</string>
-    <string name="text_save_or_append_stages_5f0cc3" formatted="false">"Aşamaları kaydet veya sona ekle"</string>
     <string name="text_save_picture_ccdb19" formatted="false">"Resmi kaydet"</string>
     <string name="text_save_project_2dd802" formatted="false">"Projeyi kaydet"</string>
     <string name="text_save_project_changes_026247" formatted="false">"Proje değişiklikleri kaydedilsin mi?"</string>
@@ -1662,20 +1536,18 @@
     <string name="text_save_target_fa5df1" formatted="false">"Hedefi kaydet"</string>
     <string name="text_save_text_file_5aabc3" formatted="false">"Metin dosyasını kaydet"</string>
     <string name="text_save_this_mix_first_if_you_want_to_keep_your_changes_655e48" formatted="false">"Değişikliklerinizi korumak istiyorsanız önce bu miksi kaydedin."</string>
-    <string name="text_save_variant_35fac3" formatted="false">"Varyantı kaydet"</string>
     <string name="text_save_your_first_mix_to_find_it_here_9d6680" formatted="false">"İlk miksinizi kaydedin, burada bulacaksınız."</string>
     <string name="text_saved_290e9d">"%1$s kaydedildi."</string>
     <string name="text_saved_bac2cc">"“%1$s” kaydedildi"</string>
     <string name="text_saved_c0ae8f" formatted="false">"Kaydedildi"</string>
     <string name="text_saved_mixes_could_not_be_read_7eab0e" formatted="false">"Kayıtlı miksler okunamadı."</string>
     <string name="text_saved_mixes_fe1986" formatted="false">"Kayıtlı miksler"</string>
-    <string name="text_saved_processing_presets_f22d4b" formatted="false">"Kayıtlı işleme ön ayarları"</string>
+    <string name="text_saved_processing_presets_f22d4b" formatted="false">"Kayıtlı ön ayarlar"</string>
     <string name="text_saved_projects_could_not_be_loaded_14d15f" formatted="false">"Kayıtlı projeler yüklenemedi"</string>
     <string name="text_saved_subchains_46c948" formatted="false">"Kayıtlı alt zincirler"</string>
     <string name="text_saved_tuning_projects_could_not_be_decoded_a1167f" formatted="false">"Kayıtlı ayar projeleri çözülemedi."</string>
     <string name="text_saved_wavs_trimming_and_normalization_732c0c" formatted="false">"Kayıtlı WAV\'lar, kırpma ve normalleştirme"</string>
     <string name="text_saving_56a228" formatted="false">"Kaydediliyor…"</string>
-    <string name="text_saving_changes_804053" formatted="false">"Değişiklikler kaydediliyor…"</string>
     <string name="text_saving_project_69e697" formatted="false">"Proje kaydediliyor…"</string>
     <string name="text_saving_project_for_export_cf6162" formatted="false">"Proje dışa aktarma için kaydediliyor…"</string>
     <string name="text_saving_selected_ir_1e5b57" formatted="false">"Seçilen IR kaydediliyor…"</string>
@@ -1691,10 +1563,8 @@
     <string name="text_scrobbling_772be3" formatted="false">"Scrobble"</string>
     <string name="text_scrobbling_presence_lyrics_and_metadata_687ea0" formatted="false">"Scrobble, durum, şarkı sözleri ve meta veriler"</string>
     <string name="text_search_bce064" formatted="false">"Ara"</string>
-    <string name="text_search_brand_or_model_673f49" formatted="false">"Marka veya model ara"</string>
     <string name="text_search_for_a_show_or_pick_a_topic_above_to_get_started_681552" formatted="false">"Başlamak için bir program arayın veya yukarıdan bir konu seçin."</string>
     <string name="text_search_in_0dcb13">"%1$s içinde ara"</string>
-    <string name="text_search_live_iem_measurements_24a92f" formatted="false">"Canlı IEM ölçümlerinde ara"</string>
     <string name="text_search_podcasts_758c3a" formatted="false">"Podcast ara"</string>
     <string name="text_search_radio_stations_be278b" formatted="false">"Radyo istasyonu ara"</string>
     <string name="text_search_shows_topics_da6b61" formatted="false">"Program ve konu ara"</string>
@@ -1707,9 +1577,6 @@
     <string name="text_secondary_025de5" formatted="false">"İkincil"</string>
     <string name="text_see_all_2941c5" formatted="false">"Tümünü gör"</string>
     <string name="text_seek_bar_0030d0" formatted="false">"İlerleme çubuğu"</string>
-    <string name="text_select_0fc8ec">"%1$s seç"</string>
-    <string name="text_select_a_wav_779ee2" formatted="false">"Bir WAV seçin"</string>
-    <string name="text_select_rack_to_use_these_stages_e161dd" formatted="false">"Bu aşamaları kullanmak için Raf\'ı seçin."</string>
     <string name="text_selected_9a976f" formatted="false">"Seçildi"</string>
     <string name="text_selected_audio_file_fd51b5" formatted="false">"Seçilen ses dosyası"</string>
     <string name="text_selected_device_disconnected_c2d1b1" formatted="false">"Seçilen cihazın bağlantısı kesildi"</string>
@@ -1724,10 +1591,8 @@
     <string name="text_sensitivity_unit_e9d12c" formatted="false">"Duyarlılık birimi"</string>
     <string name="text_separate_correction_per_channel_shares_the_band_budget_acace8" formatted="false">"Kanal başına ayrı düzeltme. Bant bütçesini paylaşır."</string>
     <string name="text_separate_limits_require_independent_channels_60e8b3" formatted="false">"Ayrı sınırlar bağımsız kanallar gerektirir."</string>
-    <string name="text_separate_stages_with_a_final_limiter_after_convolution_32ae6f" formatted="false">"Konvolüsyondan sonra son sınırlayıcıyla ayrı aşamalar"</string>
     <string name="text_separated_audio_ready_switch_between_vocals_backing_and_original_3658bb" formatted="false">"Ayrıştırılmış ses hazır. Vokal, altyapı ve özgün arasında geçiş yapın."</string>
     <string name="text_separator_b4b289" formatted="false">"Ayırıcı"</string>
-    <string name="text_serial_83f8c3" formatted="false">"Seri"</string>
     <string name="text_server_address_b06792" formatted="false">"Sunucu adresi"</string>
     <string name="text_server_cb0cb1" formatted="false">"Sunucu"</string>
     <string name="text_server_error_c28ed6">"Sunucu hatası (%1$s)."</string>
@@ -1804,10 +1669,8 @@
     <string name="text_source_priority_and_unified_library_5d9b2c" formatted="false">"Kaynak önceliği ve birleşik kitaplık"</string>
     <string name="text_source_spectrum_5d8903" formatted="false">"Kaynak spektrumu"</string>
     <string name="text_spaced_e2dd97" formatted="false">"Aralıklı"</string>
-    <string name="text_spatial_729ac1" formatted="false">"Uzamsal"</string>
     <string name="text_speak_to_search_91f0aa" formatted="false">"Aramak için konuşun"</string>
     <string name="text_speaker_7c23b0" formatted="false">"Hoparlör"</string>
-    <string name="text_speakers_bluetooth_6dc246" formatted="false">"Hoparlörler / Bluetooth"</string>
     <string name="text_spectral_river_b18902" formatted="false">"Spektral nehir"</string>
     <string name="text_spectrum_9620cf" formatted="false">"Spektrum"</string>
     <string name="text_spectrum_bars_6379ce" formatted="false">"Spektrum çubukları"</string>
@@ -1822,13 +1685,9 @@
     <string name="text_squig_measurement_text_1ab632" formatted="false">"Squig ölçüm metni"</string>
     <string name="text_src_delay_ms_165eac">"SRC gecikmesi: %1$s ms"</string>
     <string name="text_stage_ca6d0e" formatted="false">"Aşama"</string>
-    <string name="text_stage_inputs_c5a9f4" formatted="false">"Aşama girişleri"</string>
     <string name="text_stage_meters_50fb37" formatted="false">"Aşama ölçerleri"</string>
     <string name="text_stages_8e34a7">"%1$s · %2$s aşama"</string>
-    <string name="text_stages_b02622">"%1$s aşama"</string>
-    <string name="text_stages_run_from_top_to_bottom_008582" formatted="false">"Aşamalar yukarıdan aşağıya çalışır."</string>
     <string name="text_standard_2dfa66" formatted="false">"Standart"</string>
-    <string name="text_standard_mode_stays_active_select_rack_mode_later_to_use_the_adde_5a9ebc" formatted="false">"Standart mod etkin kalır. Eklenen düzeltmeyi kullanmak için daha sonra Raf modunu seçin."</string>
     <string name="text_starred_5f1f99" formatted="false">"YILDIZLI"</string>
     <string name="text_start_a_b_6348cf" formatted="false">"A/B\'yi başlat"</string>
     <string name="text_start_abx_d3d188" formatted="false">"ABX\'i başlat"</string>
@@ -1838,7 +1697,6 @@
     <string name="text_start_included_end_excluded_a1dbff" formatted="false">"Başlangıç dahil. Bitiş hariç."</string>
     <string name="text_start_listening_without_an_account_2e734d" formatted="false">"Hesap olmadan dinlemeye başlayın"</string>
     <string name="text_starting_download_43a6a6" formatted="false">"İndirme başlatılıyor…"</string>
-    <string name="text_starting_points_8df66e" formatted="false">"Başlangıç noktaları"</string>
     <string name="text_starts_in_mix_0762f2" formatted="false">"Mikste başlar"</string>
     <string name="text_starts_with_2e2ec9" formatted="false">"şununla başlar"</string>
     <string name="text_stereo_delay_d3073c" formatted="false">"Stereo gecikme"</string>
@@ -1912,7 +1770,6 @@
     <string name="text_the_player_is_still_connecting_e52aa9" formatted="false">"Oynatıcı hâlâ bağlanıyor."</string>
     <string name="text_the_rack_does_not_have_enough_space_reduce_the_fit_s_band_budget_f8764d" formatted="false">"Rafta yeterli yer yok. Önce uydurmanın bant bütçesini azaltın veya raf aşamalarını kaldırın."</string>
     <string name="text_the_rack_is_still_loading_0720e5" formatted="false">"Raf hâlâ yükleniyor."</string>
-    <string name="text_the_rack_stays_inactive_until_you_select_rack_mode_44737b" formatted="false">"Siz Raf modunu seçene kadar raf etkin olmaz."</string>
     <string name="text_the_receiver_plays_the_source_aurora_s_effects_are_bypassed_e273f5" formatted="false">"Alıcı kaynağı çalar. Aurora\'nın efektleri atlanır."</string>
     <string name="text_the_release_apk_is_empty_38a3c2" formatted="false">"Sürüm APK\'sı boş."</string>
     <string name="text_the_release_has_no_version_745070" formatted="false">"Sürümün sürüm numarası yok."</string>
@@ -1925,8 +1782,6 @@
     <string name="text_theme_a797e3" formatted="false">"Tema"</string>
     <string name="text_theme_accent_and_layout_cb0657" formatted="false">"Tema, vurgu rengi ve düzen"</string>
     <string name="text_these_filters_cannot_be_represented_in_the_eq_text_format_025451" formatted="false">"Bu filtreler EQ metin biçiminde gösterilemez."</string>
-    <string name="text_these_settings_belong_to_this_stage_the_original_eq_gain_saturati_989a35" formatted="false">"Bu ayarlar bu aşamaya aittir. Özgün EQ → kazanç → doygunluk → stereo → dinamikler → gecikme sırası korunur."</string>
-    <string name="text_these_settings_match_4e8e86" formatted="false">"Bu ayarlar eşleşiyor"</string>
     <string name="text_third_column_is_phase_bf98b7" formatted="false">"Üçüncü sütun fazdır"</string>
     <string name="text_this_collection_exceeds_the_10_000_track_mix_limit_b8885f" formatted="false">"Bu koleksiyon 10.000 parçalık miks sınırını aşıyor."</string>
     <string name="text_this_collection_needs_at_least_two_tracks_to_mix_142509" formatted="false">"Bu koleksiyonun mikslenmesi için en az iki parça gerekir."</string>
@@ -1940,14 +1795,11 @@
     <string name="text_this_project_940087" formatted="false">"Bu proje"</string>
     <string name="text_this_project_is_no_longer_saved_33a1db" formatted="false">"Bu proje artık kayıtlı değil."</string>
     <string name="text_this_rack_is_active_appended_stages_will_affect_playback_92bdc8" formatted="false">"Bu raf etkin; sona eklenen aşamalar oynatmayı etkiler."</string>
-    <string name="text_this_rack_is_currently_inactive_f790d2" formatted="false">"Bu raf şu anda etkin değil"</string>
     <string name="text_this_release_s_apk_has_incompatible_version_information_please_ch_71cb07" formatted="false">"Bu sürümün APK\'sında uyumsuz sürüm bilgisi var. Lütfen GitHub sürümünü denetleyin."</string>
     <string name="text_this_removes_the_saved_mix_your_songs_stay_in_your_library_1951d2" formatted="false">"Bu, kayıtlı miksi kaldırır. Şarkılarınız kitaplığınızda kalır."</string>
-    <string name="text_this_removes_the_stage_and_its_settings_from_this_rack_03575f" formatted="false">"Bu, aşamayı ve ayarlarını bu raftan kaldırır."</string>
     <string name="text_this_replaces_the_current_rack_saved_presets_stay_available_19c825" formatted="false">"Bu, geçerli rafın yerini alır. Kayıtlı ön ayarlar kullanılabilir kalır."</string>
     <string name="text_this_style_includes_its_own_colors_and_corners_your_aurora_custom_9b4b82" formatted="false">"Bu stil kendi renklerini ve köşelerini içerir. Aurora özelleştirmeleriniz saklanır."</string>
     <string name="text_this_update_doesn_t_match_the_installed_app_s_signing_key_install_5af2e9" formatted="false">"Bu güncelleme, yüklü uygulamanın imzalama anahtarıyla eşleşmiyor. Güncellemeleri aynı kaynaktan yükleyin."</string>
-    <string name="text_three_linked_stereo_bands_8f36e9" formatted="false">"Üç bağlı stereo bant"</string>
     <string name="text_threshold_c51f7b" formatted="false">"Eşik"</string>
     <string name="text_tilt_db_octave_9349c9" formatted="false">"Eğim · dB/oktav"</string>
     <string name="text_time_to_wake_up_0b1ade" formatted="false">"Uyanma zamanı"</string>
@@ -1959,8 +1811,6 @@
     <string name="text_today_24345a" formatted="false">"Bugün"</string>
     <string name="text_toggle_layout_6169e7" formatted="false">"Düzeni değiştir"</string>
     <string name="text_tone_376990" formatted="false">"Ton"</string>
-    <string name="text_tone_engine_79c7e5" formatted="false">"Ton motoru"</string>
-    <string name="text_tone_shaping_is_bypassed_choose_system_or_custom_above_to_enable_1cdd7c" formatted="false">"Ton şekillendirme atlanıyor. EQ\'yu etkinleştirmek için yukarıdan Sistem veya Özel\'i seçin."</string>
     <string name="text_tone_shaping_off_37d5aa" formatted="false">"Ton şekillendirme kapalı"</string>
     <string name="text_too_long_at_khz_trim_first_79c65a">"%1$s kHz\'de çok uzun. Önce kırpın."</string>
     <string name="text_top_albums_4dfdc0" formatted="false">"En çok dinlenen albümler"</string>
@@ -2002,12 +1852,10 @@
     <string name="text_true_black_surfaces_saves_power_on_oled_screens_2481a8" formatted="false">"Tam siyah yüzeyler — OLED ekranlarda güç tasarrufu sağlar."</string>
     <string name="text_true_crime_7a3f06" formatted="false">"Gerçek suç"</string>
     <string name="text_try_again_042c86" formatted="false">"Tekrar dene"</string>
-    <string name="text_tube_419868">"Tüp %%%1$s"</string>
     <string name="text_tube_8315d0" formatted="false">"Tüp"</string>
     <string name="text_tube_saturation_8c63f8" formatted="false">"Tüp doygunluğu"</string>
     <string name="text_tuning_listening_b4bf76" formatted="false">"Ayarlama ve dinleme"</string>
     <string name="text_tuning_project_fe107d" formatted="false">"Ayarlama projesi"</string>
-    <string name="text_tuning_projects_e28bb7" formatted="false">"Ayarlama projeleri"</string>
     <string name="text_turn_off_daily_alarm_6c0180" formatted="false">"Günlük alarmı kapat"</string>
     <string name="text_unbind_e40303" formatted="false">"Bağı kaldır"</string>
     <string name="text_undefined_0646f4" formatted="false">"Tanımsız"</string>
@@ -2028,10 +1876,8 @@
     <string name="text_unlike_e4fc40" formatted="false">"Beğenmekten vazgeç"</string>
     <string name="text_unpin_from_library_5b3f2e" formatted="false">"Kitaplıktan sabitlemeyi kaldır"</string>
     <string name="text_unsaved_changes_292672" formatted="false">"Kaydedilmemiş değişiklikler"</string>
-    <string name="text_unsealed_earbuds_and_measured_open_ear_models_including_shokz_c45724" formatted="false">"Kulağı kapatmayan kulaklıklar ve ölçülmüş açık kulak modelleri (Shokz dahil)."</string>
     <string name="text_untitled_621521" formatted="false">"Adsız"</string>
     <string name="text_unwrapped_phase_degrees_7f6535" formatted="false">"Açılmış faz (derece)"</string>
-    <string name="text_up_2038bd" formatted="false">"Yukarı"</string>
     <string name="text_up_next_tracks_6055c6">"SIRADAKİ  •  %1$s parça"</string>
     <string name="text_up_to_eight_tracks_can_overlap_at_once_move_this_track_later_in_t_5644e4" formatted="false">"Aynı anda en fazla sekiz parça üst üste binebilir. Bu parçayı mikste daha sonraya taşıyın."</string>
     <string name="text_update_available_21f186" formatted="false">"Güncelleme var"</string>
@@ -2057,13 +1903,7 @@
     <string name="text_use_flat_ed2b5f" formatted="false">"Düz kullan"</string>
     <string name="text_use_float32_when_supported_restart_aurora_to_apply_79edcd" formatted="false">"Desteklendiğinde float32 kullan. Uygulamak için Aurora\'yı yeniden başlatın."</string>
     <string name="text_use_lrclib_1d1cb5" formatted="false">"LRCLIB kullan"</string>
-    <string name="text_use_notes_415641" formatted="false">"Notları kullan"</string>
-    <string name="text_use_settings_39966a" formatted="false">"Ayarları kullan"</string>
-    <string name="text_use_standard_impulse_289fd1" formatted="false">"Standart dürtüyü kullan"</string>
-    <string name="text_use_standard_settings_4e6ed9" formatted="false">"Standart ayarları kullan"</string>
-    <string name="text_use_target_69136c" formatted="false">"Hedefi kullan"</string>
     <string name="text_use_the_replacement_only_for_an_exact_artist_match_da4cc7" formatted="false">"Değiştirmeyi yalnızca tam sanatçı eşleşmesinde kullan"</string>
-    <string name="text_use_the_stage_mix_to_blend_with_the_original_audio_ff5a7b" formatted="false">"Özgün sesle harmanlamak için aşama miksini kullanın."</string>
     <string name="text_use_this_library_742704" formatted="false">"Bu kitaplığı kullan"</string>
     <string name="text_use_whole_numbers_for_sample_rate_and_band_budget_c979ce" formatted="false">"Örnekleme hızı ve bant bütçesi için tam sayılar kullanın."</string>
     <string name="text_use_your_server_account_to_open_your_library_800ff2" formatted="false">"Kitaplığınızı açmak için sunucu hesabınızı kullanın."</string>
@@ -2089,7 +1929,6 @@
     <string name="text_view_profile_b98795" formatted="false">"Profili görüntüle"</string>
     <string name="text_view_queue_827a90" formatted="false">"Sırayı görüntüle"</string>
     <string name="text_violet_ddcd2f" formatted="false">"Mor"</string>
-    <string name="text_virtualizer_headphone_widening_fc230c" formatted="false">"Sanallaştırıcı (kulaklık genişletme)"</string>
     <string name="text_visualizer_7177c7" formatted="false">"Görselleştirici"</string>
     <string name="text_vocal_separation_failed_please_retry_d89efc" formatted="false">"Vokal ayırma başarısız oldu. Lütfen yeniden deneyin."</string>
     <string name="text_vocals_backing_d8ce42" formatted="false">"Vokal ve altyapı"</string>
@@ -2111,12 +1950,8 @@
     <string name="text_waveform_ready_tempo_uncertain_df52c4" formatted="false">"Dalga biçimi hazır · tempo belirsiz"</string>
     <string name="text_wavelet_graphiceq_correction_230cc2" formatted="false">"Wavelet GraphicEQ · düzeltme"</string>
     <string name="text_weekly_158f3d" formatted="false">"Haftalık"</string>
-    <string name="text_wet_1df0cd">"%1$s · %%%2$s işlenmiş"</string>
-    <string name="text_wet_76d013">"%%%1$s işlenmiş"</string>
-    <string name="text_wet_dry_6769a1" formatted="false">"İşlenmiş / Ham"</string>
     <string name="text_when_a_track_is_available_from_more_than_one_place_aurora_plays_i_99eef3" formatted="false">"Bir parça birden fazla yerde bulunuyorsa Aurora onu aşağıdaki listede parçaya sahip ilk "</string>
     <string name="text_whole_word_6171b6" formatted="false">"Tam sözcük"</string>
-    <string name="text_width_2f_276839" formatted="false">"Genişlik %.2f×"</string>
     <string name="text_windows_7_inspired_blue_glass_glossy_panels_27d09a" formatted="false">"Windows 7 esintili · mavi cam · parlak paneller"</string>
     <string name="text_wired_headphones_56e99c" formatted="false">"Kablolu kulaklık"</string>
     <string name="text_wormhole_18880e" formatted="false">"Solucan deliği"</string>
@@ -2134,7 +1969,6 @@
     <string name="text_your_archive_3a5ad5" formatted="false">"Arşiviniz"</string>
     <string name="text_your_collection_and_your_discoveries_together_in_one_player_093361" formatted="false">"Koleksiyonunuz ve keşifleriniz, tek oynatıcıda bir arada."</string>
     <string name="text_your_complete_history_990be7" formatted="false">"Tüm geçmişiniz"</string>
-    <string name="text_your_complete_processing_settings_ready_to_recall_a6fd9f" formatted="false">"Tüm işleme ayarlarınız, geri çağrılmaya hazır"</string>
     <string name="text_your_familiar_music_space_fab491" formatted="false">"Alışık olduğunuz müzik alanı"</string>
     <string name="text_your_favourites_mixes_and_new_discoveries_6c2fa1" formatted="false">"Favorileriniz, miksleriniz ve yeni keşifleriniz."</string>
     <string name="text_your_google_account_playlists_and_mixes_120c0f" formatted="false">"Google hesabınız, çalma listeleriniz ve miksleriniz"</string>

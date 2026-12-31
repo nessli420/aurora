@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">Gebruikt op %1$s</string>
+    <string name="headphones_boosts">Verhoogt met maximaal %1$s</string>
+    <string name="headphones_cuts">Verlaagt met maximaal %1$s</string>
+    <string name="headphones_flat">Deze koptelefoon past al bij het doel, er is niets te corrigeren.</string>
+    <string name="headphones_sound_off">Geluidseffecten staan uit, dus de correctie is niet te horen.</string>
+    <string name="headphones_cast">Het apparaat waarnaar je cast speelt zonder correctie.</string>
+    <string name="headphones_play_first">Aurora kent je uitgang nog niet. Speel eerst een nummer en kies dan je koptelefoon.</string>
+    <string name="headphones_search">Merk of model</string>
+    <string name="headphones_hint">Typ de naam van je koptelefoon, oordopjes of speaker, bijvoorbeeld:</string>
+    <string name="headphones_kind_all">Alle</string>
+    <string name="headphones_kind_over">Over-ear</string>
+    <string name="headphones_kind_in">In-ear</string>
+    <string name="headphones_kind_earbuds">Oordopjes</string>
+    <string name="headphones_searching">Zoeken op squig.link…</string>
+    <string name="headphones_web_failed">squig.link is niet bereikbaar, dus alleen de geïnstalleerde bibliotheek is doorzocht.</string>
+    <string name="headphones_retry">Opnieuw proberen</string>
+    <string name="headphones_none">Niets gevonden voor ‘%1$s’. Probeer alleen de modelnaam of het nummer.</string>
+    <string name="headphones_none_kind">Niets van dit type gevonden.</string>
+    <string name="headphones_show_all">Alles tonen</string>
+    <string name="headphones_loading">Curve laden…</string>
+    <string name="headphones_load_failed">Deze curve kon niet worden geladen. Controleer je verbinding of kies een ander resultaat.</string>
+    <string name="headphones_use_equalizer">In de equalizer laden</string>
+    <string name="headphones_into_equalizer">Resultaten in plaats daarvan in de equalizer laden</string>
+    <string name="headphones_output_changed">De uitgang is nu %1$s. De knop stelt de correctie daar in.</string>
+    <string name="headphones_in_equalizer">In de equalizer geladen</string>
+    <string name="headphones_both">Dit speelt boven op de correctie. Zijn beide voor dezelfde koptelefoon, houd er dan maar één.</string>
+    <string name="headphones_removed">Verwijderd</string>
+    <string name="headphones_choices">Doel en database</string>
+    <string name="headphones_choices_note">Beide gelden alleen voor resultaten van squig.link. De correcties in de bibliotheek zijn kant-en-klaar.</string>
+    <string name="headphones_harman">Vollere bas. Gemaakt uit tests van wat de meeste luisteraars mooi vinden.</string>
+    <string name="headphones_diffuse">Slankere bas. Volgt hoe geluid van alle kanten het oor bereikt.</string>
+    <string name="headphones_site_main">De hoofdverzameling, vooral in-ear-modellen.</string>
+    <string name="headphones_site_precog">De metingen van recensent Precog.</string>
+</resources>

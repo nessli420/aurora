@@ -4,6 +4,5 @@
     <string name="eq_slider_count">"Deslizadores"</string>
     <string name="eq_fewer_sliders">"Menos deslizadores"</string>
     <string name="eq_more_sliders">"Más deslizadores"</string>
-    <string name="eq_simple_layers">"%1$s deslizadores aquí, más %2$s bandas de Avanzado encima."</string>
     <string name="eq_waits_for_rack">"El rack está activado, así que el ecualizador del dispositivo %1$s está en espera. Se aplica cuando desactivas el rack."</string>
 </resources>

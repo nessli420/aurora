@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">Ecualizador para IEM</string>
     <string name="setup_task_iem_eq_detail">Revisa las opciones de ecualizador y ajuste para tus IEM.</string>
     <string name="setup_task_autoeq">Preajuste de AutoEQ</string>
-    <string name="setup_task_autoeq_detail">Busca el modelo exacto de tus auriculares o IEM en Ecualizador.</string>
+    <string name="setup_task_autoeq_detail">Busca el modelo exacto de tus auriculares o IEM.</string>
     <string name="setup_task_advanced">Audio avanzado</string>
     <string name="setup_task_advanced_detail">Revisa los controles de procesamiento y salida.</string>
     <string name="setup_task_merge">Biblioteca combinada</string>

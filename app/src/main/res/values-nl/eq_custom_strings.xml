@@ -4,6 +4,5 @@
     <string name="eq_slider_count">"Schuifregelaars"</string>
     <string name="eq_fewer_sliders">"Minder schuifregelaars"</string>
     <string name="eq_more_sliders">"Meer schuifregelaars"</string>
-    <string name="eq_simple_layers">"%1$s schuifregelaars hier, plus %2$s banden uit Geavanceerd erbovenop."</string>
     <string name="eq_waits_for_rack">"Het rack staat aan, dus de apparaat-EQ %1$s wacht. Die wordt toegepast zodra je het rack uitzet."</string>
 </resources>

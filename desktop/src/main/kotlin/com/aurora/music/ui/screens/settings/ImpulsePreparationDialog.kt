@@ -2,6 +2,7 @@ package com.aurora.music.ui.screens.settings
 
 import com.aurora.music.localization.appString
 import com.aurora.music.R
+import com.aurora.music.ui.components.SideOrUnder
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -30,6 +31,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -73,13 +76,11 @@ internal fun ImpulsePreparationDialog(entry: ImpulseLibraryEntry, onDismiss: () 
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(appString(R.string.text_original_frames_26e777, (frames), (entry.sourceMetadata.summary())), style = MaterialTheme.typography.bodySmall)
             Text(appString(R.string.text_creates_a_32_bit_float_copy_d569be), style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(start, { start = it; changed() }, label = { Text(appString(R.string.text_start_frame_71c6c5)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = !busy, modifier = Modifier.weight(1f))
-                OutlinedTextField(end, { end = it; changed() }, label = { Text(appString(R.string.text_end_frame_e4064a)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = !busy, modifier = Modifier.weight(1f))
-            }
-            Text(appString(R.string.text_start_included_end_excluded_a1dbff), style = MaterialTheme.typography.labelSmall)
+            OutlinedTextField(start, { start = it; changed() }, label = { Text(appString(R.string.text_start_frame_71c6c5)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = !busy, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(end, { end = it; changed() }, label = { Text(appString(R.string.text_end_frame_e4064a)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = !busy, modifier = Modifier.fillMaxWidth())
+            Text(appString(R.string.text_start_included_end_excluded_a1dbff), style = MaterialTheme.typography.bodySmall)
             val sliderStart = (startFrame ?: 0).coerceIn(0, frames - 1)
             val sliderEnd = (endFrame ?: frames).coerceIn(sliderStart + 1, frames)
             RangeSlider(value = sliderStart.toFloat()..sliderEnd.toFloat(), onValueChange = { range ->
@@ -91,25 +92,17 @@ internal fun ImpulsePreparationDialog(entry: ImpulseLibraryEntry, onDismiss: () 
                 modifier = Modifier.semantics { contentDescription = appString(R.string.text_trim_range_in_source_frames_d2159a) })
             if (startFrame != null && startFrame > 0 || endFrame != null && endFrame < frames)
                 Text(appString(R.string.impulse_edges_about), style = MaterialTheme.typography.bodySmall)
-            Text(appString(R.string.impulse_level_title), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ImpulseNormalization.entries.forEach { choice ->
-                    FilterChip(selected = normalization == choice, enabled = !busy, onClick = { normalization = choice; changed() },
-                        label = { Text(choice.label()) })
-                }
+            AudioChoiceField(appString(R.string.impulse_level_title), ImpulseNormalization.entries.map { it.label() }, normalization.ordinal, enabled = !busy) {
+                normalization = ImpulseNormalization.entries[it]; changed()
             }
             Text(appString(when (normalization) {
                 ImpulseNormalization.NONE -> R.string.impulse_level_keep_about
                 ImpulseNormalization.PEAK_MINUS_1_DB -> R.string.impulse_level_peak_about
                 ImpulseNormalization.LOUDEST_TONE_0_DB -> R.string.impulse_level_tone_about
-            }), style = MaterialTheme.typography.bodySmall)
-            if (entry.sourceMetadata.channels > 1 && normalization != ImpulseNormalization.NONE)
-                Text(appString(R.string.text_one_gain_for_all_paths_f4bd76), style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(appString(R.string.text_minimum_phase_500a84), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                Switch(minimumPhase, onCheckedChange = { minimumPhase = it; changed() }, enabled = !busy)
-            }
-            if (entry.sourceMetadata.channels == 4 && minimumPhase) Text(appString(R.string.impulse_paths_timing_about), style = MaterialTheme.typography.bodySmall)
+            }) + if (entry.sourceMetadata.channels > 1 && normalization != ImpulseNormalization.NONE) " " + appString(R.string.text_one_gain_for_all_paths_f4bd76) else "",
+                style = MaterialTheme.typography.bodySmall)
+            PreparationSwitch(appString(R.string.text_minimum_phase_500a84), if (entry.sourceMetadata.channels == 4 && minimumPhase) appString(R.string.impulse_paths_timing_about) else null,
+                minimumPhase, !busy) { minimumPhase = it; changed() }
             OutlinedTextField(delay, { delay = it; changed() }, label = { Text(appString(R.string.text_delay_ms_3f4bc4)) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), enabled = !busy, modifier = Modifier.fillMaxWidth())
             if (options != null) Text(appString(R.string.text_frames_ms_753397, (options.endFrameExclusive - options.startFrame + options.delayFrames), (impulseNumber((options.endFrameExclusive - options.startFrame + options.delayFrames) * 1000.0 / entry.sourceMetadata.sampleRate))),
@@ -132,7 +125,7 @@ internal fun ImpulsePreparationDialog(entry: ImpulseLibraryEntry, onDismiss: () 
             catch (failure: Exception) { error = failure.message ?: appString(R.string.text_could_not_save_the_variant_8badb5) }
             finally { busy = false }
         }
-    }) { Text(appString(R.string.text_save_variant_35fac3)) } }, dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } })
+    }) { Text(appString(R.string.text_save_efc007)) } }, dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } })
 }
 
 internal fun ImpulseNormalization.label() = appString(when (this) {
@@ -140,6 +133,15 @@ internal fun ImpulseNormalization.label() = appString(when (this) {
     ImpulseNormalization.PEAK_MINUS_1_DB -> R.string.text_peak_1_db_472a8a
     ImpulseNormalization.LOUDEST_TONE_0_DB -> R.string.impulse_level_tone
 })
+
+@Composable
+private fun PreparationSwitch(title: String, note: String?, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) =
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled, Role.Switch, onValueChange = onChange), verticalAlignment = Alignment.CenterVertically) {
+        SideOrUnder(text = { Column {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall)
+        } }) { Switch(checked, null, enabled = enabled) }
+    }
 
 @Composable
 internal fun ImpulseWaveform(preview: ImpulsePreview) {
@@ -171,9 +173,9 @@ internal fun ImpulseWaveform(preview: ImpulsePreview) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        LeftToRight { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(appString(R.string.text_0_ms_3faf04), style = MaterialTheme.typography.labelSmall)
             Text(appString(R.string.text_ms_1191ce, (impulseNumber(preview.metadata.frames * 1000.0 / preview.metadata.sampleRate))), style = MaterialTheme.typography.labelSmall)
-        }
+        } }
     }
 }

@@ -62,7 +62,7 @@
     <string name="setup_task_iem_eq">Эквалайзер для внутриканальных наушников</string>
     <string name="setup_task_iem_eq_detail">Проверьте параметры эквалайзера и настройки для ваших наушников.</string>
     <string name="setup_task_autoeq">Пресет AutoEQ</string>
-    <string name="setup_task_autoeq_detail">Найдите точную модель своих наушников в эквалайзере.</string>
+    <string name="setup_task_autoeq_detail">Найдите точную модель своих наушников.</string>
     <string name="setup_task_advanced">Расширенные настройки звука</string>
     <string name="setup_task_advanced_detail">Проверьте настройки обработки и вывода.</string>
     <string name="setup_task_merge">Объединённая медиатека</string>

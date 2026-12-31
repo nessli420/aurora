@@ -68,6 +68,8 @@ import com.aurora.music.ui.theme.lookPanel
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.ui.theme.restyledLook
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
 
 // what a settings list leaves beside its groups
 internal val GroupSide = 12.dp
@@ -96,8 +98,9 @@ internal fun LookPageHeader(title: String, modifier: Modifier, subtitle: String?
             Column(Modifier.weight(1f)) {
                 val above = eyebrow?.takeIf { it.isNotBlank() } ?: subtitle?.takeIf { it.isNotBlank() && look != PageLayout.COVER }
                 if (above != null) Eyebrow(above, quiet, maxLines = 1)
-                Text(title, maxLines = if (small) 1 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }, style = when {
-                    look == PageLayout.CONSOLE || small -> type.headlineMedium
+                WholeWords(title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }, style = when {
+                    small -> type.headlineMedium.forLongTitle()
+                    look == PageLayout.CONSOLE -> type.headlineMedium
                     look == PageLayout.DRIFT -> type.displayLarge
                     else -> type.displaySmall
                 })
@@ -107,6 +110,10 @@ internal fun LookPageHeader(title: String, modifier: Modifier, subtitle: String?
         }
     }
 }
+
+// a title is large already: with a big font scale it grows less than the text, so its words still fit
+@Composable
+internal fun TextStyle.forLongTitle(): TextStyle = (1.3f / LocalDensity.current.fontScale).let { if (it < 1f) copy(fontSize = fontSize * it, lineHeight = lineHeight * it) else this }
 
 // a bare arrow in cover, square in console, round in the others
 @Composable

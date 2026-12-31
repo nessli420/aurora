@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Plano</string>
+    <string name="eq_curve_more_bass">Mais graves</string>
+    <string name="eq_curve_less_bass">Menos graves</string>
+    <string name="eq_curve_more_treble">Mais agudos</string>
+    <string name="eq_curve_less_treble">Menos agudos</string>
+    <string name="eq_curve_warm">Quente</string>
+    <string name="eq_curve_bright">Brilhante</string>
+    <string name="eq_curve_late_night">Tarde da noite</string>
+    <string name="eq_curve_small_speakers">Alto-falantes pequenos</string>
+    <string name="eq_reset">Redefinir</string>
+    <string name="eq_points">Pontos</string>
+    <string name="eq_point">Ponto %1$s</string>
+    <string name="eq_add_point">Adicionar ponto</string>
+    <string name="eq_edit_point">Editar ponto %1$s</string>
+    <string name="eq_remove_point">Remover ponto %1$s</string>
+    <string name="eq_points_empty">Ainda não há pontos. Um ponto aumenta ou diminui o som em torno de uma frequência.</string>
+    <string name="eq_points_hint">Arraste um ponto para movê-lo. Toque duas vezes em um espaço vazio para adicionar um.</string>
+    <string name="eq_points_limit">Este equalizador aceita até %1$s pontos.</string>
+    <string name="eq_sliders_too">Os controles também moldam este som.</string>
+    <string name="eq_show_sliders">Mostrar controles</string>
+    <string name="eq_show_points">Mostrar pontos</string>
+    <string name="eq_frequency">Frequência</string>
+    <string name="eq_filter_type">Tipo de filtro</string>
+    <string name="eq_tilt">Inclinação dos agudos para os graves</string>
+    <string name="eq_graph">Curva do equalizador</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d ponto também molda este som.</item>
+        <item quantity="many">%1$d pontos também moldam este som.</item>
+        <item quantity="other">%1$d pontos também moldam este som.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d controle</item>
+        <item quantity="many">%1$d controles</item>
+        <item quantity="other">%1$d controles</item>
+    </plurals>
+</resources>

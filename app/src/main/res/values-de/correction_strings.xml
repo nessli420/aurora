@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Kopfhörerkorrektur"</string>
     <string name="correction_subtitle" formatted="false">"Gehört zu diesem Ausgang und läuft vor deinem eigenen Equalizer oder Rack, ohne sie zu verändern."</string>
     <string name="correction_play" formatted="false">"Korrektur abspielen"</string>
     <string name="correction_output">"Ausgang: %1$s"</string>
     <string name="correction_no_output" formatted="false">"Dieser Ausgang lässt sich nicht wiedererkennen, daher kann keine Korrektur dafür gespeichert werden."</string>
-    <string name="correction_none" formatted="false">"Dieser Ausgang hat keine Korrektur."</string>
     <string name="correction_bypassed" formatted="false">"Dieser Ausgang spielt ohne Auroras Verarbeitung, die Korrektur ist also gerade nicht zu hören."</string>
     <string name="correction_note" formatted="false">"Eine Korrektur senkt den Pegel, damit ihre Anhebungen Platz haben, die Musik spielt also leiser."</string>
-    <string name="correction_without" formatted="false">"Bitgenaue Ausgabe, direktes USB und unverändert an ein Netzwerkgerät gesendete Dateien spielen ohne sie."</string>
-    <string name="correction_from_equalizer">"%1$s aus dem Equalizer zur Korrektur dieses Ausgangs machen"</string>
+    <string name="correction_from_equalizer">"Zur Korrektur dieses Ausgangs machen"</string>
     <string name="correction_from_equalizer_note" formatted="false">"Die Bänder verlassen den Equalizer, damit sie nicht doppelt wirken."</string>
-    <string name="correction_into" formatted="false">"Preset verwenden als"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Ersetzt die parametrischen Bänder und den Vorverstärker des Equalizers."</string>
     <string name="correction_import" formatted="false">"Korrektur importieren"</string>
     <string name="correction_name" formatted="false">"Name der Korrektur"</string>

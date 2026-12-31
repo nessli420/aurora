@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"\u2067تصحيح السماعات\u2069"</string>
     <string name="correction_subtitle" formatted="false">"\u2067يبقى مع هذا المخرج ويعمل قبل المعادل أو الرف الخاصين بك، ولا يغيّرهما أبدًا.\u2069"</string>
     <string name="correction_play" formatted="false">"\u2067تشغيل التصحيح\u2069"</string>
     <string name="correction_output">"\u2067المخرج: %1$s\u2069"</string>
     <string name="correction_no_output" formatted="false">"\u2067لا يمكن التعرف على هذا المخرج مرة أخرى، لذا لا يمكن حفظ تصحيح له.\u2069"</string>
-    <string name="correction_none" formatted="false">"\u2067لا يوجد تصحيح لهذا المخرج.\u2069"</string>
     <string name="correction_bypassed" formatted="false">"\u2067يعمل هذا المخرج دون معالجة Aurora، لذا لا يُسمع التصحيح الآن.\u2069"</string>
     <string name="correction_note" formatted="false">"\u2067يخفض التصحيح المستوى ليتسع لتعزيزاته، فتصبح الموسيقى أهدأ.\u2069"</string>
-    <string name="correction_without" formatted="false">"\u2067الإخراج المطابق للبتات وUSB المباشر والملفات الأصلية المرسلة إلى جهاز على الشبكة تعمل من دونه.\u2069"</string>
-    <string name="correction_from_equalizer">"\u2067تحويل %1$s من المعادل إلى تصحيح لهذا المخرج\u2069"</string>
+    <string name="correction_from_equalizer">"\u2067اجعله تصحيح هذا المخرج\u2069"</string>
     <string name="correction_from_equalizer_note" formatted="false">"\u2067تخرج نطاقاته من المعادل كي لا تعمل مرتين.\u2069"</string>
-    <string name="correction_into" formatted="false">"\u2067استخدام الإعداد المسبق كـ\u2069"</string>
     <string name="correction_into_equalizer_note" formatted="false">"\u2067يستبدل النطاقات البارامترية والتضخيم المسبق في المعادل.\u2069"</string>
     <string name="correction_import" formatted="false">"\u2067استيراد تصحيح\u2069"</string>
     <string name="correction_name" formatted="false">"\u2067اسم التصحيح\u2069"</string>

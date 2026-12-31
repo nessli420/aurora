@@ -1125,12 +1125,11 @@ fun AuroraApp() {
                 composable(Routes.SETTINGS_EQ) {
                     com.aurora.music.ui.screens.settings.EqualizerScreen(
                         contentPadding = padding, onBack = { nav.popBackStack() },
-                        onOpenLoudness = { nav.navigate(Routes.SETTINGS_LOUDNESS) },
-                        onOpenProcessingPresets = { nav.navigate(Routes.SETTINGS_PROCESSING_PRESETS) },
-                        onOpenProcessingRack = { nav.navigate(Routes.SETTINGS_PROCESSING_RACK) },
-                        onOpenImpulses = { nav.navigate(Routes.SETTINGS_IMPULSES) },
-                        onOpenReverb = { nav.navigate(Routes.SETTINGS_REVERB) },
+                        onOpen = { destination -> nav.navigate(destination.route) },
                     )
+                }
+                composable(Routes.SETTINGS_HEADPHONES) {
+                    com.aurora.music.ui.screens.settings.HeadphonesScreen(contentPadding = padding, onBack = { nav.popBackStack() })
                 }
                 composable(Routes.SETTINGS_REVERB) {
                     com.aurora.music.ui.screens.settings.ReverbSettingsScreen(contentPadding = padding, onBack = { nav.popBackStack() })
@@ -1169,7 +1168,7 @@ fun AuroraApp() {
                     )
                 }
                 composable(Routes.SETTINGS_PRESET_RULES) {
-                    com.aurora.music.ui.screens.settings.PresetRulesScreen(padding) { nav.popBackStack() }
+                    com.aurora.music.ui.screens.settings.PresetRulesScreen(padding, onBack = { nav.popBackStack() }) { nav.navigate(Routes.SETTINGS_PROCESSING_PRESETS) }
                 }
                 composable(Routes.SETTINGS_VISUALIZER) {
                     com.aurora.music.ui.screens.settings.VisualizerSettingsScreen(contentPadding = padding, onBack = { nav.popBackStack() }, song = playerState.current)
@@ -1852,7 +1851,6 @@ fun AuroraApp() {
                                     onOpenNetwork = { open(Routes.SETTINGS_NETWORK) },
                                     onOpenConnect = { open(Routes.SETTINGS_CONNECT) },
                                     onOpenLoudness = { open(Routes.SETTINGS_LOUDNESS) },
-                                    onOpenAdvancedAudio = { open(Routes.SETTINGS_ADVANCED_AUDIO) },
                                     onOpenAlarm = { open(Routes.SETTINGS_ALARM) },
                                     onOpenSignalPath = { open(Routes.SIGNAL_PATH) },
                                     onOpenEq = { open(Routes.SETTINGS_EQ) },

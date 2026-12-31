@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">フラット</string>
+    <string name="eq_curve_more_bass">低音を強く</string>
+    <string name="eq_curve_less_bass">低音を弱く</string>
+    <string name="eq_curve_more_treble">高音を強く</string>
+    <string name="eq_curve_less_treble">高音を弱く</string>
+    <string name="eq_curve_warm">暖かい</string>
+    <string name="eq_curve_bright">明るい</string>
+    <string name="eq_curve_late_night">深夜</string>
+    <string name="eq_curve_small_speakers">小型スピーカー</string>
+    <string name="eq_reset">リセット</string>
+    <string name="eq_points">ポイント</string>
+    <string name="eq_point">ポイント%1$s</string>
+    <string name="eq_add_point">ポイントを追加</string>
+    <string name="eq_edit_point">ポイント%1$sを編集</string>
+    <string name="eq_remove_point">ポイント%1$sを削除</string>
+    <string name="eq_points_empty">ポイントはまだありません。ポイントは特定の周波数の周りの音を上げ下げします。</string>
+    <string name="eq_points_hint">ポイントはドラッグで動かせます。空いている場所をダブルタップすると追加できます。</string>
+    <string name="eq_points_limit">このイコライザーは最大%1$s個のポイントまでです。</string>
+    <string name="eq_sliders_too">スライダーもこの音に影響しています。</string>
+    <string name="eq_show_sliders">スライダーを表示</string>
+    <string name="eq_show_points">ポイントを表示</string>
+    <string name="eq_frequency">周波数</string>
+    <string name="eq_filter_type">フィルターの種類</string>
+    <string name="eq_tilt">高域から低域への傾き</string>
+    <string name="eq_graph">イコライザーのカーブ</string>
+    <plurals name="eq_points_too">
+        <item quantity="other">%1$d個のポイントもこの音に影響しています。</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="other">スライダー%1$d本</item>
+    </plurals>
+</resources>

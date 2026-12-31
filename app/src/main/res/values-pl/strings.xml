@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">Korektor IEM</string>
     <string name="setup_task_iem_eq_detail">Przejrzyj opcje korektora i strojenia dla swoich IEM.</string>
     <string name="setup_task_autoeq">Preset AutoEQ</string>
-    <string name="setup_task_autoeq_detail">Znajdź dokładny model słuchawek lub IEM w Korektorze.</string>
+    <string name="setup_task_autoeq_detail">Znajdź dokładny model słuchawek lub IEM.</string>
     <string name="setup_task_advanced">Zaawansowany dźwięk</string>
     <string name="setup_task_advanced_detail">Przejrzyj ustawienia przetwarzania i wyjścia.</string>
     <string name="setup_task_merge">Połączona biblioteka</string>

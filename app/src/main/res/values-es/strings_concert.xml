@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"Grada alta"</string>
     <string name="concert_loudness">"Volumen"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"Público"</string>
+    <string name="concert_crowd">"Ruido del público"</string>
     <string name="concert_earplugs">"Tapones"</string>
     <string name="concert_earplugs_none">"Ninguno"</string>
     <string name="concert_earplugs_musician">"De músico"</string>

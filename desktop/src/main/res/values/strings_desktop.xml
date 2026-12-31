@@ -8,7 +8,7 @@
     <string name="insights_step_private_title_desktop" formatted="false">"It stays on this computer"</string>
     <string name="levels_desktop_exclusive_needed" formatted="false">"Start playback on an exclusive output to calibrate."</string>
     <string name="levels_desktop_hardware_help" formatted="false">"Enter 0=dB: the DAC\'s current hardware volume relative to full output."</string>
-    <string name="levels_desktop_hardware_points" formatted="false">"Hardware Volume Attenuation"</string>
+    <string name="levels_desktop_hardware_points" formatted="false">"Hardware volume attenuation"</string>
     <string name="levels_desktop_volume" formatted="false">"Aurora\'s own volume is measured directly. Calibrate at the DAC\'s current hardware volume."</string>
     <string name="location_linux_off" formatted="false">"Location access is off for Aurora. Turn on location services in your desktop\'s privacy settings and allow Aurora, then try again."</string>
     <string name="location_open_windows_settings" formatted="false">"Open Location Settings"</string>
@@ -59,10 +59,10 @@
     <string name="text_close_to_menu_bar_mac" formatted="false">"Close To Menu Bar"</string>
     <string name="text_close_to_menu_bar_detail_mac" formatted="false">"Keep Aurora playing in the menu bar when the window closes. It leaves the Dock until you open it again."</string>
     <string name="text_date_added_56ab7a" formatted="false">"Date Added"</string>
-    <string name="text_device_capabilities_4cac01" formatted="false">"Device Capabilities"</string>
+    <string name="text_device_capabilities_4cac01" formatted="false">"Device capabilities"</string>
     <string name="text_device_exclusive_mode_and_buffer_f2337c" formatted="false">"Device, exclusive mode and buffer"</string>
     <string name="text_exclusive_formats_3dafa8" formatted="false">"Exclusive Formats"</string>
-    <string name="text_exclusive_mode_01d9b2" formatted="false">"Exclusive Mode"</string>
+    <string name="text_exclusive_mode_01d9b2" formatted="false">"Exclusive mode"</string>
     <string name="text_exclusive_mode_is_unavailable_0de552">"Exclusive mode is unavailable: %1$s"</string>
     <string name="text_exclusive_mode_is_unavailable_on_this_device_e51016" formatted="false">"Exclusive mode is unavailable on this device"</string>
     <string name="text_follow_the_playing_cover_5d2e91" formatted="false">"Follow The Playing Cover"</string>
@@ -79,7 +79,7 @@
     <string name="text_open_in_full_page_0ec923" formatted="false">"Open In Full Page"</string>
     <string name="output_dropouts">"Dropouts: %1$s"</string>
     <string name="output_dropouts_detail" formatted="false">"Times the output ran out of audio while playing, since Aurora started. A larger output buffer can help when the computer is busy."</string>
-    <string name="text_output_buffer_61b372" formatted="false">"Output Buffer"</string>
+    <string name="text_output_buffer_61b372" formatted="false">"Output buffer"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"Panel Frost"</string>
     <string name="text_playing_music_af9695" formatted="false">"Playing Music"</string>
     <string name="text_shared_mode_mix_format_4a5bc8" formatted="false">"Shared Mode Mix Format"</string>
@@ -90,8 +90,8 @@
     <string name="text_system_default_follows_the_windows_output_device_even_when_it_cha_5703e0" formatted="false">"System default follows the Windows output device, even when it changes during playback."</string>
     <string name="text_the_audio_output_could_not_be_used_2b7767" formatted="false">"The audio output could not be used"</string>
     <string name="text_the_device_is_in_use_by_the_sound_server_or_another_app_ask_pipew_e1e816" formatted="false">"The device is in use by the sound server or another app. Ask PipeWire or PulseAudio to release it, then turn exclusive mode off and on again."</string>
-    <string name="text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_219b9f" formatted="false">"The sample-rate policy and dither apply in exclusive mode. Shared mode always plays at 48 kHz through the sound server."</string>
-    <string name="text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_caca2d" formatted="false">"The sample-rate policy and dither apply in exclusive mode. Shared mode always plays at the Windows mix format."</string>
+    <string name="text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_219b9f" formatted="false">"The sample rate mode and dither apply in exclusive mode. Shared mode always plays at 48 kHz through the sound server."</string>
+    <string name="text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_caca2d" formatted="false">"The sample rate mode and dither apply in exclusive mode. Shared mode always plays at the Windows mix format."</string>
     <string name="text_the_selected_output_device_was_disconnected_00e44e" formatted="false">"The selected output device was disconnected"</string>
     <string name="text_the_track_could_not_be_decoded_3a23e8" formatted="false">"The track could not be decoded"</string>
     <string name="text_the_track_could_not_be_opened_5719af" formatted="false">"The track could not be opened"</string>
@@ -101,7 +101,7 @@
     <string name="text_using_your_system_accent_colour_89502e" formatted="false">"Using your system accent colour."</string>
     <string name="text_using_your_windows_accent_colour_7d4b4a" formatted="false">"Using your Windows accent colour."</string>
     <string name="text_volume_3b18e8" formatted="false">"Volume"</string>
-    <string name="text_windows_capabilities_0f1fa0" formatted="false">"Windows Capabilities"</string>
+    <string name="text_windows_capabilities_0f1fa0" formatted="false">"Windows capabilities"</string>
     <string name="text_windows_java_2566af">"Windows · Java %1$d"</string>
     <string name="update_desktop_install_failed" formatted="false">"Couldn\'t start the installer. You can also download the update from GitHub."</string>
     <string name="update_desktop_install_note" formatted="false">"Aurora closes while the installer runs. Open it again when setup finishes."</string>

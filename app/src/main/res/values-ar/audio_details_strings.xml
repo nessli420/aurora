@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">\u2067ابحث عن سماعتك\u2069</string>
+    <string name="headphones_database">\u2067قاعدة البيانات\u2069</string>
+    <string name="headphones_use">\u2067استخدم هذه\u2069</string>
+    <string name="rule_priority">\u2067الأولوية\u2069</string>
+</resources>

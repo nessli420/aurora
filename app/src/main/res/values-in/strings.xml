@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">Equalizer IEM</string>
     <string name="setup_task_iem_eq_detail">Tinjau opsi EQ dan penyetelan untuk IEM-mu.</string>
     <string name="setup_task_autoeq">Preset AutoEQ</string>
-    <string name="setup_task_autoeq_detail">Temukan model headphone atau IEM-mu yang tepat di Equalizer.</string>
+    <string name="setup_task_autoeq_detail">Temukan model headphone atau IEM-mu yang tepat.</string>
     <string name="setup_task_advanced">Audio lanjutan</string>
     <string name="setup_task_advanced_detail">Tinjau kontrol pemrosesan dan output.</string>
     <string name="setup_task_merge">Pustaka gabungan</string>

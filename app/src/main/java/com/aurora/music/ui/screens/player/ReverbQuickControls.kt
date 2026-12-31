@@ -1,11 +1,8 @@
 package com.aurora.music.ui.screens.player
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,20 +14,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.aurora.music.ui.theme.Slider
-import androidx.compose.material3.SliderDefaults
-import com.aurora.music.ui.theme.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
@@ -38,8 +31,12 @@ import com.aurora.music.R
 import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.data.ReverbPreset
 import com.aurora.music.localization.appString
+import com.aurora.music.ui.screens.settings.AudioSection
+import com.aurora.music.ui.screens.settings.AudioSlider
 import com.aurora.music.ui.screens.settings.rememberLiveValue
 import com.aurora.music.ui.theme.Motion
+import com.aurora.music.ui.theme.Switch
+import com.aurora.music.ui.theme.TextButton
 import java.text.NumberFormat
 
 internal fun reverbPresetName(id: Int): String = appString(when (id) {
@@ -51,6 +48,12 @@ internal fun reverbPresetName(id: Int): String = appString(when (id) {
     ReverbPreset.LUSH -> R.string.reverb_preset_lush
     else -> R.string.reverb_custom
 })
+
+internal fun reverbSummary(prefs: ReverbPrefs): String = when {
+    !prefs.enabled -> appString(R.string.text_off_e3de5a)
+    prefs.concertPrefs.enabled -> "${concertVenueName(prefs.concertPrefs.venue)} · ${concertSoundName(prefs.concertPrefs.sound)} · ${NumberFormat.getPercentInstance().format(prefs.concertPrefs.amount)}"
+    else -> "${reverbPresetName(prefs.preset)} · ${NumberFormat.getPercentInstance().format(prefs.mix)}"
+}
 
 @Composable
 internal fun ReverbPresetChips(selected: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) =
@@ -84,30 +87,25 @@ internal fun ReverbQuickControls(onOpenSettings: () -> Unit) {
                 colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.onSecondary, checkedTrackColor = accent),
             )
         }
-        AnimatedVisibility(prefs.enabled, enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter()), exit = fadeOut(Motion.exit()) + shrinkVertically(Motion.exit())) {
-            Column {
-                val mix = if (concert.enabled) concert.amount else prefs.mix
-                ReverbModeChips(concert.enabled, Modifier.padding(top = 16.dp)) { on -> save(prefs.copy(concert = concert.copy(enabled = on))) }
-                Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(appString(R.string.reverb_amount), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(NumberFormat.getPercentInstance().format(mix), style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Slider(
-                    value = mix,
-                    onValueChange = { v -> save(if (concert.enabled) prefs.copy(concert = concert.copy(amount = v)) else prefs.copy(mix = v)) },
-                    colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
-                )
-                AnimatedContent(concert.enabled, transitionSpec = { fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit()) }, label = "reverbMode") { inConcert ->
-                    if (inConcert) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ConcertSceneChips(concert) { save(prefs.copy(concert = it)) }
-                        ConcertStyleChips(concert) { save(prefs.copy(concert = it)) }
-                        ConcertPositionPicker(concert) { save(prefs.copy(concert = it)) }
-                        ConcertShowControls(concert) { save(prefs.copy(concert = it)) }
-                    } else ReverbPresetChips(prefs.preset) { id -> save(prefs.withPreset(id)) }
+        AudioSection(prefs.enabled) {
+            val mix = if (concert.enabled) concert.amount else prefs.mix
+            ReverbModeChips(concert.enabled, Modifier.padding(top = 16.dp)) { on -> save(prefs.copy(concert = concert.copy(enabled = on))) }
+            Column(Modifier.padding(top = 12.dp)) {
+                AudioSlider(appString(R.string.reverb_amount), mix, 0f..1f, { NumberFormat.getPercentInstance().format(it) }, tint = accent) { v ->
+                    save(if (concert.enabled) prefs.copy(concert = concert.copy(amount = v)) else prefs.copy(mix = v))
                 }
             }
+            AnimatedContent(concert.enabled, transitionSpec = { fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit()) }, label = "reverbMode") { inConcert ->
+                if (inConcert) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ConcertSceneChips(concert) { save(prefs.copy(concert = it)) }
+                    ConcertStyleChips(concert) { save(prefs.copy(concert = it)) }
+                    ConcertPositionPicker(concert) { save(prefs.copy(concert = it)) }
+                    ConcertLoudness(concert) { save(prefs.copy(concert = it)) }
+                } else ReverbPresetChips(prefs.preset) { id -> save(prefs.withPreset(id)) }
+            }
         }
-        TextButton(onClick = onOpenSettings, modifier = Modifier.padding(top = 4.dp)) { Text(appString(R.string.reverb_more)) }
+        TextButton(onClick = onOpenSettings, modifier = Modifier.padding(top = 4.dp)) {
+            Text(appString(R.string.reverb_more))
+        }
     }
 }

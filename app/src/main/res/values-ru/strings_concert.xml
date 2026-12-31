@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"Верхний ярус"</string>
     <string name="concert_loudness">"Громкость"</string>
     <string name="concert_loudness_value">"%1$s дБ"</string>
-    <string name="concert_crowd">"Публика"</string>
+    <string name="concert_crowd">"Шум публики"</string>
     <string name="concert_earplugs">"Беруши"</string>
     <string name="concert_earplugs_none">"Нет"</string>
     <string name="concert_earplugs_musician">"Для музыкантов"</string>

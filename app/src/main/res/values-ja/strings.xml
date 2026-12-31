@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">IEM イコライザー</string>
     <string name="setup_task_iem_eq_detail">IEM 向けの EQ とチューニングのオプションを確認します。</string>
     <string name="setup_task_autoeq">AutoEQ プリセット</string>
-    <string name="setup_task_autoeq_detail">イコライザーで、ヘッドホンや IEM の正確なモデルを探してください。</string>
+    <string name="setup_task_autoeq_detail">ヘッドホンや IEM の正確なモデルを探してください。</string>
     <string name="setup_task_advanced">高度なオーディオ</string>
     <string name="setup_task_advanced_detail">処理と出力のコントロールを確認します。</string>
     <string name="setup_task_merge">統合ライブラリ</string>

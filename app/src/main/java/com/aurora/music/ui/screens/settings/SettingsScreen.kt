@@ -97,7 +97,6 @@ fun SettingsScreen(
     onOpenNetwork: () -> Unit,
     onOpenConnect: () -> Unit,
     onOpenLoudness: () -> Unit,
-    onOpenAdvancedAudio: () -> Unit,
     onOpenAlarm: () -> Unit,
     onOpenSignalPath: () -> Unit,
     onOpenEq: () -> Unit,
@@ -236,8 +235,6 @@ fun SettingsScreen(
                     val advanced: @Composable () -> Unit = {
                         SettingsRowDivider()
                         SettingsDestinationRow(Icons.Filled.VolumeUp, SettingsDestinations.loudness, onClick = onOpenLoudness)
-                        SettingsRowDivider()
-                        SettingsDestinationRow(Icons.Filled.Tune, SettingsDestinations.advancedAudio, onClick = onOpenAdvancedAudio)
                         SettingsRowDivider()
                         SettingsDestinationRow(Icons.Filled.Route, SettingsDestinations.signalPath, signalSummary, onClick = onOpenSignalPath)
                     }

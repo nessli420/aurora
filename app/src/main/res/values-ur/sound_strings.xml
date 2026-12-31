@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">⁧صوتی اثرات⁩</string>
+    <string name="sound_effects_title">⁧اثرات⁩</string>
+    <string name="sound_more_tools">⁧مزید ٹولز⁩</string>
+    <string name="sound_home_summary">⁧ایکولائزر، ہیڈفون، اثرات اور مزید ٹولز⁩</string>
+    <string name="sound_off_note">⁧بند۔ موسیقی اثرات کے بغیر چلتی ہے۔⁩</string>
+    <string name="sound_on_empty">⁧آن ہے، مگر ابھی کچھ سیٹ نہیں۔⁩</string>
+    <string name="sound_not_bit_perfect">⁧اثرات موسیقی کو بدلتے ہیں، اس لیے آؤٹ پٹ اب بٹ پرفیکٹ نہیں۔⁩</string>
+    <string name="sound_eq_off">⁧ایکولائزر بند ہے۔⁩</string>
+    <string name="sound_turn_on">⁧آن کریں⁩</string>
+    <string name="sound_preamp_auto">⁧پری ایمپ خودکار سیٹ کریں⁩</string>
+    <string name="sound_can_clip">⁧%1$s تک آواز پھٹ سکتی ہے⁩</string>
+    <string name="sound_fix">⁧ٹھیک کریں⁩</string>
+    <string name="sound_headphones_hint">⁧ہموار، درست آواز کے لیے اپنا ہیڈفون چنیں⁩</string>
+    <string name="sound_headphones_rack">⁧ریک آن ہونے پر استعمال نہیں ہوتا۔⁩</string>
+    <string name="sound_edit_rack">⁧ریک میں ترمیم کریں⁩</string>
+    <string name="sound_use_simple">⁧سادہ ایکولائزر استعمال کریں⁩</string>
+    <string name="sound_use_own">⁧Aurora کا ایکولائزر استعمال کریں⁩</string>
+    <string name="sound_warmth">⁧ٹیوب کی گرماہٹ⁩</string>
+    <string name="sound_balance">⁧بیلنس اور چینلز⁩</string>
+    <string name="sound_balance_even">⁧دونوں طرف برابر ہیں⁩</string>
+    <string name="sound_balance_about">⁧ہر طرف کا بیلنس، تاخیر اور لیول۔⁩</string>
+    <string name="sound_width_about">⁧اسٹیریو کو تنگ یا کشادہ کرتا ہے۔⁩</string>
+    <string name="sound_compressor_value">⁧تھریشولڈ %1$s، تناسب %2$s⁩</string>
+    <string name="sound_impulse_choose">⁧امپلس رسپانس چنیں⁩</string>
+    <string name="sound_impulse_remove">⁧امپلس رسپانس ہٹائیں⁩</string>
+    <string name="sound_mono_about">⁧دونوں طرف ایک ہی آواز چلاتا ہے۔⁩</string>
+    <string name="sound_direct_usb">⁧براہ راست USB موسیقی کو بغیر تبدیلی چلاتا ہے، اس لیے یہاں کا کچھ سنائی نہیں دیتا۔⁩</string>
+    <string name="sound_virtualizer">⁧ورچوئلائزر⁩</string>
+    <string name="sound_bass_about">⁧نچلے سُر مضبوط کرتا ہے۔⁩</string>
+    <string name="sound_virtualizer_about">⁧ہیڈفون کی آواز کشادہ کرتا ہے۔⁩</string>
+    <string name="sound_loudness_about">⁧سب کچھ اونچا کرتا ہے۔⁩</string>
+    <string name="tuning_rack_on">\u2067ریک آن ہے، اس لیے اس سے سنائی دینے والی آواز بدلتی ہے۔\u2069</string>
+    <string name="tuning_rack_off">\u2067ریک بند ہے۔ “%1$s” آن کرنے پر تصحیح سنائی دے گی۔\u2069</string>
+    <string name="audio_advanced">\u2067ایڈوانسڈ\u2069</string>
+    <string name="eq_import_sides">\u2067ایکولائزر بائیں اور دائیں کے لیے ایک جیسے نقطے استعمال کرتا ہے، اور اس فائل میں دونوں کے الگ ہیں۔ اسے ہیڈفون کی درستی کے طور پر یا ریک میں استعمال کریں۔\u2069</string>
+    <string name="sound_bit_perfect">⁧بٹ پرفیکٹ آؤٹ پٹ کے دوران یہاں کا کچھ سنائی نہیں دیتا۔⁩</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">Dipakai di %1$s</string>
+    <string name="headphones_boosts">Menaikkan hingga %1$s</string>
+    <string name="headphones_cuts">Menurunkan hingga %1$s</string>
+    <string name="headphones_flat">Headphone ini sudah sesuai dengan target, jadi tidak ada yang perlu dikoreksi.</string>
+    <string name="headphones_sound_off">Efek suara nonaktif, jadi koreksi tidak terdengar.</string>
+    <string name="headphones_cast">Perangkat tujuan transmisi memutar tanpa koreksi.</string>
+    <string name="headphones_play_first">Aurora belum mengenal output Anda. Putar lagu dulu, lalu pilih headphone Anda.</string>
+    <string name="headphones_search">Merek atau model</string>
+    <string name="headphones_hint">Ketik nama headphone, earbud, atau speaker Anda, misalnya:</string>
+    <string name="headphones_kind_all">Semua</string>
+    <string name="headphones_kind_over">Over-ear</string>
+    <string name="headphones_kind_in">In-ear</string>
+    <string name="headphones_kind_earbuds">Earbud</string>
+    <string name="headphones_searching">Mencari di squig.link…</string>
+    <string name="headphones_web_failed">squig.link tidak dapat dijangkau, jadi hanya pustaka terpasang yang dicari.</string>
+    <string name="headphones_retry">Coba lagi</string>
+    <string name="headphones_none">Tidak ada hasil untuk “%1$s”. Coba nama atau nomor modelnya saja.</string>
+    <string name="headphones_none_kind">Tidak ada yang sejenis ini.</string>
+    <string name="headphones_show_all">Tampilkan semua</string>
+    <string name="headphones_loading">Memuat kurva…</string>
+    <string name="headphones_load_failed">Kurva ini tidak dapat dimuat. Periksa koneksi atau pilih hasil lain.</string>
+    <string name="headphones_use_equalizer">Muat ke equalizer</string>
+    <string name="headphones_into_equalizer">Muat hasil ke equalizer saja</string>
+    <string name="headphones_output_changed">Output sekarang %1$s. Tombol ini memasang koreksi di sana.</string>
+    <string name="headphones_in_equalizer">Dimuat ke equalizer</string>
+    <string name="headphones_both">Ini diputar di atas koreksi. Jika keduanya untuk headphone yang sama, simpan satu saja.</string>
+    <string name="headphones_removed">Dihapus</string>
+    <string name="headphones_choices">Target dan basis data</string>
+    <string name="headphones_choices_note">Keduanya hanya berlaku untuk hasil dari squig.link. Koreksi di pustaka sudah jadi.</string>
+    <string name="headphones_harman">Bas lebih penuh. Dibuat dari uji selera kebanyakan pendengar.</string>
+    <string name="headphones_diffuse">Bas lebih ringan. Mengikuti cara suara dari segala arah sampai ke telinga.</string>
+    <string name="headphones_site_main">Koleksi utama, kebanyakan model in-ear.</string>
+    <string name="headphones_site_precog">Pengukuran dari pengulas Precog.</string>
+</resources>

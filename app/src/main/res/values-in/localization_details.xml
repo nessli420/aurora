@@ -77,10 +77,6 @@
         <item quantity="one">%1$d grup</item>
         <item quantity="other">%1$d grup</item>
     </plurals>
-    <plurals name="band_count">
-        <item quantity="one">%1$d band</item>
-        <item quantity="other">%1$d band</item>
-    </plurals>
     <plurals name="bar_count">
         <item quantity="one">%1$d batang</item>
         <item quantity="other">%1$d batang</item>

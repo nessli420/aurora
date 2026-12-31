@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"上层看台"</string>
     <string name="concert_loudness">"响度"</string>
     <string name="concert_loudness_value">"%1$s 分贝"</string>
-    <string name="concert_crowd">"观众"</string>
+    <string name="concert_crowd">"观众声"</string>
     <string name="concert_earplugs">"耳塞"</string>
     <string name="concert_earplugs_none">"无"</string>
     <string name="concert_earplugs_musician">"音乐人耳塞"</string>

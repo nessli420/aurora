@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">फ़्लैट</string>
+    <string name="eq_curve_more_bass">ज़्यादा बेस</string>
+    <string name="eq_curve_less_bass">कम बेस</string>
+    <string name="eq_curve_more_treble">ज़्यादा ट्रेबल</string>
+    <string name="eq_curve_less_treble">कम ट्रेबल</string>
+    <string name="eq_curve_warm">गर्म</string>
+    <string name="eq_curve_bright">चमकदार</string>
+    <string name="eq_curve_late_night">देर रात</string>
+    <string name="eq_curve_small_speakers">छोटे स्पीकर</string>
+    <string name="eq_reset">रीसेट करें</string>
+    <string name="eq_points">बिंदु</string>
+    <string name="eq_point">बिंदु %1$s</string>
+    <string name="eq_add_point">बिंदु जोड़ें</string>
+    <string name="eq_edit_point">बिंदु %1$s बदलें</string>
+    <string name="eq_remove_point">बिंदु %1$s हटाएँ</string>
+    <string name="eq_points_empty">अभी कोई बिंदु नहीं है। बिंदु किसी एक फ़्रीक्वेंसी के आसपास की आवाज़ बढ़ाता या घटाता है।</string>
+    <string name="eq_points_hint">बिंदु को खिसकाने के लिए खींचें। नया जोड़ने के लिए खाली जगह पर दो बार टैप करें।</string>
+    <string name="eq_points_limit">यह इक्वलाइज़र अधिकतम %1$s बिंदु रख सकता है।</string>
+    <string name="eq_sliders_too">स्लाइडर भी इस आवाज़ को बदलते हैं।</string>
+    <string name="eq_show_sliders">स्लाइडर दिखाएँ</string>
+    <string name="eq_show_points">बिंदु दिखाएँ</string>
+    <string name="eq_frequency">फ़्रीक्वेंसी</string>
+    <string name="eq_filter_type">फ़िल्टर का प्रकार</string>
+    <string name="eq_tilt">हाई से लो टिल्ट</string>
+    <string name="eq_graph">इक्वलाइज़र कर्व</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d बिंदु भी इस आवाज़ को बदलता है।</item>
+        <item quantity="other">%1$d बिंदु भी इस आवाज़ को बदलते हैं।</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d स्लाइडर</item>
+        <item quantity="other">%1$d स्लाइडर</item>
+    </plurals>
+</resources>

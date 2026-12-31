@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="correction_title" formatted="false">"Correction de casque"</string>
     <string name="correction_subtitle" formatted="false">"Reste liée à cette sortie et passe avant votre égaliseur ou votre rack, qu\'elle ne modifie jamais."</string>
     <string name="correction_play" formatted="false">"Appliquer la correction"</string>
     <string name="correction_output">"Sortie : %1$s"</string>
     <string name="correction_no_output" formatted="false">"Cette sortie ne peut pas être reconnue plus tard, aucune correction ne peut donc être gardée pour elle."</string>
-    <string name="correction_none" formatted="false">"Cette sortie n\'a pas de correction."</string>
     <string name="correction_bypassed" formatted="false">"Cette sortie joue sans le traitement d\'Aurora, la correction ne s\'entend donc pas en ce moment."</string>
     <string name="correction_note" formatted="false">"Une correction baisse le niveau pour laisser de la place à ses accentuations, la musique est donc moins forte."</string>
-    <string name="correction_without" formatted="false">"La sortie bit-perfect, l\'USB direct et les fichiers originaux envoyés à un appareil réseau jouent sans elle."</string>
-    <string name="correction_from_equalizer">"Faire de %1$s, dans l\'égaliseur, la correction de cette sortie"</string>
+    <string name="correction_from_equalizer">"En faire la correction de cette sortie"</string>
     <string name="correction_from_equalizer_note" formatted="false">"Ses bandes quittent l\'égaliseur pour ne pas agir deux fois."</string>
-    <string name="correction_into" formatted="false">"Utiliser un préréglage comme"</string>
     <string name="correction_into_equalizer_note" formatted="false">"Remplace les bandes paramétriques et le préampli de l\'égaliseur."</string>
     <string name="correction_import" formatted="false">"Importer une correction"</string>
     <string name="correction_name" formatted="false">"Nom de la correction"</string>

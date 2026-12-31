@@ -6,6 +6,7 @@ import com.aurora.music.data.RackEqTextCodec
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.correction.EqFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -19,6 +20,17 @@ internal fun rememberEqFileReader(): suspend () -> EqFile? = {
             EqFile(RackEqTextCodec.text(file.readBytes()), file.name)
         }
     }
+}
+
+// asks where to save; null when nothing was chosen
+internal suspend fun saveEqText(name: String, text: String): String? {
+    val filename = name.filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == ' ' }.trim().take(60).ifBlank { "Aurora EQ" }
+    val file = FilePickers.saveFile(appString(R.string.text_export_parametric_eq_text_39190f), "$filename.${if (text.trimStart().startsWith("{")) "json" else "txt"}") ?: return null
+    return try {
+        withContext(Dispatchers.IO) { file.writeText(text, Charsets.UTF_8) }
+        appString(R.string.text_parametric_eq_text_exported_257cfa)
+    } catch (cancelled: CancellationException) { throw cancelled }
+    catch (failure: Exception) { failure.message ?: appString(R.string.text_could_not_export_eq_text_27ecd7) }
 }
 
 internal fun eqNumber(value: Double): String = String.format(Locale.getDefault(), "%.2f", value)

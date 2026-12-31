@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">ध्वनि प्रभाव</string>
+    <string name="sound_effects_title">प्रभाव</string>
+    <string name="sound_more_tools">और टूल</string>
+    <string name="sound_home_summary">इक्वलाइज़र, हेडफ़ोन, प्रभाव और अन्य टूल</string>
+    <string name="sound_off_note">बंद। संगीत बिना प्रभावों के चलता है।</string>
+    <string name="sound_on_empty">चालू है, पर अभी कुछ सेट नहीं है।</string>
+    <string name="sound_not_bit_perfect">प्रभाव संगीत को बदलते हैं, इसलिए आउटपुट अब बिट-परफ़ेक्ट नहीं है।</string>
+    <string name="sound_eq_off">इक्वलाइज़र बंद है।</string>
+    <string name="sound_turn_on">चालू करें</string>
+    <string name="sound_preamp_auto">प्रीऐम्प अपने आप सेट करें</string>
+    <string name="sound_can_clip">%1$s तक क्लिप हो सकता है</string>
+    <string name="sound_fix">ठीक करें</string>
+    <string name="sound_headphones_hint">सपाट, सुधरी हुई आवाज़ के लिए अपना हेडफ़ोन चुनें</string>
+    <string name="sound_headphones_rack">रैक चालू रहने पर उपयोग नहीं होता।</string>
+    <string name="sound_edit_rack">रैक संपादित करें</string>
+    <string name="sound_use_simple">सरल इक्वलाइज़र इस्तेमाल करें</string>
+    <string name="sound_use_own">Aurora का इक्वलाइज़र इस्तेमाल करें</string>
+    <string name="sound_warmth">ट्यूब की गर्माहट</string>
+    <string name="sound_balance">बैलेंस और चैनल</string>
+    <string name="sound_balance_even">दोनों तरफ़ बराबर हैं</string>
+    <string name="sound_balance_about">हर तरफ़ का बैलेंस, देरी और स्तर।</string>
+    <string name="sound_width_about">स्टीरियो को संकरा या चौड़ा बनाता है।</string>
+    <string name="sound_compressor_value">थ्रेशोल्ड %1$s, रेशियो %2$s</string>
+    <string name="sound_impulse_choose">इम्पल्स रिस्पॉन्स चुनें</string>
+    <string name="sound_impulse_remove">इम्पल्स रिस्पॉन्स हटाएँ</string>
+    <string name="sound_mono_about">दोनों तरफ़ एक ही आवाज़ चलाता है।</string>
+    <string name="sound_direct_usb">डायरेक्ट USB संगीत को बिना बदले चलाता है, इसलिए यहाँ का कुछ सुनाई नहीं देता।</string>
+    <string name="sound_virtualizer">वर्चुअलाइज़र</string>
+    <string name="sound_bass_about">निचले सुर मज़बूत करता है।</string>
+    <string name="sound_virtualizer_about">हेडफ़ोन की आवाज़ चौड़ी करता है।</string>
+    <string name="sound_loudness_about">सब कुछ तेज़ करता है।</string>
+    <string name="tuning_rack_on">रैक चालू है, इसलिए इससे सुनाई देने वाली आवाज़ बदलती है।</string>
+    <string name="tuning_rack_off">रैक बंद है। “%1$s” चालू करने पर करेक्शन सुनाई देगा।</string>
+    <string name="audio_advanced">एडवांस</string>
+    <string name="eq_import_sides">इक्वलाइज़र बाएँ और दाएँ के लिए एक जैसे बिंदु इस्तेमाल करता है, और इस फ़ाइल में दोनों के अलग हैं। इसे हेडफ़ोन सुधार के रूप में या रैक में इस्तेमाल करें।</string>
+    <string name="sound_bit_perfect">जब तक बिट-परफ़ेक्ट आउटपुट चल रहा है, यहाँ का कुछ सुनाई नहीं देता।</string>
+</resources>

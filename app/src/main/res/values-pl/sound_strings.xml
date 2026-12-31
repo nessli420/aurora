@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">Efekty dźwiękowe</string>
+    <string name="sound_effects_title">Efekty</string>
+    <string name="sound_more_tools">Więcej narzędzi</string>
+    <string name="sound_home_summary">Korektor, słuchawki, efekty i więcej narzędzi</string>
+    <string name="sound_off_note">Wyłączone. Muzyka gra bez efektów.</string>
+    <string name="sound_on_empty">Włączone, ale nic nie jest jeszcze ustawione.</string>
+    <string name="sound_not_bit_perfect">Efekty zmieniają muzykę, więc wyjście nie jest już bit-perfect.</string>
+    <string name="sound_eq_off">Korektor jest wyłączony.</string>
+    <string name="sound_turn_on">Włącz</string>
+    <string name="sound_preamp_auto">Ustaw przedwzmacniacz automatycznie</string>
+    <string name="sound_can_clip">Może przesterować o %1$s</string>
+    <string name="sound_fix">Napraw</string>
+    <string name="sound_headphones_hint">Wybierz swoje, aby uzyskać neutralne, skorygowane brzmienie</string>
+    <string name="sound_headphones_rack">Nieużywane, gdy rack jest włączony.</string>
+    <string name="sound_edit_rack">Edytuj rack</string>
+    <string name="sound_use_simple">Użyj prostego korektora</string>
+    <string name="sound_use_own">Użyj korektora Aurory</string>
+    <string name="sound_warmth">Lampowe ciepło</string>
+    <string name="sound_balance">Balans i kanały</string>
+    <string name="sound_balance_even">Obie strony są równe</string>
+    <string name="sound_balance_about">Balans, opóźnienie i poziom każdej strony.</string>
+    <string name="sound_width_about">Zwęża lub poszerza obraz stereo.</string>
+    <string name="sound_compressor_value">Próg %1$s, współczynnik %2$s</string>
+    <string name="sound_impulse_choose">Wybierz odpowiedź impulsową</string>
+    <string name="sound_impulse_remove">Usuń odpowiedź impulsową</string>
+    <string name="sound_mono_about">Odtwarza ten sam dźwięk po obu stronach.</string>
+    <string name="sound_direct_usb">Bezpośrednie USB odtwarza muzykę bez zmian, więc nic stąd nie będzie słychać.</string>
+    <string name="sound_virtualizer">Wirtualizer</string>
+    <string name="sound_bass_about">Wzmacnia niskie tony.</string>
+    <string name="sound_virtualizer_about">Poszerza dźwięk w słuchawkach.</string>
+    <string name="sound_loudness_about">Wszystko gra głośniej.</string>
+    <string name="tuning_rack_on">Rack jest włączony, więc to zmienia to, co słyszysz.</string>
+    <string name="tuning_rack_off">Rack jest wyłączony. Usłyszysz korekcję po włączeniu „%1$s”.</string>
+    <string name="audio_advanced">Zaawansowane</string>
+    <string name="eq_import_sides">Korektor używa tych samych punktów dla lewej i prawej strony, a ten plik ma osobne dla każdej. Użyj go jako korekcji słuchawek albo w racku.</string>
+    <string name="sound_bit_perfect">Dopóki działa wyjście bit-perfect, nic stąd nie będzie słychać.</string>
+</resources>

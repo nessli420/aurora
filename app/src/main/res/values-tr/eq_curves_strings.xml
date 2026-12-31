@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Düz</string>
+    <string name="eq_curve_more_bass">Daha çok bas</string>
+    <string name="eq_curve_less_bass">Daha az bas</string>
+    <string name="eq_curve_more_treble">Daha çok tiz</string>
+    <string name="eq_curve_less_treble">Daha az tiz</string>
+    <string name="eq_curve_warm">Sıcak</string>
+    <string name="eq_curve_bright">Parlak</string>
+    <string name="eq_curve_late_night">Gece geç saat</string>
+    <string name="eq_curve_small_speakers">Küçük hoparlörler</string>
+    <string name="eq_reset">Sıfırla</string>
+    <string name="eq_points">Noktalar</string>
+    <string name="eq_point">Nokta %1$s</string>
+    <string name="eq_add_point">Nokta ekle</string>
+    <string name="eq_edit_point">%1$s. noktayı düzenle</string>
+    <string name="eq_remove_point">%1$s. noktayı kaldır</string>
+    <string name="eq_points_empty">Henüz nokta yok. Nokta, bir frekansın çevresindeki sesi yükseltir veya alçaltır.</string>
+    <string name="eq_points_hint">Taşımak için bir noktayı sürükleyin. Eklemek için boş bir yere çift dokunun.</string>
+    <string name="eq_points_limit">Bu ekolayzer en fazla %1$s nokta alır.</string>
+    <string name="eq_sliders_too">Kaydırıcılar da bu sesi şekillendiriyor.</string>
+    <string name="eq_show_sliders">Kaydırıcıları göster</string>
+    <string name="eq_show_points">Noktaları göster</string>
+    <string name="eq_frequency">Frekans</string>
+    <string name="eq_filter_type">Filtre türü</string>
+    <string name="eq_tilt">Yüksekten alçağa eğim</string>
+    <string name="eq_graph">Ekolayzer eğrisi</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d nokta da bu sesi şekillendiriyor.</item>
+        <item quantity="other">%1$d nokta da bu sesi şekillendiriyor.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d kaydırıcı</item>
+        <item quantity="other">%1$d kaydırıcı</item>
+    </plurals>
+</resources>

@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">\u2067معادل IEM\u2069</string>
     <string name="setup_task_iem_eq_detail">\u2067راجع خيارات المعادل والضبط لسماعات IEM.\u2069</string>
     <string name="setup_task_autoeq">\u2067إعداد AutoEQ المسبق\u2069</string>
-    <string name="setup_task_autoeq_detail">\u2067ابحث عن طراز سماعة الرأس أو IEM بالضبط في المعادل.\u2069</string>
+    <string name="setup_task_autoeq_detail">\u2067ابحث عن طراز سماعة الرأس أو IEM بالضبط.\u2069</string>
     <string name="setup_task_advanced">\u2067الصوت المتقدم\u2069</string>
     <string name="setup_task_advanced_detail">\u2067راجع عناصر التحكم في المعالجة والإخراج.\u2069</string>
     <string name="setup_task_merge">\u2067المكتبة المدمجة\u2069</string>

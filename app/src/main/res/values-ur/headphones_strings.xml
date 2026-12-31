@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_used_on">\u2067%1$s پر استعمال ہوتا ہے\u2069</string>
+    <string name="headphones_boosts">\u2067%1$s تک بڑھاتا ہے\u2069</string>
+    <string name="headphones_cuts">\u2067%1$s تک گھٹاتا ہے\u2069</string>
+    <string name="headphones_flat">\u2067یہ ہیڈ فون پہلے ہی ٹارگٹ کے مطابق ہے، اس لیے درست کرنے کو کچھ نہیں۔\u2069</string>
+    <string name="headphones_sound_off">\u2067صوتی اثرات بند ہیں، اس لیے درستی سنائی نہیں دیتی۔\u2069</string>
+    <string name="headphones_cast">\u2067جس ڈیوائس پر آپ کاسٹ کرتے ہیں وہ درستی کے بغیر چلتی ہے۔\u2069</string>
+    <string name="headphones_play_first">\u2067Aurora ابھی آپ کا آؤٹ پٹ نہیں جانتا۔ پہلے کوئی گانا چلائیں، پھر اپنا ہیڈ فون چنیں۔\u2069</string>
+    <string name="headphones_search">\u2067برانڈ یا ماڈل\u2069</string>
+    <string name="headphones_hint">\u2067اپنے ہیڈ فون، ایئر بڈ یا اسپیکر کا نام لکھیں، مثلاً:\u2069</string>
+    <string name="headphones_kind_all">\u2067سب\u2069</string>
+    <string name="headphones_kind_over">\u2067اوور ایئر\u2069</string>
+    <string name="headphones_kind_in">\u2067ان ایئر\u2069</string>
+    <string name="headphones_kind_earbuds">\u2067ایئر بڈ\u2069</string>
+    <string name="headphones_searching">\u2067squig.link پر تلاش جاری ہے…\u2069</string>
+    <string name="headphones_web_failed">\u2067squig.link تک رسائی نہیں ہوئی، اس لیے صرف انسٹال شدہ لائبریری میں تلاش کیا گیا۔\u2069</string>
+    <string name="headphones_retry">\u2067دوبارہ کوشش کریں\u2069</string>
+    <string name="headphones_none">\u2067”%1$s“ کے لیے کچھ نہیں ملا۔ صرف ماڈل کا نام یا نمبر آزمائیں۔\u2069</string>
+    <string name="headphones_none_kind">\u2067اس قسم کا کچھ نہیں ملا۔\u2069</string>
+    <string name="headphones_show_all">\u2067سب دکھائیں\u2069</string>
+    <string name="headphones_loading">\u2067کرو لوڈ ہو رہا ہے…\u2069</string>
+    <string name="headphones_load_failed">\u2067یہ کرو لوڈ نہیں ہو سکا۔ کنکشن دیکھیں یا کوئی اور نتیجہ چنیں۔\u2069</string>
+    <string name="headphones_use_equalizer">\u2067ایکولائزر میں لوڈ کریں\u2069</string>
+    <string name="headphones_into_equalizer">\u2067نتائج اس کے بجائے ایکولائزر میں لوڈ کریں\u2069</string>
+    <string name="headphones_output_changed">\u2067آؤٹ پٹ اب %1$s ہے۔ بٹن درستی وہیں لگاتا ہے۔\u2069</string>
+    <string name="headphones_in_equalizer">\u2067ایکولائزر میں لوڈ شدہ\u2069</string>
+    <string name="headphones_both">\u2067یہ درستی کے اوپر اضافی چلتا ہے۔ اگر دونوں ایک ہی ہیڈفون کے لیے ہیں تو صرف ایک رکھیں۔\u2069</string>
+    <string name="headphones_removed">\u2067ہٹا دیا گیا\u2069</string>
+    <string name="headphones_choices">\u2067ٹارگٹ اور ڈیٹا بیس\u2069</string>
+    <string name="headphones_choices_note">\u2067دونوں صرف squig.link کے نتائج پر لاگو ہوتے ہیں۔ لائبریری کی درستیاں پہلے سے تیار ہیں۔\u2069</string>
+    <string name="headphones_harman">\u2067بھرپور باس۔ زیادہ تر سامعین کی پسند کے ٹیسٹوں سے بنا۔\u2069</string>
+    <string name="headphones_diffuse">\u2067ہلکا باس۔ چاروں طرف سے آنے والی آواز کان تک جیسے پہنچتی ہے، اس کے مطابق۔\u2069</string>
+    <string name="headphones_site_main">\u2067مرکزی مجموعہ، زیادہ تر ان ایئر ماڈل۔\u2069</string>
+    <string name="headphones_site_precog">\u2067جائزہ کار Precog کی پیمائشیں۔\u2069</string>
+</resources>

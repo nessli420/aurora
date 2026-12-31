@@ -108,7 +108,7 @@ class GeneralSettingsTest {
     private fun RootPage(opened: MutableList<String>, backup: Boolean = true) = SettingsScreen(
         contentPadding = padding, username = "Mara", server = navidrome.server, onBack = {},
         onOpenPlayback = { opened += "playback" }, onOpenOutput = { opened += "output" }, onOpenLoudness = { opened += "loudness" },
-        onOpenAdvancedAudio = { opened += "advanced" }, onOpenSignalPath = { opened += "signal" }, onOpenEq = { opened += "eq" },
+        onOpenSignalPath = { opened += "signal" }, onOpenEq = { opened += "eq" },
         onOpenVisualizer = { opened += "visualizer" }, onOpenSonic = { opened += "sonic" }, onOpenSources = { opened += "sources" },
         onOpenDownloads = { opened += "storage" }, onOpenAppearance = { opened += "appearance" }, onOpenLyricsSettings = { opened += "lyrics" }, onOpenMerge = { opened += "merge" }, onOpenLanguage = { opened += "language" },
         onOpenIntegrations = { opened += "integrations" }, onOpenConnect = { opened += "connect" }, onOpenRoute = { opened += it }, onOpenAbout = { opened += "about" }, onOpenProfile = { opened += "profile" },
@@ -123,10 +123,10 @@ class GeneralSettingsTest {
             scene.click(190f, 428f)
             scene.click(190f, 757f)
             scene.click(190f, 903f)
-            scene.click(190f, 1281f)
-            scene.click(190f, 1476f)
-            scene.click(190f, 1553f)
-            scene.click(190f, 1676f)
+            scene.click(190f, 1208f)
+            scene.click(190f, 1403f)
+            scene.click(190f, 1480f)
+            scene.click(190f, 1603f)
             assertEquals(listOf("accounts", "merge", "output", "loudness", "lyrics", "connect", Routes.SETTINGS_COPY, "integrations"), opened)
             image
         }
@@ -379,7 +379,7 @@ class GeneralSettingsTest {
         }
     }
 
-    @Test fun audioOutputDrivesDeviceExclusiveAndBuffer() {
+    @Test fun audioOutputDrivesDeviceAndExclusive() {
         val player = FakePlayer()
         GeneralSettingsScene("output", height = 1500, player = player) { AudioOutputSettingsScreen(padding, onBack = {}, onOpenSignalPath = {}) }.use { scene ->
             val shared = scene.shot()
@@ -387,8 +387,6 @@ class GeneralSettingsTest {
             assertEquals("dac", player.preferredOutput.value)
             scene.click(400f, 159f)
             assertNull(player.preferredOutput.value)
-            scene.click(231f, 644f)
-            assertEquals(100, scene.await(read = { desktopSettings.outputBufferMs.first() }) { it == 100 })
             scene.click(400f, 497f)
             assertTrue(player.exclusiveOutput.value)
             assertTrue(scene.shot("-exclusive").inkRows() > shared.inkRows())
@@ -411,7 +409,7 @@ class GeneralSettingsTest {
                         CompositionLocalProvider(LocalPlayer provides player) { AudioOutputSettingsScreen(padding, onBack = {}, onOpenSignalPath = {}) }
                     }
                 }
-                listOf(R.string.text_policy_bb9cf1, R.string.text_integer_dither_bca696).forEach { onNodeWithText(appString(it)).assertDoesNotExist() }
+                listOf(R.string.text_mode_a7b93d, R.string.text_integer_dither_bca696).forEach { onNodeWithText(appString(it)).assertDoesNotExist() }
                 onNodeWithText(appString(R.string.resampler_title)).performClick()
                 onNodeWithText(appString(R.string.resampler_minimum)).performClick()
                 waitUntil(timeoutMillis = 5_000) {

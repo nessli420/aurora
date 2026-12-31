@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="headphones_find">查找你的耳机</string>
+    <string name="headphones_database">数据库</string>
+    <string name="headphones_use">使用此项</string>
+    <string name="rule_priority">优先级</string>
+</resources>

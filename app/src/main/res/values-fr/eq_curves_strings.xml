@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Neutre</string>
+    <string name="eq_curve_more_bass">Plus de graves</string>
+    <string name="eq_curve_less_bass">Moins de graves</string>
+    <string name="eq_curve_more_treble">Plus d’aigus</string>
+    <string name="eq_curve_less_treble">Moins d’aigus</string>
+    <string name="eq_curve_warm">Chaud</string>
+    <string name="eq_curve_bright">Brillant</string>
+    <string name="eq_curve_late_night">Tard le soir</string>
+    <string name="eq_curve_small_speakers">Petites enceintes</string>
+    <string name="eq_reset">Réinitialiser</string>
+    <string name="eq_points">Points</string>
+    <string name="eq_point">Point %1$s</string>
+    <string name="eq_add_point">Ajouter un point</string>
+    <string name="eq_edit_point">Modifier le point %1$s</string>
+    <string name="eq_remove_point">Supprimer le point %1$s</string>
+    <string name="eq_points_empty">Aucun point pour l’instant. Un point monte ou baisse le son autour d’une fréquence.</string>
+    <string name="eq_points_hint">Faites glisser un point pour le déplacer. Touchez deux fois un espace vide pour en ajouter un.</string>
+    <string name="eq_points_limit">Cet égaliseur accepte jusqu’à %1$s points.</string>
+    <string name="eq_sliders_too">Les curseurs façonnent aussi ce son.</string>
+    <string name="eq_show_sliders">Voir les curseurs</string>
+    <string name="eq_show_points">Voir les points</string>
+    <string name="eq_frequency">Fréquence</string>
+    <string name="eq_filter_type">Type de filtre</string>
+    <string name="eq_tilt">Pente des aigus vers les graves</string>
+    <string name="eq_graph">Courbe de l’égaliseur</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d point façonne aussi ce son.</item>
+        <item quantity="many">%1$d points façonnent aussi ce son.</item>
+        <item quantity="other">%1$d points façonnent aussi ce son.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d curseur</item>
+        <item quantity="many">%1$d curseurs</item>
+        <item quantity="other">%1$d curseurs</item>
+    </plurals>
+</resources>

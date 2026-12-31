@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_flat">Płaski</string>
+    <string name="eq_curve_more_bass">Więcej basu</string>
+    <string name="eq_curve_less_bass">Mniej basu</string>
+    <string name="eq_curve_more_treble">Więcej wysokich tonów</string>
+    <string name="eq_curve_less_treble">Mniej wysokich tonów</string>
+    <string name="eq_curve_warm">Ciepły</string>
+    <string name="eq_curve_bright">Jasny</string>
+    <string name="eq_curve_late_night">Późna noc</string>
+    <string name="eq_curve_small_speakers">Małe głośniki</string>
+    <string name="eq_reset">Resetuj</string>
+    <string name="eq_points">Punkty</string>
+    <string name="eq_point">Punkt %1$s</string>
+    <string name="eq_add_point">Dodaj punkt</string>
+    <string name="eq_edit_point">Edytuj punkt %1$s</string>
+    <string name="eq_remove_point">Usuń punkt %1$s</string>
+    <string name="eq_points_empty">Brak punktów. Punkt podbija lub obniża dźwięk wokół jednej częstotliwości.</string>
+    <string name="eq_points_hint">Przeciągnij punkt, aby go przesunąć. Stuknij dwukrotnie puste miejsce, aby dodać nowy.</string>
+    <string name="eq_points_limit">Maksymalna liczba punktów w tym korektorze: %1$s.</string>
+    <string name="eq_sliders_too">Suwaki też kształtują ten dźwięk.</string>
+    <string name="eq_show_sliders">Pokaż suwaki</string>
+    <string name="eq_show_points">Pokaż punkty</string>
+    <string name="eq_frequency">Częstotliwość</string>
+    <string name="eq_filter_type">Typ filtra</string>
+    <string name="eq_tilt">Nachylenie od wysokich do niskich</string>
+    <string name="eq_graph">Krzywa korektora</string>
+    <plurals name="eq_points_too">
+        <item quantity="one">%1$d punkt też kształtuje ten dźwięk.</item>
+        <item quantity="few">%1$d punkty też kształtują ten dźwięk.</item>
+        <item quantity="many">%1$d punktów też kształtuje ten dźwięk.</item>
+        <item quantity="other">%1$d punktu też kształtuje ten dźwięk.</item>
+    </plurals>
+    <plurals name="eq_sliders">
+        <item quantity="one">%1$d suwak</item>
+        <item quantity="few">%1$d suwaki</item>
+        <item quantity="many">%1$d suwaków</item>
+        <item quantity="other">%1$d suwaka</item>
+    </plurals>
+</resources>

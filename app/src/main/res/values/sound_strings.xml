@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_effects">Sound effects</string>
+    <string name="sound_effects_title">Effects</string>
+    <string name="sound_more_tools">More tools</string>
+    <string name="sound_home_summary">Equalizer, headphones, effects and more tools</string>
+    <string name="sound_off_note">Off. The music plays without effects.</string>
+    <string name="sound_on_empty">On, but nothing is set yet.</string>
+    <string name="sound_not_bit_perfect">Effects change the music, so the output is no longer bit-perfect.</string>
+    <string name="sound_eq_off">The equalizer is off.</string>
+    <string name="sound_turn_on">Turn on</string>
+    <string name="sound_preamp_auto">Set the preamp automatically</string>
+    <string name="sound_can_clip">Can clip by %1$s</string>
+    <string name="sound_fix">Fix</string>
+    <string name="sound_headphones_hint">Pick yours for a flat, corrected sound</string>
+    <string name="sound_headphones_rack">Not used while the rack is on.</string>
+    <string name="sound_edit_rack">Edit rack</string>
+    <string name="sound_use_simple">Use the simple equalizer</string>
+    <string name="sound_use_own">Use Aurora\'s equalizer</string>
+    <string name="sound_warmth">Tube warmth</string>
+    <string name="sound_balance">Balance &amp; channels</string>
+    <string name="sound_balance_even">Both sides are equal</string>
+    <string name="sound_balance_about">Balance, delay and level of each side.</string>
+    <string name="sound_width_about">Makes the stereo image narrower or wider.</string>
+    <string name="sound_compressor_value">Threshold %1$s, ratio %2$s</string>
+    <string name="sound_impulse_choose">Choose impulse response</string>
+    <string name="sound_impulse_remove">Remove impulse response</string>
+    <string name="sound_mono_about">Plays the same sound on both sides.</string>
+    <string name="sound_direct_usb">Direct USB plays the music untouched, so nothing here is heard.</string>
+    <string name="sound_virtualizer">Virtualizer</string>
+    <string name="sound_bass_about">Makes low notes stronger.</string>
+    <string name="sound_virtualizer_about">Makes headphones sound wider.</string>
+    <string name="sound_loudness_about">Makes everything louder.</string>
+    <string name="tuning_rack_on">The rack is on, so this changes what you hear.</string>
+    <string name="tuning_rack_off">The rack is off. You hear the correction once “%1$s” is on.</string>
+    <string name="audio_advanced">Advanced</string>
+    <string name="eq_import_sides">The equalizer uses the same points for left and right, and this file has its own for each. Use it as a headphone correction or in the rack.</string>
+    <string name="sound_bit_perfect">While bit-perfect output is in use, nothing here is heard.</string>
+</resources>

@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"ऊपरी टियर"</string>
     <string name="concert_loudness">"आवाज़ की तीव्रता"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"भीड़"</string>
+    <string name="concert_crowd">"भीड़ का शोर"</string>
     <string name="concert_earplugs">"ईयरप्लग"</string>
     <string name="concert_earplugs_none">"कोई नहीं"</string>
     <string name="concert_earplugs_musician">"संगीतकार वाले"</string>

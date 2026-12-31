@@ -57,7 +57,7 @@
     <string name="concert_seat_upper">"\u2067بالائی نشستیں\u2069"</string>
     <string name="concert_loudness">"\u2067آواز کی بلندی\u2069"</string>
     <string name="concert_loudness_value">"%1$s dB"</string>
-    <string name="concert_crowd">"\u2067ہجوم\u2069"</string>
+    <string name="concert_crowd">"\u2067ہجوم کا شور\u2069"</string>
     <string name="concert_earplugs">"\u2067ایئر پلگ\u2069"</string>
     <string name="concert_earplugs_none">"\u2067کوئی نہیں\u2069"</string>
     <string name="concert_earplugs_musician">"\u2067موسیقار والے\u2069"</string>

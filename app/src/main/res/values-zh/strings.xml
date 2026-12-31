@@ -63,7 +63,7 @@
     <string name="setup_task_iem_eq">入耳式耳机均衡器</string>
     <string name="setup_task_iem_eq_detail">查看适用于你的入耳式耳机的均衡器和调校选项。</string>
     <string name="setup_task_autoeq">AutoEQ 预设</string>
-    <string name="setup_task_autoeq_detail">在“均衡器”中找到你的耳机的确切型号。</string>
+    <string name="setup_task_autoeq_detail">找到你的耳机的确切型号。</string>
     <string name="setup_task_advanced">高级音频</string>
     <string name="setup_task_advanced_detail">查看处理和输出控件。</string>
     <string name="setup_task_merge">合并的音乐库</string>

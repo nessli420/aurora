@@ -27,8 +27,8 @@ enum class SetupSource(val type: ServerType, val title: Int, val detail: Int) {
 enum class SetupTask(val route: String, val title: Int, val detail: Int) {
     DAC_ACCESS(Routes.SETTINGS_PERMISSIONS, R.string.setup_task_dac_access, R.string.setup_task_dac_access_detail),
     DAC_OUTPUT(Routes.SETTINGS_OUTPUT, R.string.setup_task_dac_output, R.string.setup_task_dac_output_detail),
-    IEM_EQ(Routes.SETTINGS_EQ, R.string.setup_task_iem_eq, R.string.setup_task_iem_eq_detail),
-    AUTO_EQ(Routes.SETTINGS_EQ, R.string.setup_task_autoeq, R.string.setup_task_autoeq_detail),
+    IEM_EQ(Routes.SETTINGS_HEADPHONES, R.string.setup_task_iem_eq, R.string.setup_task_iem_eq_detail),
+    AUTO_EQ(Routes.SETTINGS_HEADPHONES, R.string.setup_task_autoeq, R.string.setup_task_autoeq_detail),
     ADVANCED(Routes.SETTINGS_ADVANCED_AUDIO, R.string.setup_task_advanced, R.string.setup_task_advanced_detail),
     MERGE(Routes.SETTINGS_SOURCES, R.string.setup_task_merge, R.string.setup_task_merge_detail),
     ALARM_ACCESS(Routes.SETTINGS_PERMISSIONS, R.string.setup_task_alarm_access, R.string.setup_task_alarm_access_detail),

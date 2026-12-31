@@ -1,42 +1,35 @@
 package com.aurora.music.ui.screens.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Waves
-import androidx.compose.material3.MaterialTheme
-import com.aurora.music.ui.theme.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
 import com.aurora.music.R
 import com.aurora.music.data.ReverbPrefs
+import com.aurora.music.data.ReverbPreset
 import com.aurora.music.localization.appString
-import com.aurora.music.ui.screens.player.ConcertAirControls
-import com.aurora.music.ui.screens.player.ConcertMeasuredRoom
+import com.aurora.music.ui.components.settingsSide
+import com.aurora.music.ui.screens.player.ConcertAirRows
 import com.aurora.music.ui.screens.player.ConcertPositionPicker
-import com.aurora.music.ui.screens.player.ConcertRoomSliders
-import com.aurora.music.ui.screens.player.ConcertSceneChips
-import com.aurora.music.ui.screens.player.ConcertShowControls
-import com.aurora.music.ui.screens.player.ConcertStyleChips
+import com.aurora.music.ui.screens.player.ConcertRoomRow
+import com.aurora.music.ui.screens.player.ConcertSceneRow
+import com.aurora.music.ui.screens.player.ConcertShowRows
+import com.aurora.music.ui.screens.player.ConcertVenueRows
 import com.aurora.music.ui.screens.player.ReverbModeChips
-import com.aurora.music.ui.screens.player.ReverbPresetChips
+import com.aurora.music.ui.screens.player.reverbPresetName
 import java.text.NumberFormat
 import kotlin.math.exp
 import kotlin.math.ln
@@ -59,16 +52,17 @@ fun ReverbSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     fun hertz(v: Float) = if (v < 1000f) appString(R.string.reverb_value_hz, "%.0f".format(v))
         else appString(R.string.reverb_value_khz, "%.1f".format(v / 1000f))
 
+    val listState = rememberLazyListState()
     Column(Modifier.fillMaxWidth()) {
-        SettingsTopBar(appString(R.string.reverb_title), onBack)
-        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
+        RackTopBar(SettingsDestinations.reverb.label, inner = false, onBack)
+        RackList(contentPadding, listState) {
             item {
                 SettingsGroup {
                     SettingsSwitchRow(Icons.Filled.Waves, appString(R.string.reverb_title), appString(R.string.reverb_summary), prefs.enabled) { on ->
                         save(prefs.copy(enabled = on))
                     }
                     SettingsRowDivider()
-                    ReverbSlider(appString(R.string.reverb_amount), if (concert.enabled) concert.amount else prefs.mix, 0f..1f, label = percent::format) { v ->
+                    AudioSliderRow(appString(R.string.reverb_amount), if (concert.enabled) concert.amount else prefs.mix, 0f..1f, percent::format, audioPercent()) { v ->
                         save(if (concert.enabled) prefs.copy(concert = concert.copy(amount = v)) else prefs.copy(mix = v))
                     }
                 }
@@ -76,83 +70,57 @@ fun ReverbSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             item { SettingsSectionTitle(appString(R.string.reverb_section_style)) }
             item {
                 SettingsGroup {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp)) {
                         ReverbModeChips(concert.enabled) { on -> save(prefs.copy(concert = concert.copy(enabled = on))) }
-                        AudioSection(!concert.enabled) { ReverbPresetChips(prefs.preset) { id -> save(prefs.withPreset(id)) } }
+                        SettingsReveal(!concert.enabled) {
+                            AudioChips(ReverbPreset.ALL.indices.map(::reverbPresetName), prefs.preset, Modifier.padding(top = 8.dp)) { id -> save(prefs.withPreset(id)) }
+                        }
                     }
+                    SettingsReveal(concert.enabled) { ConcertSceneRow(concert) { save(prefs.copy(concert = it)) } }
                 }
             }
             if (concert.enabled) {
-                item { SettingsSectionTitle(appString(R.string.concert_section_scenes)) }
-                item { SettingsGroup { ConcertSceneChips(concert, Modifier.padding(16.dp), label = false) { save(prefs.copy(concert = it)) } } }
                 item { SettingsSectionTitle(appString(R.string.concert_section_venue)) }
+                item { SettingsGroup { ConcertVenueRows(concert) { save(prefs.copy(concert = it)) } } }
+                item { SettingsSectionTitle(appString(R.string.concert_section_position)) }
                 item {
                     SettingsGroup {
-                        ConcertStyleChips(concert, Modifier.padding(16.dp), labelVenue = false) { save(prefs.copy(concert = it)) }
-                        ConcertRoomSliders(concert, Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) { save(prefs.copy(concert = it)) }
+                        ConcertPositionPicker(concert, Modifier.padding(horizontal = settingsSide(), vertical = 16.dp), hint = true) { save(prefs.copy(concert = it)) }
                     }
                 }
-                item { SettingsSectionTitle(appString(R.string.concert_section_position)) }
-                item { SettingsGroup { ConcertPositionPicker(concert, Modifier.padding(16.dp), hint = true) { save(prefs.copy(concert = it)) } } }
                 item { SettingsSectionTitle(appString(R.string.concert_section_show)) }
-                item { SettingsGroup { ConcertShowControls(concert, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), full = true) { save(prefs.copy(concert = it)) } } }
+                item { SettingsGroup { ConcertShowRows(concert) { save(prefs.copy(concert = it)) } } }
                 item { SettingsSectionTitle(appString(R.string.concert_section_air)) }
-                item { SettingsGroup { ConcertAirControls(concert, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { save(prefs.copy(concert = it)) } } }
+                item { SettingsGroup { ConcertAirRows(concert) { save(prefs.copy(concert = it)) } } }
                 item { SettingsSectionTitle(appString(R.string.concert_room)) }
-                item { SettingsGroup { ConcertMeasuredRoom(concert, rooms, Modifier.padding(16.dp)) { save(prefs.copy(concert = it)) } } }
+                item { SettingsGroup { ConcertRoomRow(concert, rooms) { save(prefs.copy(concert = it)) } } }
             } else {
                 item { SettingsSectionTitle(appString(R.string.reverb_section_space)) }
                 item {
                     SettingsGroup {
-                        ReverbSlider(appString(R.string.reverb_decay), prefs.decaySec, 0.2f..12f, log = true, label = ::seconds) { v -> shape { it.copy(decaySec = v) } }
-                        ReverbSlider(appString(R.string.reverb_size), prefs.size, 0f..1f, label = percent::format) { v -> shape { it.copy(size = v) } }
-                        ReverbSlider(appString(R.string.reverb_predelay), prefs.predelayMs, 0f..200f, label = ::millis) { v -> shape { it.copy(predelayMs = v) } }
-                        ReverbSlider(appString(R.string.reverb_early), prefs.early, 0f..1f, label = percent::format) { v -> shape { it.copy(early = v) } }
+                        AudioSliderRow(appString(R.string.reverb_decay), prefs.decaySec, 0.2f..12f, ::seconds, audioTenth(0.2f..12f), ::ln, ::exp) { v -> shape { it.copy(decaySec = v) } }
+                        AudioSliderRow(appString(R.string.reverb_size), prefs.size, 0f..1f, percent::format, audioPercent()) { v -> shape { it.copy(size = v) } }
+                        AudioSliderRow(appString(R.string.reverb_predelay), prefs.predelayMs, 0f..200f, ::millis, audioWhole(0f..200f)) { v -> shape { it.copy(predelayMs = v) } }
+                        AudioSliderRow(appString(R.string.reverb_early), prefs.early, 0f..1f, percent::format, audioPercent()) { v -> shape { it.copy(early = v) } }
                     }
                 }
                 item { SettingsSectionTitle(appString(R.string.reverb_section_tone)) }
                 item {
                     SettingsGroup {
-                        ReverbSlider(appString(R.string.reverb_damping), prefs.damping, 0f..1f, label = percent::format) { v -> shape { it.copy(damping = v) } }
-                        ReverbSlider(appString(R.string.reverb_low_cut), prefs.lowCutHz, 20f..1000f, log = true, label = ::hertz) { v -> shape { it.copy(lowCutHz = v) } }
-                        ReverbSlider(appString(R.string.reverb_high_cut), prefs.highCutHz, 1500f..20000f, log = true, label = ::hertz) { v -> shape { it.copy(highCutHz = v) } }
+                        AudioSliderRow(appString(R.string.reverb_damping), prefs.damping, 0f..1f, percent::format, audioPercent()) { v -> shape { it.copy(damping = v) } }
+                        AudioSliderRow(appString(R.string.reverb_low_cut), prefs.lowCutHz, 20f..1000f, ::hertz, audioWhole(20f..1000f), ::ln, ::exp) { v -> shape { it.copy(lowCutHz = v) } }
+                        AudioSliderRow(appString(R.string.reverb_high_cut), prefs.highCutHz, 1500f..20000f, ::hertz, audioWhole(1500f..20000f), ::ln, ::exp) { v -> shape { it.copy(highCutHz = v) } }
                     }
                 }
                 item { SettingsSectionTitle(appString(R.string.reverb_section_character)) }
                 item {
                     SettingsGroup {
-                        ReverbSlider(appString(R.string.reverb_width), prefs.width, 0f..1.5f, label = percent::format) { v -> shape { it.copy(width = v) } }
-                        ReverbSlider(appString(R.string.reverb_modulation), prefs.modulation, 0f..1f, label = percent::format) { v -> shape { it.copy(modulation = v) } }
+                        AudioSliderRow(appString(R.string.reverb_width), prefs.width, 0f..1.5f, percent::format, audioPercent(0f..1.5f)) { v -> shape { it.copy(width = v) } }
+                        AudioSliderRow(appString(R.string.reverb_modulation), prefs.modulation, 0f..1f, percent::format, audioPercent()) { v -> shape { it.copy(modulation = v) } }
                     }
                 }
             }
-            item {
-                Text(appString(R.string.reverb_note), Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            item { RackNote(appString(R.string.reverb_note)) }
         }
-    }
-}
-
-// drafts the thumb locally so datastore round-trips never make it jump
-@Composable
-private fun ReverbSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float>, log: Boolean = false,
-    label: (Float) -> String, onChange: (Float) -> Unit) {
-    var draft by remember { mutableStateOf<Float?>(null) }
-    val low = range.start; val high = range.endInclusive
-    fun position(v: Float) = if (log) (ln(v / low) / ln(high / low)) else (v - low) / (high - low)
-    fun valueAt(p: Float) = if (log) low * exp(p * ln(high / low)) else low + p * (high - low)
-    val shown = draft ?: value
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Text(label(shown), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Slider(
-            value = position(shown.coerceIn(low, high)),
-            onValueChange = { p -> valueAt(p).also { draft = it; onChange(it) } },
-            onValueChangeFinished = { draft = null },
-            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary),
-        )
     }
 }
