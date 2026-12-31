@@ -1,6 +1,8 @@
 package com.aurora.music.ui.components
 
 import androidx.compose.foundation.combinedClickable
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.data.softTheme
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -56,7 +58,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.HomeFeedItem
 import com.aurora.music.data.HomeFeedSection
-import com.aurora.music.data.ThemeStyle
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
 import com.aurora.music.ui.collection.asCollection
@@ -160,8 +161,8 @@ private fun TrackGridRow(song: Song, onClick: () -> Unit) {
 @Composable
 fun FeedTrackCard(song: Song, width: Dp, onClick: () -> Unit) {
     if (com.aurora.music.ui.theme.restyledLook() != com.aurora.music.data.PageLayout.CLASSIC) return LookCard(song.title, song.artist, song.artworkUrl, song.accent, width, onClick = onClick)
-    val aurora = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
-    val shape = if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
+    val aurora = softTheme(LocalUiPrefs.current.themeStyle)
+    val shape = if (isLightsTheme()) MaterialTheme.shapes.extraSmall else if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
     val inset = if (aurora) 0.dp else 8.dp
     val art = width - inset * 2
     Column(

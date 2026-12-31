@@ -1,5 +1,16 @@
 package com.aurora.music.ui
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import kotlin.math.roundToInt
+import com.aurora.music.data.softTheme
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.lights.LocalLightsShown
+import com.aurora.music.ui.components.LocalLightsStage
+import com.aurora.music.ui.components.LightsStage
+import com.aurora.music.ui.components.LightsFade
+import com.aurora.music.ui.components.LightsBackground
 import com.aurora.music.ui.theme.PartLook
 import com.aurora.music.ui.theme.AppPart
 import com.aurora.music.ui.components.PagePart
@@ -122,11 +133,11 @@ import com.aurora.music.R
 import com.aurora.music.data.BarStyle
 import com.aurora.music.data.DownloadState
 import com.aurora.music.data.GesturePrefs
+import com.aurora.music.data.PlayerStyle
 import com.aurora.music.data.RecapPeriod
 import com.aurora.music.data.RecapWindow
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.TabletSetting
-import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.accountKey
 import com.aurora.music.desktop.audio.availableDevice
 import com.aurora.music.desktop.player.PlayerController
@@ -300,16 +311,18 @@ fun AuroraApp(
     val backDispatcher = remember { BackDispatcher() }
     val language by AppStrings.languageTag.collectAsState()
     CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalBackGestureDispatcher provides backDispatcher) {
+        val stage = remember { LightsStage() }
+        val lights = isLightsTheme()
         // the backdrop runs under the title bar so its glow isn't cut off at the top of the page
-        Box(Modifier.fillMaxSize()) {
-            AmbientBackground()
+        CompositionLocalProvider(LocalLightsStage provides stage.takeIf { lights }) { Box(Modifier.fillMaxSize()) {
+            if (lights) LightsBackground(stage) else AmbientBackground()
             Column(Modifier.fillMaxSize()) {
                 titleBar()
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f).onGloballyPositioned { stage.top = it.positionInRoot().y.roundToInt() }) {
                     key(language) { Shell(navController, owner, backDispatcher::back, shortcuts, fullscreen, onFullscreenChange) }
                 }
             }
-        }
+        } }
     }
 }
 
@@ -556,7 +569,10 @@ private fun Shell(
     val shell = windowLayout.shell(panelRequested = rail && sidePane != null && playerState.hasTrack, panelWidth = panelWidth)
         .let { if (bars == BarStyle.CONSOLE) it.copy(expandedSidebar = false) else it }
     // spotlight and console run their dock edge to edge
-    val dockGap = if (bars == BarStyle.COVER || bars == BarStyle.SPOTLIGHT || bars == BarStyle.CONSOLE) 0.dp else 12.dp
+    val lights = isLightsTheme()
+    // the northern lights have one ground for the whole window, which the pages fade into
+    val lightsFoot = lights && bars == BarStyle.CLASSIC
+    val dockGap = if (lightsFoot || bars == BarStyle.COVER || bars == BarStyle.SPOTLIGHT || bars == BarStyle.CONSOLE) 0.dp else 12.dp
     val libraryReloads by container.libraryReload.collectAsStateWithLifecycle()
     val exploreAvailable = remember(sessionReady, accountEpoch, libraryReloads, offlineMode) { container.repository.canExplore }
     val navLayout = remember(uiPrefs.navLayout, simpleMode, exploreAvailable) {
@@ -568,6 +584,10 @@ private fun Shell(
     val density = LocalDensity.current
     var dockHeight by remember { mutableStateOf(0.dp) }
     val dockVisible = rail && playerState.showsBar
+    val seeThrough = LocalGlass.current
+    val pageFade = if (lightsFoot && dockVisible && !seeThrough) LightsFade else 0.dp
+    LocalLightsStage.current?.let { stage -> SideEffect { stage.side = if (rail) shell.navWidth else 0.dp; stage.end = if (seeThrough && shell.sidePanel) panelWidth + TabletMetrics.WindowInset + TabletMetrics.DividerWidth else 0.dp; stage.covered = playerState.expanded || currentRoute == Routes.SIGN_IN; stage.night = if (playerState.expanded) uiPrefs.playerStyle == PlayerStyle.COVER else currentRoute == Routes.SIGN_IN } }
+    val pagesShown: () -> Boolean = remember(player) { { !playerState.expanded } }
     val detailId = if (currentRoute == Routes.DETAIL) backStackEntry?.arg("id") else null
     val sidebarPlaylists by produceState(emptyList<Playlist>(), sessionReady, session?.server, accountEpoch, libraryReload, offlineMode, playlistsVersion) {
         if (sessionReady == true && session != null) value = runCatching { repository.allPlaylists() }.getOrNull() ?: value
@@ -590,9 +610,9 @@ private fun Shell(
     }
 
     val glass = LocalGlass.current
-    // the opaque player hides the shell once it has slid in, and shows it again before its exit reveals anything
+    // the opaque player hides the shell once it has slid in, and shows it again before its exit reveals anything; a tween of 0 ms skips its delay
     val shellAlpha by animateFloatAsState(if (playerState.expanded) 0f else 1f,
-        if (glass) tween(260) else tween(0, delayMillis = if (playerState.expanded) MotionTokens.SLOW else 0), label = "shellFade")
+        if (glass) tween(260) else tween(if (lights) 1 else 0, delayMillis = if (playerState.expanded) MotionTokens.SLOW else 0), label = "shellFade")
 
     fun navigateTopLevel(route: String) {
         if (navController.currentDestination?.route == route) return
@@ -1298,7 +1318,7 @@ private fun Shell(
         ) {
             if (rail) {
                 Box(Modifier.fillMaxHeight().graphicsLayer { alpha = shellAlpha }
-                    .then(if (dockVisible) Modifier.padding(bottom = dockHeight + dockGap) else Modifier)) {
+                    .then(if (dockVisible) Modifier.padding(bottom = dockHeight + dockGap + pageFade * 0.6f) else Modifier)) {
                     if (shell.expandedSidebar) {
                         TabletSidebar(
                             currentRoute = currentRoute,
@@ -1325,7 +1345,7 @@ private fun Shell(
             }
             Scaffold(
                 modifier = Modifier.graphicsLayer { alpha = shellAlpha }.padding(start = if (rail) shell.navWidth + navGap else 0.dp)
-                    .then(if (dockVisible) Modifier.padding(bottom = dockHeight + dockGap + panelSpacing) else Modifier),
+                    .then(if (dockVisible) Modifier.padding(bottom = if (lightsFoot) dockHeight else dockHeight + dockGap + panelSpacing) else Modifier),
                 containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -1333,7 +1353,7 @@ private fun Shell(
                     if (showChrome && (activeDownloads > 0 || offlineMode || selection.selecting.active)) {
                         Column(
                             Modifier.fillMaxWidth()
-                                .padding(start = gutter, end = gutter, top = 8.dp, bottom = if (dockVisible) 0.dp else 12.dp),
+                                .padding(start = gutter, end = gutter, top = 8.dp, bottom = if (pageFade > 0.dp) pageFade / 2 else if (dockVisible) 0.dp else 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             if (activeDownloads > 0 && !offlineMode) {
@@ -1357,10 +1377,11 @@ private fun Shell(
                         }
                     }
                 },
-            ) { inner ->
+            ) { scaffolding ->
+                val inner = if (pageFade > 0.dp) remember(scaffolding, pageFade) { RaisedPadding(scaffolding, pageFade) } else scaffolding
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).fillMaxHeight()) {
-                        NavHost(
+                        CompositionLocalProvider(LocalLightsShown provides pagesShown) { NavHost(
                             navController = navController,
                             startDestination = startDestination,
                             // the nav host stays on none; screenEnter fades each page in from outside it
@@ -1630,11 +1651,12 @@ private fun Shell(
                                             PaneDivider(listPane, onSave = { scope.launch { desktopSettings.setLibraryListWidth(it) } })
                                             Box(
                                                 Modifier.weight(1f).fillMaxHeight().padding(end = TabletMetrics.WindowInset)
-                                                    .paperClip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                                                    .paperClip(paneShape(lights))
                                                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)),
                                             ) {
                                                 val paneVM = viewModel(key = "library-detail") { DetailViewModel(container) }
-                                                CompositionLocalProvider(LocalPageGutter provides PageMetrics.PaneGutter) {
+                                                // its sky stays in the pane, the list beside it keeps its calm one
+                                                CompositionLocalProvider(LocalPageGutter provides PageMetrics.PaneGutter, LocalLightsStage provides null) {
                                                     PagePart(AppPart.DETAIL) {
                                                         detailContent(null, selected[0], selected[1], paneVM, inner, { if (librarySelection == selected.joinToString(":")) librarySelection = null }, { k, i ->
                                                             if (k in listOf("album", "artist", "playlist")) librarySelection = "$k:$i" else openDetail(k, i)
@@ -1806,7 +1828,7 @@ private fun Shell(
                                             PaneDivider(listPane, onSave = { scope.launch { desktopSettings.setSettingsListWidth(it) } })
                                             Box(
                                                 Modifier.weight(1f).fillMaxHeight().padding(end = TabletMetrics.WindowInset)
-                                                    .paperClip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                                                    .paperClip(paneShape(lights))
                                                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)),
                                             ) {
                                                 CompositionLocalProvider(
@@ -1855,7 +1877,7 @@ private fun Shell(
                                     onOpenDetail = { k, i -> openDetail(k, i) },
                                     onOpenInsights = { w -> navController.navigate("${Routes.INSIGHTS}/${w.period.name}/${w.start}") })
                             }
-                        }
+                        } }
                     }
                     if (rail) {
                         AnimatedVisibility(
@@ -1878,7 +1900,7 @@ private fun Shell(
                     }
                 }
             }
-            if (dockVisible) DockPlayer(player) { live ->
+            if (dockVisible) CompositionLocalProvider(LocalLightsShown provides pagesShown) { DockPlayer(player) { live ->
                 StyledDock(
                     style = bars,
                     djMode = aiDjActive,
@@ -1898,12 +1920,13 @@ private fun Shell(
                     onToggleMute = { player.toggleMute() },
                     onOpenOutput = { showOutput = true },
                     onPane = { showPane(it) },
+                    onOpenSignalPath = { navController.navigate(Routes.SIGNAL_PATH) { launchSingleTop = true } },
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .graphicsLayer { alpha = shellAlpha }
                         .padding(start = dockGap, end = dockGap, bottom = dockGap)
                         .onSizeChanged { dockHeight = with(density) { it.height.toDp() } },
                 )
-            }
+            } }
 
             PlayerTheme(playerState.current.artworkUrl, playerState.current.accent) {
                 // registered when shown so it outranks the nav hosts yet stays below the player's own lyrics handler
@@ -2085,7 +2108,7 @@ private fun DownloadProgressBanner(count: Int) {
     // chunks land every 250 ms per download, so the bar steps rather than restarting a tween each time
     val progress = states.values.mapNotNull { (it as? DownloadState.Downloading)?.progress }
         .let { if (it.isEmpty()) 0f else it.sum() / count.coerceAtLeast(1) }.coerceIn(0f, 1f)
-    val classic = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
+    val classic = softTheme(LocalUiPrefs.current.themeStyle)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2119,6 +2142,11 @@ private fun DownloadProgressBanner(count: Int) {
     }
 }
 
+// what the scaffold leaves free, and the part of a page that fades into the ground
+private class RaisedPadding(private val base: PaddingValues, private val by: androidx.compose.ui.unit.Dp) : PaddingValues by base {
+    override fun calculateBottomPadding() = base.calculateBottomPadding() + by
+}
+
 private suspend fun playlistMutation(block: suspend () -> Boolean): Boolean = try {
     block()
 } catch (e: CancellationException) {
@@ -2126,6 +2154,8 @@ private suspend fun playlistMutation(block: suspend () -> Boolean): Boolean = tr
 } catch (_: Exception) {
     false
 }
+
+private fun paneShape(lights: Boolean) = (if (lights) 14.dp else 28.dp).let { RoundedCornerShape(topStart = it, topEnd = it) }
 
 private const val SUGGESTIONS = 8
 private const val SEEK_STEP_SECONDS = 5

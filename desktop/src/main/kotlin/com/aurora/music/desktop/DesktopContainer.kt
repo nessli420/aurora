@@ -5,6 +5,11 @@ import com.aurora.music.data.remote.ServerMediaAccess
 import com.aurora.music.data.remote.sessionsOf
 import coil3.ImageLoader
 import com.aurora.music.R
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import com.aurora.music.data.ThemeStyle
+import com.aurora.music.util.AppLog
 import com.aurora.music.data.ArtistInfoStore
 import com.aurora.music.data.BackupManager
 import com.aurora.music.data.DEFAULT_SOURCE_PRIORITY
@@ -125,9 +130,18 @@ class DesktopContainer(
         com.aurora.music.util.NativeLibraries.loader = com.aurora.music.desktop.natives.NativeLoader::load
     }
 
-    val settingsStore = SettingsStore(protectedPreferencesStore(paths.settingsFile, storageScope), paths.roaming, paths.staging, ::tellNotSaved)
+    private val storedSettings = protectedPreferencesStore(paths.settingsFile, storageScope)
+    val settingsStore = SettingsStore(storedSettings, paths.roaming, paths.staging, ::tellNotSaved)
     private val savedSessions = settingsStore.savedSessions.stateIn(scope, SharingStarted.Eagerly, emptyList())
     val desktopSettings = DesktopSettings(preferencesStore(paths.desktopSettingsFile, storageScope).keepingOldValues(::tellNotSaved))
+
+    // following the playing cover is a look too: without a stored theme it was chosen for aurora classic, so that one stays
+    suspend fun keepFollowedLook() {
+        if (!desktopSettings.accentFollowsPlaying.first()) return
+        val style = intPreferencesKey("ui_theme_style")
+        runCatching { storedSettings.edit { if (it[style] == null && it[booleanPreferencesKey("ui_theme_lights")] != true) it[style] = ThemeStyle.AURORA } }
+            .onFailure { AppLog.w("DesktopContainer", "The look was not kept", it) }
+    }
 
     private fun tellNotSaved() {
         _sourceErrors.tryEmit(appString(R.string.settings_not_saved))
@@ -443,6 +457,7 @@ class DesktopContainer(
     private val discordDelegate = lazy { com.aurora.music.data.DiscordRpc(settingsStore, scope, discordUser) { url -> com.aurora.music.desktop.player.artworkBytes(url, http, artworkRepository) } }
     val discord by discordDelegate
 
+    val lyricsFonts = com.aurora.music.data.LyricsFonts(java.io.File(paths.local, com.aurora.music.data.LyricsFonts.FOLDER))
     val savedLyrics by lazy { com.aurora.music.search.SavedLyrics(java.io.File(paths.cache, com.aurora.music.search.SAVED_LYRICS)) }
     val librarySearch by lazy { com.aurora.music.search.LibrarySearch(repository, savedLyrics, { geniusClient }, scope, epoch = { accountEpoch.value to libraryReload.value }, maxBitrate = { maxBitrate }) }
 

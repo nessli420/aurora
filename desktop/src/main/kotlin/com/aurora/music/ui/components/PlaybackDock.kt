@@ -95,7 +95,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import com.aurora.music.R
 import com.aurora.music.data.MiniProgress
 import com.aurora.music.data.MiniStyle
-import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.softTheme
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.player.RepeatMode
 import com.aurora.music.localization.appString
@@ -145,7 +145,7 @@ fun PlaybackDock(
 ) {
     val song = state.current
     val ui = LocalUiPrefs.current
-    val classic = ui.themeStyle == ThemeStyle.AURORA
+    val classic = softTheme(ui.themeStyle)
     val colors = MaterialTheme.colorScheme
     val scale = ui.tabletDockScale
     val compact = ui.miniStyle == MiniStyle.COMPACT
@@ -282,6 +282,7 @@ internal fun DockTransport(
     onPlay: Color = MaterialTheme.colorScheme.onPrimary,
     playShape: Shape = IconButtonDefaults.filledShape,
     playIcon: Dp = 26.dp,
+    playSize: Dp = 48.dp,
 ) {
     val colors = MaterialTheme.colorScheme
     val scale = LocalUiPrefs.current.tabletDockScale
@@ -295,7 +296,7 @@ internal fun DockTransport(
         }
         FilledIconButton(
             onClick = onTogglePlay,
-            modifier = Modifier.size((48.dp * scale).coerceAtLeast(36.dp)),
+            modifier = Modifier.size((playSize * scale).coerceAtLeast(36.dp)),
             shape = playShape,
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = play, contentColor = onPlay),
         ) {

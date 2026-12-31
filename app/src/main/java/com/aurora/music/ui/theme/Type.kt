@@ -58,6 +58,9 @@ private val Archivo = exactWeights(R.font.archivo, (100..900 step 100).toList() 
 // and its mono labels are always regular
 private val ChivoMono = exactWeights(R.font.chivo_mono, (100..900 step 100).toList(), heaviest = 400)
 
+// the one place that picks the font of the northern lights. semibold is its heaviest, so text that asks for black stays as calm as the rest
+private val LightsFont = variableFontFamily(R.font.dm_sans, R.font.dm_sans_italic, 100..1000, opticalSize = 14f, heaviest = 600)
+
 fun auroraFontFamily(typeface: Int = AppTypeface.THEME_DEFAULT, style: Int = ThemeStyle.AURORA): FontFamily = when (typeface) {
     AppTypeface.DM_SANS -> DmSans
     AppTypeface.PLUS_JAKARTA_SANS -> PlusJakartaSans
@@ -66,6 +69,7 @@ fun auroraFontFamily(typeface: Int = AppTypeface.THEME_DEFAULT, style: Int = The
         ThemeStyle.RETRO -> FontFamily.Monospace
         ThemeStyle.AERO, ThemeStyle.GLASS -> FontFamily.SansSerif
         ThemeStyle.PAPER -> Archivo
+        ThemeStyle.LIGHTS -> LightsFont
         else -> DmSans
     }
 }
@@ -76,6 +80,7 @@ fun auroraTypography(scale: Float = 1f, style: Int = ThemeStyle.AURORA, typeface
     // paper sets its small labels in chivo mono, the way the website labels its data sheets
     val paper = style == ThemeStyle.PAPER
     val paperMono = paper && AppTypeface.normalize(typeface) == AppTypeface.THEME_DEFAULT
+    val lights = style == ThemeStyle.LIGHTS
     fun t(weight: FontWeight, size: Float, line: Float, letter: Float = 0f, mono: Boolean = false) = TextStyle(
         fontFamily = if (mono && paperMono) ChivoMono else family,
         fontWeight = when {
@@ -86,12 +91,16 @@ fun auroraTypography(scale: Float = 1f, style: Int = ThemeStyle.AURORA, typeface
             paper && size >= 19f -> FontWeight(640)
             paper && weight >= FontWeight.Bold -> FontWeight(720)
             paper && weight == FontWeight.Medium -> FontWeight(if (size == 14f && line == 18f) 600 else 560)
+            lights && weight >= FontWeight.Bold -> FontWeight.SemiBold
             else -> weight
         },
         fontSize = (size * s).sp, lineHeight = (line * s).sp,
         letterSpacing = when {
             style == ThemeStyle.RETRO -> 0f
             style == ThemeStyle.GLASS && size >= 22f -> -0.02f * size
+            lights && joinedLetters() -> 0f
+            lights && size >= 17f -> (if (size >= 26f) -0.04f else -0.025f) * size
+            lights -> 0f
             paper && mono -> 0.01f * size
             paper && size >= 19f -> -0.018f * size
             paper -> 0f

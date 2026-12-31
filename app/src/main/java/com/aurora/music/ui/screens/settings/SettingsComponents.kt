@@ -21,6 +21,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import com.aurora.music.ui.theme.Motion
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavBackStackEntry
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.softTheme
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.ui.theme.isGlassTheme
@@ -120,7 +124,7 @@ fun SettingsTopBar(title: String, onBack: () -> Unit, showBack: Boolean) {
     }
     Row(
         Modifier.fillMaxWidth()
-            .then(if (LocalUiPrefs.current.themeStyle != ThemeStyle.AURORA) Modifier.auroraPanel(RectangleShape) else Modifier)
+            .then(if (softTheme(LocalUiPrefs.current.themeStyle)) Modifier else Modifier.auroraPanel(RectangleShape))
             .padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -319,6 +323,7 @@ internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, ra
         }
         Slider(
             value = value, onValueChange = onValueChange, valueRange = range, steps = steps, onValueChangeFinished = onValueChangeFinished,
+            modifier = Modifier.semantics { contentDescription = title; stateDescription = valueLabel },
             colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary),
         )
     }

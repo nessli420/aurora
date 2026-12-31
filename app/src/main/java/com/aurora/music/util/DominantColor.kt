@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.palette.graphics.Palette
+import com.aurora.music.lights.coverTones
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
@@ -63,6 +64,27 @@ fun rememberDominantTarget(url: String, fallback: Color): State<Color> {
         resolved.value = color ?: fallback
     }
     return resolved
+}
+
+private val toneCache = LruCache<String, IntArray>(128)
+
+// up to eight tones of a cover for the northern lights; the last cover's stay until the next is read
+@Composable
+fun rememberCoverTones(url: String): State<IntArray> {
+    val context = LocalContext.current
+    val tones = remember { mutableStateOf(url.takeIf { it.isNotBlank() }?.let { toneCache.get(it) } ?: IntArray(0)) }
+    LaunchedEffect(url) {
+        if (url.isBlank()) return@LaunchedEffect
+        tones.value = toneCache.get(url) ?: withContext(Dispatchers.IO) {
+            runCatching {
+                val request = ImageRequest.Builder(context).data(url).allowHardware(false).size(96).build()
+                val bitmap = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return@runCatching null
+                val pixels = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+                coverTones(pixels).also { toneCache.put(url, it) }
+            }.getOrNull()
+        } ?: IntArray(0)
+    }
+    return tones
 }
 
 private fun boost(c: Color): Color {

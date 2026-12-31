@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.detail
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.LitTop
+import com.aurora.music.ui.components.TallSky
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +83,8 @@ internal class DetailHead(
     val title: @Composable (@Composable (Modifier) -> Unit) -> Unit,
     val follow: (@Composable () -> Unit)?,
     val tools: @Composable () -> Unit,
+    // which folds the northern lights hang over the page
+    val seed: Int = 0,
 )
 
 @Composable
@@ -139,8 +144,11 @@ private fun ShuffleKey(head: DetailHead, shape: Shape, size: Dp, fill: Modifier 
 private fun SpotlightHeader(head: DetailHead, wide: Boolean, topInset: Dp) {
     val side = pageSide(20.dp)
     val shape = if (isPaperTheme()) MaterialTheme.shapes.large else RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
-    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).paperFrame(shape, { background(head.tint) }, head.tint).padding(top = topInset + 4.dp, start = side, end = side, bottom = 20.dp)) {
+    val lights = isLightsTheme()
+    val corner = if (lights) 20.dp else 24.dp
+    val slab: @Composable (Modifier) -> Unit = { ground -> Column(ground.padding(top = topInset + 4.dp, start = side, end = side, bottom = 20.dp)) {
         HeadBar(head)
+        if (lights) Spacer(Modifier.height(TallSky - 8.dp))
         val controls: @Composable () -> Unit = {
             FlowRow(Modifier.padding(top = 16.dp).alpha(if (head.enabled) 1f else 0.5f), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 // two groups, so a full row wraps the quieter actions together
@@ -153,7 +161,7 @@ private fun SpotlightHeader(head: DetailHead, wide: Boolean, topInset: Dp) {
             }
         }
         if (wide) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            head.artwork(Modifier.size(260.dp), if (head.info.artist) 130.dp else 24.dp)
+            head.artwork(Modifier.size(260.dp), if (head.info.artist) 130.dp else corner)
             Column(Modifier.weight(1f).padding(start = 32.dp)) {
                 HeadTexts(head, MaterialTheme.typography.displayMedium, facts = true)
                 controls()
@@ -161,12 +169,15 @@ private fun SpotlightHeader(head: DetailHead, wide: Boolean, topInset: Dp) {
         } else {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), Alignment.Center) {
                 val art = (maxWidth * 0.68f).coerceAtMost(300.dp)
-                head.artwork(Modifier.size(art), if (head.info.artist) art / 2 else 24.dp)
+                head.artwork(Modifier.size(art), if (head.info.artist) art / 2 else corner)
             }
             HeadTexts(head, MaterialTheme.typography.displaySmall, facts = true)
             controls()
         }
-    }
+    } }
+    // the slab becomes a piece of sky
+    if (lights) LitTop(Modifier.padding(bottom = 8.dp), seed = head.seed) { slab(Modifier.fillMaxWidth()) }
+    else slab(Modifier.fillMaxWidth().padding(bottom = 8.dp).paperFrame(shape, { background(head.tint) }, head.tint))
 }
 
 // a tinted deck with the cover in it, the counts in cells and square keys under them
@@ -183,8 +194,11 @@ private fun ConsoleHeader(head: DetailHead, wide: Boolean, topInset: Dp) {
             Box(Modifier.size(48.dp).spotSurface(key, outlined = true)) { MixKey(head) }
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = side, end = side, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HeadBar(head)
+    val lights = isLightsTheme()
+    Column {
+    if (lights) LitTop(least = topInset + 126.dp, seed = head.seed) { Box(Modifier.padding(top = topInset + 6.dp, start = side, end = side)) { HeadBar(head) } }
+    Column(Modifier.fillMaxWidth().padding(top = if (lights) 0.dp else topInset + 6.dp, start = side, end = side, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!lights) HeadBar(head)
         Row(Modifier.fillMaxWidth().leadPanel(head.tint).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             head.artwork(Modifier.size(art), if (head.info.artist) art / 2 else 12.dp)
             Column(Modifier.weight(1f).padding(start = if (wide) 24.dp else 14.dp)) {
@@ -201,6 +215,7 @@ private fun ConsoleHeader(head: DetailHead, wide: Boolean, topInset: Dp) {
         }
         if (!wide) keys(Modifier.fillMaxWidth())
         FlowRow(itemVerticalAlignment = Alignment.CenterVertically) { Tools(head, mix = false) }
+    }
     }
 }
 
@@ -234,16 +249,26 @@ private fun DriftHeader(head: DetailHead, wide: Boolean, topInset: Dp) {
             Tools(head)
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top = topInset + 4.dp, bottom = 8.dp)) {
-        Box(Modifier.padding(horizontal = side)) { HeadBar(head) }
-        if (wide) Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val lights = isLightsTheme()
+    // the cover floats in the sky, the words under it lie on the snow
+    @Composable
+    fun Sky(content: @Composable () -> Unit) = if (!lights) content() else LitTop(seed = head.seed) {
+        Column(Modifier.padding(top = topInset + 4.dp)) {
+            Box(Modifier.padding(horizontal = side)) { HeadBar(head) }
+            Spacer(Modifier.height(TallSky - 16.dp))
+            content()
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(top = if (lights) 0.dp else topInset + 4.dp, bottom = 8.dp)) {
+        if (!lights) Box(Modifier.padding(horizontal = side)) { HeadBar(head) }
+        if (wide) Sky { Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Floating(head, 248.dp)
             Column(Modifier.weight(1f).padding(start = 48.dp)) {
                 HeadTexts(head, driftType(type.displayLarge, 1.15f), facts = true)
                 tools()
             }
-        } else {
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 32.dp), Alignment.Center) { Floating(head, (maxWidth * 0.62f).coerceAtMost(300.dp)) }
+        } } else {
+            Sky { BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 32.dp), Alignment.Center) { Floating(head, (maxWidth * 0.62f).coerceAtMost(300.dp)) } }
             Column(Modifier.fillMaxWidth().padding(horizontal = side)) {
                 HeadTexts(head, driftType(type.displayLarge), facts = true)
                 tools()

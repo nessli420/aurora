@@ -33,6 +33,8 @@ class CoverHoverAccentTest {
         SingletonImageLoader.setUnsafe(container.imageLoader)
         // a dark custom accent on a dark theme is what readableAccent would lighten
         runBlocking {
+            // the northern lights have an accent of their own
+            container.settingsStore.setThemeStyle(ThemeStyle.AURORA)
             container.settingsStore.setThemeMode(ThemeMode.DARK)
             container.settingsStore.setAccentMode(AccentMode.CUSTOM)
             container.settingsStore.setAccentColor(0xFF0078D4)

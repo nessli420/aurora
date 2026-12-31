@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.platform
 
+import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.DownloadState
 import com.aurora.music.data.DownloadedCollection
 import com.aurora.music.data.DownloadedSong
@@ -130,6 +131,22 @@ class DesktopContainerTest {
                 library.viewModelScope.cancel()
             }
         }
+    }
+
+    @Test fun whoFollowsThePlayingCoverKeepsTheThemeThatDoesIt() = container {
+        suspend fun style() = settingsStore.uiPrefs.first().themeStyle
+        keepFollowedLook()
+        assertEquals(ThemeStyle.LIGHTS, style())
+        desktopSettings.setAccentFollowsPlaying(true)
+        keepFollowedLook()
+        assertEquals(ThemeStyle.AURORA, style())
+        // a theme that was picked is never changed
+        settingsStore.setThemeStyle(ThemeStyle.LIGHTS)
+        keepFollowedLook()
+        assertEquals(ThemeStyle.LIGHTS, style())
+        settingsStore.setThemeStyle(ThemeStyle.PAPER)
+        keepFollowedLook()
+        assertEquals(ThemeStyle.PAPER, style())
     }
 
     @Test fun localSessionSurvivesARestart() {

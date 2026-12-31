@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"북극광"</string>
+    <string name="theme_lights_description">"음악 위에 살아 움직이는 오로라"</string>
+    <string name="theme_lights_detail">"초록과 청록 주름이 섞인 분홍빛 · 밤하늘 또는 극지의 아침 · 원하는 색으로 변경 가능"</string>
+    <string name="theme_classic_name">"Aurora 클래식"</string>
+    <string name="theme_lights_customise">"빛 맞춤 설정"</string>
+    <string name="theme_lights_customise_summary">"색상, 모양, 움직임, 풍경"</string>
+    <string name="theme_lights_colours">"색상"</string>
+    <string name="theme_lights_palette">"팔레트"</string>
+    <string name="theme_lights_cover">"커버에서"</string>
+    <string name="theme_lights_cover_hint">"재생 중인 곡의 커버 색을 사용합니다. 커버가 없으면 팔레트가 표시됩니다."</string>
+    <string name="theme_lights_borealis">"보레알리스"</string>
+    <string name="theme_lights_ember">"잉걸불"</string>
+    <string name="theme_lights_ice">"얼음"</string>
+    <string name="theme_lights_gold">"골드"</string>
+    <string name="theme_lights_main">"주 빛"</string>
+    <string name="theme_lights_second">"보조 빛"</string>
+    <string name="theme_lights_shape">"모양"</string>
+    <string name="theme_lights_folds">"주름"</string>
+    <string name="theme_lights_veil">"베일"</string>
+    <string name="theme_lights_pillars">"기둥"</string>
+    <string name="theme_lights_height">"높이"</string>
+    <string name="theme_lights_movement">"움직임"</string>
+    <string name="theme_lights_still">"정지"</string>
+    <string name="theme_lights_music">"음악에 맞춰 움직이기"</string>
+    <string name="theme_lights_music_summary">"곡이 재생되는 동안 부드럽게 일렁입니다"</string>
+    <string name="theme_lights_landscape">"풍경"</string>
+    <string name="theme_lights_mountains">"산"</string>
+    <string name="theme_lights_sea">"바다"</string>
+    <string name="theme_lights_stars">"별"</string>
+    <string name="theme_lights_stars_summary">"밤하늘에서만"</string>
+    <string name="theme_lights_where">"표시 위치"</string>
+    <string name="theme_lights_seek">"빛"</string>
+    <string name="theme_lights_reset">"기본값으로 되돌리기"</string>
+    <string name="whats_new_lights_body">"새로운 테마: 초록과 청록 주름이 섞인 분홍빛 북극광이 페이지 위, 플레이어의 탐색 막대, 미니 플레이어 위에 나타납니다. 앱의 모양을 바꾼 적이 없다면 이미 켜져 있습니다. 모양의 테마에서 이 테마를 선택하거나 색상, 모양, 움직임을 바꾸거나 익숙한 화면인 Aurora 클래식으로 돌아갈 수 있습니다."</string>
+</resources>

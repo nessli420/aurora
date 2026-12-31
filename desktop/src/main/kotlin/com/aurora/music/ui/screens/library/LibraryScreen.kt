@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.lights.WaveMark
+import com.aurora.music.ui.components.playKeyColors
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.data.softTheme
 import com.aurora.music.ui.components.AtPointer
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.components.coverHairline
@@ -755,6 +759,7 @@ private fun LibTab(label: String, icon: ImageVector, selected: Boolean, iconOnly
                     )
                 }
             }
+            if (isLightsTheme()) return@Column WaveMark(Modifier.padding(top = 2.dp), 20.dp, shown = selected)
             Spacer(Modifier.height(4.dp))
             Box(
                 Modifier.height(3.dp).width(if (bare) 16.dp else 26.dp).graphicsLayer { alpha = on }.paperClip(RoundedCornerShape(50)).background(
@@ -1043,8 +1048,8 @@ private fun SongsTab(
     ) {
         val colors = MaterialTheme.colorScheme
         val white = restyledLook() != PageLayout.CLASSIC
-        val accent = if (white) colors.inverseSurface else colors.primary
-        val onAccent = if (white) colors.inverseOnSurface else colors.onPrimary
+        val accent = if (white) playKeyColors().first else colors.primary
+        val onAccent = if (white) playKeyColors().second else colors.onPrimary
         Row(
             Modifier.paperFrame(RoundedCornerShape(50), { background(Brush.horizontalGradient(listOf(accent, if (white) accent else colors.tertiary))) }, fill = accent)
                 .clickable(enabled = songs.isNotEmpty()) { onPlayAllSongs(false) }
@@ -1457,6 +1462,7 @@ private fun artShape(row: LibRow): Shape = if (row.circle) CircleShape else Roun
         ThemeStyle.RETRO -> 2.dp
         ThemeStyle.AERO -> 5.dp
         ThemeStyle.GLASS -> 18.dp
+        ThemeStyle.LIGHTS -> 7.dp
         else -> 14.dp
     }
 )
@@ -1542,11 +1548,11 @@ internal fun LibCard(row: LibRow, actions: LibActions, onClick: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val aurora = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
+    val aurora = softTheme(LocalUiPrefs.current.themeStyle)
     val cover = restyledLook() == PageLayout.COVER
     val white = cover || restyledLook() == PageLayout.SPOTLIGHT
     val bare = aurora || cover
-    val shape = if (cover) paperSquare(RoundedCornerShape(12.dp)) else if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
+    val shape = if (cover) paperSquare(RoundedCornerShape(12.dp)) else if (isLightsTheme()) MaterialTheme.shapes.extraSmall else if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
     val selected = isSelected(row)
     val showActions = row.menu && (hovered || menuOpen)
     val align = if (row.circle) TextAlign.Center else TextAlign.Start
@@ -1575,11 +1581,11 @@ internal fun LibCard(row: LibRow, actions: LibActions, onClick: () -> Unit) {
                 }
                 if (row.icon == null) Box(
                     Modifier.align(Alignment.BottomEnd).padding(8.dp).size(40.dp).paperClip(CircleShape)
-                        .background(MaterialTheme.colorScheme.let { if (white) it.inverseSurface else it.primary })
+                        .background(if (white) playKeyColors().first else MaterialTheme.colorScheme.primary)
                         .clickable(onClickLabel = appString(R.string.text_play_5d12bd)) { actions.onPlay(row) }
                         .pointerHoverIcon(PointerIcon.Hand),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = MaterialTheme.colorScheme.let { if (white) it.inverseOnSurface else it.onPrimary }, modifier = Modifier.size(22.dp)) }
+                ) { Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = if (white) playKeyColors().second else MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp)) }
             }
             if (row.menu) Box(Modifier.align(Alignment.TopEnd)) { RowMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false }) }
         }

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.search
 
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -766,7 +767,7 @@ private fun TopResultCard(hit: TopHit, pick: RowPick?, onOpen: () -> Unit, onPla
     val shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(themedCorner(24.dp)))
     Box(
         Modifier.fillMaxSize().auroraPanel(shape)
-            .background(Brush.linearGradient(listOf(Color.Transparent, hit.accent.copy(alpha = 0.18f))))
+            .background(Brush.linearGradient(listOf(Color.Transparent, hit.accent.copy(alpha = if (isLightsTheme()) 0.06f else 0.18f))))
             .pressClickable(onClick = if (pick != null) pick::toggle else onOpen).pointerHoverIcon(PointerIcon.Hand)
             .padding(20.dp),
     ) {

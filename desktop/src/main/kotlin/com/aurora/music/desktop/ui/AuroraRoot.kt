@@ -34,6 +34,7 @@ import com.aurora.music.ui.components.LocalCoverHover
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
+import com.aurora.music.ui.lights.LightsPlaying
 import com.aurora.music.ui.theme.AuroraTheme
 import com.aurora.music.ui.theme.GlassLook
 import com.aurora.music.ui.theme.accentSeed
@@ -67,6 +68,7 @@ fun AuroraRoot(
     val tint by rememberDominantColor(target.orEmpty(), if (hovered == null && playing != null) playing.accent else seed)
     // a cover without a palette falls back to the seed, which must stay exact rather than pass through readableAccent
     val playingAccent = tint.takeIf { it != seed }
+    val sounding by remember(player) { player.state.map { Triple(it.current.id, it.current.artworkUrl, it.isPlaying) }.distinctUntilChanged() }.collectAsState(null)
     val follow = uiPrefs.themeMode == ThemeMode.SYSTEM && LocalWindowShown.current
     val atStart = isSystemInDarkTheme()
     val systemDark by produceState(atStart, follow) { if (follow) SystemTheme.changes().collect { value = it } }
@@ -85,6 +87,7 @@ fun AuroraRoot(
     CompositionLocalProvider(LocalDesktopContainer provides container, LocalPlayer provides player, LocalUriHandler provides links,
         com.aurora.music.ui.components.LocalAnimatedCovers provides container.animatedCovers, LocalCoverHover provides hover) {
         AuroraTheme(uiPrefs, systemAccent, playingAccent, translucent, glassLook, systemDark) {
+            sounding?.let { (id, artwork, playing) -> LightsPlaying(id, artwork, playing) }
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val window = WindowLayout(maxWidth.value.toInt(), maxHeight.value.toInt())
                 val margin = uiPrefs.tabletPageMargin - TabletSetting.PAGE_MARGIN.default

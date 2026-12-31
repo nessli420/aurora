@@ -1,5 +1,7 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.lights.WaveMark
 import androidx.compose.animation.AnimatedVisibility
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.animation.animateColorAsState
@@ -66,10 +68,13 @@ import com.aurora.music.util.MotionTokens
 
 @Composable
 fun TabletNavigationRail(currentRoute: String?, items: List<NavMenuItem>, onOpen: (NavMenuItem) -> Unit, onMenu: () -> Unit, onSettings: () -> Unit) {
+    // the northern lights mark the place with the wave alone
+    val lights = isLightsTheme()
+    val chosen = MaterialTheme.colorScheme.run { if (lights) onSurface else primary }
     val colors = NavigationRailItemDefaults.colors(
-        selectedIconColor = MaterialTheme.colorScheme.primary,
-        selectedTextColor = MaterialTheme.colorScheme.primary,
-        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = .18f),
+        selectedIconColor = chosen,
+        selectedTextColor = chosen,
+        indicatorColor = if (lights) Color.Transparent else MaterialTheme.colorScheme.primary.copy(alpha = .18f),
     )
     NavigationRail(
         modifier = Modifier.width(TabletMetrics.RailWidth).fillMaxHeight().windowInsetsPadding(WindowInsets.systemBars),
@@ -84,7 +89,7 @@ fun TabletNavigationRail(currentRoute: String?, items: List<NavMenuItem>, onOpen
                     colors = colors,
                     onClick = { onOpen(item) },
                     icon = { Icon(item.icon, null) },
-                    label = { Text(item.shortLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = { RailLabel(item.shortLabel, currentRoute == item.route) },
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
             }
@@ -94,9 +99,18 @@ fun TabletNavigationRail(currentRoute: String?, items: List<NavMenuItem>, onOpen
             colors = colors,
             onClick = onSettings,
             icon = { Icon(Icons.Filled.Settings, null) },
-            label = { Text(appString(R.string.text_settings_c7f73b), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            label = { RailLabel(appString(R.string.text_settings_c7f73b), currentRoute == Routes.SETTINGS) },
         )
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun RailLabel(label: String, selected: Boolean) {
+    if (!isLightsTheme()) return Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        WaveMark(Modifier.padding(top = 3.dp), width = 20.dp, shown = selected)
     }
 }
 
@@ -182,8 +196,9 @@ fun FoldableMore(items: List<NavMenuItem>, currentRoute: String?, onOpen: (NavMe
 @Composable
 private fun SidebarItem(label: String, icon: ImageVector, selected: Boolean, prominent: Boolean, compact: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val container by animateColorAsState(colors.primary.copy(alpha = if (selected) 0.16f else 0f), Motion.state(), label = "sidebarItem")
-    val content by animateColorAsState(if (selected) colors.primary else if (prominent) colors.onSurface else colors.onSurfaceVariant, Motion.state(), label = "sidebarItemTint")
+    val lights = isLightsTheme()
+    val container by animateColorAsState(colors.primary.copy(alpha = if (selected && !lights) 0.16f else 0f), Motion.state(), label = "sidebarItem")
+    val content by animateColorAsState(if (selected) (if (lights) colors.onSurface else colors.primary) else if (lights) colors.onSurfaceVariant else if (prominent) colors.onSurface else colors.onSurfaceVariant, Motion.state(), label = "sidebarItemTint")
     Row(
         Modifier.fillMaxWidth().padding(vertical = 1.dp).paperClip(CircleShape).background(container)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
@@ -194,6 +209,7 @@ private fun SidebarItem(label: String, icon: ImageVector, selected: Boolean, pro
         Spacer(Modifier.width(14.dp))
         Text(label, style = if (prominent) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
             fontWeight = if (selected || prominent) FontWeight.Bold else FontWeight.Medium, color = content,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (lights) Modifier.weight(1f) else Modifier)
+        if (lights) WaveMark(Modifier.padding(start = 8.dp), width = 20.dp, shown = selected)
     }
 }

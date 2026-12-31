@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"Font And Alignment"</string>
+    <string name="lyrics_look_sample">"The city hums below\nWe sing along tonight\nUntil the morning light"</string>
+    <string name="lyrics_align">"Alignment"</string>
+    <string name="lyrics_align_left">"Left"</string>
+    <string name="lyrics_align_center">"Center"</string>
+    <string name="lyrics_align_right">"Right"</string>
+    <string name="lyrics_align_auto_desc">"Follows the language of the song: right for Persian, Arabic and Hebrew, left for most others."</string>
+    <string name="lyrics_font_app">"Same As The App"</string>
+    <string name="lyrics_font_add">"Add Your Own Font"</string>
+    <string name="lyrics_font_add_desc">"A .ttf or .otf file"</string>
+    <string name="lyrics_font_failed">"This file isn\'t a font Aurora can use."</string>
+</resources>

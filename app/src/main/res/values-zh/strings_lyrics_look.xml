@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"字体和对齐"</string>
+    <string name="lyrics_look_sample">"城市在脚下低语\n今夜我们一起歌唱\n直到清晨的光"</string>
+    <string name="lyrics_align">"对齐方式"</string>
+    <string name="lyrics_align_left">"靠左"</string>
+    <string name="lyrics_align_center">"居中"</string>
+    <string name="lyrics_align_right">"靠右"</string>
+    <string name="lyrics_align_auto_desc">"跟随歌曲的语言：波斯语、阿拉伯语和希伯来语靠右，其他大多数语言靠左。"</string>
+    <string name="lyrics_font_app">"与应用相同"</string>
+    <string name="lyrics_font_add">"添加自己的字体"</string>
+    <string name="lyrics_font_add_desc">".ttf 或 .otf 文件"</string>
+    <string name="lyrics_font_failed">"此文件不是 Aurora 可以使用的字体。"</string>
+</resources>

@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.home
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.HomeTop
+import com.aurora.music.ui.components.bleed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -213,16 +217,19 @@ internal fun HomeConsole(
         val signalModule: @Composable (Modifier) -> Unit = { modifier -> SignalModule(path, modifier, onOpenSignalPath) }
         val weekModule: @Composable (Modifier) -> Unit = { modifier -> WeekModule(week, clock, modifier, onOpenStats) }
 
+        val lights = isLightsTheme()
+        val list = rememberLazyListState()
         LazyColumn(
             Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(start = gutter, end = gutter, top = topInset + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+            state = list,
+            contentPadding = PaddingValues(start = gutter, end = gutter, top = if (lights) 0.dp else topInset + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
             var block = 0
             fun entering(): Modifier = if (block < 3) Modifier.rise(clock, block++) else Modifier
 
             item(key = "top", contentType = "top") {
-                Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(Inset)) {
+                val top: @Composable (Modifier) -> Unit = { place -> Column(place, verticalArrangement = Arrangement.spacedBy(Inset)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ConsoleTitle(
                             listOf(state.feeds.firstOrNull { it.id == state.selectedFeed }?.label ?: sourceLabel, username).filter { it.isNotBlank() }.joinToString(" · "),
@@ -237,7 +244,10 @@ internal fun HomeConsole(
                     }
                     if (state.feeds.size > 1) ConsoleSegments(state.feeds.size, state.feeds.indexOfFirst { it.id == state.selectedFeed }, { state.feeds[it].label },
                         Modifier.widthIn(max = 560.dp), hold = { state.holdFor(state.feeds[it].id, onSelectFeed) }) { onSelectFeed(state.feeds[it].id) }
-                }
+                } }
+                // a low strip of sky, the modules begin on its snow
+                if (lights) HomeTop(Modifier.bleed(gutter), topInset + 150.dp) { top(Modifier.padding(start = gutter, end = gutter, top = topInset + 8.dp, bottom = 64.dp)) }
+                else top(Modifier.padding(bottom = 6.dp))
             }
 
             if (!blank) {
@@ -344,7 +354,7 @@ internal fun HomeConsole(
                 item(key = "feed-more") { HomeFeedMore(state, onLoadMore, onRetry, 0.dp) }
             }
         }
-        StatusBarScrim(Modifier.align(Alignment.TopCenter))
+        LitTopScrim(list, Modifier.align(Alignment.TopCenter))
     }
 }
 

@@ -47,6 +47,23 @@ internal object SettingsSearchIndex {
         e(R.string.layout_detail_title, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
         e(R.string.layout_songs_title, R.string.layout_songs_hint, Routes.SETTINGS_APPEARANCE_LAYOUTS),
         e(R.string.layout_other_title, R.string.layout_other_hint, Routes.SETTINGS_APPEARANCE_LAYOUTS),
+        e(R.string.theme_lights_customise, R.string.theme_lights_customise_summary, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_colours, R.string.theme_lights_cover, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_palette, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_main, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_second, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_shape, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.text_brightness_e1a2b6, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_height, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_movement, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_music, R.string.theme_lights_music_summary, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_landscape, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_stars, R.string.theme_lights_stars_summary, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.text_home_70f8bb, R.string.theme_lights_where, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.text_miniplayer_4adff2, R.string.theme_lights_where, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_reset, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.text_seek_bar_0030d0, null, Routes.SETTINGS_APPEARANCE_PLAYER),
+        e(R.string.text_corners_f1fb13, null, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_waveform_bars_c215c9, null, Routes.SETTINGS_APPEARANCE_PLAYER),
         e(R.string.text_bottom_utilities_8b97ef, R.string.text_speed_lyrics_queue_row_814225, Routes.SETTINGS_APPEARANCE_PLAYER),
         e(R.string.tablet_panel_spacing, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
@@ -111,6 +128,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_add_artist_replacement_1379e2, R.string.text_use_the_replacement_only_for_an_exact_artist_match_da4cc7, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_save_level_samples_c79a47, R.string.text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d, Routes.SETTINGS_LISTENING),
         e(R.string.lyrics_translate, R.string.lyrics_translate_desc, Routes.SETTINGS_LYRICS),
+        e(R.string.lyrics_look_title, R.string.lyrics_font_add, Routes.SETTINGS_LYRICS),
         e(R.string.nav_tabbar_more, null, Routes.SETTINGS_NAV_MENU),
         e(R.string.text_preferred_output_device_7cecb0, null, Routes.SETTINGS_OUTPUT),
         e(R.string.text_independent_output_8bb01a, R.string.text_allow_other_apps_to_play_audio_calls_will_not_pause_aurora_1aac7c, Routes.SETTINGS_OUTPUT),
@@ -209,5 +227,6 @@ internal object SettingsSearchIndex {
     } else emptyList()
 
     // only what the settings show right now, a result for a hidden page would open another one
-    fun shown(simpleMode: Boolean) = if (simpleMode) rows.filter { it.route !in SettingsDestinations.hiddenInSimpleMode } else rows
+    fun shown(simpleMode: Boolean, lights: Boolean = true) =
+        rows.filter { (!simpleMode || it.route !in SettingsDestinations.hiddenInSimpleMode) && (lights || it.route != Routes.SETTINGS_APPEARANCE_LIGHTS) }
 }

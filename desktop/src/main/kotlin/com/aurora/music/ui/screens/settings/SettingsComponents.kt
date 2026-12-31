@@ -10,6 +10,9 @@ import com.aurora.music.ui.components.LookDivider
 import com.aurora.music.ui.components.LookCell
 import com.aurora.music.ui.theme.Motion
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -353,7 +356,7 @@ internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, ra
         }
         Slider(
             value = value, onValueChange = onValueChange, valueRange = range, steps = steps, onValueChangeFinished = onValueChangeFinished,
-            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand).semantics { contentDescription = title; stateDescription = valueLabel },
             colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary),
         )
     }

@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.LocalLightsStage
 import com.aurora.music.R
 import com.aurora.music.desktop.linux.X11MoveResize
 import com.aurora.music.desktop.platform.CaptionFrame
@@ -91,12 +93,18 @@ fun TitleBar(window: ComposeWindow, state: WindowState, caption: CaptionFrame?, 
         nativeHover = caption?.maximizeHovered == true, nativePress = caption?.maximizePressed == true) { caption?.bar = it }
 }
 
+// the words in the bar, which has the night sky behind it on some pages of a light app
+@Composable
+private fun barInk(): Color = if (LocalLightsStage.current?.night == true) Color.White else MaterialTheme.colorScheme.onBackground
+
 // drag: what moves the window, null when the native frame does it
 @Composable
 internal fun TitleBarContent(state: WindowState, drag: Modifier?, onClose: () -> Unit, nativeHover: Boolean = false, nativePress: Boolean = false,
     onBar: (CaptionFrame.Bar) -> Unit = {}) = FrameSides {
     val focused = LocalWindowInfo.current.isWindowFocused
-    val ink = MaterialTheme.colorScheme.onBackground.copy(alpha = if (focused) 0.9f else 0.45f)
+    val ink = barInk().copy(alpha = if (focused) 0.9f else 0.45f)
+    // over the sky the logo is in the ink of the words
+    val lights = isLightsTheme()
     val maximized = state.placement == WindowPlacement.Maximized
     val button = with(LocalDensity.current) { ButtonWidth.roundToPx() }
     Row(
@@ -108,10 +116,10 @@ internal fun TitleBarContent(state: WindowState, drag: Modifier?, onClose: () ->
     ) {
         Row(
             Modifier.weight(1f).fillMaxHeight().then(drag?.pointerInput(state) { detectTapGestures(onDoubleTap = { state.toggleMaximized() }) } ?: Modifier)
-                .padding(start = 14.dp),
+                .padding(start = if (lights && (LocalLightsStage.current?.side ?: 0.dp) > 200.dp) 20.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(rememberVectorPainter(AuroraLogo), null, tint = MaterialTheme.colorScheme.primary.copy(alpha = if (focused) 1f else 0.5f), modifier = Modifier.size(15.dp))
+            Icon(rememberVectorPainter(AuroraLogo), null, tint = if (lights) ink else MaterialTheme.colorScheme.primary.copy(alpha = if (focused) 1f else 0.5f), modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(9.dp))
             Text("Aurora", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = ink)
         }
@@ -140,10 +148,10 @@ private fun WindowState.toggleMaximized() {
 internal fun MacTitleBarContent(modifier: Modifier = Modifier) = FrameSides {
     val focused = LocalWindowInfo.current.isWindowFocused
     Row(modifier.fillMaxWidth().height(MacBarHeight).padding(start = MacLightsWidth), verticalAlignment = Alignment.CenterVertically) {
-        Icon(rememberVectorPainter(AuroraLogo), null, tint = MaterialTheme.colorScheme.primary.copy(alpha = if (focused) 1f else 0.5f), modifier = Modifier.size(14.dp))
+        Icon(rememberVectorPainter(AuroraLogo), null, tint = (if (isLightsTheme()) barInk() else MaterialTheme.colorScheme.primary).copy(alpha = if (focused) 1f else 0.5f), modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(8.dp))
         Text("Aurora", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (focused) 0.9f else 0.45f))
+            color = barInk().copy(alpha = if (focused) 0.9f else 0.45f))
     }
 }
 

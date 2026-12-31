@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.auth
 
+import com.aurora.music.ui.screens.player.HighCurtain
+import com.aurora.music.ui.screens.player.lightsNight
+import com.aurora.music.ui.lights.LightsRoom
+import com.aurora.music.ui.theme.isLightsTheme
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Album
 import com.aurora.music.ui.theme.paperClip
@@ -153,7 +157,8 @@ fun SignInScreen(
     val scroll = rememberScrollState()
     val focus = LocalFocusManager.current
     LaunchedEffect(state.step) { scroll.scrollTo(0) }
-    val palette = darkColorScheme(primary = AuroraRose, onPrimary = Color(0xFF281019),
+    val lights = isLightsTheme()
+    val palette = if (lights) lightsNight() else darkColorScheme(primary = AuroraRose, onPrimary = Color(0xFF281019),
         background = Color(0xFF111216), surface = Color(0xFF1B1D23), surfaceContainerHigh = Color(0xFF24262D),
         onBackground = Color(0xFFF6F2F3), onSurface = Color(0xFFF6F2F3), onSurfaceVariant = Color(0xFFB5B0BA),
         outline = Color(0xFF45434C), outlineVariant = Color(0xFF303139))
@@ -172,7 +177,10 @@ fun SignInScreen(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(palette.background)) {
             val wide = maxWidth >= 1200.dp
-            Box(Modifier.fillMaxWidth().height(280.dp).background(Brush.verticalGradient(listOf(AuroraRose.copy(alpha = .09f), Color.Transparent))))
+            if (lights) {
+                LightsRoom(Modifier.matchParentSize())
+                HighCurtain(shown = true, tall = 320.dp)
+            } else Box(Modifier.fillMaxWidth().height(280.dp).background(Brush.verticalGradient(listOf(AuroraRose.copy(alpha = .09f), Color.Transparent))))
             val brand: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (state.step != AuthStep.TYPE || exit != null) {
@@ -394,6 +402,7 @@ private fun ServerTile(title: String, subtitle: String, icon: ImageVector, modif
 @Composable
 private fun ServerTypeCard(icon: ImageVector, title: String, subtitle: String, enabled: Boolean = true, featured: Boolean = false, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().paperClip(RoundedCornerShape(themedCorner(20.dp)))
+        .then(if (featured && isLightsTheme()) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
         .background(if (featured) AuroraRose.copy(alpha = .10f) else MaterialTheme.colorScheme.surface)
         .border(1.dp, if (featured) AuroraRose.copy(alpha = .3f) else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(themedCorner(20.dp)))
         .pressClickable(enabled = enabled, role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

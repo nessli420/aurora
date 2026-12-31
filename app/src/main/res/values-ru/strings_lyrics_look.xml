@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"Шрифт и выравнивание"</string>
+    <string name="lyrics_look_sample">"Город шумит внизу\nМы поём этой ночью\nДо первых лучей зари"</string>
+    <string name="lyrics_align">"Выравнивание"</string>
+    <string name="lyrics_align_left">"Слева"</string>
+    <string name="lyrics_align_center">"По центру"</string>
+    <string name="lyrics_align_right">"Справа"</string>
+    <string name="lyrics_align_auto_desc">"Зависит от языка песни: по правому краю для персидского, арабского и иврита, по левому для большинства других."</string>
+    <string name="lyrics_font_app">"Как в приложении"</string>
+    <string name="lyrics_font_add">"Добавить свой шрифт"</string>
+    <string name="lyrics_font_add_desc">"Файл .ttf или .otf"</string>
+    <string name="lyrics_font_failed">"Aurora не может использовать этот файл как шрифт."</string>
+</resources>

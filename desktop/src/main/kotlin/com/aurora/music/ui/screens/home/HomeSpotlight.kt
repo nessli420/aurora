@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.home
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.playKeyColors
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -79,6 +81,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.aurora.music.ui.components.rememberLightsSky
+import com.aurora.music.ui.components.LightsHead
 import com.aurora.music.R
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeFeedItem
@@ -191,13 +196,16 @@ internal fun HomeSpotlight(
         val tileColumns = (((width - BlockGap) * 2 / 3 + TileGap) / (TileMinWidth + TileGap)).toInt().coerceAtLeast(1)
         // a column much longer than the grid would leave the tiles' side of the row empty, so it takes the page width instead
         val mixesBeside = split && recent.isNotEmpty() && side.size <= (recent.size + tileColumns - 1) / tileColumns + 2
+        val list = rememberLazyListState()
+        val sky = rememberLightsSky(list, null, ui.lights.onHome)
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = list,
             contentPadding = pagePadding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(PageMetrics.SectionGap),
         ) {
             item(key = "header") {
-                PageHeader(greeting(), titleStyle = MaterialTheme.typography.displaySmall) {
+                LightsHead(sky) { PageHeader(greeting(), titleStyle = MaterialTheme.typography.displaySmall) {
                     if (state.feeds.size > 1) Row(
                         Modifier.widthIn(max = (width - 320.dp).coerceAtLeast(0.dp)).chipScroll(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -205,7 +213,7 @@ internal fun HomeSpotlight(
                         state.feeds.forEach { feed -> SpotlightPill(feed.label, feed.id == state.selectedFeed, onLongClick = state.holdFor(feed.id, onSelectFeed)) { onSelectFeed(feed.id) } }
                     }
                     RecapInboxButton(onOpenNotifications)
-                }
+                } }
             }
             if (onOpenSearch != null) item(key = "search") { HomeSearchBar(onOpenSearch) }
 
@@ -335,6 +343,8 @@ internal fun Modifier.rise(clock: Animatable<Float, AnimationVector1D>, step: In
 @Composable
 internal fun spotlightTint(artUrl: String, accent: Color = Color.Unspecified): Color {
     val colors = MaterialTheme.colorScheme
+    // the northern lights bring the colour, their cards stay snow
+    if (isLightsTheme()) return colors.surfaceContainer
     // a generated cover has no picture to sample; transparent stands for no colour yet
     val cover = if (artUrl.isBlank() || artUrl.startsWith(MIX_COVER_PREFIX)) accent.takeOrElse { Color.Transparent } else rememberDominantColor(artUrl, Color.Transparent).value
     val tinted = lerp(colors.background, cover.copy(alpha = 1f), if (colors.background.luminance() < 0.5f) 0.38f else 0.22f)
@@ -470,9 +480,9 @@ private fun HeroBlock(heroes: List<Hero>, width: Dp, scale: Float, modifier: Mod
                     Spacer(Modifier.height(24.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         // the pill's own ink is what its hover shade is drawn in
-                        CompositionLocalProvider(LocalContentColor provides if (isPaperTheme()) PaperTokens.ink else colors.inverseOnSurface) {
+                        CompositionLocalProvider(LocalContentColor provides if (isPaperTheme()) PaperTokens.ink else playKeyColors().second) {
                             Row(
-                                Modifier.height(button).paperFrame(CircleShape, { background(colors.inverseSurface) }, fill = PaperTokens.rose)
+                                Modifier.height(button).paperFrame(CircleShape, { background(playKeyColors().first) }, fill = PaperTokens.rose)
                                     .pressClickable(role = Role.Button) { onPlay(hero, false) }.pointerHoverIcon(PointerIcon.Hand).padding(start = 18.dp, end = 26.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -574,8 +584,8 @@ private fun FavouriteCard(song: Song, scale: Float, onPlay: () -> Unit) {
                 Text(song.artist, style = MaterialTheme.typography.bodyMedium, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(12.dp))
-            Box(Modifier.size(50.dp * scale).paperFrame(CircleShape, { background(colors.inverseSurface) }, fill = PaperTokens.rose), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = if (square) PaperTokens.ink else colors.inverseOnSurface, modifier = Modifier.size(24.dp * scale))
+            Box(Modifier.size(50.dp * scale).paperFrame(CircleShape, { background(playKeyColors().first) }, fill = PaperTokens.rose), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = if (square) PaperTokens.ink else playKeyColors().second, modifier = Modifier.size(24.dp * scale))
             }
         }
         // a still waveform: nothing on this card seeks

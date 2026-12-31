@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.OfflinePin
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
@@ -56,6 +57,8 @@ object WhatsNewCatalog {
                 // rate shows in the menus only once an account is connected, so this opens the place to do that
                 WhatsNewFeature(Icons.Filled.Star, R.string.whats_new_rating_title, R.string.whats_new_rating_body,
                     Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) { RatingPreview() },
+                WhatsNewFeature(Icons.Filled.Palette, R.string.theme_lights_name, R.string.whats_new_lights_body,
+                    Routes.SETTINGS_APPEARANCE_THEMES) { LightsThemePreview() },
             ),
         ),
         WhatsNewRelease(

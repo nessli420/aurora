@@ -1,5 +1,13 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.data.softTheme
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.lights.WaveMark
+import com.aurora.music.ui.lights.SnowShape
+import com.aurora.music.ui.lights.LightsLine
+import androidx.compose.animation.EnterTransition
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import com.aurora.music.ui.playing.PlaybackArtworkMenu
 
 import androidx.compose.animation.AnimatedVisibility
@@ -52,6 +60,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -126,9 +135,11 @@ fun StyledBars(
 ) {
     val items = tabs.map { tab ->
         val selected = currentRoute == tab.route
-        BarTab(tab.shortLabel, if (selected) tab.selectedIcon else tab.icon, selected, tab.route) { onNavigate(tab.route) }
+        // the dock marks its tab with the wave, not with a filled icon
+        BarTab(tab.shortLabel, if (selected && style != BarStyle.CLASSIC) tab.selectedIcon else tab.icon, selected, tab.route) { onNavigate(tab.route) }
     } + if (moreTab) listOf(BarTab(appString(R.string.text_more_4bab2d), Icons.Filled.MoreHoriz, false, null, onMore)) else emptyList()
     val miniEnter = fadeIn(Motion.enter()) + slideInVertically(Motion.enter()) { it / 3 }
+    if (style == BarStyle.CLASSIC) return LightsDock(state, items, miniEnter, onExpand, onTogglePlay, onToggleLike, onNext, onLongPress, notices, navMenu)
     if (style == BarStyle.CONSOLE) Column(Modifier.fillMaxWidth()) {
         if (notices != null) Column(
             Modifier.fillMaxWidth().chromeScrim().padding(start = 12.dp, end = 12.dp, top = 8.dp),
@@ -173,6 +184,97 @@ fun StyledBars(
     }
 }
 
+// northern lights in classic: one bank of snow at the foot of the screen, the song's lights stand on its edge
+@Composable
+private fun LightsDock(state: PlayerUiState, tabs: List<BarTab>, miniEnter: EnterTransition, onExpand: () -> Unit, onTogglePlay: () -> Unit, onToggleLike: () -> Unit, onNext: () -> Unit,
+    onLongPress: (String) -> Unit, notices: (@Composable () -> Unit)?, navMenu: @Composable () -> Unit) {
+    val ui = LocalUiPrefs.current
+    val colors = MaterialTheme.colorScheme
+    val lit = state.showsBar && ui.miniProgress != MiniProgress.NONE
+    // without its rays the line needs only a little room over the snow
+    val sky = if (!lit) 0.dp else if (ui.lights.inMiniPlayer) 48.dp else 16.dp
+    Column(Modifier.fillMaxWidth().snowScrim((sky - 12.dp).coerceAtLeast(8.dp)), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (notices != null) Column(Modifier.widthIn(max = 960.dp).padding(start = 20.dp, end = 20.dp, top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) { notices() }
+        // the empty pointer input keeps taps beside the buttons from reaching the page under it
+        Box(Modifier.fillMaxWidth().pointerInput(Unit) {}) {
+            if (lit) DockLine(state, Modifier.offset(y = sky - 48.dp))
+            Column(Modifier.padding(top = sky).fillMaxWidth().background(colors.surfaceContainerLow, DockSnow).windowInsetsPadding(WindowInsets.navigationBars).padding(top = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                AnimatedVisibility(state.showsBar, enter = miniEnter, exit = ExitTransition.None) { LightsMini(state, onExpand, onTogglePlay, onToggleLike, onNext) }
+                Box(Modifier.widthIn(max = 640.dp)) {
+                    LightsNav(tabs, onLongPress)
+                    Box(Modifier.align(Alignment.TopStart).padding(start = 8.dp)) { navMenu() }
+                }
+            }
+        }
+    }
+}
+
+private val DockSnow = SnowShape(1)
+
+// the page is gone before the line starts, so its covers don't show through the rays
+@Composable
+private fun Modifier.snowScrim(solid: Dp): Modifier {
+    val base = MaterialTheme.colorScheme.background
+    return drawWithCache {
+        val rise = 24.dp.toPx()
+        val brush = Brush.verticalGradient(0f to base.copy(alpha = 0f), .5f to base.copy(alpha = .7f), 1f to base, startY = -rise, endY = solid.toPx())
+        onDrawBehind { drawRect(brush, Offset(0f, -rise), Size(size.width, size.height + rise)) }
+    }
+}
+
+@Composable
+private fun DockLine(state: PlayerUiState, modifier: Modifier) =
+    LightsLine(state.progressAt(LocalPlaybackPosition.current.value), modifier.readingWay(), seed = state.current.id.hashCode(), playing = state.isPlaying)
+
+@Composable
+private fun LightsMini(state: PlayerUiState, onExpand: () -> Unit, onTogglePlay: () -> Unit, onToggleLike: () -> Unit, onNext: () -> Unit) {
+    val song = state.current
+    val isMix = song.id.startsWith("aurora-mix:")
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val prominent = LocalUiPrefs.current.miniStyle == MiniStyle.PROMINENT
+    Row(
+        Modifier.widthIn(max = 960.dp).fillMaxWidth().clickable(onClick = onExpand).heightIn(min = miniSize(64.dp, 54.dp, 76.dp)).padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlaybackArtworkMenu(song.id, onExpand) { Artwork(song.artworkUrl, song.accent, Modifier.size(miniSize(48.dp, 40.dp, 58.dp)), corner = 10.dp) }
+        Spacer(Modifier.width(12.dp))
+        TrackLabel(state.shown, Modifier.weight(1f)) { track ->
+            MarqueeText(track.title, if (prominent) type.titleLarge else type.titleMedium, colors.onSurface, fontWeight = FontWeight.SemiBold, paused = state.expanded)
+            MarqueeText(track.artist, type.bodyMedium, colors.onSurfaceVariant, paused = state.expanded)
+        }
+        if (LocalUiPrefs.current.miniStyle != MiniStyle.COMPACT && !isMix && LocalCanLike.current(song.id)) {
+            val likeTint by animateColorAsState(if (state.isCurrentLiked) barAccent() else colors.onSurface, label = "barLike")
+            LikeHeart(song, onToggleLike, Modifier.size(44.dp).clip(CircleShape)) {
+                Icon(if (state.isCurrentLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, appString(R.string.text_like_c7e02c),
+                    tint = likeTint, modifier = Modifier.size(24.dp).likePop(state.isCurrentLiked, song.id))
+            }
+        }
+        PlayButton(state.isPlaying, filled = false, onClick = onTogglePlay)
+        if (!isMix) NextButton(onNext)
+    }
+}
+
+@Composable
+private fun LightsNav(tabs: List<BarTab>, onLongPress: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        tabs.forEach { tab ->
+            val tint by animateColorAsState(if (tab.selected) colors.onSurface else colors.onSurfaceVariant, Motion.state(), label = "barTab")
+            Column(
+                Modifier.weight(1f).navHold(tab, onLongPress).heightIn(min = 60.dp).clip(MaterialTheme.shapes.medium)
+                    .clickable(onClickLabel = tab.label, role = Role.Tab, onClick = tab.onClick).padding(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(tab.icon, null, tint = tint, modifier = Modifier.size(24.dp))
+                Text(tab.label, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                WaveMark(Modifier.padding(top = 3.dp), width = 20.dp, shown = tab.selected)
+            }
+        }
+    }
+}
+
 @Composable
 private fun SpotlightMini(state: PlayerUiState, onExpand: () -> Unit, onTogglePlay: () -> Unit, onToggleLike: () -> Unit, onNext: () -> Unit) {
     val song = state.current
@@ -211,7 +313,7 @@ private fun SpotlightMini(state: PlayerUiState, onExpand: () -> Unit, onTogglePl
 @Composable
 private fun SpotlightNav(tabs: List<BarTab>, onLongPress: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val tabShape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) CircleShape else MaterialTheme.shapes.small
+    val tabShape = if (softTheme(LocalUiPrefs.current.themeStyle)) CircleShape else MaterialTheme.shapes.small
     Row(
         Modifier.fillMaxWidth().height(64.dp).barSurface(RoundedCornerShape(32.dp), colors.surface, colors.surfaceContainerHigh).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -389,7 +491,8 @@ private fun DriftCapsule(state: PlayerUiState, tabs: List<BarTab>, onExpand: () 
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                 ) {
                     Icon(tab.icon, tab.label, tint = tint, modifier = Modifier.size(22.dp))
-                    Box(Modifier.size(5.dp).graphicsLayer { alpha = on.value; scaleX = on.value; scaleY = on.value }
+                    if (isLightsTheme()) WaveMark(width = 20.dp, shown = tab.selected)
+                    else Box(Modifier.size(5.dp).graphicsLayer { alpha = on.value; scaleX = on.value; scaleY = on.value }
                         .paperClip(CircleShape).background(colors.primary))
                 }
             }
@@ -526,7 +629,7 @@ private fun Modifier.tinted(shape: Shape, tint: State<Color>): Modifier =
 // outside aurora a floating bar is the theme's own panel, so retro, aero and paper keep their frames
 @Composable
 private fun Modifier.barSurface(shape: Shape, fill: Color, edge: Color): Modifier = when (LocalUiPrefs.current.themeStyle) {
-    ThemeStyle.AURORA -> clip(shape).background(fill).border(1.dp, edge, shape)
+    ThemeStyle.AURORA, ThemeStyle.LIGHTS -> clip(shape).background(fill).border(1.dp, edge, shape)
     ThemeStyle.GLASS -> liquidGlass(LocalGlassBackdrop.current, shape)
     else -> auroraPanel(MaterialTheme.shapes.extraLarge, emphasized = true)
 }

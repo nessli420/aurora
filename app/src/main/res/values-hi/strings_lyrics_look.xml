@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"फ़ॉन्ट और संरेखण"</string>
+    <string name="lyrics_look_sample">"नीचे शहर गुनगुनाता है\nआज रात हम साथ गाते हैं\nसुबह की रोशनी तक"</string>
+    <string name="lyrics_align">"संरेखण"</string>
+    <string name="lyrics_align_left">"बाएँ"</string>
+    <string name="lyrics_align_center">"बीच में"</string>
+    <string name="lyrics_align_right">"दाएँ"</string>
+    <string name="lyrics_align_auto_desc">"गाने की भाषा के अनुसार: फ़ारसी, अरबी और हिब्रू के लिए दाएँ, ज़्यादातर अन्य भाषाओं के लिए बाएँ।"</string>
+    <string name="lyrics_font_app">"ऐप जैसा ही"</string>
+    <string name="lyrics_font_add">"अपना फ़ॉन्ट जोड़ें"</string>
+    <string name="lyrics_font_add_desc">".ttf या .otf फ़ाइल"</string>
+    <string name="lyrics_font_failed">"यह फ़ाइल ऐसा फ़ॉन्ट नहीं है जिसे Aurora इस्तेमाल कर सके।"</string>
+</resources>

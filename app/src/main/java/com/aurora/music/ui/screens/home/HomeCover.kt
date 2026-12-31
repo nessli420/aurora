@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.home
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.HomeTop
+import com.aurora.music.ui.components.OpenSky
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -131,6 +134,8 @@ internal fun HomeCover(
     val clock = rememberEntrance()
     val list = rememberLazyListState()
     val bare = tablet || heroes.isEmpty()
+    // without artwork behind the clock the page opens on the sky
+    val lit = bare && isLightsTheme()
     Box {
         LazyColumn(
             Modifier.fillMaxWidth(), state = list,
@@ -140,18 +145,30 @@ internal fun HomeCover(
             item(key = "top", contentType = "top") {
                 val open = { hero: Hero -> onOpenDetail(hero.kind, hero.id) }
                 val play = { hero: Hero, shuffle: Boolean -> if (hero.kind == "album" && !shuffle) onPlayAlbum(hero.id) else onPlayCollection(hero.kind, hero.id, shuffle) }
-                Box {
+                val bar: @Composable () -> Unit = {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = CoverGutter), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        HomeAvatar(username, avatarUrl, onOpenDrawer)
+                        Box(Modifier.weight(1f)) {
+                            if (state.feeds.size > 1) CoverChoice(state.feeds.map { it.id to it.label }, state.selectedFeed, filled = true,
+                                onHold = state.holdFor("library", onSelectFeed), onSelect = onSelectFeed)
+                        }
+                        RecapInboxButton(onOpenNotifications)
+                        IconPill(Icons.Outlined.Settings, appString(R.string.text_settings_c7f73b), onClick = onOpenSettings)
+                    }
+                }
+                if (lit) Column {
+                    HomeTop {
+                        Column(Modifier.padding(top = topInset + 8.dp, bottom = 40.dp)) {
+                            bar()
+                            CoverTitle(greeting(), Modifier.padding(start = CoverGutter, end = CoverGutter, top = OpenSky))
+                        }
+                    }
+                    if (tablet && heroes.isNotEmpty()) WideLead(heroes, 236.dp * ui.tabletHeroScale, clock, open, play)
+                }
+                else Box {
                     if (!bare) Lead(heroes, topInset, clock, open, play)
                     Column(Modifier.padding(top = topInset + 8.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = CoverGutter), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            HomeAvatar(username, avatarUrl, onOpenDrawer)
-                            Box(Modifier.weight(1f)) {
-                                if (state.feeds.size > 1) CoverChoice(state.feeds.map { it.id to it.label }, state.selectedFeed, filled = true,
-                                    onHold = state.holdFor("library", onSelectFeed), onSelect = onSelectFeed)
-                            }
-                            RecapInboxButton(onOpenNotifications)
-                            IconPill(Icons.Outlined.Settings, appString(R.string.text_settings_c7f73b), onClick = onOpenSettings)
-                        }
+                        bar()
                         if (bare) CoverTitle(greeting(), Modifier.padding(start = CoverGutter, end = CoverGutter, top = 16.dp))
                         if (tablet && heroes.isNotEmpty()) WideLead(heroes, 236.dp * ui.tabletHeroScale, clock, open, play)
                     }
@@ -227,8 +244,9 @@ internal fun HomeCover(
             }
         }
         // the artwork carries the status bar itself until it has scrolled away
-        val past by remember(list) { derivedStateOf { list.firstVisibleItemIndex > 0 } }
-        AnimatedVisibility(bare || past, Modifier.align(Alignment.TopCenter), enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) { StatusBarScrim() }
+        val far = with(androidx.compose.ui.platform.LocalDensity.current) { 180.dp.roundToPx() }
+        val past by remember(list, lit, far) { derivedStateOf { list.firstVisibleItemIndex > 0 || lit && list.firstVisibleItemScrollOffset > far } }
+        AnimatedVisibility(bare && !lit || past, Modifier.align(Alignment.TopCenter), enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) { StatusBarScrim() }
     }
 }
 

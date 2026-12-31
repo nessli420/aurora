@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,6 +46,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.aurora.music.R
 import com.aurora.music.data.Lyrics
+import com.aurora.music.data.joinsLetters
+import com.aurora.music.data.lyricsSide
+import com.aurora.music.data.readsRightToLeft
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.localization.appPlural
@@ -147,18 +151,25 @@ private fun NowLines(p: PlayerParts, modifier: Modifier) {
     }
     val lines = lyrics?.takeIf { it.synced }?.lines.orEmpty()
     val at = lines.indexOfLast { it.startMs >= 0 && it.startMs <= p.state.positionSec * 1000 }
+    val prefs = LocalUiPrefs.current
+    val side = remember(lyrics, prefs.lyricsAlign) { if (lines.isEmpty()) 0f else lyricsSide(prefs.lyricsAlign, readsRightToLeft(lines.map { it.displayText })) }
+    val wide = if (side == 0f) Modifier else Modifier.fillMaxWidth()
+    val face = lyricsFace(prefs.lyricsFont)
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
         val size = minOf(maxHeight.value / 4.6f, maxWidth.value / 19f).coerceIn(16f, 38f)
         Column(
-            Modifier.paperClip(MaterialTheme.shapes.small)
+            wide.paperClip(MaterialTheme.shapes.small)
                 .clickable(onClickLabel = PlayerPane.LYRICS.label, role = Role.Button) { p.showPane(PlayerPane.LYRICS, true) }.pointerHoverIcon(PointerIcon.Hand),
         ) {
             if (lines.isEmpty()) Text(PlayerPane.LYRICS.label, style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
-            else for (step in -1..1) Text(
-                lines.getOrNull(at + step)?.displayText.orEmpty(),
-                fontSize = size.sp, lineHeight = (size * 1.2f).sp, fontWeight = FontWeight.Black, letterSpacing = (-0.03).em, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = colors.onSurface.copy(alpha = if (step == 0) 1f else if (step < 0) 0.26f else 0.46f), modifier = Modifier.padding(bottom = 6.dp),
-            )
+            else for (step in -1..1) {
+                val line = lines.getOrNull(at + step)?.displayText.orEmpty()
+                Text(
+                    line, fontSize = size.sp, lineHeight = face.lineHeight((size * 1.2f).sp), fontFamily = face.family, fontWeight = if (face.own) face.weight else FontWeight.Black,
+                    letterSpacing = if (joinsLetters(line)) 0.em else (-0.03).em, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = lyricsTextAlign(side), style = face.style(),
+                    color = colors.onSurface.copy(alpha = if (step == 0) 1f else if (step < 0) 0.26f else 0.46f), modifier = wide.padding(bottom = 6.dp),
+                )
+            }
         }
     }
 }

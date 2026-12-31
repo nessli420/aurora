@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_look_title">"Yazı tipi ve hizalama"</string>
+    <string name="lyrics_look_sample">"Şehir aşağıda mırıldanır\nBu gece birlikte söyleriz\nSabahın ışığına kadar"</string>
+    <string name="lyrics_align">"Hizalama"</string>
+    <string name="lyrics_align_left">"Sol"</string>
+    <string name="lyrics_align_center">"Orta"</string>
+    <string name="lyrics_align_right">"Sağ"</string>
+    <string name="lyrics_align_auto_desc">"Şarkının diline uyar: Farsça, Arapça ve İbranice için sağa, diğer dillerin çoğu için sola hizalar."</string>
+    <string name="lyrics_font_app">"Uygulamayla aynı"</string>
+    <string name="lyrics_font_add">"Kendi yazı tipini ekle"</string>
+    <string name="lyrics_font_add_desc">"Bir .ttf veya .otf dosyası"</string>
+    <string name="lyrics_font_failed">"Bu dosya Aurora’nın kullanabileceği bir yazı tipi değil."</string>
+</resources>

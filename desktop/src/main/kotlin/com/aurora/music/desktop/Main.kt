@@ -112,6 +112,7 @@ fun main() {
     val settings = container.desktopSettings
     if (HostPlatform.isMac) applyMacRenderer(runBlocking { settings.macMetalRenderer.first() })
     val (language, savedWindow, initialPrefs) = runBlocking {
+        container.keepFollowedLook()
         Triple(settings.languageTag.first(), settings.window.first(), container.settingsStore.uiPrefs.first())
     }
     // paper is flat paper like the website, so it keeps the window opaque whatever the translucency setting says

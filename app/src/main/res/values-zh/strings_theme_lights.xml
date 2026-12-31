@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"北极光"</string>
+    <string name="theme_lights_description">"音乐之上流动的极光"</string>
+    <string name="theme_lights_detail">"粉色光芒，夹着绿色与青色的褶皱 · 夜空或极地清晨 · 颜色由你决定"</string>
+    <string name="theme_classic_name">"Aurora 经典"</string>
+    <string name="theme_lights_customise">"自定义极光"</string>
+    <string name="theme_lights_customise_summary">"颜色、形状、动态和风景"</string>
+    <string name="theme_lights_colours">"颜色"</string>
+    <string name="theme_lights_palette">"调色板"</string>
+    <string name="theme_lights_cover">"取自封面"</string>
+    <string name="theme_lights_cover_hint">"使用正在播放歌曲的封面颜色。没有封面时显示你的调色板。"</string>
+    <string name="theme_lights_borealis">"北境"</string>
+    <string name="theme_lights_ember">"余烬"</string>
+    <string name="theme_lights_ice">"冰"</string>
+    <string name="theme_lights_gold">"金"</string>
+    <string name="theme_lights_main">"主光"</string>
+    <string name="theme_lights_second">"次光"</string>
+    <string name="theme_lights_shape">"形状"</string>
+    <string name="theme_lights_folds">"褶皱"</string>
+    <string name="theme_lights_veil">"薄纱"</string>
+    <string name="theme_lights_pillars">"光柱"</string>
+    <string name="theme_lights_height">"高度"</string>
+    <string name="theme_lights_movement">"动态"</string>
+    <string name="theme_lights_still">"静止"</string>
+    <string name="theme_lights_music">"随音乐而动"</string>
+    <string name="theme_lights_music_summary">"播放歌曲时轻柔起伏"</string>
+    <string name="theme_lights_landscape">"风景"</string>
+    <string name="theme_lights_mountains">"群山"</string>
+    <string name="theme_lights_sea">"大海"</string>
+    <string name="theme_lights_stars">"星星"</string>
+    <string name="theme_lights_stars_summary">"仅在夜空中显示"</string>
+    <string name="theme_lights_where">"显示位置"</string>
+    <string name="theme_lights_seek">"极光"</string>
+    <string name="theme_lights_reset">"恢复默认设置"</string>
+    <string name="whats_new_lights_body">"全新主题：夹着绿色与青色褶皱的粉色北极光，出现在页面上方、播放器的进度条和迷你播放器之上。如果你从未更改过应用外观，它已经启用。在“外观”的“主题”中，你可以选择它，更改颜色、形状和动态，或恢复你熟悉的外观 Aurora 经典。"</string>
+</resources>

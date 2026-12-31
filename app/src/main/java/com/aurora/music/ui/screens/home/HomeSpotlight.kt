@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.home
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.HomeTop
+import com.aurora.music.ui.components.TallSky
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -321,7 +324,7 @@ internal fun HomeSpotlight(
                 }
             }
         }
-        TopScrim(always = tablet || heroes.isEmpty(), listState)
+        TopScrim(always = (tablet || heroes.isEmpty()) && !isLightsTheme(), listState)
     }
 }
 
@@ -435,18 +438,19 @@ private fun SpotlightTop(
     val paper = isPaperTheme()
     // read while drawing, so a page change repaints the block without recomposing it
     fun Modifier.tinted(shape: Shape) = clip(shape).drawBehind { drawRect(tint.value) }
-    val bleeds = current != null && !tablet
-    Column(
+    val lights = isLightsTheme()
+    val bleeds = current != null && !tablet && !lights
+    val top: @Composable () -> Unit = { Column(
         Modifier.fillMaxWidth()
             .then(if (bleeds) Modifier.tinted(MaterialTheme.shapes.extraLarge.copy(topStart = ZeroCornerSize, topEnd = ZeroCornerSize)) else Modifier)
-            .padding(top = topInset + 8.dp, bottom = if (bleeds) 20.dp else 0.dp),
+            .padding(top = topInset + 8.dp, bottom = if (bleeds || lights) 20.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = gutter), verticalAlignment = Alignment.CenterVertically) {
             HomeAvatar(username, avatarUrl, onOpenDrawer)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Eyebrow(greeting(), if (bleeds) colors.onSurface.copy(alpha = 0.85f) else colors.primary)
+                Eyebrow(greeting(), if (bleeds || lights) colors.onSurface.copy(alpha = 0.85f) else colors.primary)
                 Text(username.ifBlank { appString(R.string.text_listener_37ea46) }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             RecapInboxButton(onOpenNotifications)
@@ -458,6 +462,7 @@ private fun SpotlightTop(
                 state.feeds.forEach { feed -> SpotlightPill(feed.label, feed.id == state.selectedFeed, onLongClick = state.holdFor(feed.id, onSelectFeed)) { onSelectFeed(feed.id) } }
             }
         }
+        if (lights && current != null) Spacer(Modifier.height(TallSky - 18.dp))
         if (current != null) {
             val pad = if (tablet) 28.dp else gutter
             val button = if (tablet) 50.dp else 48.dp
@@ -483,7 +488,8 @@ private fun SpotlightTop(
                 }
             }
         }
-    }
+    } }
+    if (lights) HomeTop { top() } else top()
 }
 
 @Composable

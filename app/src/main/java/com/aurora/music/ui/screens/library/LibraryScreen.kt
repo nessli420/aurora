@@ -159,6 +159,7 @@ import com.aurora.music.ui.components.glass.GlassIconButton
 import com.aurora.music.ui.theme.glassCard
 import com.aurora.music.ui.theme.glassChip
 import com.aurora.music.ui.theme.isGlassTheme
+import com.aurora.music.ui.theme.isLightsTheme
 
 internal val LocalLibrarySelection = androidx.compose.runtime.compositionLocalOf<String?> { null }
 
@@ -637,6 +638,8 @@ private fun AllOverview(
     onOpenFollowed: () -> Unit = {},
 ) {
     val glass = isGlassTheme()
+    // the cards bring 4 of the margin themselves
+    val shelfSide = PaddingValues(horizontal = if (isLightsTheme()) 12.dp else 16.dp)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom)) {
         fun shelf(header: @Composable () -> Unit, row: @Composable () -> Unit) {
             if (glass) item {
@@ -659,7 +662,7 @@ private fun AllOverview(
 
         if (pins.isNotEmpty()) {
             shelf({ ShelfHeader(appString(R.string.text_pinned_f93121), null) {} }) {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(contentPadding = shelfSide, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(pins.size) { i ->
                         val p = pins[i]
                         ShelfCard(
@@ -675,7 +678,7 @@ private fun AllOverview(
         val playlistCount = state.smartPlaylists.size + state.playlists.size
         if (playlistCount > 0) {
             shelf({ ShelfHeader(appString(R.string.text_playlists_77b69f), playlistCount) { onFilter(LibraryFilter.PLAYLISTS) } }) {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(contentPadding = shelfSide, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(state.smartPlaylists.size) { i ->
                         val sp = state.smartPlaylists[i]
                         ShelfCard(sp.name ?: appString(R.string.text_smart_playlist_f77ad7), appString(R.string.text_smart_playlist_f77ad7), "", accentFor(sp.id ?: "smart"), badge = appString(R.string.text_auto_50c3f1),
@@ -694,7 +697,7 @@ private fun AllOverview(
 
         if (state.albums.isNotEmpty()) {
             shelf({ ShelfHeader(appString(R.string.text_albums_4c45e7), state.albums.size) { onFilter(LibraryFilter.ALBUMS) } }) {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LazyRow(contentPadding = shelfSide, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(state.albums.size) { i ->
                         val a = state.albums[i]
                         val label = a.typeLabel.localizedMediaType()
@@ -709,7 +712,7 @@ private fun AllOverview(
 
         if (state.artists.isNotEmpty()) {
             shelf({ ShelfHeader(appString(R.string.text_artists_1528d8), state.artists.size) { onFilter(LibraryFilter.ARTISTS) } }) {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                LazyRow(contentPadding = shelfSide, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(state.artists.size) { i ->
                         val ar = state.artists[i]
                         ShelfCard(ar.name, "", ar.imageUrl, accentFor(ar.id), circle = true, width = 96.dp, centered = true, selectionKey = "artist:${ar.id}") {

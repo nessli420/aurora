@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.home
 
+import com.aurora.music.ui.components.playKeyColors
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -92,6 +93,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.aurora.music.ui.components.rememberLightsSky
+import com.aurora.music.ui.components.LightsHead
+import com.aurora.music.data.softTheme
 import com.aurora.music.R
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeFeedItem
@@ -237,13 +242,16 @@ internal fun HomeDrift(
                 }
             },
         )
+        val list = rememberLazyListState()
+        val sky = rememberLightsSky(list, null, ui.lights.onHome)
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = list,
             contentPadding = pagePadding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(SectionGap),
         ) {
             item(key = "header") {
-                Column(Modifier.padding(top = PageMetrics.HeaderTop)) {
+                LightsHead(sky, more = 56.dp) { Column(Modifier.padding(top = PageMetrics.HeaderTop)) {
                     Row(Modifier.rise(clock, 0)) {
                         DriftTitle(greeting(), Modifier.weight(1f), maxLines = 2)
                         Spacer(Modifier.width(16.dp))
@@ -260,7 +268,7 @@ internal fun HomeDrift(
                             onSelectFeed(state.feeds[it].id)
                         }
                     }
-                }
+                } }
             }
             if (onOpenSearch != null) item(key = "search") { HomeSearchBar(onOpenSearch) }
 
@@ -368,7 +376,7 @@ internal fun DriftTitle(text: String, modifier: Modifier = Modifier, maxLines: I
 @Composable
 internal fun driftTitleStyle(text: String, room: Int, width: Dp, maxLines: Int = 1, peak: Float = 2.1f): TextStyle {
     val base = MaterialTheme.typography.displayLarge
-    val tight = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA && !joinedLetters()
+    val tight = softTheme(LocalUiPrefs.current.themeStyle) && !joinedLetters()
     val measurer = rememberTextMeasurer()
     return remember(text, room, base, maxLines, tight, peak) {
         fun sized(k: Float) = base.copy(fontSize = base.fontSize * k, lineHeight = base.fontSize * k, fontWeight = FontWeight.Black,
@@ -425,11 +433,11 @@ internal fun DriftHeading(title: String, modifier: Modifier = Modifier, note: St
 
 @Composable
 internal fun DriftButton(icon: ImageVector?, label: String, modifier: Modifier = Modifier, iconOnly: Boolean = false, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
+    val (key, onKey) = playKeyColors()
     val side = if (icon == null) 30.dp else 16.dp
-    CompositionLocalProvider(LocalContentColor provides if (isPaperTheme()) PaperTokens.ink else colors.inverseOnSurface) {
+    CompositionLocalProvider(LocalContentColor provides if (isPaperTheme()) PaperTokens.ink else onKey) {
         Row(
-            modifier.height(52.dp).paperFrame(CircleShape, { background(colors.inverseSurface) }, fill = PaperTokens.rose)
+            modifier.height(52.dp).paperFrame(CircleShape, { background(key) }, fill = PaperTokens.rose)
                 .pressClickable(onClickLabel = label, role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
                 .padding(start = side, end = if (iconOnly) side else side + 8.dp),
             verticalAlignment = Alignment.CenterVertically,

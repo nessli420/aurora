@@ -71,7 +71,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val settingsStore = SettingsStore(appContext) { _sourceErrors.tryEmit(com.aurora.music.localization.appString(com.aurora.music.R.string.settings_not_saved)) }
     val folderGrants = LibraryFolderGrants(appContext, settingsStore)
     // ui reads only, so a first frame starts from stored values; logic keeps reading settingsStore
-    val uiPrefs = settingsStore.uiPrefs.stateIn(scope, SharingStarted.Eagerly, UiPrefs())
+    // waits for the stored look, or the first frame would show another theme
+    val uiPrefs = runBlocking { settingsStore.uiPrefs.stateIn(scope) }
     val session = settingsStore.session.stateIn(scope, SharingStarted.Eagerly, null)
     val savedSessions = settingsStore.savedSessions.stateIn(scope, SharingStarted.Eagerly, emptyList())
     val pins = settingsStore.pins.stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -107,6 +108,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val queueStore = QueueStore(appContext.filesDir)
     val resumePoints = ResumePoints(appContext.filesDir)
+    val lyricsFonts = LyricsFonts(java.io.File(appContext.filesDir, LyricsFonts.FOLDER))
     private val unsentPlaces = UnsentPlaces(appContext.filesDir)
 
     val replayGainStore = ReplayGainStore(appContext.filesDir)

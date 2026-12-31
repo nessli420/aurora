@@ -30,8 +30,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Speaker
@@ -60,6 +60,7 @@ import com.aurora.music.model.accent
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.coverTint
 import com.aurora.music.ui.components.formatTime
+import com.aurora.music.ui.explore.ExploreButton
 import com.aurora.music.ui.layout.cardHeight
 import com.aurora.music.ui.screens.home.ConsoleLabel
 import com.aurora.music.ui.screens.home.ConsoleModule
@@ -192,7 +193,7 @@ private fun ColumnScope.Deck(p: PlayerParts, tint: State<Color>, tools: Boolean)
         ConsoleCell(Icons.Filled.Bedtime, appString(R.string.text_sleep_timer_e90613), state.sleepTimerMinutes > 0 || state.sleepEndOfTrack, p.onOpenSleep)
         ConsoleCell(Icons.Filled.GraphicEq, appString(R.string.text_visualizer_7177c7), false, p.onOpenVisualizer)
         ConsoleCell(Icons.Filled.Speaker, appString(R.string.text_output_4bed33), false, p.onOpenOutput)
-        p.onOpenRelated?.let { ConsoleCell(Icons.Filled.Hub, appString(R.string.discovery_related), false, it) }
+        p.onOpenRelated?.let { ExploreButton(state.current, it, Modifier.weight(1f)) { label, open -> ConsoleCell(Icons.Filled.Explore, label, false, open, Modifier.fillMaxWidth()) } }
     }
 }
 
@@ -201,11 +202,11 @@ private fun ConsoleKey(content: @Composable () -> Unit) =
     Box(Modifier.size(44.dp).spotSurface(MaterialTheme.shapes.small, MaterialTheme.colorScheme.surface, outlined = true), Alignment.Center) { content() }
 
 @Composable
-private fun RowScope.ConsoleCell(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
+private fun RowScope.ConsoleCell(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier.weight(1f)) {
     val colors = MaterialTheme.colorScheme
     val tint by animateColorAsState(if (active) colors.primary else colors.onSurfaceVariant, Motion.state(), label = "consoleCell")
     Column(
-        Modifier.weight(1f).height(58.dp).spotSurface(MaterialTheme.shapes.medium, colors.surface, outlined = true)
+        modifier.height(58.dp).spotSurface(MaterialTheme.shapes.medium, colors.surface, outlined = true)
             .pressClickable(role = Role.Button, onClick = onClick).padding(horizontal = 2.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,

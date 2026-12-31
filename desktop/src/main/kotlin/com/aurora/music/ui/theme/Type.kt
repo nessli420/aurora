@@ -11,8 +11,12 @@ import com.aurora.music.desktop.resources.Archivo
 import com.aurora.music.desktop.resources.CalmFamilies
 import com.aurora.music.desktop.resources.ChivoMono
 import com.aurora.music.desktop.resources.DmSans
+import com.aurora.music.desktop.resources.DmSansCalm
 import com.aurora.music.desktop.resources.Manrope
 import com.aurora.music.desktop.resources.PlusJakartaSans
+
+// the one place that picks the font of the northern lights
+private val LightsFont get() = DmSansCalm
 
 fun auroraFontFamily(typeface: Int = AppTypeface.THEME_DEFAULT, style: Int = ThemeStyle.AURORA): FontFamily = when (typeface) {
     AppTypeface.DM_SANS -> DmSans
@@ -22,6 +26,7 @@ fun auroraFontFamily(typeface: Int = AppTypeface.THEME_DEFAULT, style: Int = The
         ThemeStyle.RETRO -> FontFamily.Monospace
         ThemeStyle.AERO -> FontFamily.SansSerif
         ThemeStyle.PAPER -> Archivo
+        ThemeStyle.LIGHTS -> LightsFont
         else -> DmSans
     }
 }
@@ -34,6 +39,7 @@ fun auroraTypography(scale: Float = 1f, style: Int = ThemeStyle.AURORA, typeface
     // paper sets its small labels in chivo mono, the way the website labels its data sheets
     val paper = style == ThemeStyle.PAPER
     val paperMono = paper && AppTypeface.normalize(typeface) == AppTypeface.THEME_DEFAULT
+    val lights = style == ThemeStyle.LIGHTS
     fun t(weight: FontWeight, size: Float, line: Float, letter: Float = 0f, mono: Boolean = false) = TextStyle(
         fontFamily = if (mono && paperMono) ChivoMono else family,
         fontWeight = when {
@@ -43,11 +49,14 @@ fun auroraTypography(scale: Float = 1f, style: Int = ThemeStyle.AURORA, typeface
             paper && size >= 19f -> FontWeight(640)
             paper && weight >= FontWeight.Bold -> FontWeight(720)
             paper && weight == FontWeight.Medium -> FontWeight(if (size == 14f && line == 18f) 600 else 560)
+            lights && weight >= FontWeight.Bold -> FontWeight.SemiBold
             else -> weight
         },
         fontSize = (size * s).sp, lineHeight = (line * s).sp,
         letterSpacing = when {
             style == ThemeStyle.RETRO || joinedLetters() -> 0f
+            lights && size >= 17f -> (if (size >= 26f) -0.04f else -0.025f) * size
+            lights -> 0f
             paper && mono -> 0.01f * size
             paper && size >= 19f -> -0.018f * size
             paper -> 0f

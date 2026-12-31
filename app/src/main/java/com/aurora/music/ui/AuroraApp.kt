@@ -191,6 +191,16 @@ internal fun launchTurn(notice: Boolean, tour: Boolean, star: Boolean): LaunchTu
     else -> null
 }
 
+// the lights under a whole page stand still from when it has come in until it starts to go
+@Composable
+private fun RestLightsBelow(pagesOver: androidx.compose.runtime.MutableIntState, settled: Boolean = true) {
+    if (settled) androidx.compose.runtime.DisposableEffect(pagesOver) { pagesOver.intValue++; onDispose { pagesOver.intValue-- } }
+}
+
+@Composable
+private fun androidx.compose.animation.AnimatedVisibilityScope.settled(): Boolean =
+    transition.currentState == androidx.compose.animation.EnterExitState.Visible && transition.targetState == androidx.compose.animation.EnterExitState.Visible
+
 private val LocalShownEntry = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.State<String?>?> { null }
 
 // a page beside the settings list is alone in its pane. popped, it would stay there without updating, so back leaves the settings instead
@@ -577,11 +587,15 @@ fun AuroraApp() {
     // the opaque expanded player hides the page and glass chrome so they stop rendering under it
     val playerTransition = androidx.compose.animation.core.updateTransition(playerState.expanded, label = "player")
     val playerSurfaceOffset = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    val hiddenBehindPlayer = Modifier.graphicsLayer {
-        val covered = playerTransition.currentState && playerTransition.targetState && !playerTransition.isRunning &&
-            playerSurfaceOffset.floatValue == 0f
-        alpha = if (covered) 0f else 1f
+    val besidePlayer: () -> Boolean = remember(playerTransition) {
+        { !(playerTransition.currentState && playerTransition.targetState && !playerTransition.isRunning && playerSurfaceOffset.floatValue == 0f) }
     }
+    // whole pages that lie over the player and the others
+    val pagesOver = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val lightsOnPlayer: () -> Boolean = remember { { pagesOver.intValue == 0 } }
+    val lightsOnPages: () -> Boolean = remember(besidePlayer) { { pagesOver.intValue == 0 && besidePlayer() } }
+    val hiddenBehindPlayer = Modifier.graphicsLayer { alpha = if (besidePlayer()) 1f else 0f }
+    com.aurora.music.ui.lights.LightsPlaying(playerState.current.id, playerState.current.artworkUrl, playerState.isPlaying)
 
     // the entry under a page opened from the full player: going back to it reopens the player
     var playerReturn by remember { mutableStateOf<String?>(null) }
@@ -1288,6 +1302,7 @@ fun AuroraApp() {
         },
         com.aurora.music.ui.components.LocalLikeMenu provides remember(playerVM) { com.aurora.music.ui.components.LikeMenu(playerVM::likeOptions, playerVM::setLikedOn, playerVM::likedSources) },
         com.aurora.music.ui.components.LocalRepostMenu provides remember(container) { com.aurora.music.ui.components.RepostMenu(container.repository, scope, ::confirm) },
+        com.aurora.music.ui.lights.LocalLightsShown provides lightsOnPages,
         com.aurora.music.ui.components.LocalMatchPicker provides remember { { song: com.aurora.music.model.Song -> matchSong = song } },
         com.aurora.music.ui.screens.player.LocalSongSources provides remember(playerVM) {
             com.aurora.music.ui.screens.player.SongSources(
@@ -1417,7 +1432,7 @@ fun AuroraApp() {
                             .padding(start = if (rail) pageMargin.coerceAtLeast(12.dp) else barMargin, end = if (rail) pageMargin.coerceAtLeast(12.dp) else barMargin,
                                 top = 8.dp, bottom = if (dockVisible) 0.dp else if (rail) 12.dp else 8.dp))
                     }) {
-                    if (showChrome && barStyle != com.aurora.music.data.BarStyle.CLASSIC) {
+                    if (showChrome && (barStyle != com.aurora.music.data.BarStyle.CLASSIC || !rail && com.aurora.music.ui.theme.isLightsTheme())) {
                         com.aurora.music.ui.components.StyledBars(
                             style = barStyle, state = playerState, currentRoute = navRoute, tabs = navLayout.bar, moreTab = navLayout.barMore,
                             onExpand = { if (!playerState.hasTrack) showOutput = true else if (playerState.current.id.startsWith("aurora-mix:")) showMix = true else playerVM.setExpanded(true) },
@@ -2056,6 +2071,7 @@ fun AuroraApp() {
                 // registered as the player opens: after the nav host so it wins, before the player's own overlays so they still do
                 BackHandler(enabled = playerState.expanded && !showMix) { playerVM.setExpanded(false) }
                 androidx.compose.runtime.CompositionLocalProvider(
+                    com.aurora.music.ui.lights.LocalLightsShown provides lightsOnPlayer,
                     com.aurora.music.ui.screens.player.LocalRadioNowPlaying provides playerState.radioNowPlaying,
                     // the song a station announces opens in search, where it can be played or saved
                     com.aurora.music.ui.screens.player.LocalSearchFor provides { query: String ->
@@ -2132,6 +2148,7 @@ fun AuroraApp() {
                 enter = slideInVertically(tween(MotionTokens.SLOW, easing = Motion.Emphasized)) { it } + fadeIn(Motion.enter()),
                 exit = slideOutVertically(Motion.exit(MotionTokens.STANDARD)) { it } + fadeOut(Motion.exit(MotionTokens.STANDARD)),
             ) {
+                RestLightsBelow(pagesOver, settled())
                 com.aurora.music.ui.theme.PartLook(com.aurora.music.ui.theme.AppPart.PLAYER, retype = true) { com.aurora.music.ui.screens.player.QueueScreen(
                     onUndo = undoReplacement,
                     queue = playerState.queue,
@@ -2162,6 +2179,7 @@ fun AuroraApp() {
                 exit = fadeOut(Motion.exit()),
             ) {
                 BackHandler(enabled = showVisualizer && !showMix) { showVisualizer = false }
+                RestLightsBelow(pagesOver, settled())
                 com.aurora.music.ui.screens.visualizer.VisualizerScreen(
                     state = playerState,
                     onClose = { showVisualizer = false },
@@ -2239,6 +2257,7 @@ fun AuroraApp() {
         }
     }
     if (showMix) {
+        RestLightsBelow(pagesOver)
         com.aurora.music.ui.screens.player.MixScreen(mixVM, mixQueue, onClose = { showMix = false })
     }
     // composed as a selection starts, after the nav host, so back ends the selection before it leaves the page
@@ -2275,7 +2294,8 @@ fun AuroraApp() {
                 visibleState = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } },
                 enter = fadeIn(tween(260)),
             ) {
-                WhatsNewTour(
+                RestLightsBelow(pagesOver, settled())
+                androidx.compose.runtime.CompositionLocalProvider(com.aurora.music.ui.lights.LocalLightsShown provides { true }) { WhatsNewTour(
                     releases = tour,
                     page = whatsNewPage,
                     onPageChange = { whatsNewPage = it },
@@ -2287,7 +2307,7 @@ fun AuroraApp() {
                         navController.navigate(route) { launchSingleTop = true }
                     },
                     onClose = ::closeWhatsNew,
-                )
+                ) }
             }
         }
     }

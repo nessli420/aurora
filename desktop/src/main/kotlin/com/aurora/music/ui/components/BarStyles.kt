@@ -73,6 +73,7 @@ import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.PaperTokens
 import com.aurora.music.ui.theme.auroraPanel
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.ui.theme.isPaperTheme
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.paperSquare
@@ -81,24 +82,30 @@ import com.aurora.music.util.MotionTokens
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+// the big play key: the accent under the northern lights, the ink elsewhere
+@Composable
+internal fun playKeyColors(): Pair<Color, Color> = MaterialTheme.colorScheme.run { if (isLightsTheme()) primary to onPrimary else inverseSurface to inverseOnSurface }
+
 @Composable
 fun StyledDock(
     style: Int, djMode: Boolean, state: PlayerUiState, openPane: PlayerPane?, volume: Float,
     onExpand: () -> Unit, onTogglePlay: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onSeek: (Float) -> Unit,
     onToggleLike: () -> Unit, onToggleShuffle: () -> Unit, onCycleRepeat: () -> Unit, onVolumeChange: (Float) -> Unit,
     onToggleMute: () -> Unit, onOpenOutput: () -> Unit, onPane: (PlayerPane) -> Unit, modifier: Modifier = Modifier, onOpenArtist: (() -> Unit)? = null,
-    onFullscreen: () -> Unit = onExpand,
+    onFullscreen: () -> Unit = onExpand, onOpenSignalPath: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val lights = isLightsTheme()
+    val (key, onKey) = playKeyColors()
     when (style) {
         BarStyle.SPOTLIGHT -> {
-            val tint by animateColorAsState(spotlightTint(state.current.artworkUrl, state.current.accent), Motion.state(MotionTokens.SLOW), label = "dockTint")
+            val tint by animateColorAsState(if (lights) colors.surfaceContainerLow else spotlightTint(state.current.artworkUrl, state.current.accent), Motion.state(MotionTokens.SLOW), label = "dockTint")
             // the accent has no sure contrast on a cover's colour, so the marks that use it take the text colour
-            MaterialTheme(colorScheme = remember(colors) { colors.copy(primary = colors.onSurface, onSurfaceVariant = colors.onSurface.copy(alpha = 0.62f)) }) {
+            MaterialTheme(colorScheme = remember(colors, lights) { if (lights) colors else colors.copy(primary = colors.onSurface, onSurfaceVariant = colors.onSurface.copy(alpha = 0.62f)) }) {
                 PlaybackDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle, onCycleRepeat,
                     onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist,
                     surface = Modifier.paperFrame(RectangleShape, { background(tint) }, fill = tint).padding(horizontal = 12.dp),
-                    play = colors.inverseSurface, onPlay = colors.inverseOnSurface, playShape = paperSquare(CircleShape), onFullscreen = onFullscreen)
+                    play = key, onPlay = onKey, playShape = paperSquare(CircleShape), onFullscreen = onFullscreen)
             }
         }
         BarStyle.CONSOLE -> ConsoleDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle,
@@ -110,8 +117,10 @@ fun StyledDock(
             onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist,
             surface = Modifier.background(colors.background).drawBehind { drawRect(colors.onSurface.copy(alpha = 0.1f), size = Size(size.width, 1.dp.toPx())) }.padding(horizontal = 12.dp),
             play = Color.Transparent, onPlay = colors.onSurface, playShape = paperSquare(CircleShape), playIcon = 38.dp, seek = colors.onSurface, onFullscreen = onFullscreen)
-        else -> PlaybackDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle, onCycleRepeat,
-            onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist, onFullscreen = onFullscreen)
+        else -> if (lights && LocalUiPrefs.current.lightsTimeline()) LightsDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle,
+            onCycleRepeat, onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist, onFullscreen, onOpenSignalPath)
+        else PlaybackDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle, onCycleRepeat,
+            onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist, surface = if (lights) Modifier.lightsFoot().padding(start = 4.dp, top = 12.dp, end = 4.dp, bottom = 2.dp) else null, onFullscreen = onFullscreen)
     }
 }
 
@@ -152,7 +161,7 @@ private fun ConsoleDock(
             }
             Row(Modifier.width(center), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 DockTransport(djMode, state, onTogglePlay, onPrevious, onNext, onSeek, onToggleShuffle, onCycleRepeat, modes = false,
-                    play = colors.inverseSurface, onPlay = colors.inverseOnSurface, playShape = paperSquare(RoundedCornerShape(themedCorner(14.dp))))
+                    play = playKeyColors().first, onPlay = playKeyColors().second, playShape = paperSquare(RoundedCornerShape(themedCorner(14.dp))))
                 if (roomy && progress) {
                     Spacer(Modifier.width(12.dp))
                     if (state.durationSec > 0) Text("${formatTime(state.positionSec)} / ${formatTime(state.durationSec)}",
@@ -214,7 +223,7 @@ private fun DriftDock(
                 }
             }
             DockTransport(djMode, state, onTogglePlay, onPrevious, onNext, onSeek, onToggleShuffle, onCycleRepeat, modes = false,
-                play = colors.inverseSurface, onPlay = colors.inverseOnSurface, playShape = shape)
+                play = playKeyColors().first, onPlay = playKeyColors().second, playShape = shape)
             if (seek) Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                 DockSeek(state, onSeek, showTimes = width >= 760.dp && !state.skipButtons, thick = ui.miniProgress == MiniProgress.BAR)
             }

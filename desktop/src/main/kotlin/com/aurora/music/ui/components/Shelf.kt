@@ -92,7 +92,8 @@ fun <T> AdaptiveShelf(
     artHeight = artHeight,
     key = key?.let { k -> { i: Int -> k(items[i]) } },
     state = state,
-) { i, width -> itemContent(items[i], width) }
+// a shelf that gets shorter composes the items it is about to lose once more
+) { i, width -> items.getOrNull(i)?.let { itemContent(it, width) } }
 
 @Composable
 fun AdaptiveShelf(

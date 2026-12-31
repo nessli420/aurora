@@ -1,5 +1,9 @@
 package com.aurora.music.ui.shell
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -124,6 +128,7 @@ internal class ShellScene(
     height: Int = 900,
     web: okhttp3.OkHttpClient? = null,
     browser: UriHandler? = null,
+    titleBar: Boolean = false,
     seed: suspend DesktopContainer.() -> Unit = {},
 ) : AutoCloseable {
     private val root = Files.createTempDirectory("aurora-shell").toFile()
@@ -146,6 +151,8 @@ internal class ShellScene(
             // seeded accounts with no seen version would open the update tour over every screen
             container.settingsStore.setWhatsNewSeen(com.aurora.music.desktop.platform.BuildInfo.VERSION_NAME)
             container.settingsStore.setStarPromptSeen()
+            // the places these tests click belong to the classic look; LightsShellTest has the northern lights
+            container.settingsStore.setThemeStyle(com.aurora.music.data.ThemeStyle.AURORA)
             container.seed()
         }
         ui = EdtScene(width, height) {
@@ -153,7 +160,7 @@ internal class ShellScene(
             nav = controller
             CompositionLocalProvider(LocalLifecycleOwner provides lifecycle, LocalClipboardManager provides clipboard, LocalUriHandler provides (browser ?: LocalUriHandler.current)) {
                 AuroraRoot(container, player) {
-                    AuroraApp(navController = controller, shortcuts = shortcuts, fullscreen = fullscreen, onFullscreenChange = { fullscreen = it })
+                    AuroraApp(titleBar = { if (titleBar) Spacer(Modifier.height(36.dp)) }, navController = controller, shortcuts = shortcuts, fullscreen = fullscreen, onFullscreenChange = { fullscreen = it })
                 }
             }
         }
@@ -204,6 +211,11 @@ internal class ShellScene(
     fun move(x: Float, y: Float) {
         ui.input { sendPointerEvent(PointerEventType.Move, Offset(x, y), timeMillis = ui.millis) }
         settle(100)
+    }
+
+    fun wheel(x: Float, y: Float, ticks: Float) {
+        ui.input { sendPointerEvent(PointerEventType.Scroll, Offset(x, y), Offset(0f, ticks), timeMillis = ui.millis) }
+        settle(400)
     }
 
     fun navigate(route: String) {

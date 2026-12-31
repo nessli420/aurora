@@ -14,4 +14,10 @@ class SettingsSearchShownTest {
         assertTrue(SettingsDestinations.shown(simpleMode = true).none { it.route in hidden })
         assertTrue(SettingsDestinations.shown(simpleMode = true).any { it.route == Routes.SETTINGS_OUTPUT })
     }
+
+    @Test fun theLightsAreOnlyOfferedWithTheirTheme() {
+        val page = Routes.SETTINGS_APPEARANCE_LIGHTS
+        assertTrue(SettingsSearchIndex.shown(simpleMode = false).any { it.route == page })
+        assertTrue(SettingsSearchIndex.shown(simpleMode = false, lights = false).none { it.route == page })
+    }
 }

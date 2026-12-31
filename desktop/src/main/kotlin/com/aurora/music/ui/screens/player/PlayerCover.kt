@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.player
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import com.aurora.music.ui.explore.ExploreButton
 import com.aurora.music.ui.playing.cover
 import com.aurora.music.ui.theme.solidColors
 import com.aurora.music.ui.theme.LocalSolidColors
@@ -45,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -67,7 +71,9 @@ import com.aurora.music.model.accent
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.playing.SeekSlider
 import com.aurora.music.ui.playing.rememberSeekThumb
+import com.aurora.music.ui.components.nightSkyTop
 import com.aurora.music.ui.theme.LocalUiPrefs
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.util.MotionTokens
@@ -132,6 +138,8 @@ private fun Backdrop(song: Song) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Artwork(song.artworkUrl, song.accent, Modifier.fillMaxSize().blur(140.dp, BlurredEdgeTreatment.Rectangle), corner = 0.dp)
         Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = shade) })
+        // the night sky of the title bar runs on into the cover
+        if (isLightsTheme()) Box(Modifier.fillMaxWidth().height(160.dp).background(Brush.verticalGradient(nightSkyTop().let { listOf(it, it.copy(alpha = 0f)) })))
     }
 }
 
@@ -157,7 +165,8 @@ private fun Stage(p: PlayerParts, modifier: Modifier) {
                     Spacer(Modifier.weight(1f))
                     LocalPlayerPanes.current.forEach { pane ->
                         val open = p.paneOpen && p.pane == pane
-                        PaneKey(pane, open) { p.showPane(pane, !open) }
+                        if (pane != PlayerPane.RELATED || open) PaneKey(pane, open) { p.showPane(pane, !open) }
+                        else ExploreButton(p.state.current, { p.showPane(pane, true) }) { label, pick -> PaneKey(pane, false, label, pick) }
                     }
                 }
             }
@@ -166,8 +175,8 @@ private fun Stage(p: PlayerParts, modifier: Modifier) {
 }
 
 @Composable
-private fun PaneKey(pane: PlayerPane, open: Boolean, onClick: () -> Unit) = Icon(
-    pane.icon, pane.label, tint = if (open) Color.White else Quiet,
+private fun PaneKey(pane: PlayerPane, open: Boolean, label: String = pane.label, onClick: () -> Unit) = Icon(
+    if (pane == PlayerPane.RELATED) Icons.Filled.Explore else pane.icon, label, tint = if (open) Color.White else Quiet,
     modifier = Modifier.size(40.dp).paperClip(CircleShape).background(Color.White.copy(alpha = if (open) 0.18f else 0f)).semantics { selected = open }
         .clickable(role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(9.dp),
 )

@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.platform
 
+import com.aurora.music.desktop.linux.PortalCalm
 import com.aurora.music.desktop.linux.PortalColorScheme
 import com.aurora.music.desktop.linux.PortalSettings
 import kotlinx.coroutines.flow.take
@@ -33,6 +34,22 @@ class SystemThemeTest {
             asked += "old $namespace $key"
             return Variant(Variant(value ?: throw refusal!!))
         }
+    }
+
+    // a portal that only knows these settings
+    private class Settings(vararg val known: Pair<String, Any>) : PortalSettings {
+        override fun getObjectPath() = "/org/freedesktop/portal/desktop"
+        override fun ReadOne(namespace: String, key: String): Variant<*> = Variant(known.toMap()["$namespace $key"] ?: throw DBusExecutionException("Requested setting not found"))
+        override fun Read(namespace: String, key: String): Variant<*> = Variant(ReadOne(namespace, key))
+    }
+
+    @Test fun aLinuxDesktopSaysWhetherItHoldsStill() {
+        assertEquals(false, PortalCalm.still(Settings()))
+        assertEquals(true, PortalCalm.still(Settings("org.freedesktop.appearance reduced-motion" to UInt32(1))))
+        assertEquals(false, PortalCalm.still(Settings("org.freedesktop.appearance reduced-motion" to UInt32(0), "org.gnome.desktop.interface enable-animations" to true)))
+        assertEquals(true, PortalCalm.still(Settings("org.gnome.desktop.interface enable-animations" to false)))
+        assertEquals(true, PortalCalm.still(Settings("org.kde.kdeglobals.KDE AnimationDurationFactor" to "0")))
+        assertEquals(false, PortalCalm.still(Settings("org.kde.kdeglobals.KDE AnimationDurationFactor" to "1.0")))
     }
 
     @Test fun aLinuxDesktopSaysWhetherItIsDark() {

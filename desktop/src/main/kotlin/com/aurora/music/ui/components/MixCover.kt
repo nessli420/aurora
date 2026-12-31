@@ -38,6 +38,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.lights.LightsTile
+import com.aurora.music.lights.LightsSong
 import com.aurora.music.ui.theme.isPaperTheme
 import kotlin.random.Random
 
@@ -64,7 +67,10 @@ fun MixCover(slot: String, accent: Color, modifier: Modifier = Modifier, picture
     val logo = remember { PathParser().parsePathString(AURORA_MARK).toPath() }
     val station = rememberVectorPainter(Icons.Filled.Sensors)
     Box(modifier, contentAlignment = Alignment.Center) {
+        val sky = !pictured && isLightsTheme()
+        if (sky) LightsTile(LightsSong.seed(slot), Modifier.fillMaxSize())
         Canvas(Modifier.fillMaxSize()) {
+            if (sky) return@Canvas
             // over a picture the accent only tints, and the dark end keeps the mark readable
             if (pictured) drawRect(Brush.linearGradient(listOf(accent.copy(alpha = 0.66f), Color.Black.copy(alpha = 0.3f), Color.Black.copy(alpha = 0.7f)), Offset.Zero, Offset(size.width, size.height)))
             else if (paper) drawRect(lerp(accent, Color.White, 0.55f))
@@ -92,6 +98,6 @@ fun MixCover(slot: String, accent: Color, modifier: Modifier = Modifier, picture
                 with(station) { draw(Size(size.minDimension * 0.2f, size.minDimension * 0.2f), colorFilter = ColorFilter.tint(ink)) }
             }
         }
-        if (icon != null) Icon(icon, null, tint = if (paper) Color.Black else Color.White, modifier = Modifier.fillMaxSize(0.42f))
+        if (icon != null && !(isLightsTheme() && !pictured)) Icon(icon, null, tint = if (paper) Color.Black else Color.White, modifier = Modifier.fillMaxSize(0.42f))
     }
 }

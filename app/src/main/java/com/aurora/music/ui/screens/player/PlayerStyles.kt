@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.player
 
+import com.aurora.music.data.softTheme
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -95,7 +96,7 @@ internal fun Modifier.flatStage(): Modifier =
     if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) background(MaterialTheme.colorScheme.background) else this
 
 @Composable
-internal fun playShape(): Shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) CircleShape else MaterialTheme.shapes.large
+internal fun playShape(): Shape = if (softTheme(LocalUiPrefs.current.themeStyle)) CircleShape else MaterialTheme.shapes.large
 
 @Composable
 internal fun PlayerKey(icon: ImageVector, label: String, tint: Color = LocalContentColor.current, onClick: () -> Unit) =
