@@ -1,10 +1,12 @@
 package com.aurora.music.data.settings
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.aurora.music.data.*
 import com.aurora.music.data.SettingsKeys as Keys
+import com.aurora.music.lights.LightsPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -61,14 +63,17 @@ interface AppearanceSettings {
     suspend fun resetTabletSettings(): Preferences
     suspend fun setNavLayout(v: String): Preferences
     suspend fun setHomeSectionHidden(id: String, hidden: Boolean): Preferences
+    suspend fun setLights(v: LightsPrefs): Preferences
+    suspend fun resetLights(): Preferences
 }
 
 internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferences>) : AppearanceSettings {
     override val uiPrefs: Flow<UiPrefs> = dataStore.data.map { p ->
         val picks = LayoutPicks(p)
+        val style = readThemeStyle(p)
         UiPrefs(
             themeMode = p[Keys.UI_THEME_MODE] ?: ThemeMode.DARK,
-            themeStyle = (p[Keys.UI_THEME_STYLE] ?: ThemeStyle.AURORA).coerceIn(ThemeStyle.AURORA, ThemeStyle.PAPER),
+            themeStyle = style,
             pageLayout = picks.page,
             matchLayout = picks.matched,
             barStyle = picks[Keys.UI_BAR_STYLE],
@@ -84,7 +89,7 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
             fontScale = p[Keys.UI_FONT_SCALE] ?: 1f,
             typeface = AppTypeface.normalize(p[Keys.UI_TYPEFACE] ?: AppTypeface.THEME_DEFAULT),
             cornerStyle = p[Keys.UI_CORNER_STYLE] ?: CornerStyle.DEFAULT,
-            playerSeekStyle = p[Keys.UI_PLAYER_SEEK] ?: SeekStyle.WAVEFORM,
+            playerSeekStyle = SeekStyle.resolve(p[Keys.UI_PLAYER_SEEK], style),
             playerWaveBars = p[Keys.UI_PLAYER_WAVE_BARS] ?: 60,
             playerArtSize = p[Keys.UI_PLAYER_ART] ?: 0.86f,
             playerGradient = p[Keys.UI_PLAYER_GRADIENT] ?: 1f,
@@ -107,6 +112,7 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
             lyricsAlign = (p[Keys.UI_LYRICS_ALIGN] ?: LyricsAlign.AUTO).coerceIn(LyricsAlign.AUTO, LyricsAlign.RIGHT),
             lyricsFont = p[Keys.UI_LYRICS_FONT] ?: LyricsFont.APP,
             lyricsTranslate = p[Keys.UI_LYRICS_TRANSLATE] ?: false,
+            lights = readLightsPrefs(p),
         )
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
@@ -161,8 +167,8 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
     override suspend fun setMusicHapticsTexture(v: Boolean) = dataStore.edit { it[Keys.MUSIC_HAPTICS_TEXTURE] = v }
     override suspend fun setMusicHapticsOffset(ms: Int) = dataStore.edit { it[Keys.MUSIC_HAPTICS_OFFSET_MS] = ms.coerceIn(-150, 150) }
 
-    override suspend fun setThemeMode(v: Int) = dataStore.edit { it[Keys.UI_THEME_MODE] = v }
-    override suspend fun setThemeStyle(v: Int) = dataStore.edit { it[Keys.UI_THEME_STYLE] = v.coerceIn(ThemeStyle.AURORA, ThemeStyle.PAPER) }
+    override suspend fun setThemeMode(v: Int) = editLook { it[Keys.UI_THEME_MODE] = v }
+    override suspend fun setThemeStyle(v: Int) = dataStore.edit { writeThemeStyle(it, v.coerceIn(ThemeStyle.AURORA, ThemeStyle.LIGHTS)) }
     override suspend fun setPageLayout(v: Int) = dataStore.edit { LayoutPicks.setPage(it, v) }
     override suspend fun setMatchLayout(v: Boolean) = dataStore.edit { LayoutPicks.setMatched(it, v) }
     override suspend fun setBarStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_BAR_STYLE, v) }
@@ -172,12 +178,12 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
     override suspend fun setSettingsStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_SETTINGS_STYLE, v) }
     override suspend fun setOtherStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_OTHER_STYLE, v) }
     override suspend fun setPlayerStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_PLAYER_STYLE, v) }
-    override suspend fun setAccentMode(v: Int) = dataStore.edit { it[Keys.UI_ACCENT_MODE] = v }
-    override suspend fun setAccentPreset(v: Int) = dataStore.edit { it[Keys.UI_ACCENT_PRESET] = v }
-    override suspend fun setAccentColor(v: Long) = dataStore.edit { it[Keys.UI_ACCENT_COLOR] = v }
+    override suspend fun setAccentMode(v: Int) = editLook { it[Keys.UI_ACCENT_MODE] = v }
+    override suspend fun setAccentPreset(v: Int) = editLook { it[Keys.UI_ACCENT_PRESET] = v }
+    override suspend fun setAccentColor(v: Long) = editLook { it[Keys.UI_ACCENT_COLOR] = v }
     override suspend fun setFontScale(v: Float) = dataStore.edit { it[Keys.UI_FONT_SCALE] = v }
     override suspend fun setTypeface(v: Int) = dataStore.edit { it[Keys.UI_TYPEFACE] = AppTypeface.normalize(v) }
-    override suspend fun setCornerStyle(v: Int) = dataStore.edit { it[Keys.UI_CORNER_STYLE] = v }
+    override suspend fun setCornerStyle(v: Int) = editLook { it[Keys.UI_CORNER_STYLE] = v }
     override suspend fun setPlayerSeekStyle(v: Int) = dataStore.edit { it[Keys.UI_PLAYER_SEEK] = v }
     override suspend fun setLyricsSync(v: Int) = dataStore.edit { it[Keys.UI_LYRICS_SYNC] = v }
     override suspend fun setLyricsAlign(v: Int) = dataStore.edit { it[Keys.UI_LYRICS_ALIGN] = v }
@@ -201,5 +207,13 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
         val set = (p[Keys.UI_HIDDEN_HOME] ?: emptySet()).toMutableSet()
         if (hidden) set.add(id) else set.remove(id)
         p[Keys.UI_HIDDEN_HOME] = set
+    }
+    override suspend fun setLights(v: LightsPrefs) = dataStore.edit { writeLightsPrefs(it, v) }
+    override suspend fun resetLights() = dataStore.edit(::clearLightsPrefs)
+
+    // these choices decide the theme of whoever has none stored, so the one on screen is stored first
+    private suspend fun editLook(change: (MutablePreferences) -> Unit) = dataStore.edit { p ->
+        writeThemeStyle(p, readThemeStyle(p))
+        change(p)
     }
 }

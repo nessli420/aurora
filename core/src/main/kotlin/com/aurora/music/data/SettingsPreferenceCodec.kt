@@ -3,6 +3,7 @@ package com.aurora.music.data
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import com.aurora.music.data.SettingsKeys as Keys
+import com.aurora.music.lights.LightsPrefs
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
@@ -136,6 +137,57 @@ internal fun readPlaybackPrefs(p: Preferences): PlaybackPrefs =
         independentOutput = p[Keys.INDEPENDENT_OUTPUT] ?: false,
         outputRatePolicy = decodeOutputPolicy(p[Keys.OUTPUT_RATE_POLICY]).getOrThrow(),
     )
+
+internal fun readThemeStyle(p: Preferences): Int = ThemeStyle.resolve(p[Keys.UI_THEME_STYLE] ?: ThemeStyle.LIGHTS.takeIf { p[Keys.UI_THEME_LIGHTS] == true },
+    choseLook = listOf(Keys.UI_ACCENT_MODE, Keys.UI_ACCENT_PRESET, Keys.UI_ACCENT_COLOR, Keys.UI_CORNER_STYLE).any { p[it] != null })
+
+internal fun writeThemeStyle(p: MutablePreferences, style: Int) {
+    if (style == ThemeStyle.LIGHTS) { p.remove(Keys.UI_THEME_STYLE); p[Keys.UI_THEME_LIGHTS] = true }
+    else { p[Keys.UI_THEME_STYLE] = style; p.remove(Keys.UI_THEME_LIGHTS) }
+}
+
+internal fun readLightsPrefs(p: Preferences): LightsPrefs {
+    val d = LightsPrefs()
+    return LightsPrefs(
+        colorSource = p[Keys.LIGHTS_COLOR_SOURCE] ?: d.colorSource,
+        palette = p[Keys.LIGHTS_PALETTE] ?: d.palette,
+        ownMain = p[Keys.LIGHTS_OWN_MAIN] ?: d.ownMain,
+        ownSecond = p[Keys.LIGHTS_OWN_SECOND] ?: d.ownSecond,
+        shape = p[Keys.LIGHTS_SHAPE] ?: d.shape,
+        brightness = p[Keys.LIGHTS_BRIGHTNESS] ?: d.brightness,
+        height = p[Keys.LIGHTS_HEIGHT] ?: d.height,
+        movement = p[Keys.LIGHTS_MOVEMENT] ?: d.movement,
+        withMusic = p[Keys.LIGHTS_WITH_MUSIC] ?: d.withMusic,
+        landscape = p[Keys.LIGHTS_LANDSCAPE] ?: d.landscape,
+        stars = p[Keys.LIGHTS_STARS] ?: d.stars,
+        onHome = p[Keys.LIGHTS_ON_HOME] ?: d.onHome,
+        inMiniPlayer = p[Keys.LIGHTS_IN_MINI] ?: d.inMiniPlayer,
+    ).clamped()
+}
+
+internal fun writeLightsPrefs(p: MutablePreferences, lights: LightsPrefs) {
+    val v = lights.clamped()
+    p[Keys.LIGHTS_COLOR_SOURCE] = v.colorSource
+    p[Keys.LIGHTS_PALETTE] = v.palette
+    p[Keys.LIGHTS_OWN_MAIN] = v.ownMain
+    p[Keys.LIGHTS_OWN_SECOND] = v.ownSecond
+    p[Keys.LIGHTS_SHAPE] = v.shape
+    p[Keys.LIGHTS_BRIGHTNESS] = v.brightness
+    p[Keys.LIGHTS_HEIGHT] = v.height
+    p[Keys.LIGHTS_MOVEMENT] = v.movement
+    p[Keys.LIGHTS_WITH_MUSIC] = v.withMusic
+    p[Keys.LIGHTS_LANDSCAPE] = v.landscape
+    p[Keys.LIGHTS_STARS] = v.stars
+    p[Keys.LIGHTS_ON_HOME] = v.onHome
+    p[Keys.LIGHTS_IN_MINI] = v.inMiniPlayer
+}
+
+// the seek bar is chosen on the same page, so it goes back with the rest
+internal fun clearLightsPrefs(p: MutablePreferences) {
+    listOf(Keys.LIGHTS_COLOR_SOURCE, Keys.LIGHTS_PALETTE, Keys.LIGHTS_OWN_MAIN, Keys.LIGHTS_OWN_SECOND, Keys.LIGHTS_SHAPE, Keys.LIGHTS_BRIGHTNESS,
+        Keys.LIGHTS_HEIGHT, Keys.LIGHTS_MOVEMENT, Keys.LIGHTS_WITH_MUSIC, Keys.LIGHTS_LANDSCAPE, Keys.LIGHTS_STARS, Keys.LIGHTS_ON_HOME,
+        Keys.LIGHTS_IN_MINI, Keys.UI_PLAYER_SEEK).forEach { p.remove(it) }
+}
 
 // accent used to show the cover just like album, and any change to the visualizer stored it. an old 0 therefore stays
 // the cover, and accent, now the theme's own colour, is stored under a new number
