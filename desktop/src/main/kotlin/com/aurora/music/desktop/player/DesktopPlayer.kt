@@ -277,7 +277,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     init {
         engine.visualizer = deps.visualizer
         engine.bindSettings(deps.settingsStore, scope)
-        scope.launch { combine(engine.outputs, _preferredOutput) { outputs, chosen -> outputs to chosen }.collect { (outputs, chosen) -> rules.expect(outputs, chosen) } }
+        scope.launch {
+            combine(engine.outputs, _preferredOutput, _exclusiveOutput) { outputs, chosen, exclusive -> outputs to engine.reportedDevice(chosen, exclusive) }
+                .flowOn(Dispatchers.IO).collect { (outputs, deviceId) -> rules.expect(outputs, deviceId) }
+        }
         scope.launch { deps.settingsStore.mergeFeatures.collect { mergeFeatures = it } }
         deps.listeningLevels?.let { levels -> scope.launch(Dispatchers.Default) { observeLevels(levels) } }
         scope.launch { engine.events.collect(::onEvent) }

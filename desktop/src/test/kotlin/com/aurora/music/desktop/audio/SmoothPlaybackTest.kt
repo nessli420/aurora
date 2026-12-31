@@ -53,6 +53,20 @@ class SmoothPlaybackTest {
         assertEquals(1, backend.opened.size)
     }
 
+    @Test fun aSeekDuringTheFirstSilenceDoesNotCutItShort() {
+        val file = tracks.wav("skipped", 48_000, 16, 96_000) { _, _ -> 10_000 }
+        val backend = FakeBackend(exclusive = setOf(48_000 to OutputEncoding.S16), speed = 0.2, ringFrames = 4_800)
+        val engine = engine(backend)
+        engine.setOutput(null, exclusive = true)
+        engine.setQueue(listOf(tracks.song(file)))
+        eventually { backend.opened.isNotEmpty() && backend.last.heardFrames() > 0 }
+        engine.seekTo(1_000)
+        eventually { backend.last.heardBytes().any { it != 0.toByte() } }
+        val silence = backend.last.heardBytes().indexOfFirst { it != 0.toByte() } / 4
+        assertEquals(1, backend.opened.size)
+        assertTrue("$silence", silence > 7_200)
+    }
+
     @Test fun onlyASongThatStartsInItsMiddleFadesIn() {
         val file = tracks.wav("steady", 48_000, 16, 96_000) { _, _ -> 16_384 }
         val whole = FakeBackend()

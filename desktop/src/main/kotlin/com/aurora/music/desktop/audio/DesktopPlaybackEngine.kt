@@ -76,6 +76,9 @@ class DesktopPlaybackEngine(
     private val mutableOutputs = MutableStateFlow<List<AudioDevice>>(emptyList())
     override val outputs: StateFlow<List<AudioDevice>> = mutableOutputs.asStateFlow()
     override val exclusiveAvailable: Boolean get() = backend.exclusiveAvailable
+    override fun reportedDevice(deviceId: String?, exclusive: Boolean): String? = outputs.value.let { found ->
+        backend.reportedId(deviceId?.takeIf { id -> found.any { it.id == id } }, exclusive, found)
+    }
     // the spectrum is work for every sample, so it waits until somebody looks
     override val beforeMeter = PcmLevelMeter().apply { spectrumEnabled = false }
     override val afterMeter = PcmLevelMeter().apply { spectrumEnabled = false }
@@ -341,12 +344,7 @@ class DesktopPlaybackEngine(
     override fun pause() = post {
         pauseInternal()
         // some drivers never ask for data again when a stopped exclusive stream restarts, so resume like a seek
-        if (output?.exclusive == true) {
-            val now = System.nanoTime()
-            refreshStatus(now)
-            heard(now)
-            restartAtHeard()
-        }
+        if (output?.exclusive == true) restartAtHeard()
         publish()
     }
 
@@ -572,6 +570,7 @@ class DesktopPlaybackEngine(
     }
 
     private fun restartAtHeard() {
+        quieten()
         val entry = heardMarker?.entry ?: return publish()
         val index = queue.indexOf(entry.uid)
         if (index < 0 || phase == EnginePhase.ENDED || phase == EnginePhase.IDLE && load == null && primary == null) return publish()
@@ -671,6 +670,8 @@ class DesktopPlaybackEngine(
     }
 
     private fun resetStream() {
+        // the dac's silence was cut short, so the next start plays it again
+        if (output != null && lastHeard < soundFrom) settles = true
         output?.let { runCatching { it.flush() } }
         running = false
         streamFrames = 0
@@ -1010,9 +1011,11 @@ class DesktopPlaybackEngine(
     }
 
     private fun closeOutput() {
+        quieten()
         output?.let { runCatching { it.close() } }
         output = null
         negotiated = null
+        settles = false
         running = false
         lastStatus = null
     }
@@ -1044,11 +1047,25 @@ class DesktopPlaybackEngine(
         master.cancelWake()
         master.endSleep()
         sleepPauseAt = -1
-        if (running) {
-            output?.let { runCatching { it.pause() } }
-            running = false
-            lastStatus = null
-        }
+        quieten()
+    }
+
+    // the device plays on for a moment until it is silent, and that counts as heard
+    private fun quieten() {
+        val current = output ?: return
+        if (!running) return
+        runCatching { current.pause() }
+        running = false
+        statusAt = System.nanoTime()
+        lastStatus = runCatching { current.status() }.getOrNull()?.takeUnless { it.deviceInvalidated }?.also(::countDropouts)
+        heard(statusAt)
+        while (markers.isNotEmpty() && markers.first().let { it.frame <= lastHeard && stillFollows(it) }) cross(markers.removeFirst())
+    }
+
+    // an edit may have put another song in its place, which reconcile is about to start
+    private fun stillFollows(marker: Marker): Boolean {
+        val heard = heardMarker?.entry ?: return false
+        return (if (marker.reason == null) heard else successorOf(heard))?.uid == marker.entry.uid
     }
 
     private fun refreshStatus(now: Long) {
@@ -1220,7 +1237,7 @@ class DesktopPlaybackEngine(
         // the guard sees a little of what follows, up to where the overlap ends
         val frames = if (fade == null || !fade.headroom || ended || fade.elapsed + known == fade.frames) known
             else maxOf(0, known - OverlapGuard.AHEAD) / OverlapGuard.STEP * OverlapGuard.STEP
-        stalled = frames == 0 && (lead.decoderEnded || starvedLong(lead.starving || tail?.starving == true))
+        stalled = frames == 0 && (lead.decoderEnded || starvedLong())
         if (frames == 0) {
             if (lead.finished && lead.fill == 0 && (tail == null || tail.finished && tail.fill == 0)) contentEnded = true
             return 0
@@ -1230,10 +1247,11 @@ class DesktopPlaybackEngine(
         return frames
     }
 
-    private fun starvedLong(starving: Boolean): Boolean {
+    // the network or effects that are still being prepared
+    private fun starvedLong(): Boolean {
         val now = System.nanoTime()
-        if (!starving) starvedSince = 0 else if (starvedSince == 0L) starvedSince = now
-        return starving && now - starvedSince > STARVED_NANOS
+        if (starvedSince == 0L) starvedSince = now
+        return now - starvedSince > STARVED_NANOS
     }
 
     private fun service(deck: Deck) {
@@ -1664,10 +1682,10 @@ class DesktopPlaybackEngine(
         val position = marker?.let { positionOf(it, lastHeard) } ?: 0
         lastPositionMs = position
         val format = negotiated
-        // a device that is let go of during a pause still is the one that plays next; an open one without a name stays nameless,
+        // a device that is let go of during a pause still is the one that plays next; one without a name stays nameless,
         // since presets and profiles are bound to it as the system output
         val current = output
-        val deviceId = if (current != null) current.deviceId else nextDeviceId()
+        val deviceId = if (current != null) current.deviceId else format?.let { backend.reportedId(activeDeviceId(), it.exclusive, mutableOutputs.value) }
         val report = primary?.chain?.report()
         val integer = format != null && format.encoding != OutputEncoding.F32
         val waiting = playWhenReady && phase == EnginePhase.READY && stalled && !contentEnded &&

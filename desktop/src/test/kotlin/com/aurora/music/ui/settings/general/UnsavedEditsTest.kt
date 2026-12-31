@@ -10,6 +10,7 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.InternalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -21,11 +22,16 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.aurora.music.R
 import com.aurora.music.data.ArtistSeparator
 import com.aurora.music.data.ArtistSeparators
+import com.aurora.music.data.HeadphoneCorrectionCodec
 import com.aurora.music.data.SeparatorMatch
 import com.aurora.music.data.listening.ListeningObservation
 import com.aurora.music.data.routes.OutputDeviceCategory
 import com.aurora.music.data.routes.ProcessingRoute
 import com.aurora.music.data.routes.ProcessingRouteKind
+import com.aurora.music.data.tuning.MeasurementTextImporter
+import com.aurora.music.data.tuning.TuningFitConfig
+import com.aurora.music.data.tuning.TuningFitter
+import com.aurora.music.data.tuning.TuningNormalization
 import com.aurora.music.data.tuning.TuningProject
 import com.aurora.music.data.tuning.TuningProjectCodec
 import com.aurora.music.localization.appString
@@ -41,6 +47,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
+import kotlin.math.PI
+import kotlin.math.pow
+import kotlin.math.sin
 
 @OptIn(ExperimentalTestApi::class, InternalTestApi::class, InternalComposeUiApi::class)
 class UnsavedEditsTest {
@@ -162,6 +171,23 @@ class UnsavedEditsTest {
                 assertEquals(stored(), TuningProjectCodec.decodeProject(target.readText()).getOrThrow())
             }
         } finally { folder.deleteRecursively() }
+    }
+
+    @Test fun aFitWithMoreFiltersThanACorrectionTakesSaysSo() {
+        fun measured(shift: Int) = MeasurementTextImporter.parse((0..480).joinToString("\n") { "${20 * 1000.0.pow(it / 480.0)} ${4 * sin(2 * PI * (it + shift) / 20)}" }).getOrThrow()
+        val project = TuningProjectCodec.create("Rippled", 1).copy(measurementLeft = measured(0), measurementRight = measured(3),
+            config = TuningFitConfig(bandBudget = 100, normalization = TuningNormalization.NONE, smoothingOctaves = 0.0))
+        val fitted = project.copy(generatedFit = runBlocking { TuningFitter.fit(project) })
+        assertTrue(fitted.generatedFit!!.channels.sumOf { it.bands.size } > HeadphoneCorrectionCodec.MAX_FILTERS)
+        AccountEnvironment { settingsStore.saveTuningProject(fitted).getOrThrow() }.use { environment ->
+            environment.show({ TuningProjectsScreen(padding, onBack = {}, onOpenRack = {}) }) {
+                press("Rippled")
+                press(appString(R.string.text_review_append_to_rack_8cbb43))
+                waitUntilExactlyOneExists(hasText(appString(R.string.correction_from_tuning_limit)), 10_000)
+                onNodeWithText(appString(R.string.correction_from_tuning)).assertIsNotEnabled()
+                onNodeWithText(appString(R.string.correction_from_tuning_note)).assertDoesNotExist()
+            }
+        }
     }
 
     @Test fun aRefusedCalibrationStaysInItsEditor() {

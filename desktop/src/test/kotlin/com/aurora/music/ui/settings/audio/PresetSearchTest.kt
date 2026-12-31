@@ -139,6 +139,26 @@ class PresetSearchTest {
         }
     }
 
+    @Test fun anImportFollowsTheOutputOnlyAfterSayingSo() = AccountEnvironment().use { environment ->
+        val store = environment.container.settingsStore
+        val dac = ProcessingRoute(ProcessingRouteKind.ANDROID, RulePublisher.routeKey("dac"), "DAC")
+        val speaker = dac.copy(key = RulePublisher.routeKey("speaker"), label = "Speaker", correctionKey = RulePublisher.routeKey("speaker"))
+        store.processingRoutes.publish(dac)
+        runSkikoComposeUiTest(size = Size(840f, 2400f)) {
+            open(environment)
+            press(appString(R.string.correction_import))
+            onNodeWithText(appString(R.string.text_eq_text_7e59d7)).performTextReplacement("Preamp: -3 dB\nFilter: ON PK Fc 1000 Hz Gain 2 dB Q 1")
+            onNodeWithText(appString(R.string.text_preview_f1fbb2)).performClick()
+            waitUntil(timeoutMillis = 20_000) { shows(appString(R.string.correction_use)) }
+            store.processingRoutes.publish(speaker)
+            onNodeWithText(appString(R.string.correction_use)).performClick()
+            waitUntil(timeoutMillis = 20_000) { shows("The output changed. Try again.") }
+            assertTrue(runBlocking { store.headphoneCorrections.first() }.devices.isEmpty())
+            onNodeWithText(appString(R.string.correction_use)).performClick()
+            stored(store, { headphoneCorrections.first() }) { all -> all.devices.map { it.deviceKey } == listOf(speaker.key) }
+        }
+    }
+
     @Test fun aSiteThatCannotBeReachedSaysSo() = MockWebServer().use { server ->
         server.enqueue(MockResponse().setResponseCode(503))
         server.enqueue(MockResponse().setBody(phones))

@@ -161,8 +161,6 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
     var pending: PendingStart? = null
     var fill = 0; private set
     var decoderEnded = false; private set
-    // the song goes on, but its next sound is not decoded yet
-    var starving = false; private set
     var draining = false; private set
     var failure: Exception? = null
     var trackFed = 0L; private set
@@ -359,7 +357,8 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
             failure = e
             -1
         }
-        starving = count == 0
+        // the song goes on, but its next sound is not decoded yet
+        val starving = count == 0
         watch.waiting = if (starving) track else null
         if (starving) return false
         if (count < 0) {
@@ -380,7 +379,6 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         decodedCount = 0
         decodedOffset = 0
         decoderEnded = false
-        starving = false
         watch.waiting = null
         trackFed = 0
         failure = null

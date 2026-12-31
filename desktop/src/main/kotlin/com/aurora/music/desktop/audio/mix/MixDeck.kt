@@ -73,6 +73,8 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: F
     private var decoded = 0
     private var queued = 0
     private var sourceFrames = 0L
+    /** its source has ended for good, so a later cue-out needs a new deck. */
+    var spent = false; private set
     private val endFrame: Long get() = (clip.cueOutSec * rate).toLong()
     private val bass = Biquad(BiquadCoefficients.IDENTITY)
     private val mid = Biquad(BiquadCoefficients.IDENTITY)
@@ -126,7 +128,7 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: F
             if (queued == decoded) {
                 queued = 0
                 decoded = decode(BLOCK).coerceAtLeast(0)
-                if (decoded == 0) { resampler.queueEndOfInput(); continue }
+                if (decoded == 0) { resampler.queueEndOfInput(); spent = true; continue }
             }
             queued += resampler.queueInput(block, queued, decoded - queued)
         }
@@ -148,7 +150,7 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: F
             if (made > 0) { cubic.push(stretched, made); continue }
             if (stretcher.isEnded) break
             val count = read(source, 0, BLOCK)
-            if (count < 0) stretcher.finish() else stretcher.push(source, count)
+            if (count < 0) { stretcher.finish(); spent = true } else stretcher.push(source, count)
         }
         for (i in produced until frames) { out[i * 2] = 0.0; out[i * 2 + 1] = 0.0 }
         for (i in 0 until produced) {

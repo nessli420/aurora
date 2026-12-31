@@ -230,6 +230,7 @@ class JavaSoundOutput(
 object JavaSoundBackend : OutputBackend {
     private const val CHANNELS = 2
     private const val LEAST_LINE_MS = 80
+    private const val MOST_LINE_MS = 120
     private const val LEAST_HELD_MS = 20
     private val SAMPLE_BITS = listOf(32, 24, 16)
     private val watcher = DeviceWatcher(::devices)
@@ -259,11 +260,16 @@ object JavaSoundBackend : OutputBackend {
         val info = DataLine.Info(SourceDataLine::class.java, format)
         val line = (mixer?.getLine(info) ?: AudioSystem.getLine(info)) as SourceDataLine
         fun frames(ms: Int) = (sampleRate.toLong() * ms / 1000).toInt().coerceAtLeast(1)
-        // a pause takes as long as the line's part of the buffer, so most of it stays outside
-        line.open(format, frames(minOf(bufferMs, maxOf(LEAST_LINE_MS, bufferMs / 3))) * format.frameSize)
+        line.open(format, frames(lineMs(bufferMs)) * format.frameSize)
         val held = (frames(bufferMs) - line.bufferSize / format.frameSize).coerceAtLeast(frames(LEAST_HELD_MS))
         return JavaSoundOutput(line, mixer?.mixerInfo?.name, sampleRate, held = held)
     }
+
+    // a pause takes as long as the line's part of the buffer, so most of it stays outside
+    internal fun lineMs(bufferMs: Int) = minOf(bufferMs, (bufferMs / 3).coerceIn(LEAST_LINE_MS, MOST_LINE_MS))
+
+    // a line on the system's own choice doesn't say which device that is
+    override fun reportedId(deviceId: String?, exclusive: Boolean, devices: List<AudioDevice>): String? = deviceId
 
     override fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable = watcher.listen(listener)
 

@@ -224,6 +224,24 @@ class LinuxOutputBackendTest {
         assertEquals("default [default]", shared.last.deviceId)
     }
 
+    @Test fun theIdAnOutputWillReportIsTheOneItIsOpenedWith() {
+        val nameless = object : OutputBackend by shared {
+            override fun reportedId(deviceId: String?, exclusive: Boolean, devices: List<AudioDevice>): String? = JavaSoundBackend.reportedId(deviceId, exclusive, devices)
+        }
+        val routed = LinuxOutputBackend(nameless, Hardware(), "PipeWire")
+        val direct = LinuxOutputBackend(nameless, Hardware(), LinuxOutputBackend.DIRECT)
+        for (backend in listOf(routed, direct)) {
+            val devices = backend.devices()
+            assertNull(backend.reportedId(null, false, devices))
+            assertNull(backend.reportedId(null, true, devices))
+            assertNull(backend.reportedId(usb.id, false, devices))
+            assertEquals(usb.id, backend.reportedId(usb.id, true, devices))
+            assertEquals("default [default]", backend.reportedId("default [default]", false, devices))
+        }
+        assertNull(routed.reportedId(analog.id, false, routed.devices()))
+        assertEquals("HDA Intel PCH [plughw:0,0]", direct.reportedId(analog.id, false, direct.devices()))
+    }
+
     @Test fun sharedPlaybackFindsTheDevicesPlugBeforeTheFirstListing() {
         LinuxOutputBackend(shared, Hardware(), LinuxOutputBackend.DIRECT).open(analog.id, false, 48_000, OutputEncoding.F32, 200)
         assertEquals("HDA Intel PCH [plughw:0,0]", shared.last.deviceId)

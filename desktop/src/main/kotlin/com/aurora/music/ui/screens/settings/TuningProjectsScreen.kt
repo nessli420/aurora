@@ -31,6 +31,7 @@ import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
 import com.aurora.music.ui.theme.pressClickable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aurora.music.data.HeadphoneCorrectionCodec
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackCodec
 import com.aurora.music.data.RackNodeKind
@@ -491,8 +492,10 @@ private fun TuningApplyDialog(project: TuningProject, rack: ProcessingRack?, bus
             if (!capacityOkay) Text(if (rack == null) appString(R.string.text_loading_the_current_rack_24a39a) else appString(R.string.text_the_rack_does_not_have_enough_space_reduce_the_fit_s_band_budget_f8764d),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             if (addedChannels.isNotEmpty()) {
-                TextButton(enabled = !busy, onClick = onPin) { Text(appString(R.string.correction_from_tuning)) }
-                Text(appString(R.string.correction_from_tuning_note), style = MaterialTheme.typography.bodySmall)
+                val pinnable = bands <= HeadphoneCorrectionCodec.MAX_FILTERS
+                TextButton(enabled = !busy && pinnable, onClick = onPin) { Text(appString(R.string.correction_from_tuning)) }
+                if (pinnable) Text(appString(R.string.correction_from_tuning_note), style = MaterialTheme.typography.bodySmall)
+                else Text(appString(R.string.correction_from_tuning_limit), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())

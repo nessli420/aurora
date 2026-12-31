@@ -55,6 +55,7 @@ class OutputDeviceTest {
 
     /** Java's own sound output, which doesn't say which device it plays on. */
     private class Nameless(val fake: FakeBackend) : OutputBackend by fake {
+        override fun reportedId(deviceId: String?, exclusive: Boolean, devices: List<AudioDevice>): String? = null
         override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput =
             object : AudioOutput by fake.open(deviceId, exclusive, sampleRate, encoding, bufferMs) {
                 override val deviceId: String? = null
@@ -70,7 +71,72 @@ class OutputDeviceTest {
             val output = engine.await { it.isPlaying && it.output != null }.output!!
             assertNull(output.deviceId)
             assertNull(output.deviceName)
+            assertNull(engine.reportedDevice(chosen, exclusive = false))
         }
+    }
+
+    @Test fun anOutputThatCouldNotBeOpenedYetIsNamelessToo() {
+        val nameless = Nameless(FakeBackend())
+        val backend = object : OutputBackend by nameless {
+            override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput =
+                throw WasapiException(WasapiException.DEVICE_INVALIDATED)
+        }
+        val engine = engine(backend)
+        eventually { engine.outputs.value.isNotEmpty() }
+        engine.setQueue(listOf(marked("missing", 1_000)), play = false)
+        assertNull(engine.await { it.phase == EnginePhase.READY && it.output != null }.output!!.deviceId)
+    }
+
+    @Test fun theOutputThatComesNextIsKnownByTheIdItWillReport() {
+        for (chosen in listOf(null, "speakers", "unplugged")) {
+            val engine = engine(FakeBackend(speed = 2.0, ringFrames = 4_800))
+            eventually { engine.outputs.value.isNotEmpty() }
+            val expected = engine.reportedDevice(chosen, exclusive = false)
+            assertEquals("speakers", expected)
+            engine.setOutput(chosen.takeIf { it != "unplugged" }, exclusive = false)
+            engine.setQueue(listOf(marked("next $chosen", 3_000)))
+            assertEquals(expected, engine.await { it.isPlaying && it.output != null }.output!!.deviceId)
+        }
+    }
+
+    // a device plays on for a moment before it is silent, and a restart used to play that piece again
+    @Test fun aRestartGoesOnBehindWhatTheDeviceStillPlayed() {
+        val backend = FakeBackend(speed = 1.0, ringFrames = 9_600, tailFrames = 4_800)
+        val engine = engine(backend)
+        engine.setSpeed(2f)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(marked("restarts", 6_000)))
+            engine.await { it.isPlaying && it.positionMs > 500 }
+            engine.setSpeed(1f)
+            engine.await { it.isPlaying && it.positionMs > 1_500 }
+            engine.configure(engine.config.copy(bufferMs = engine.config.bufferMs + 50))
+            engine.await { it.isPlaying && it.positionMs > 2_500 }
+            engine.setOutput("speakers", exclusive = false)
+            log.await { EngineEvent.Ended in it }
+            assertEquals(1, log.transitions().size)
+        }
+        assertEquals(3, backend.opened.size)
+        val heard = heardMs(backend)
+        assertEquals(6_000, heard.last())
+        assertEquals(emptyList<Pair<Int, Int>>(), jumps(heard))
+    }
+
+    @Test fun aSongThatBeginsWhileTheDeviceFallsSilentIsTheOneThatGoesOn() {
+        val backend = FakeBackend(exclusive = dac, speed = 1.0, ringFrames = 9_600, tailFrames = 9_600)
+        val engine = engine(backend)
+        engine.setOutput(null, exclusive = true)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(marked("one", 1_000), marked("two", 1_000)))
+            engine.await { it.isPlaying && it.index == 0 && it.positionMs > 850 }
+            engine.pause()
+            val paused = engine.await { !it.playWhenReady && it.phase == EnginePhase.READY }
+            assertEquals(1, paused.index)
+            assertTrue("${paused.positionMs}", paused.positionMs in 1..200)
+            engine.play()
+            log.await { EngineEvent.Ended in it }
+            assertEquals(2, log.transitions().size)
+        }
+        assertEquals(listOf(1_000 to 1), jumps(marks(backend.last)))
     }
 
     @Test fun anExclusiveDeviceIsOnlyTakenToPlayAndSoonGivenBack() {

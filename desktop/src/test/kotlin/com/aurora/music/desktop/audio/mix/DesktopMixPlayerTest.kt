@@ -238,6 +238,29 @@ class DesktopMixPlayerTest {
         assertEquals(6 * 48_000.0, heard.indexOfFirst { it > 0.2f } / 2.0, 1.0)
     }
 
+    // the last of it was read already, and what a stretcher or resampler has finished can't go on
+    @Test fun aClipMadeLongerAtItsVeryEndGoesOn() {
+        for ((name, rate, speed) in listOf(Triple("faster", 48_000, 1.25f), Triple("resampled", 44_100, 1f))) {
+            val song = wav(name, 8, rate) { 9_830 }
+            val before = clip(song).copy(cueOutSec = 2f, speed = speed)
+            val project = mix(before)
+            val backend = FakeBackend(speed = 8.0, ringFrames = 1_024).apply { stuck = true }
+            player(project, backend, startSec = before.endSec - 0.05f).use { player ->
+                player.play()
+                // the device stands still with the second block, so the mix does as well
+                eventually(20_000) { backend.opened.isNotEmpty() && backend.last.status().framesBuffered == 1_024L }
+                Thread.sleep(100)
+                val longer = mix(before.copy(cueOutSec = 4f)).copy(id = project.id)
+                player.update(longer)
+                backend.last.stuck = false
+                eventually(20_000) { !bus.state.value.playing }
+                assertNull(bus.state.value.error)
+            }
+            val left = backend.last.heardFloats().filterIndexed { i, _ -> i % 2 == 0 }
+            assertEquals(name, (0.05 + 2 / speed) * 48_000, left.count { it > 0.2f }.toDouble(), 600.0)
+        }
+    }
+
     @Test fun aTrackThatCannotPlayLeavesTheOthersPlaying() {
         val a = clip(steps("a", 6))
         val broken = clip(steps("b", 6), startSec = 5f)

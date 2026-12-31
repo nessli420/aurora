@@ -30,6 +30,8 @@ interface OutputBackend {
     fun supportsExclusive(deviceId: String?, sampleRate: Int, encoding: OutputEncoding): Boolean
     fun exclusiveUnavailableReason(deviceId: String?): String? = null
     fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput
+    /** the id an output for [deviceId] gives once it is open, or null for one that stays nameless. */
+    fun reportedId(deviceId: String?, exclusive: Boolean, devices: List<AudioDevice>): String? = deviceId ?: devices.firstOrNull { it.isDefault }?.id
     /** For how long it is worth asking again after [error], because another program may be about to let go of the device. */
     fun busyMs(error: Exception): Long = 0
     fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable

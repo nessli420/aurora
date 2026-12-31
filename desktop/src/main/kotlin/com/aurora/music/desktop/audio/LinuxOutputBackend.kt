@@ -97,6 +97,9 @@ class LinuxOutputBackend(
         }
     }
 
+    override fun reportedId(deviceId: String?, exclusive: Boolean, devices: List<AudioDevice>): String? =
+        if (exclusive && deviceId != null && isHardware(deviceId)) deviceId else shared.reportedId(sharedTarget(deviceId), false, devices)
+
     // a sound server takes a few seconds to let go of a card after its last stream
     override fun busyMs(error: Exception): Long = if (error is AlsaException && error.error == AlsaErrors.EBUSY) busyWaitMs else 0
 
@@ -146,15 +149,19 @@ class LinuxOutputBackend(
         return table
     }
 
-    private fun openShared(deviceId: String?, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
+    private fun sharedTarget(deviceId: String?): String? {
         // the engine can open before its first enumeration lands
         if (hardwareDevices.isEmpty() && deviceId != null && isHardware(deviceId)) hardwareDevices = runCatching { hardware?.devices() }.getOrNull().orEmpty()
         val plug = hardwareDevices.firstOrNull { it.id == deviceId }?.plug
-        val target = when {
+        return when {
             plug == null -> deviceId
             server != DIRECT -> null
             else -> shared.devices().firstOrNull { "[$plug]" in it.id }?.id
         }
+    }
+
+    private fun openShared(deviceId: String?, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
+        val target = sharedTarget(deviceId)
         return try {
             shared.open(target, false, sampleRate, encoding, bufferMs)
         } catch (e: Exception) {

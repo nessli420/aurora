@@ -100,6 +100,10 @@ class JavaSoundOutputTest {
         } finally { output.close() }
     }
 
+    @Test fun aLargeBufferStaysOutsideTheLine() {
+        assertEquals(listOf(50, 80, 83, 120, 120), listOf(50, 100, 250, 800, 1_600).map(JavaSoundBackend::lineMs))
+    }
+
     @Test fun theBackendOnlyOffersSharedFloatOutput() {
         assertFalse(JavaSoundBackend.supportsExclusive(null, 48_000, OutputEncoding.S24_IN_32))
         assertThrows(IllegalArgumentException::class.java) { JavaSoundBackend.open(null, true, 48_000, OutputEncoding.F32, 200) }

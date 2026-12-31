@@ -65,6 +65,8 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     fun configure(config: EngineConfig)
     /** [briefly] when an exclusive device is only shared until something else has played on it. */
     fun setOutput(deviceId: String?, exclusive: Boolean, briefly: Boolean = false)
+    /** the id of the output that [setOutput] would play on, as the state names it while it plays; null for a nameless one. */
+    fun reportedDevice(deviceId: String?, exclusive: Boolean): String? = deviceId ?: outputs.value.firstOrNull { it.isDefault }?.id
     fun dspReport(): DspChainReport?
     fun rackMeters(): List<RackNodeMeter>
 }
