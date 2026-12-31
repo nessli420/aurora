@@ -72,7 +72,8 @@ fun AppIconPicker() {
                 val bitmap = remember(icon, iconPx) {
                     ContextCompat.getDrawable(context, icon.icon)?.toBitmap(iconPx, iconPx)?.asImageBitmap()
                 }
-                val name = ThemeIdentities.firstOrNull { it.id == icon.themeStyle }?.name.orEmpty()
+                // the first icon is the app's own, not only that of the classic theme
+                val name = if (icon == AppIcon.AURORA) appString(R.string.text_aurora_eeee9b) else ThemeIdentities.firstOrNull { it.id == icon.themeStyle }?.name.orEmpty()
                 val edge by animateColorAsState(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, Motion.state(), label = "iconEdge")
                 val edgeWidth by animateDpAsState(if (isSelected) 2.dp else 1.dp, Motion.state(), label = "iconEdgeWidth")
                 val ink by animateColorAsState(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "iconLabel")

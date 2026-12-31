@@ -51,6 +51,8 @@ import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.pressClickable
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
+import com.aurora.music.ui.lights.LightsRoom
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.data.ServerType
 import com.aurora.music.localization.appString
 
@@ -266,6 +268,7 @@ private fun TaskPrompt(task: SetupTask?, onLeave: (Boolean?) -> Unit) {
 @Composable
 private fun SetupPage(step: Int, footer: @Composable () -> Unit, content: @Composable (Int) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
+        if (isLightsTheme()) LightsRoom(Modifier.matchParentSize(), .87f)
         val wide = maxWidth >= 600.dp
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = 20.dp, vertical = if (wide) 32.dp else 14.dp)) {

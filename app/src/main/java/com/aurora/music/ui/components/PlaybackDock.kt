@@ -1,5 +1,11 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.data.SeekStyle
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.lights.LightsSeek
+import com.aurora.music.ui.layout.LocalWindowLayout
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.platform.LocalDensity
 import com.aurora.music.ui.playing.PlaybackArtworkMenu
 
 import androidx.compose.animation.animateColorAsState
@@ -54,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +81,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import com.aurora.music.data.BarStyle
 
+// in the northern lights the song's curtain stands on the dock, as wide as it is
 @Composable
 fun PlaybackDock(
     state: PlayerUiState,
@@ -87,6 +95,50 @@ fun PlaybackDock(
     onOpenOutput: () -> Unit,
     onPane: (PlayerPane) -> Unit,
     modifier: Modifier = Modifier,
+) {
+    val panel: @Composable (Modifier, Boolean) -> Unit = { place, seek ->
+        DockPanel(state, openPane, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onOpenOutput, onPane, place, seek)
+    }
+    // a low window, or no lights in the mini player, keeps the thin bar inside the dock
+    val lit = activeBarStyle() == BarStyle.CLASSIC && isLightsTheme() && LocalUiPrefs.current.let { it.playerSeekStyle == SeekStyle.LIGHTS && it.lights.inMiniPlayer } && state.durationSec > 0 && LocalWindowLayout.current.heightDp >= 600
+    if (!lit) return panel(modifier, true)
+    Column(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth()) { DockCurtain(state, onSeek) }
+        panel(Modifier, false)
+    }
+}
+
+@Composable
+private fun BoxScope.DockCurtain(state: PlayerUiState, onSeek: (Float) -> Unit) {
+    val style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")
+    val position = LocalPlaybackPosition.current.value
+    // the times stand beside the line, so large type gets more room there
+    val beside = 72.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+    LightsSeek(state.progressAt(position), onSeek, Modifier.curtainPlace(LightsPlace(78.dp, soft = true)), seed = state.current.id.hashCode(), height = 78.dp, inset = beside,
+        durationSec = state.durationSec, playing = state.isPlaying) { preview ->
+        // a tap on a time stays here, the page under it would take it
+        val kept = Modifier.pointerInput(Unit) {}
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatTime(preview?.let { (it * state.durationSec).toInt() } ?: position.toInt()), kept, style = style, maxLines = 1)
+            Text(formatTime(state.durationSec), kept, style = style, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun DockPanel(
+    state: PlayerUiState,
+    openPane: PlayerPane?,
+    onExpand: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onToggleLike: () -> Unit,
+    onOpenOutput: () -> Unit,
+    onPane: (PlayerPane) -> Unit,
+    modifier: Modifier,
+    seek: Boolean,
 ) {
     val song = state.current
     val isMix = song.id.startsWith("aurora-mix:")
@@ -161,7 +213,7 @@ fun PlaybackDock(
                         Icon(Icons.Filled.SkipNext, appString(R.string.text_next_bc9819), tint = colors.onSurface)
                     }
                 }
-                DockSeek(state, onSeek, showTimes = roomy, tint = if (bars == BarStyle.SPOTLIGHT || bars == BarStyle.COVER) colors.onSurface else Color.Unspecified)
+                if (seek) DockSeek(state, onSeek, showTimes = roomy, tint = if (bars == BarStyle.SPOTLIGHT || bars == BarStyle.COVER) colors.onSurface else Color.Unspecified)
             }
             Spacer(Modifier.width(8.dp))
             Row(if (roomy) Modifier.weight(1f) else Modifier, horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {

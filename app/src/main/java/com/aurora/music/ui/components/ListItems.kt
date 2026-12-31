@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.data.softTheme
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -436,7 +437,7 @@ fun PlaylistCard(
         modifier = modifier
             .width(width)
             .clip(if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(16.dp) else MaterialTheme.shapes.medium)
-            .then(if (LocalUiPrefs.current.themeStyle.let { it != ThemeStyle.AURORA && it != ThemeStyle.GLASS }) Modifier.auroraPanel(MaterialTheme.shapes.medium) else Modifier)
+            .then(if (LocalUiPrefs.current.themeStyle.let { !softTheme(it) && it != ThemeStyle.GLASS }) Modifier.auroraPanel(MaterialTheme.shapes.medium) else Modifier)
             .collectionClickable(menuFor, onClick = onClick)
             .padding(8.dp),
     ) {
@@ -468,7 +469,7 @@ fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, 
         modifier = modifier
             .width(width)
             .clip(if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(16.dp) else MaterialTheme.shapes.medium)
-            .then(if (LocalUiPrefs.current.themeStyle.let { it != ThemeStyle.AURORA && it != ThemeStyle.GLASS }) Modifier.auroraPanel(MaterialTheme.shapes.medium) else Modifier)
+            .then(if (LocalUiPrefs.current.themeStyle.let { !softTheme(it) && it != ThemeStyle.GLASS }) Modifier.auroraPanel(MaterialTheme.shapes.medium) else Modifier)
             .collectionClickable(menuFor, onClick = onClick)
             .padding(8.dp),
     ) {

@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.detail
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.LitTop
+import com.aurora.music.ui.components.OpenSky
 import com.aurora.music.ui.components.melt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -81,27 +84,13 @@ internal fun DetailCoverHeader(
     artwork: @Composable (Modifier, Dp) -> Unit,
     menu: @Composable () -> Unit,
     title: @Composable (@Composable (Modifier) -> Unit) -> Unit,
+    seed: Int = 0,
     actions: @Composable (centered: Boolean) -> Unit,
 ) {
     val page = MaterialTheme.colorScheme.background
-    if (wide) return Column(Modifier.fillMaxWidth().padding(top = topInset + 4.dp, bottom = 12.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            CoverIcon(Icons.AutoMirrored.Rounded.ArrowBack, appString(R.string.text_back_b52b36), onClick = onBack)
-            Spacer(Modifier.weight(1f))
-            menu()
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val art = (maxWidth * 0.32f).coerceIn(176.dp, 300.dp)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
-                artwork(Modifier.size(art), if (info.artist) art / 2 else 14.dp)
-                Column(Modifier.weight(1f).padding(start = 32.dp)) {
-                    Texts(info, centered = false, title)
-                    Spacer(Modifier.height(20.dp))
-                    actions(false)
-                }
-            }
-        }
-    }
+    // a phone has the artwork up there, a wide page the sky
+    if (wide && isLightsTheme()) return LitTop(seed = seed) { WideHeader(info, topInset, onBack, artwork, menu, title, OpenSky, actions) }
+    if (wide) return WideHeader(info, topInset, onBack, artwork, menu, title, 0.dp, actions)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // a phone on its side gets less artwork, so the title stays on screen
         val art = (maxWidth + topInset * 0.5f).coerceAtMost(440.dp)
@@ -120,6 +109,30 @@ internal fun DetailCoverHeader(
             Texts(info, centered = !info.artist, title)
             Spacer(Modifier.height(16.dp))
             actions(!info.artist)
+        }
+    }
+}
+
+@Composable
+private fun WideHeader(info: CoverDetail, topInset: Dp, onBack: () -> Unit, artwork: @Composable (Modifier, Dp) -> Unit, menu: @Composable () -> Unit,
+    title: @Composable (@Composable (Modifier) -> Unit) -> Unit, sky: Dp, actions: @Composable (centered: Boolean) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = topInset + 4.dp, bottom = 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            CoverIcon(Icons.AutoMirrored.Rounded.ArrowBack, appString(R.string.text_back_b52b36), onClick = onBack)
+            Spacer(Modifier.weight(1f))
+            menu()
+        }
+        Spacer(Modifier.height(sky))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val art = (maxWidth * 0.32f).coerceIn(176.dp, 300.dp)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
+                artwork(Modifier.size(art), if (info.artist) art / 2 else 14.dp)
+                Column(Modifier.weight(1f).padding(start = 32.dp)) {
+                    Texts(info, centered = false, title)
+                    Spacer(Modifier.height(20.dp))
+                    actions(false)
+                }
+            }
         }
     }
 }

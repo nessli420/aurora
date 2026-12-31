@@ -38,14 +38,18 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.aurora.music.ui.lights.LightsTile
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.ui.theme.isPaperTheme
 import kotlin.random.Random
 
 // the app's logo as ic_aurora_logo draws it: a 64 box, stroke 9, round ends
-private const val AURORA_MARK = "M9,53 L28.4,11.3 Q32,3.8 35.6,11.3 L55,53 M16,39.5 C27,30 37,49 48,39.5"
+internal const val AURORA_MARK = "M9,53 L28.4,11.3 Q32,3.8 35.6,11.3 L55,53 M16,39.5 C27,30 37,49 48,39.5"
 
 @Composable
 fun MixCover(slot: String, accent: Color, modifier: Modifier = Modifier, pictured: Boolean = false) {
+    // a mix without a picture is a sky of its own
+    if (!pictured && isLightsTheme()) return LightsTile(Math.floorMod(slot.hashCode(), 997), modifier)
     val paper = isPaperTheme() && !pictured
     val number = slot.substringAfter("daily-", "")
     val icon = when (slot) {

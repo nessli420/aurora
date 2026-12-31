@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.player
 
+import com.aurora.music.data.softTheme
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.underTitles
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -67,7 +71,12 @@ internal fun SpotlightPlayer(p: PlayerParts, modifier: Modifier = Modifier) {
     val strength = LocalUiPrefs.current.playerGradient.coerceIn(0f, 1f)
     // on liquid glass the stage is a wash, so the blurred cover behind the player still shows
     val wash = if (com.aurora.music.ui.theme.isGlassTheme()) 0.55f else 1f
-    Column(modifier.drawBehind { drawRect(lerp(page, tint.value, strength), alpha = wash) }.windowInsetsPadding(WindowInsets.systemBarsIgnoringVisibility)) {
+    // the northern lights keep their sky, the cover only colours the top of it
+    val lights = isLightsTheme()
+    Column(modifier.drawBehind {
+        if (lights) lerp(page, tint.value, strength).let { drawRect(Brush.verticalGradient(0f to it.copy(alpha = .75f), .55f to it.copy(alpha = 0f))) }
+        else drawRect(lerp(page, tint.value, strength), alpha = wash)
+    }.windowInsetsPadding(WindowInsets.systemBarsIgnoringVisibility)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -114,7 +123,7 @@ internal fun SpotlightPlayer(p: PlayerParts, modifier: Modifier = Modifier) {
                 }
             }
         }
-        Column(Modifier.padding(horizontal = 24.dp)) {
+        Column(Modifier.underTitles().padding(horizontal = 24.dp)) {
             p.seek(!now, colors.onSurface)
             Spacer(Modifier.height(8.dp))
             val play by animateDpAsState(if (now) 76.dp else 60.dp, Motion.state(), label = "spotlightPlay")
@@ -129,7 +138,7 @@ internal fun SpotlightPlayer(p: PlayerParts, modifier: Modifier = Modifier) {
 private fun ViewSwitch(p: PlayerParts, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val paper = isPaperTheme()
-    val shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) CircleShape else MaterialTheme.shapes.small
+    val shape = if (softTheme(LocalUiPrefs.current.themeStyle)) CircleShape else MaterialTheme.shapes.small
     val tabs = listOfNotNull(
         (StyledView.QUEUE to R.string.text_queue_d325fc).takeIf { p.hasQueue },
         StyledView.NOW to R.string.text_playing_298c39,
