@@ -8,6 +8,7 @@ constexpr REFERENCE_TIME kSharedBuffer = 500000;
 constexpr REFERENCE_TIME kMinimumPeriod = 100000;
 constexpr DWORD kCommandTimeout = 5000;
 constexpr DWORD kIdleProbe = 1000;
+constexpr ULONGLONG kFadeTimeout = 150;
 
 enum Flag : int {
     Playing = 1,
@@ -105,7 +106,7 @@ HRESULT Stream::initialize() {
     refreshLatency();
     const uint64_t frames = std::max<uint64_t>(static_cast<uint64_t>(config_.rate) * config_.bufferMs / 1000, 2ull * bufferFrames_);
     try {
-        ring_ = std::make_unique<ByteRing>(static_cast<size_t>(frames * frameBytes_));
+        feed_ = std::make_unique<stream::Feed>(static_cast<size_t>(frames), config_.encoding, config_.channels, config_.rate);
     } catch (const std::bad_alloc&) {
         return E_OUTOFMEMORY;
     }
@@ -140,6 +141,7 @@ void Stream::loop() {
         const uint32_t seq = commandSeq_.load(std::memory_order_acquire);
         if (seq != handled) {
             const auto command = static_cast<Command>(pending_.load(std::memory_order_acquire));
+            if (command != Command::Resume) fadeOut();
             const HRESULT hr = execute(command);
             if (command != Command::Close) publish();
             handled = seq;
@@ -184,9 +186,7 @@ HRESULT Stream::execute(Command command) {
         playing_ = starving_ = false;
         prefill_ = true;
         const HRESULT hr = client_->Reset();
-        ring_->drop();
-        deviceFrames_ = passedSilence_ = silence_ = position_ = 0;
-        gapHead_ = gapCount_ = 0;
+        feed_->reset();
         SetEvent(spaceEvent_);
         if (FAILED(hr)) fail(hr);
         return hr;
@@ -198,6 +198,9 @@ HRESULT Stream::execute(Command command) {
 
 HRESULT Stream::start() {
     if (playing_) return S_OK;
+    // a song from its first sample stays as it is, only what was paused comes back softly
+    if (prefill_) feed_->ramp().stop();
+    else feed_->ramp().rise();
     if (prefill_ && !fill(true)) return lastError_.load();
     const HRESULT hr = client_->Start();
     if (FAILED(hr)) {
@@ -234,12 +237,9 @@ bool Stream::fill(bool prefill) {
         fail(hr);
         return false;
     }
-    const auto content = static_cast<UINT32>(std::min<size_t>(ring_->readable() / frameBytes_, frames));
-    if (content) ring_->read(data, static_cast<size_t>(content) * frameBytes_);
+    const UINT32 content = feed_->fill(data, frames);
     if (content < frames) {
-        std::memset(data + static_cast<size_t>(content) * frameBytes_, 0, static_cast<size_t>(frames - content) * frameBytes_);
-        addGap(deviceFrames_ + content, frames - content);
-        if (!prefill) {
+        if (!prefill && !feed_->ramp().falling()) {
             if (!starving_) underruns_.fetch_add(1, std::memory_order_relaxed);
             starving_ = true;
         }
@@ -251,21 +251,30 @@ bool Stream::fill(bool prefill) {
         return false;
     }
     if (content) SetEvent(spaceEvent_);
-    deviceFrames_ += frames;
     return true;
 }
 
-void Stream::addGap(uint64_t start, uint64_t length) {
-    silence_ += length;
-    if (gapCount_) {
-        Gap& last = gaps_[(gapHead_ + gapCount_ - 1) % gaps_.size()];
-        if (last.start + last.length == start || gapCount_ == gaps_.size()) {
-            last.length += length;
-            return;
+// the sound that is cut off ends in a short fall; the content behind it stays for a resume
+void Stream::fadeOut() {
+    if (!playing_ || invalidated_) return;
+    feed_->ramp().fall();
+    const ULONGLONG deadline = GetTickCount64() + kFadeTimeout;
+    for (int periods = 0; !invalidated_ && GetTickCount64() < deadline;) {
+        const bool fallen = feed_->fallen();
+        if (fallen && !config_.exclusive) {
+            UINT32 padding = 0;
+            if (FAILED(client_->GetCurrentPadding(&padding)) || !padding) return;
+        }
+        const bool ready = WaitForSingleObject(audioEvent_, 20) == WAIT_OBJECT_0;
+        if (config_.exclusive) {
+            // the buffer with the end of the fall plays from the next event on, and is over at the one after it
+            if (!ready) continue;
+            if (fallen && ++periods == 2) return;
+            fill(false);
+        } else if (!fallen) {
+            fill(false);
         }
     }
-    gaps_[(gapHead_ + gapCount_) % gaps_.size()] = {start, length};
-    ++gapCount_;
 }
 
 void Stream::probe() {
@@ -287,23 +296,14 @@ void Stream::fail(HRESULT hr) {
 void Stream::publish() {
     UINT64 position = 0, qpc = 0;
     if (clockFrequency_ && SUCCEEDED(clock_->GetPosition(&position, &qpc))) {
-        const uint64_t rate = format_.Format.nSamplesPerSec;
-        position_ = std::min<uint64_t>(position / clockFrequency_ * rate + position % clockFrequency_ * rate / clockFrequency_, deviceFrames_);
+        feed_->timeline().moveTo(stream::clockFrames(position, clockFrequency_, format_.Format.nSamplesPerSec));
         positionQpc_ = qpc * 100;
     }
-    const uint64_t frames = position_;
-    while (gapCount_ && gaps_[gapHead_].start + gaps_[gapHead_].length <= frames) {
-        passedSilence_ += gaps_[gapHead_].length;
-        gapHead_ = (gapHead_ + 1) % gaps_.size();
-        --gapCount_;
-    }
-    const uint64_t partial = gapCount_ && gaps_[gapHead_].start < frames ? frames - gaps_[gapHead_].start : 0;
     const uint32_t seq = sequence_.load(std::memory_order_relaxed);
     sequence_.store(seq + 1, std::memory_order_relaxed);
     std::atomic_thread_fence(std::memory_order_release);
-    const uint64_t played = frames - passedSilence_ - partial;
-    played_.store(played, std::memory_order_relaxed);
-    queued_.store(deviceFrames_ - silence_ - played, std::memory_order_relaxed);
+    played_.store(feed_->timeline().played(), std::memory_order_relaxed);
+    queued_.store(feed_->timeline().queued(), std::memory_order_relaxed);
     qpc_.store(positionQpc_, std::memory_order_relaxed);
     sequence_.store(seq + 2, std::memory_order_release);
     int flags = config_.exclusive ? Exclusive : 0;
@@ -319,7 +319,7 @@ int Stream::write(size_t size, int timeoutMs, const Copy& copy) {
         if (invalidated_) return done ? static_cast<int>(done) : AUDCLNT_E_DEVICE_INVALIDATED;
         if (closing_) return done ? static_cast<int>(done) : E_ABORT;
         const size_t base = done;
-        done += ring_->write(size - done, [&](uint8_t* target, size_t offset, size_t count) { copy(target, base + offset, count); });
+        done += feed_->ring().write(size - done, [&](uint8_t* target, size_t offset, size_t count) { copy(target, base + offset, count); });
         if (done == size) break;
         if (done != base) continue;
         DWORD wait = INFINITE;
@@ -378,14 +378,14 @@ StreamStatus Stream::status() const {
     }
     StreamStatus status;
     status.played = static_cast<int64_t>(played);
-    status.buffered = static_cast<int64_t>(ring_->readable() / frameBytes_ + queued);
+    status.buffered = static_cast<int64_t>(feed_->ring().readable() / frameBytes_ + queued);
     status.underruns = underruns_.load(std::memory_order_relaxed);
     status.flags = flags_.load();
     status.lastError = lastError_.load();
     status.latencyUs = latency_.load();
     status.positionNanos = static_cast<int64_t>(qpc);
     status.bufferFrames = bufferFrames_;
-    status.ringFrames = static_cast<int64_t>(ring_->capacity() / frameBytes_);
+    status.ringFrames = static_cast<int64_t>(feed_->ring().capacity() / frameBytes_);
     return status;
 }
 
