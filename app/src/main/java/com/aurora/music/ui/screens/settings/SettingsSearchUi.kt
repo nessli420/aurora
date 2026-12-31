@@ -54,6 +54,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.theme.Motion
+import com.aurora.music.ui.theme.isLightsTheme
 
 // one place a search can take you: a whole page or a single setting on it
 internal data class SettingsSearchHit(val title: String, val subtitle: String, val page: String, val route: String?, val titleRes: Int, val isPage: Boolean)
@@ -103,11 +104,13 @@ internal fun rememberSettingsSearchHits(container: AppContainer, simpleMode: Boo
     val statuses by container.soundCloudSyncStatuses.collectAsStateWithLifecycle()
     val showVerification = saved.any { it.type == ServerType.SOUNDCLOUD && !it.isGuest &&
         statuses[it.userId] == SoundCloudSyncStatus.VERIFICATION_REQUIRED }
-    return remember(locale, showVerification, simpleMode) {
+    val lights = isLightsTheme()
+    return remember(locale, showVerification, simpleMode, lights) {
         val pages = SettingsDestinations.all.associate { it.route to it.label } + mapOf(
             Routes.SETTINGS_LANGUAGE to appString(R.string.language_title),
             Routes.SETTINGS_NAV_MENU to appString(R.string.nav_menu_title),
             Routes.SETTINGS_APPEARANCE_THEMES to appString(R.string.appearance_themes),
+            Routes.SETTINGS_APPEARANCE_LIGHTS to appString(R.string.theme_lights_name),
             Routes.SETTINGS_APPEARANCE_LAYOUTS to appString(R.string.appearance_layouts),
             Routes.SETTINGS_APPEARANCE_TEXT to appString(R.string.appearance_text),
             Routes.SETTINGS_APPEARANCE_PLAYER to appString(R.string.text_player_e53407),
@@ -118,7 +121,7 @@ internal fun rememberSettingsSearchHits(container: AppContainer, simpleMode: Boo
         )
         val settingsTitle = appString(R.string.text_settings_c7f73b)
         val pageHits = SettingsDestinations.shown(simpleMode).map { SettingsSearchHit(it.label, it.description, settingsTitle, it.route, 0, isPage = true) }
-        val shown = SettingsSearchIndex.shown(simpleMode)
+        val shown = SettingsSearchIndex.shown(simpleMode, lights)
         val rows = if (showVerification) shown + SettingsSearchIndex.soundCloudVerification else shown
         val rowHits = rows.map { row ->
             SettingsSearchHit(appString(row.title), row.subtitle?.let { appString(it) }.orEmpty(),

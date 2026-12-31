@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"Северное сияние"</string>
+    <string name="theme_lights_description">"Живое сияние над вашей музыкой"</string>
+    <string name="theme_lights_detail">"Розовый свет с зелёными и бирюзовыми складками · ночное небо или полярное утро · цвета на ваш вкус"</string>
+    <string name="theme_classic_name">"Aurora Classic"</string>
+    <string name="theme_lights_customise">"Настроить сияние"</string>
+    <string name="theme_lights_customise_summary">"Цвета, форма, движение и пейзаж"</string>
+    <string name="theme_lights_colours">"Цвета"</string>
+    <string name="theme_lights_palette">"Палитра"</string>
+    <string name="theme_lights_cover">"С обложки"</string>
+    <string name="theme_lights_cover_hint">"Берёт цвета с обложки играющего трека. Без обложки видна ваша палитра."</string>
+    <string name="theme_lights_borealis">"Бореалис"</string>
+    <string name="theme_lights_ember">"Угли"</string>
+    <string name="theme_lights_ice">"Лёд"</string>
+    <string name="theme_lights_gold">"Золото"</string>
+    <string name="theme_lights_main">"Основной свет"</string>
+    <string name="theme_lights_second">"Второй свет"</string>
+    <string name="theme_lights_shape">"Форма"</string>
+    <string name="theme_lights_folds">"Складки"</string>
+    <string name="theme_lights_veil">"Вуаль"</string>
+    <string name="theme_lights_pillars">"Столбы"</string>
+    <string name="theme_lights_height">"Высота"</string>
+    <string name="theme_lights_movement">"Движение"</string>
+    <string name="theme_lights_still">"Неподвижно"</string>
+    <string name="theme_lights_music">"Двигаться с музыкой"</string>
+    <string name="theme_lights_music_summary">"Мягкие волны, пока играет трек"</string>
+    <string name="theme_lights_landscape">"Пейзаж"</string>
+    <string name="theme_lights_mountains">"Горы"</string>
+    <string name="theme_lights_sea">"Море"</string>
+    <string name="theme_lights_stars">"Звёзды"</string>
+    <string name="theme_lights_stars_summary">"Только в ночном небе"</string>
+    <string name="theme_lights_where">"Где показывать"</string>
+    <string name="theme_lights_seek">"Сияние"</string>
+    <string name="theme_lights_reset">"Вернуть по умолчанию"</string>
+    <string name="whats_new_lights_body">"Новая тема: розовое северное сияние с зелёными и бирюзовыми складками над страницами, вместо шкалы воспроизведения в плеере и над мини-плеером. Она уже включена, если вы никогда не меняли вид приложения. В разделе «Темы» в «Оформлении» можно выбрать её, изменить её цвета, форму и движение или вернуться к привычному виду, Aurora Classic."</string>
+</resources>

@@ -112,7 +112,7 @@ class ThemeShowcaseTest {
     }
 
     @Test fun rendersEveryStyle() {
-        val names = mapOf(ThemeStyle.AURORA to "aurora", ThemeStyle.RETRO to "retro", ThemeStyle.AERO to "aero", ThemeStyle.GLASS to "glass")
+        val names = mapOf(ThemeStyle.LIGHTS to "lights", ThemeStyle.AURORA to "aurora", ThemeStyle.RETRO to "retro", ThemeStyle.AERO to "aero", ThemeStyle.GLASS to "glass")
         val images = names.flatMap { (style, name) ->
             listOf(true, false).map { dark ->
                 val prefs = UiPrefs(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, themeStyle = style)
@@ -131,7 +131,7 @@ class ThemeShowcaseTest {
         Box(Modifier.fillMaxSize()) {
             AmbientBackground()
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionHeader(ThemeIdentities[LocalUiPrefs.current.themeStyle].name, action = "See all", onAction = {})
+                SectionHeader(ThemeIdentities.first { it.id == LocalUiPrefs.current.themeStyle }.name, action = "See all", onAction = {})
                 Eyebrow("NOW PLAYING", colors.primary)
                 weights.forEach { Text("$it Aurora plays music", style = type.titleLarge.copy(fontWeight = FontWeight(it))) }
                 Text("Display small", style = type.displaySmall)

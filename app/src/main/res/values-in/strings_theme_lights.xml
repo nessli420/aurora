@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"Cahaya Utara"</string>
+    <string name="theme_lights_description">"Aurora yang hidup di atas musikmu"</string>
+    <string name="theme_lights_detail">"Cahaya merah muda dengan lipatan hijau dan toska · langit malam atau pagi kutub · warnanya bisa kamu atur"</string>
+    <string name="theme_classic_name">"Aurora Klasik"</string>
+    <string name="theme_lights_customise">"Sesuaikan Cahaya"</string>
+    <string name="theme_lights_customise_summary">"Warna, bentuk, gerakan, dan pemandangan"</string>
+    <string name="theme_lights_colours">"Warna"</string>
+    <string name="theme_lights_palette">"Palet"</string>
+    <string name="theme_lights_cover">"Dari Sampul"</string>
+    <string name="theme_lights_cover_hint">"Mengambil warna sampul lagu yang diputar. Tanpa sampul, paletmu yang tampil."</string>
+    <string name="theme_lights_borealis">"Borealis"</string>
+    <string name="theme_lights_ember">"Bara"</string>
+    <string name="theme_lights_ice">"Es"</string>
+    <string name="theme_lights_gold">"Emas"</string>
+    <string name="theme_lights_main">"Cahaya Utama"</string>
+    <string name="theme_lights_second">"Cahaya Kedua"</string>
+    <string name="theme_lights_shape">"Bentuk"</string>
+    <string name="theme_lights_folds">"Lipatan"</string>
+    <string name="theme_lights_veil">"Tirai Tipis"</string>
+    <string name="theme_lights_pillars">"Pilar"</string>
+    <string name="theme_lights_height">"Tinggi"</string>
+    <string name="theme_lights_movement">"Gerakan"</string>
+    <string name="theme_lights_still">"Diam"</string>
+    <string name="theme_lights_music">"Bergerak Mengikuti Musik"</string>
+    <string name="theme_lights_music_summary">"Ayunan lembut saat lagu diputar"</string>
+    <string name="theme_lights_landscape">"Pemandangan"</string>
+    <string name="theme_lights_mountains">"Gunung"</string>
+    <string name="theme_lights_sea">"Laut"</string>
+    <string name="theme_lights_stars">"Bintang"</string>
+    <string name="theme_lights_stars_summary">"Hanya di langit malam"</string>
+    <string name="theme_lights_where">"Tempat Tampil"</string>
+    <string name="theme_lights_seek">"Cahaya"</string>
+    <string name="theme_lights_reset">"Kembali ke Default"</string>
+    <string name="whats_new_lights_body">"Tema baru: cahaya utara merah muda dengan lipatan hijau dan toska di atas halamanmu, sebagai bilah geser di pemutar, dan di atas pemutar mini. Tema ini sudah aktif jika kamu belum pernah mengubah tampilan aplikasi. Di Tema dalam Tampilan, kamu bisa memilihnya, mengubah warna, bentuk, dan gerakannya, atau kembali ke tampilan yang kamu kenal, Aurora Klasik."</string>
+</resources>

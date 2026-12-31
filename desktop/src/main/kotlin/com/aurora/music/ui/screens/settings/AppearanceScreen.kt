@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.TextFields
 import com.aurora.music.navigation.Routes
 import androidx.compose.material.icons.filled.Menu
@@ -62,12 +64,16 @@ import com.aurora.music.data.SeekStyle
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.TabletSetting
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.softTheme
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.ui.LocalBackdropAvailable
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.ui.theme.AccentPresets
 import com.aurora.music.ui.theme.GlassLook
+import com.aurora.music.ui.lights.LightsTile
+import com.aurora.music.ui.lights.LocalLights
+import com.aurora.music.ui.lights.lightsTarget
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.ThemeIdentities
 import com.aurora.music.ui.theme.ThemeIdentity
@@ -98,6 +104,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: String = Routes.SETTINGS_APPEARANCE, onOpen: (String) -> Unit = {}) {
+    if (page == Routes.SETTINGS_APPEARANCE_LIGHTS) return LightsSettingsScreen(contentPadding, onBack)
     val desktopSettings = LocalDesktopContainer.current.desktopSettings
     val store = LocalDesktopContainer.current.settingsStore
     val prefs by store.uiPrefs.collectAsStateWithLifecycle(initialValue = com.aurora.music.ui.theme.LocalUiPrefs.current)
@@ -126,6 +133,11 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                 Routes.SETTINGS_APPEARANCE_THEMES -> {
                     item { SettingsSectionTitle(appString(R.string.text_theme_a797e3)) }
                     item { ThemeStylePicker(prefs) { style -> scope.launch { store.setThemeStyle(style) } } }
+                    item {
+                        SettingsReveal(prefs.themeStyle == ThemeStyle.LIGHTS) {
+                            SettingsNavRow(Icons.Filled.Tune, appString(R.string.theme_lights_customise), subtitle = appString(R.string.theme_lights_customise_summary)) { onOpen(Routes.SETTINGS_APPEARANCE_LIGHTS) }
+                        }
+                    }
                     // paper is the website's light edition, so it has no mode to pick
                     item {
                         SettingsReveal(prefs.themeStyle != ThemeStyle.PAPER) {
@@ -221,7 +233,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                         }
                     }
                     }
-                    if (prefs.themeStyle == ThemeStyle.AURORA) item {
+                    if (softTheme(prefs.themeStyle)) item {
                         SegmentedRow(appString(R.string.text_corners_f1fb13), listOf(appString(R.string.text_sharp_cf3e9a), appString(R.string.text_default_808d7d), appString(R.string.text_rounded_c5aa34), appString(R.string.text_pill_38ea5b)), prefs.cornerStyle) { i ->
                             scope.launch { store.setCornerStyle(i) }
                         }
@@ -323,9 +335,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                 Routes.SETTINGS_APPEARANCE_PLAYER -> {
                     item { SettingsSectionTitle(appString(R.string.text_player_e53407)) }
                     item {
-                        SegmentedRow(appString(R.string.text_seek_bar_0030d0), listOf(appString(R.string.text_waveform_200f14), appString(R.string.text_bar_e496fd)), prefs.playerSeekStyle) { i ->
-                            scope.launch { store.setPlayerSeekStyle(i) }
-                        }
+                        SeekStyleRow(prefs) { style -> scope.launch { store.setPlayerSeekStyle(style) } }
                     }
                     item {
                         SettingsReveal(prefs.playerSeekStyle == SeekStyle.WAVEFORM) {
@@ -492,7 +502,7 @@ private fun ThemeStylePicker(prefs: UiPrefs, onSelect: (Int) -> Unit) {
         val current = ThemeIdentities.firstOrNull { it.id == prefs.themeStyle } ?: ThemeIdentities.first()
         Text(current.description, style = MaterialTheme.typography.titleSmall)
         Text(current.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (prefs.themeStyle != ThemeStyle.AURORA && prefs.themeStyle != ThemeStyle.GLASS) {
+        if (!softTheme(prefs.themeStyle) && prefs.themeStyle != ThemeStyle.GLASS) {
             Text(appString(R.string.text_this_style_includes_its_own_colors_and_corners_your_aurora_custom_9b4b82), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -506,7 +516,8 @@ private fun ThemePreview(identity: ThemeIdentity, prefs: UiPrefs, dark: Boolean)
             typography = auroraTypography(0.85f, identity.id, prefs.typeface),
             shapes = auroraShapes(CornerStyle.DEFAULT, identity.id),
         ) {
-            Column(Modifier.fillMaxWidth().height(122.dp).clip(MaterialTheme.shapes.small).auroraBackdrop().padding(10.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (identity.id == ThemeStyle.LIGHTS) LightsThemePreview(prefs, dark)
+            else Column(Modifier.fillMaxWidth().height(122.dp).clip(MaterialTheme.shapes.small).auroraBackdrop().padding(10.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text(appString(R.string.text_aurora_eeee9b), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(38.dp).clip(MaterialTheme.shapes.extraSmall).background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))), contentAlignment = Alignment.Center) {
@@ -524,6 +535,16 @@ private fun ThemePreview(identity: ThemeIdentity, prefs: UiPrefs, dark: Boolean)
                 }
             }
         }
+    }
+}
+
+// the lights as they are set, over the same cover and lines as the other cards
+@Composable
+private fun LightsThemePreview(prefs: UiPrefs, dark: Boolean) {
+    val scheme = lightsTarget(prefs.lights, LocalLights.current.cover, dark, prefs.themeMode == ThemeMode.AMOLED)
+    Box(Modifier.fillMaxWidth().height(122.dp).clip(MaterialTheme.shapes.small)) {
+        LightsTile(14, Modifier.fillMaxSize(), scheme, prefs.lights)
+        Text(appString(R.string.text_aurora_eeee9b), Modifier.padding(10.dp), style = MaterialTheme.typography.labelSmall, color = Color(scheme.accentOnSky))
     }
 }
 
@@ -558,7 +579,7 @@ private fun AccentPresetGrid(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun CustomColorPicker(initialArgb: Int, onChange: (Int) -> Unit) {
+internal fun CustomColorPicker(initialArgb: Int, label: String = appString(R.string.text_live_preview_d44c24), onMove: (Int) -> Unit = {}, onChange: (Int) -> Unit = {}) {
     val initialHsb = remember {
         java.awt.Color.RGBtoHSB(initialArgb shr 16 and 0xFF, initialArgb shr 8 and 0xFF, initialArgb and 0xFF, null)
     }
@@ -569,7 +590,7 @@ private fun CustomColorPicker(initialArgb: Int, onChange: (Int) -> Unit) {
     fun argb() = java.awt.Color.HSBtoRGB(hue / 360f, sat, bri) or (0xFF shl 24)
     // the preview follows every move; only the stored accent is throttled, and the release writes at once
     val live = rememberLiveValue(initialArgb) { onChange(it) }
-    fun push() = live.set(argb())
+    fun push() = argb().let { live.set(it); onMove(it) }
     val flush: () -> Unit = { live.pending.value?.let { live.pending.value = null; onChange(it) } }
     val preview = Color(argb())
 
@@ -577,7 +598,7 @@ private fun CustomColorPicker(initialArgb: Int, onChange: (Int) -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(56.dp).paperClip(CircleShape).background(preview).border(2.dp, MaterialTheme.colorScheme.outline, com.aurora.music.ui.theme.paperSquare(CircleShape)))
-            Text(appString(R.string.text_live_preview_d44c24), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         DirectSliderRow(appString(R.string.text_hue_7e58a6), "${hue.roundToInt()}°", hue, 0f..360f, onValueChangeFinished = flush) { hue = it; push() }

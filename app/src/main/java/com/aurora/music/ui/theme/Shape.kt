@@ -31,6 +31,10 @@ fun auroraShapes(style: Int, themeStyle: Int = ThemeStyle.AURORA): Shapes = when
         extraSmall = RoundedCornerShape(0.dp), small = RoundedCornerShape(0.dp),
         medium = RoundedCornerShape(0.dp), large = RoundedCornerShape(0.dp), extraLarge = RoundedCornerShape(0.dp),
     )
+    ThemeStyle.LIGHTS -> Shapes(
+        extraSmall = RoundedCornerShape(cornerDp(style, 6.dp)), small = RoundedCornerShape(cornerDp(style, 8.dp)),
+        medium = RoundedCornerShape(cornerDp(style, 10.dp)), large = RoundedCornerShape(cornerDp(style, 12.dp)), extraLarge = RoundedCornerShape(cornerDp(style, 14.dp)),
+    )
     ThemeStyle.GLASS -> Shapes(
         extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(18.dp),
         medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(30.dp), extraLarge = RoundedCornerShape(36.dp),

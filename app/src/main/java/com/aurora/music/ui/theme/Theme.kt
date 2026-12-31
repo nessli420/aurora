@@ -26,6 +26,9 @@ import com.aurora.music.data.AccentMode
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.ui.lights.LightsState
+import com.aurora.music.ui.lights.LocalLights
+import com.aurora.music.ui.lights.rememberLightsScheme
 import com.aurora.music.ui.playing.cover
 import com.aurora.music.ui.playing.playerAccent
 import com.aurora.music.util.rememberDominantTarget
@@ -124,6 +127,7 @@ private fun ColorScheme.toAmoled(): ColorScheme = copy(
 fun rememberPlayerColorScheme(artworkUrl: String, fallback: Color): ColorScheme {
     val prefs = LocalUiPrefs.current
     val appColors = MaterialTheme.colorScheme
+    if (prefs.themeStyle == ThemeStyle.LIGHTS) return lightsPlayerColors(artworkUrl, appColors)
     // retro, aero and paper own their complete palette, including the player
     if (prefs.themeStyle != ThemeStyle.AURORA && prefs.themeStyle != ThemeStyle.GLASS) return appColors
 
@@ -194,9 +198,12 @@ fun AuroraTheme(
     val useDark = uiPrefs.useDarkTheme()
     val amoled = uiPrefs.themeMode == ThemeMode.AMOLED && uiPrefs.themeStyle != ThemeStyle.PAPER
     val context = LocalContext.current
+    val lights = remember { LightsState() }
+    val northern = if (uiPrefs.themeStyle == ThemeStyle.LIGHTS) rememberLightsScheme(lights, uiPrefs.lights, useDark, amoled) else null
 
     // a fresh ColorScheme has no equals, so rebuilding it on any prefs change would invalidate the whole tree
-    val colors = remember(useDark, amoled, uiPrefs.themeStyle, uiPrefs.accentMode, uiPrefs.accentColor, uiPrefs.accentPreset) {
+    val colors = remember(useDark, amoled, uiPrefs.themeStyle, uiPrefs.accentMode, uiPrefs.accentColor, uiPrefs.accentPreset, northern) {
+        if (northern != null) return@remember northern.colorScheme()
         val materialYou = uiPrefs.accentMode == AccentMode.MATERIAL_YOU && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         val scheme = when {
             // liquid glass keeps its own surfaces and takes the chosen accent
@@ -225,6 +232,7 @@ fun AuroraTheme(
         CompositionLocalProvider(
             LocalContentColor provides colors.onBackground,
             LocalUiPrefs provides uiPrefs,
+            LocalLights provides lights,
             content = content,
         )
     }

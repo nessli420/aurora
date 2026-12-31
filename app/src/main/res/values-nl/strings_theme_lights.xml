@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"Noorderlicht"</string>
+    <string name="theme_lights_description">"Een levend noorderlicht boven je muziek"</string>
+    <string name="theme_lights_detail">"Roze licht met groene en turquoise plooien · nachtlucht of poolochtend · in de kleuren die jij kiest"</string>
+    <string name="theme_classic_name">"Aurora Classic"</string>
+    <string name="theme_lights_customise">"Lichten aanpassen"</string>
+    <string name="theme_lights_customise_summary">"Kleuren, vorm, beweging en landschap"</string>
+    <string name="theme_lights_colours">"Kleuren"</string>
+    <string name="theme_lights_palette">"Palet"</string>
+    <string name="theme_lights_cover">"Van de hoes"</string>
+    <string name="theme_lights_cover_hint">"Neemt de kleuren van de hoes van het spelende nummer. Zonder hoes zie je je palet."</string>
+    <string name="theme_lights_borealis">"Borealis"</string>
+    <string name="theme_lights_ember">"Gloed"</string>
+    <string name="theme_lights_ice">"IJs"</string>
+    <string name="theme_lights_gold">"Goud"</string>
+    <string name="theme_lights_main">"Hoofdlichten"</string>
+    <string name="theme_lights_second">"Tweede lichten"</string>
+    <string name="theme_lights_shape">"Vorm"</string>
+    <string name="theme_lights_folds">"Plooien"</string>
+    <string name="theme_lights_veil">"Sluier"</string>
+    <string name="theme_lights_pillars">"Zuilen"</string>
+    <string name="theme_lights_height">"Hoogte"</string>
+    <string name="theme_lights_movement">"Beweging"</string>
+    <string name="theme_lights_still">"Stil"</string>
+    <string name="theme_lights_music">"Meebewegen met de muziek"</string>
+    <string name="theme_lights_music_summary">"Zachte golven terwijl een nummer speelt"</string>
+    <string name="theme_lights_landscape">"Landschap"</string>
+    <string name="theme_lights_mountains">"Bergen"</string>
+    <string name="theme_lights_sea">"Zee"</string>
+    <string name="theme_lights_stars">"Sterren"</string>
+    <string name="theme_lights_stars_summary">"Alleen in de nachtlucht"</string>
+    <string name="theme_lights_where">"Waar ze te zien zijn"</string>
+    <string name="theme_lights_seek">"Lichten"</string>
+    <string name="theme_lights_reset">"Terug naar standaard"</string>
+    <string name="whats_new_lights_body">"Een nieuw thema: roze noorderlicht met groene en turquoise plooien boven je pagina's, als voortgangsbalk in de speler en boven de miniplayer. Het staat al aan als je het uiterlijk van de app nooit hebt aangepast. Bij Thema's onder Weergave kun je het kiezen, de kleuren, vorm en beweging aanpassen of teruggaan naar het vertrouwde uiterlijk, Aurora Classic."</string>
+</resources>

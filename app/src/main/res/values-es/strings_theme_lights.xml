@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"Aurora boreal"</string>
+    <string name="theme_lights_description">"Una aurora viva sobre tu música"</string>
+    <string name="theme_lights_detail">"Luces rosas con pliegues verdes y turquesa · cielo nocturno o mañana polar · con los colores que quieras"</string>
+    <string name="theme_classic_name">"Aurora Classic"</string>
+    <string name="theme_lights_customise">"Personalizar las luces"</string>
+    <string name="theme_lights_customise_summary">"Colores, forma, movimiento y paisaje"</string>
+    <string name="theme_lights_colours">"Colores"</string>
+    <string name="theme_lights_palette">"Paleta"</string>
+    <string name="theme_lights_cover">"De la carátula"</string>
+    <string name="theme_lights_cover_hint">"Toma los colores de la carátula de la canción que suena. Sin carátula verás tu paleta."</string>
+    <string name="theme_lights_borealis">"Boreal"</string>
+    <string name="theme_lights_ember">"Brasa"</string>
+    <string name="theme_lights_ice">"Hielo"</string>
+    <string name="theme_lights_gold">"Oro"</string>
+    <string name="theme_lights_main">"Luces principales"</string>
+    <string name="theme_lights_second">"Luces secundarias"</string>
+    <string name="theme_lights_shape">"Forma"</string>
+    <string name="theme_lights_folds">"Pliegues"</string>
+    <string name="theme_lights_veil">"Velo"</string>
+    <string name="theme_lights_pillars">"Pilares"</string>
+    <string name="theme_lights_height">"Altura"</string>
+    <string name="theme_lights_movement">"Movimiento"</string>
+    <string name="theme_lights_still">"Quieto"</string>
+    <string name="theme_lights_music">"Moverse con la música"</string>
+    <string name="theme_lights_music_summary">"Un vaivén suave mientras suena una canción"</string>
+    <string name="theme_lights_landscape">"Paisaje"</string>
+    <string name="theme_lights_mountains">"Montañas"</string>
+    <string name="theme_lights_sea">"Mar"</string>
+    <string name="theme_lights_stars">"Estrellas"</string>
+    <string name="theme_lights_stars_summary">"Solo en el cielo nocturno"</string>
+    <string name="theme_lights_where">"Dónde se ven"</string>
+    <string name="theme_lights_seek">"Luces"</string>
+    <string name="theme_lights_reset">"Volver a los valores predeterminados"</string>
+    <string name="whats_new_lights_body">"Un tema nuevo: una aurora boreal rosa con pliegues verdes y turquesa sobre tus páginas, como barra de progreso en el reproductor y encima del minirreproductor. Ya está activado si nunca cambiaste el aspecto de la app. En Temas, dentro de Apariencia, puedes elegirlo, cambiar sus colores, forma y movimiento, o volver al aspecto de siempre, Aurora Classic."</string>
+</resources>
