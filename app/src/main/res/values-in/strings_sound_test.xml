@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"Uji pengaturan saya"</string>
+    <string name="sound_test_summary" formatted="false">"Mengukur pengaruh pengaturan suaramu pada musik"</string>
+    <string name="live_loudness_search" formatted="false">"Seberapa keras musik saat ini"</string>
+    <string name="sound_test_intro" formatted="false">"Aurora mengalirkan suara uji melalui pengaturan suaramu dan mengukur hasilnya. Kamu tidak mendengar apa pun, dan musikmu tetap diputar."</string>
+    <string name="sound_test_start" formatted="false">"Mulai uji"</string>
+    <string name="sound_test_again" formatted="false">"Uji lagi"</string>
+    <string name="sound_test_running" formatted="false">"Sedang menguji…"</string>
+    <string name="sound_test_failed">"Pengujian tidak dapat dijalankan. %1$s"</string>
+    <string name="sound_test_formats">"Diuji dari %1$s ke %2$s"</string>
+    <string name="sound_test_assumed" formatted="false">"Tidak ada yang diputar, jadi format umum dipakai. Putar sebuah lagu lalu uji lagi untuk memakai formatnya."</string>
+    <string name="sound_test_unknown" formatted="false">"Format yang sedang diputar tidak diketahui, jadi format umum dipakai."</string>
+    <string name="sound_test_bypassed" formatted="false">"Output yang dipakai memutar lagu tanpa pengaturan suara ini. Pengujian menunjukkan pengaruhnya di output lain."</string>
+    <string name="sound_test_scope" formatted="false">"Ini mencakup bagian Aurora sampai ke output, bukan driver, DAC, atau headphone. ReplayGain, kecepatan, dan fade tidak disertakan."</string>
+    <string name="sound_test_exact_yes" formatted="false">"Setiap sampel uji keluar tanpa perubahan, bit demi bit"</string>
+    <string name="sound_test_exact_no" formatted="false">"Sampel berubah di perjalanan"</string>
+    <string name="sound_test_change_rate" formatted="false">"Laju sampel berubah"</string>
+    <string name="sound_test_change_effects" formatted="false">"Efek suara aktif"</string>
+    <string name="sound_test_change_volume" formatted="false">"Volume diturunkan"</string>
+    <string name="sound_test_change_depth" formatted="false">"Sampel dibulatkan untuk output"</string>
+    <string name="sound_test_flat">"Rata dalam batas %1$s"</string>
+    <string name="sound_test_shaped">"Suara dibentuk, dari %1$s sampai %2$s"</string>
+    <string name="sound_test_peak_fits" formatted="false">"Tidak ada clipping, bahkan dengan suara uji yang keras"</string>
+    <string name="sound_test_peak_now" formatted="false">"Tidak ada clipping pada volume ini, bahkan dengan suara uji yang keras"</string>
+    <string name="sound_test_peak_over">"Lagu keras bisa mengalami clipping, puncaknya %1$s di atas skala penuh"</string>
+    <string name="sound_test_peak_full">"Tidak ada clipping pada volume ini, tetapi pada volume penuh puncaknya %1$s di atas skala penuh"</string>
+    <string name="sound_test_tone_far">"Distorsi %1$s, jauh di bawah yang bisa kamu dengar"</string>
+    <string name="sound_test_tone_low">"Distorsi %1$s, sangat rendah"</string>
+    <string name="sound_test_tone_heard">"Distorsi %1$s, mungkin terdengar"</string>
+    <string name="sound_test_tone_none" formatted="false">"Tidak ada distorsi di atas derau"</string>
+    <string name="sound_test_noise_none" formatted="false">"Tidak ada derau sama sekali saat hening"</string>
+    <string name="sound_test_noise_low">"Derau %1$s, terlalu pelan untuk didengar"</string>
+    <string name="sound_test_noise_heard">"Derau %1$s, mungkin terdengar saat hening pada volume tinggi"</string>
+    <string name="sound_test_fast">"Cukup cepat untuk perangkat ini, memakai %1$s dari waktu putar"</string>
+    <string name="sound_test_slow">"Mendekati batas perangkat ini, memakai %1$s dari waktu putar, jadi suara bisa tersendat"</string>
+    <string name="sound_test_numbers" formatted="false">"Angka pasti"</string>
+    <string name="sound_test_against" formatted="false">"Dibandingkan dengan 1 kHz"</string>
+    <string name="sound_test_gain" formatted="false">"Penguatan pada 1 kHz"</string>
+    <string name="sound_test_tone">"Distorsi dan derau, nada pada %1$s"</string>
+    <string name="sound_test_noise" formatted="false">"Derau saat hening"</string>
+    <string name="sound_test_noise_ear" formatted="false">"Derau seperti yang didengar telinga"</string>
+    <string name="sound_test_peak" formatted="false">"Puncak tertinggi suara uji yang keras"</string>
+    <string name="sound_test_rate_down">"Sisa nada di atas %1$s"</string>
+    <string name="sound_test_rate_up">"Bayangan cermin di atas %1$s"</string>
+    <string name="sound_test_rate" formatted="false">"Perubahan laju sampel"</string>
+    <string name="sound_test_exact" formatted="false">"Bit demi bit"</string>
+    <string name="sound_test_time" formatted="false">"Waktu pemrosesan"</string>
+    <string name="sound_test_time_value">"%1$s dari waktu putar"</string>
+    <string name="sound_test_sides">"Kiri %1$s, kanan %2$s"</string>
+    <string name="sound_test_why_system" formatted="false">"Equalizer sistem aktif, dan Aurora tidak bisa mengukurnya"</string>
+    <string name="sound_test_why_level" formatted="false">"Sebuah efek menaikkan dan menurunkan volume mengikuti suara, satu angka akan menyesatkan"</string>
+    <string name="sound_test_why_adds" formatted="false">"Sebuah efek sengaja menambahkan suara"</string>
+    <string name="sound_test_why_moves" formatted="false">"Sebuah efek terus mengubah suara"</string>
+    <string name="sound_test_why_rings" formatted="false">"Gema masih terus terdengar, satu angka akan menyesatkan"</string>
+    <string name="sound_test_why_volume" formatted="false">"Loudness mengikuti volume, satu angka hanya berlaku untuk satu volume"</string>
+    <string name="sound_test_why_mixes" formatted="false">"Kiri dan kanan dicampur"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"ReplayGain memberi setiap lagu levelnya sendiri"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"Laju sampel tetap sama"</string>
+    <string name="sound_test_why_silent" formatted="false">"Tidak ada suara yang lewat"</string>
+    <string name="sound_test_why_time" formatted="false">"Perangkat ini terlalu lambat untuk mengukurnya tepat waktu"</string>
+    <string name="sound_test_copy" formatted="false">"Salin hasil"</string>
+    <string name="sound_test_copied" formatted="false">"Hasil disalin"</string>
+    <string name="sound_test_float" formatted="false">"Float 32 bit"</string>
+</resources>

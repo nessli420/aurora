@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,7 +37,9 @@ class MixControlsTest {
 
     @Test fun theKeysBelongToAMixThatWasHeardLast() {
         assertSame(player, controlled.value)
+        assertFalse(controls.heard)
         mixPlays(true)
+        assertTrue(controls.heard)
         val shown = controlled.value.state.value
         assertTrue(shown.isPlaying)
         assertEquals("Night drive", shown.current.title)
@@ -51,6 +54,7 @@ class MixControlsTest {
         assertEquals(listOf(MixCommand.Toggle, MixCommand.Seek(50f), MixCommand.Toggle), sent)
 
         mixPlays(false)
+        assertTrue("paused, but still what was heard last", controls.heard)
         controlled.value.play()
         assertEquals(4, sent.size)
         assertEquals("the old queue stays out of it", emptyList<String>(), player.calls)
@@ -61,6 +65,7 @@ class MixControlsTest {
         player.state.value = player.state.value.copy(isPlaying = true)
         mixPlays(false)
         assertSame(player, controlled.value)
+        assertFalse(controls.heard)
         controls.togglePlay(player)
         assertEquals(listOf("togglePlay"), player.calls)
 
@@ -68,6 +73,7 @@ class MixControlsTest {
         mixPlays(true)
         assertEquals("Night drive", controlled.value.state.value.current.title)
         mix.state.value = MixPlaybackState()
+        assertFalse(controls.heard)
         assertSame(player, controlled.value)
         controls.togglePlay(player)
         assertEquals(listOf("togglePlay", "togglePlay"), player.calls)

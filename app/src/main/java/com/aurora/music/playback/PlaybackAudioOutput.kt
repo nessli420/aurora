@@ -140,6 +140,8 @@ internal class PlaybackAudioOutput(
         fun spectrumTaps(on: Boolean) {
             beforeMeter.spectrumEnabled = on; afterMeter.spectrumEnabled = on; precisionAfterMeter.spectrumEnabled = on
         }
+        val meters = listOf(beforeMeter, afterMeter, precisionAfterMeter)
+        init { levels.onSkip = { meters.forEach { it.songOver() } } }
     }
     private val sinkEvidence = java.util.IdentityHashMap<ExoPlayer, SinkEvidence>()
     private var mixerRequestKey: String? = null
@@ -215,7 +217,7 @@ internal class PlaybackAudioOutput(
                 val android = androidSink(initialEvidence, enableAudioTrackPlaybackParams)
                 val direct = bitPerfect && usbMode == UsbOutputMode.DIRECT
                 // the dac gets every track as it is, android behind it still needs the joins and the level
-                val relay = if (direct) gapless(initialEvidence, android) else null
+                val relay = if (direct) gapless(initialEvidence, android, behindTap = true) else null
                 val fallback = relay ?: android
                 val sink = when {
                     usbProcessor != null -> ProcessedUsbAudioSink(fallback,
@@ -280,12 +282,19 @@ internal class PlaybackAudioOutput(
             .also { evidence.exactSink = it }
     }
 
-    private fun gapless(evidence: SinkEvidence, sink: AudioSink, inert: Boolean = false, relay: GaplessAudioSink? = null) =
+    private fun gapless(evidence: SinkEvidence, sink: AudioSink, inert: Boolean = false, relay: GaplessAudioSink? = null, behindTap: Boolean = false) =
         GaplessAudioSink(sink, ::gapMs, inert, relay, evidence.levels,
             keepsSurround = { it <= outputChannels && !processing.needsStereo },
             depthCounts = { androidBitPerfectPref }, untouched = { evidence.exactSink?.format != null },
             onSource = { format, encoding, downmix -> evidence.fileEncoding = encoding; evidence.unfolded = format; evidence.downmix = downmix },
+            // with a relay each of the two only speaks for the meter right behind it
+            onSong = { if (!behindTap) evidence.beforeMeter.songStarts(); if (relay == null) comesOut(evidence) },
         ) { gain, start -> level(evidence, gain, start) }
+
+    private fun comesOut(evidence: SinkEvidence) {
+        evidence.afterMeterProcessor.songStarts(evidence.compatibilityProcessor.engine.outputDelayFrames)
+        if (evidence !== initialEvidence || processedUsbSink?.songStarts() != true) evidence.precisionSink?.songStarts()
+    }
 
     // the system's output switcher moves a track without adding or removing a device
     private fun routeChanged(evidence: SinkEvidence) {
@@ -367,6 +376,7 @@ internal class PlaybackAudioOutput(
     fun newFadeDeck(build: (DefaultRenderersFactory) -> ExoPlayer): ExoPlayer {
         val fadeEvidence = SinkEvidence { gainPolicy }
         fadeEvidence.spectrumTaps(signalPath.subscriptionCount.value > 0)
+        fadeEvidence.meters.forEach { it.watchLoudness(loudnessWatched) }
         processing.addCompatibility(fadeEvidence.compatibilityProcessor.engine)
         if (useFloatOut) processing.addPrecision(fadeEvidence.precisionProcessor)
         processing.apply()
@@ -471,6 +481,15 @@ internal class PlaybackAudioOutput(
     fun spectrumTaps(on: Boolean) {
         sinkEvidence.values.forEach { it.spectrumTaps(on) }
     }
+
+    private var loudnessWatched = false
+
+    fun watchLoudness(on: Boolean) {
+        loudnessWatched = on
+        sinkEvidence.values.forEach { deck -> deck.meters.forEach { it.watchLoudness(on) } }
+    }
+
+    fun startLoudnessOver() = sinkEvidence.values.forEach { deck -> deck.meters.forEach { it.startLoudnessOver() } }
 
     fun downstreamGain(): Double? = sinkEvidence[player]?.downstreamGain?.toDouble()
 
@@ -827,8 +846,13 @@ internal class PlaybackAudioOutput(
                 player.isPlaying, measuredAfter, fades.xfadeActive,
                 state.spectrum?.takeIf { state.spectrumGeneration == state.beforeMeter.spectrum.generation &&
                     (!player.isPlaying || System.nanoTime() - it.measuredAtNanos < 2_000_000_000L) }
-                    ?.let { if (precise) it else it.copy(afterDb = null) })
+                    ?.let { if (precise) it else it.copy(afterDb = null) },
+                // the bit-perfect mixer gets the samples as the file has them
+                loudness = (if (exact) state.beforeMeter else if (precise) state.precisionAfterMeter else state.afterMeter.takeIf { measuredAfter })?.loudnessSnapshot(),
+                sourceLoudness = if (exact) null else state.beforeMeter.loudnessSnapshot(), volumeIncluded = processedUsb)
             else null,
+            systemEffects = !usb && !exact && systemEffects.isNotEmpty(),
+            opening = !direct && (raw == null || exact && state?.beforeMeter?.snapshot() == null || !exact && !precise && !processors),
             nodeMeters = engine?.rackMeters().orEmpty(),
             latency = com.aurora.music.data.SignalStage("Latency",
                 if (engine == null) "Processor delay unavailable on this output"

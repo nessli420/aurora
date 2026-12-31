@@ -2,9 +2,12 @@ package com.aurora.music.desktop.player
 
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.ListenBrainzScrobbler
+import com.aurora.music.data.LoudnessSince
+import com.aurora.music.data.LoudnessState
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.QueueStore
 import com.aurora.music.data.SavedQueue
+import com.aurora.music.data.loudnessState
 import com.aurora.music.data.SavedTrack
 import com.aurora.music.data.SonicEngine
 import com.aurora.music.data.SonicFeatures
@@ -46,11 +49,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import com.aurora.music.desktop.audio.RepeatMode as EngineRepeat
 import com.aurora.music.mix.MixAnalyzer
+import com.aurora.music.playback.PcmConstants
 
 class DesktopPlayerTest {
     private val root: File = Files.createTempDirectory("aurora-player").toFile()
@@ -1062,5 +1068,38 @@ class DesktopPlayerTest {
         waitFor { taken() == listOf(false, false) }
         assertTrue(plain.isActive)
         plain.cancel()
+    }
+
+    @Test fun aMixIsNotTakenForTheSongThatWaitsBehindIt() {
+        var mixing = true
+        val engine = FakeEngine()
+        val player = player(engine, deps().copy(mixHeard = { mixing }))
+        val watched = listOf(player.signalPath, player.measuredPath)
+        val looks = watched.map { path -> scope.launch { path.collect {} } }
+        // with nothing in the queue as well as with a song in it
+        waitFor { watched.all { it.value.loudnessState == LoudnessState.UNAVAILABLE } }
+        on { player.play(song("a")) }
+        settle()
+        Thread.sleep(1_200)
+        assertEquals(listOf(LoudnessState.UNAVAILABLE, LoudnessState.UNAVAILABLE), watched.map { it.value.loudnessState })
+        assertTrue(watched.all { it.value.songId == null && it.value.measurements == null })
+        mixing = false
+        waitFor { watched.none { it.value.loudnessState == LoudnessState.UNAVAILABLE } }
+        looks.forEach { it.cancel() }
+    }
+
+    @Test fun loudnessIsMeasuredWhileItIsLookedAt() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        val meters = listOf(engine.beforeMeter, engine.afterMeter)
+        fun play() = meters.forEach { it.configure(PcmConstants.ENCODING_PCM_FLOAT, 2, 48_000); it.observe(ByteBuffer.allocate(48_000 * 8).order(ByteOrder.nativeOrder()), 0, 48_000 * 8, 0) }
+        fun measured() = play().let { meters.map { it.loudnessSnapshot() != null } }
+        assertEquals(listOf(false, false), measured())
+        val look = scope.launch { player.loudnessWatch.look() }
+        waitFor { measured() == listOf(true, true) }
+        player.loudnessWatch.startOver()
+        waitFor { measured(); meters.all { it.loudnessSnapshot()?.since == LoudnessSince.HAND } }
+        look.cancel()
+        waitFor { measured() == listOf(false, false) }
     }
 }

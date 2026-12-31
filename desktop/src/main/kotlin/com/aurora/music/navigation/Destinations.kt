@@ -42,6 +42,7 @@ object Routes {
     const val SETTINGS_TUNING = "settings_tuning"
     const val SETTINGS_IMPULSES = "settings_impulses"
     const val SETTINGS_COMPARISON = "settings_comparison"
+    const val SETTINGS_SOUND_TEST = "settings_sound_test"
     const val SETTINGS_PRESET_RULES = "settings_preset_rules"
     const val SETTINGS_STORAGE = "settings_storage"
     const val SETTINGS_INTEGRATIONS = "settings_integrations"

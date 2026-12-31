@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.GraphicEq
@@ -54,6 +55,7 @@ import com.aurora.music.data.SignalFormat
 import com.aurora.music.data.SignalPath
 import com.aurora.music.data.SignalStage
 import com.aurora.music.playback.engine.ProductionSerialRack
+import com.aurora.music.playback.loudness.LoudnessWatch
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -69,12 +71,13 @@ import androidx.compose.ui.semantics.semantics
 import com.aurora.music.ui.components.EmptyState
 
 @Composable
-fun SignalPathScreen(contentPadding: PaddingValues, signalPath: StateFlow<SignalPath>, onBack: () -> Unit, onOpenOutput: () -> Unit) {
+fun SignalPathScreen(contentPadding: PaddingValues, signalPath: StateFlow<SignalPath>, loudnessWatch: LoudnessWatch, onBack: () -> Unit, onOpenOutput: () -> Unit, onOpenTest: () -> Unit) {
     val path by signalPath.collectAsStateWithLifecycle()
     val rack by LocalDesktopContainer.current.settingsStore.processingRack.collectAsStateWithLifecycle(ProcessingRack())
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+    WatchLoudness(loudnessWatch)
     var reasons by rememberSaveable { mutableStateOf(false) }
     var evidence by rememberSaveable { mutableStateOf(false) }
     var meters by rememberSaveable { mutableStateOf(false) }
@@ -116,6 +119,10 @@ fun SignalPathScreen(contentPadding: PaddingValues, signalPath: StateFlow<Signal
                             }
                         }
                     }
+                    item(key = "loudness") {
+                        AudioGap()
+                        LoudnessCard(path, loudnessWatch::startOver)
+                    }
                     path.measurements?.let { measurements ->
                         item { SettingsSectionTitle(appString(R.string.text_digital_sample_levels_eed86c)) }
                         item { MeasurementCard(measurements) }
@@ -154,6 +161,8 @@ fun SignalPathScreen(contentPadding: PaddingValues, signalPath: StateFlow<Signal
                 item {
                     SettingsGroup {
                         SettingsNavRow(Icons.Filled.Devices, appString(R.string.text_audio_output_2b89cc), appString(R.string.text_choose_a_device_or_output_mode_72ff69), onClick = onOpenOutput)
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.Checklist, SettingsDestinations.soundTest.label, SettingsDestinations.soundTest.description, onClick = onOpenTest)
                         SettingsRowDivider()
                         SettingsNavRow(Icons.Filled.ContentCopy, appString(R.string.text_copy_diagnostic_report_7c8feb), appString(R.string.text_playback_formats_and_processing_no_account_credentials_9d08c4)) {
                             runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(path.toDiagnosticReport()), null) }

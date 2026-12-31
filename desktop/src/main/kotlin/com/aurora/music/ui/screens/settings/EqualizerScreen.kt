@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CallMerge
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.GraphicEq
@@ -170,7 +171,7 @@ fun EqualizerScreen(contentPadding: PaddingValues, signalPath: StateFlow<SignalP
                     SettingsGroup {
                         val tools = listOfNotNull(
                             Icons.Filled.Bookmark to SettingsDestinations.processingPresets, Icons.Filled.Route to SettingsDestinations.presetRules,
-                            Icons.AutoMirrored.Filled.CompareArrows to SettingsDestinations.comparison, Icons.AutoMirrored.Filled.ShowChart to SettingsDestinations.tuning,
+                            Icons.AutoMirrored.Filled.CompareArrows to SettingsDestinations.comparison, Icons.Filled.Checklist to SettingsDestinations.soundTest, Icons.AutoMirrored.Filled.ShowChart to SettingsDestinations.tuning,
                             Icons.Filled.GraphicEq to SettingsDestinations.impulses, (Icons.Filled.Tune to SettingsDestinations.processingRack).takeIf { !racked },
                             Icons.Filled.BarChart to SettingsDestinations.listening)
                         tools.forEach { (icon, target) -> SoundRow(icon, target.label, target.description, onClick = { onOpen(target) }); RackDivider(soundInset()) }

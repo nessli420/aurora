@@ -38,14 +38,18 @@ import com.aurora.music.desktop.audio.QueueEntry
 import com.aurora.music.desktop.audio.ShuffleTarget
 import com.aurora.music.desktop.audio.TransitionReason
 import com.aurora.music.desktop.audio.bindSettings
+import com.aurora.music.desktop.audio.mixSignalPath
 import com.aurora.music.desktop.audio.signalPath
+import com.aurora.music.desktop.audio.startLoudnessOver
 import com.aurora.music.desktop.audio.takeSpectrum
+import com.aurora.music.desktop.audio.watchLoudness
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.platform.DesktopSettings
 import com.aurora.music.diagnostics.Diagnostics
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.playback.VisualizerController
+import com.aurora.music.playback.loudness.LoudnessWatch
 import com.aurora.music.viewmodel.SongQueue
 import com.aurora.music.viewmodel.Starts
 import kotlinx.coroutines.CancellationException
@@ -118,6 +122,8 @@ data class PlayerDependencies(
     val recentLocalSkips: () -> List<PlayEvent> = { emptyList() },
     // the sleep timer also ends a mix, which has an output of its own
     val mixSleepFade: (Int) -> Unit = {},
+    // what is heard goes past this player's engine then
+    val mixHeard: () -> Boolean = { false },
 )
 
 fun DesktopContainer.playerDependencies(): PlayerDependencies = PlayerDependencies(
@@ -155,6 +161,7 @@ fun DesktopContainer.playerDependencies(): PlayerDependencies = PlayerDependenci
     aiDjEars = aiDjEars,
     pin = pinnedPlayback::add,
     mixSleepFade = { mixService.sleepFade(it) },
+    mixHeard = { mixControls.heard },
 )
 
 class DesktopPlayer(private val engine: PlaybackEngine, private val deps: PlayerDependencies) : PlayerController, AutoCloseable {
@@ -176,7 +183,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override val messages: Flow<String> = _messages.asSharedFlow()
     override val signalPath: StateFlow<SignalPath> = flow {
         while (true) {
-            emit(engine.signalPath())
+            emit(heardPath())
             delay(500)
         }
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(1_000), SignalPath())
@@ -184,13 +191,15 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         engine.takeSpectrum(true)
         try {
             while (true) {
-                emit(engine.signalPath())
+                emit(heardPath())
                 delay(500)
             }
         } finally {
             engine.takeSpectrum(false)
         }
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(1_000), SignalPath())
+    private fun heardPath() = if (deps.mixHeard()) mixSignalPath() else engine.signalPath()
+    override val loudnessWatch = LoudnessWatch()
     val mediaControls = MediaControls(this, scope, deps.artwork)
     /** For a diagnostic, which watches the player only while it runs. */
     internal val diagnosticProbes = engineProbes(engine)
@@ -284,6 +293,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         scope.launch { deps.settingsStore.mergeFeatures.collect { mergeFeatures = it } }
         deps.listeningLevels?.let { levels -> scope.launch(Dispatchers.Default) { observeLevels(levels) } }
         scope.launch { engine.events.collect(::onEvent) }
+        scope.launch { loudnessWatch.watched.collect(engine::watchLoudness) }
+        scope.launch { loudnessWatch.startsOver.collect { engine.startLoudnessOver() } }
         // the song to fall asleep to is heard to its end
         scope.launch { _state.map { it.sleepEndOfTrack }.distinctUntilChanged().collect(engine::playWhole) }
         scope.launch {

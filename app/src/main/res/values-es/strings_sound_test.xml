@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"Probar mis ajustes"</string>
+    <string name="sound_test_summary" formatted="false">"Mide lo que tus ajustes de sonido hacen con la música"</string>
+    <string name="live_loudness_search" formatted="false">"Lo fuerte que suena la música ahora"</string>
+    <string name="sound_test_intro" formatted="false">"Aurora pasa sonidos de prueba por tus ajustes de sonido y mide lo que sale. No oyes nada y tu música sigue sonando."</string>
+    <string name="sound_test_start" formatted="false">"Iniciar prueba"</string>
+    <string name="sound_test_again" formatted="false">"Probar otra vez"</string>
+    <string name="sound_test_running" formatted="false">"Probando…"</string>
+    <string name="sound_test_failed">"No se pudo hacer la prueba. %1$s"</string>
+    <string name="sound_test_formats">"Probado de %1$s a %2$s"</string>
+    <string name="sound_test_assumed" formatted="false">"No sonaba nada, así que se usó un formato común. Reproduce una canción y repite la prueba para usar su formato."</string>
+    <string name="sound_test_unknown" formatted="false">"No se conoce el formato de lo que suena ahora, así que se usó un formato común."</string>
+    <string name="sound_test_bypassed" formatted="false">"La salida en uso reproduce las canciones sin estos ajustes de sonido. La prueba muestra lo que hacen en otras salidas."</string>
+    <string name="sound_test_scope" formatted="false">"Esto abarca la parte de Aurora hasta la salida, no el controlador, el DAC ni tus auriculares. ReplayGain, la velocidad y los fundidos quedan fuera."</string>
+    <string name="sound_test_exact_yes" formatted="false">"Cada muestra de prueba salió sin cambios, bit a bit"</string>
+    <string name="sound_test_exact_no" formatted="false">"Las muestras cambian por el camino"</string>
+    <string name="sound_test_change_rate" formatted="false">"La frecuencia de muestreo cambia"</string>
+    <string name="sound_test_change_effects" formatted="false">"Hay efectos de sonido activados"</string>
+    <string name="sound_test_change_volume" formatted="false">"El volumen está bajado"</string>
+    <string name="sound_test_change_depth" formatted="false">"Las muestras se redondean para la salida"</string>
+    <string name="sound_test_flat">"Plano con un margen de %1$s"</string>
+    <string name="sound_test_shaped">"El sonido se modela, de %1$s a %2$s"</string>
+    <string name="sound_test_peak_fits" formatted="false">"Sin recorte, ni siquiera con un sonido de prueba fuerte"</string>
+    <string name="sound_test_peak_now" formatted="false">"Sin recorte a este volumen, ni siquiera con un sonido de prueba fuerte"</string>
+    <string name="sound_test_peak_over">"Las canciones fuertes pueden recortarse, los picos superan la escala completa en %1$s"</string>
+    <string name="sound_test_peak_full">"Sin recorte a este volumen, pero a volumen máximo los picos superan la escala completa en %1$s"</string>
+    <string name="sound_test_tone_far">"Distorsión %1$s, muy por debajo de lo que puedes oír"</string>
+    <string name="sound_test_tone_low">"Distorsión %1$s, muy baja"</string>
+    <string name="sound_test_tone_heard">"Distorsión %1$s, puede que la oigas"</string>
+    <string name="sound_test_tone_none" formatted="false">"Ninguna distorsión por encima del ruido"</string>
+    <string name="sound_test_noise_none" formatted="false">"Ningún ruido en silencio"</string>
+    <string name="sound_test_noise_low">"Ruido %1$s, demasiado bajo para oírse"</string>
+    <string name="sound_test_noise_heard">"Ruido %1$s, quizá se oiga en silencio a volumen alto"</string>
+    <string name="sound_test_fast">"Bastante rápido para este dispositivo, ocupa %1$s del tiempo de reproducción"</string>
+    <string name="sound_test_slow">"Cerca del límite de este dispositivo, ocupa %1$s del tiempo de reproducción y el sonido puede entrecortarse"</string>
+    <string name="sound_test_numbers" formatted="false">"Valores exactos"</string>
+    <string name="sound_test_against" formatted="false">"Comparado con 1 kHz"</string>
+    <string name="sound_test_gain" formatted="false">"Ganancia a 1 kHz"</string>
+    <string name="sound_test_tone">"Distorsión y ruido, tono a %1$s"</string>
+    <string name="sound_test_noise" formatted="false">"Ruido en silencio"</string>
+    <string name="sound_test_noise_ear" formatted="false">"Ruido tal como lo oye el oído"</string>
+    <string name="sound_test_peak" formatted="false">"Pico más alto de un sonido de prueba fuerte"</string>
+    <string name="sound_test_rate_down">"Lo que queda de los tonos por encima de %1$s"</string>
+    <string name="sound_test_rate_up">"Imágenes espejo por encima de %1$s"</string>
+    <string name="sound_test_rate" formatted="false">"Cambio de frecuencia de muestreo"</string>
+    <string name="sound_test_exact" formatted="false">"Bit a bit"</string>
+    <string name="sound_test_time" formatted="false">"Tiempo de proceso"</string>
+    <string name="sound_test_time_value">"%1$s del tiempo de reproducción"</string>
+    <string name="sound_test_sides">"Izquierda %1$s, derecha %2$s"</string>
+    <string name="sound_test_why_system" formatted="false">"El ecualizador del sistema está activado y Aurora no puede medirlo"</string>
+    <string name="sound_test_why_level" formatted="false">"Un efecto sube y baja el volumen con el sonido, un solo número engañaría"</string>
+    <string name="sound_test_why_adds" formatted="false">"Un efecto añade sonido a propósito"</string>
+    <string name="sound_test_why_moves" formatted="false">"Un efecto cambia el sonido todo el tiempo"</string>
+    <string name="sound_test_why_rings" formatted="false">"La reverberación o el eco sigue sonando, un solo número engañaría"</string>
+    <string name="sound_test_why_volume" formatted="false">"La sonoridad sigue al volumen, un número solo valdría para un volumen"</string>
+    <string name="sound_test_why_mixes" formatted="false">"La izquierda y la derecha se mezclan"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"ReplayGain da a cada canción su propio nivel"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"La frecuencia de muestreo no cambia"</string>
+    <string name="sound_test_why_silent" formatted="false">"No pasa ningún sonido"</string>
+    <string name="sound_test_why_time" formatted="false">"Este dispositivo fue demasiado lento para medirlo a tiempo"</string>
+    <string name="sound_test_copy" formatted="false">"Copiar resultados"</string>
+    <string name="sound_test_copied" formatted="false">"Resultados copiados"</string>
+    <string name="sound_test_float" formatted="false">"32 bits de coma flotante"</string>
+</resources>

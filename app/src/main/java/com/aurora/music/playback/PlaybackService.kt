@@ -571,6 +571,8 @@ class PlaybackService : MediaLibraryService() {
                 if (watched) while (true) { updateSignalPath(); delay(500) }
             }
         }
+        scope.launch { container.loudnessWatch.watched.collect(output::watchLoudness) }
+        scope.launch { container.loudnessWatch.startsOver.collect { output.startLoudnessOver(); updateSignalPath() } }
     }
 
     private val stuckPlayback = com.aurora.music.diagnostics.StuckPlayback()

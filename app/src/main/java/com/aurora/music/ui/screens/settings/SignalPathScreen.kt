@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.GraphicEq
@@ -63,12 +64,13 @@ import kotlin.math.ln
 import kotlin.math.log10
 
 @Composable
-fun SignalPathScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenOutput: () -> Unit) {
+fun SignalPathScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenOutput: () -> Unit, onOpenTest: () -> Unit) {
     val context = LocalContext.current
     val container = (context.applicationContext as AuroraApplication).container
     val path by container.signalPath.collectAsStateWithLifecycle()
     val rack by container.settingsStore.processingRack.collectAsStateWithLifecycle(ProcessingRack())
     val listState = rememberLazyListState()
+    WatchLoudness(container.loudnessWatch)
     var reasons by rememberSaveable { mutableStateOf(false) }
     var evidence by rememberSaveable { mutableStateOf(false) }
     var meters by rememberSaveable { mutableStateOf(false) }
@@ -104,6 +106,10 @@ fun SignalPathScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenOu
                             AudioLine(appString(R.string.text_unknown_means_the_active_playback_path_cannot_report_that_detail_c0b60e))
                         }
                     }
+                }
+                item(key = "loudness") {
+                    AudioGap()
+                    LoudnessCard(path, container.loudnessWatch::startOver)
                 }
                 path.measurements?.let { measurements ->
                     item { SettingsSectionTitle(appString(R.string.text_digital_sample_levels_eed86c)) }
@@ -147,6 +153,8 @@ fun SignalPathScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenOu
             item {
                 SettingsGroup {
                     SettingsNavRow(Icons.Filled.Devices, appString(R.string.text_audio_output_2b89cc), appString(R.string.text_choose_a_device_or_output_mode_72ff69), onClick = onOpenOutput)
+                    SettingsRowDivider()
+                    SettingsNavRow(Icons.Filled.Checklist, SettingsDestinations.soundTest.label, SettingsDestinations.soundTest.description, onClick = onOpenTest)
                     SettingsRowDivider()
                     SettingsNavRow(Icons.Filled.ContentCopy, appString(R.string.text_copy_diagnostic_report_7c8feb), appString(R.string.text_playback_formats_and_processing_no_account_credentials_9d08c4)) {
                         (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)

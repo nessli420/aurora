@@ -556,6 +556,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val preferredAudioDeviceId = MutableStateFlow(0)
 
     val signalPath = MutableStateFlow(SignalPath())
+    /** Loudness is in [signalPath] while somebody looks at it. */
+    val loudnessWatch = com.aurora.music.playback.loudness.LoudnessWatch()
     val streamFormat = MutableStateFlow<StreamFormat?>(null)
 
     @Volatile

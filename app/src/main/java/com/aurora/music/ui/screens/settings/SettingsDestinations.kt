@@ -39,6 +39,7 @@ object SettingsDestinations {
     val listening = SettingsDestination(Routes.SETTINGS_LISTENING, R.string.text_listening_levels_c1db13, R.string.text_headphone_calibration_and_local_level_history_3c0581)
     val extensions = SettingsDestination(Routes.SETTINGS_EXTENSIONS, R.string.text_extensions_656bcf, R.string.text_audio_presets_library_sources_and_metadata_4155ea)
     val signalPath = SettingsDestination(Routes.SIGNAL_PATH, R.string.text_signal_path_c3e29b, R.string.text_inspect_the_current_playback_path_5a0995)
+    val soundTest = SettingsDestination(Routes.SETTINGS_SOUND_TEST, R.string.sound_test_title, R.string.sound_test_summary)
     val alarm = SettingsDestination(Routes.SETTINGS_ALARM, R.string.text_alarm_25f8c5, R.string.text_wake_to_your_liked_music_e4d8ed)
     val appearance = SettingsDestination(Routes.SETTINGS_APPEARANCE, R.string.text_appearance_41def7, R.string.text_theme_accent_and_layout_cb0657)
     val lyrics = SettingsDestination(Routes.SETTINGS_LYRICS, R.string.lyrics_settings_title,
@@ -56,7 +57,7 @@ object SettingsDestinations {
     val diagnosticLogs = SettingsDestination(Routes.SETTINGS_DIAGNOSTIC_LOGS, R.string.diag_logs_title, R.string.diag_logs_summary)
 
     val all = listOf(accounts, sources, merge, storage, analysis, playback, output, network, connect, copy, equalizer, headphones, advancedAudio, processingRack, reverb, tuning, impulses, comparison, presetRules, processingPresets, loudness,
-        listening, extensions, signalPath, alarm, appearance, lyrics, visualizer, gestures, integrations, permissions, insights, historyImport, backup, whatsNew, about, diagnosticRun, diagnosticLogs)
+        listening, extensions, signalPath, soundTest, alarm, appearance, lyrics, visualizer, gestures, integrations, permissions, insights, historyImport, backup, whatsNew, about, diagnosticRun, diagnosticLogs)
 
     // the audio pages simple mode takes out of the settings
     val hiddenInSimpleMode = setOf(loudness.route, advancedAudio.route, signalPath.route)

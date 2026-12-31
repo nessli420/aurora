@@ -1,13 +1,5 @@
 package com.aurora.music.playback.measure
 
-import com.aurora.music.playback.ConvolutionPreparationState
-import com.aurora.music.playback.ImpulseResponse
-import com.aurora.music.playback.chain.ChainFormat
-import com.aurora.music.playback.chain.DspChain
-import com.aurora.music.playback.chain.DspChainSettings
-import com.aurora.music.playback.chain.applySettings
-import com.aurora.music.playback.engine.OutputRatePolicy
-import com.aurora.music.playback.engine.PcmEncoding
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -62,15 +54,26 @@ object AudioMeasure {
     /** gain in dB at each frequency, read from an impulse response. */
     fun response(impulse: DoubleArray, frequencies: List<Double>, rate: Int): List<Double> = frequencies.map { frequency ->
         var re = 0.0; var im = 0.0
-        for (i in impulse.indices) { val w = 2 * PI * ((frequency * i / rate) % 1.0); re += impulse[i] * cos(w); im -= impulse[i] * sin(w) }
+        val turn = 2 * PI * frequency / rate; val stepC = cos(turn); val stepS = sin(turn)
+        var from = 0
+        while (from < impulse.size) {
+            // the angle is turned step by step and set right again before it drifts
+            val w = 2 * PI * ((frequency * from / rate) % 1.0)
+            var c = cos(w); var s = sin(w)
+            val to = minOf(from + 512, impulse.size)
+            for (i in from until to) {
+                re += impulse[i] * c; im -= impulse[i] * s
+                val next = c * stepC - s * stepS; s = s * stepC + c * stepS; c = next
+            }
+            from = to
+        }
         db(hypot(re, im))
     }
 
     fun sweep(from: Double, to: Double, points: Int = 200): List<Double> = List(points) { from * (to / from).pow(it / (points - 1.0)) }
 
     /** the highest point of the wave between the samples, from a long kaiser sinc and a parabola through each top. */
-    fun truePeak(x: DoubleArray, rate: Int): Double {
-        val factor = if (rate <= 50_000) 16 else if (rate <= 100_000) 8 else 4
+    fun truePeak(x: DoubleArray, rate: Int, factor: Int = if (rate <= 50_000) 16 else if (rate <= 100_000) 8 else 4, alive: () -> Unit = {}): Double {
         val half = 48
         val phases = Array(factor) { phase ->
             DoubleArray(half * 2) { tap ->
@@ -81,6 +84,7 @@ object AudioMeasure {
         }
         var before = 0.0; var last = 0.0; var top = 0.0
         for (i in -half until x.size + half) for (phase in 0 until factor) {
+            if (phase == 0 && i and 4095 == 0) alive()
             var value = 0.0
             val taps = phases[phase]
             for (tap in max(0, half - 1 - i) until minOf(half * 2, x.size + half - 1 - i)) value += taps[tap] * x[i + tap - half + 1]
@@ -148,44 +152,5 @@ object AudioMeasure {
             }
             size *= 2
         }
-    }
-}
-
-/** plays stereo samples through the same chain as the players, up to the point where they become pcm. */
-class ChainRender(private val settings: DspChainSettings, private val sourceRate: Int, private val outputRate: Int = sourceRate,
-    private val impulse: ImpulseResponse? = null, private val policy: OutputRatePolicy = OutputRatePolicy()) {
-    var latencyFrames = 0; private set
-    var bitExact = false; private set
-
-    fun render(input: DoubleArray, inputBlock: Int = 256, outputBlock: Int = 1024): DoubleArray {
-        val chain = DspChain()
-        chain.engine.applySettings(settings)
-        impulse?.let { chain.engine.setImpulse(it, settings.audio.dspConvMakeupDb) }
-        chain.configure(ChainFormat(sourceRate, outputRate, PcmEncoding.FLOAT_64_LE, policy = policy))
-        val deadline = System.nanoTime() + 60_000_000_000L
-        while (chain.engine.preparationState == ConvolutionPreparationState.PREPARING) { check(System.nanoTime() < deadline); Thread.sleep(1) }
-        check(chain.engine.preparationState != ConvolutionPreparationState.FAILED) { chain.engine.preparationFailure ?: "" }
-        var output = DoubleArray(input.size * 2 + 65_536); var size = 0
-        val part = DoubleArray(outputBlock * 2)
-        fun drain() {
-            while (true) {
-                val count = chain.readOutput(part, 0, outputBlock)
-                if (count == 0) return
-                if (size + count * 2 > output.size) output = output.copyOf(output.size * 2)
-                part.copyInto(output, size, 0, count * 2); size += count * 2
-            }
-        }
-        var position = 0
-        while (position < input.size / 2) {
-            val taken = chain.queueInput(input, position, minOf(inputBlock, input.size / 2 - position))
-            position += taken
-            drain()
-            check(taken > 0 || System.nanoTime() < deadline) { "The chain takes no more input" }
-        }
-        val report = chain.report()
-        latencyFrames = report.latencyFrames; bitExact = report.bitExact
-        chain.queueEndOfStream()
-        while (!chain.isEnded) { drain(); check(System.nanoTime() < deadline) { "The chain never ends" } }
-        return output.copyOf(size)
     }
 }

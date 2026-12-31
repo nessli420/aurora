@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"Die letzten 3 Sekunden"</string>
+    <string name="live_loudness_song">"Dieser Titel, %1$s gemessen"</string>
+    <string name="live_loudness_watch">"Seit dem Öffnen, %1$s gemessen"</string>
+    <string name="live_loudness_hand">"Seit dem Neustart, %1$s gemessen"</string>
+    <string name="live_loudness_with_volume" formatted="false">"Gemessen nach Bearbeitung und Lautstärke."</string>
+    <string name="live_loudness_before_volume" formatted="false">"Gemessen nach der Bearbeitung, vor der Lautstärke."</string>
+    <string name="live_loudness_untouched" formatted="false">"Bitgenaue Ausgabe: gemessen, wie es in der Datei steht."</string>
+    <string name="live_loudness_idle" formatted="false">"Auf diesem Gerät läuft gerade nichts, also gibt es keine Lautheit zu messen."</string>
+    <string name="live_loudness_unavailable" formatted="false">"Die Lautheit lässt sich hier nicht messen. Bei direktem USB, DSD, Streaming auf andere Geräte, einem Mix oder mehr als zwei Kanälen sieht Aurora die Samples nicht."</string>
+    <string name="live_loudness_restart" formatted="false">"Neu beginnen"</string>
+    <string name="live_loudness_explain" formatted="false">"Werte erklären"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"Erklärungen ausblenden"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"LUFS ist die Lautheit, wie Menschen sie hören. Je näher an 0, desto lauter."</string>
+    <string name="live_loudness_now" formatted="false">"Gerade jetzt"</string>
+    <string name="live_loudness_now_about" formatted="false">"Die letzten 0,4 Sekunden."</string>
+    <string name="live_loudness_average" formatted="false">"Durchschnitt"</string>
+    <string name="live_loudness_average_about" formatted="false">"Alles bisher Gemessene. Stille und sehr leise Stellen zählen nicht."</string>
+    <string name="live_loudness_source" formatted="false">"Durchschnitt vor der Bearbeitung"</string>
+    <string name="live_loudness_source_about" formatted="false">"Dasselbe für den Titel, wie er dekodiert wurde, vor Pegelanpassung und Effekten."</string>
+    <string name="live_loudness_range" formatted="false">"Lautheitsbereich"</string>
+    <string name="live_loudness_range_about" formatted="false">"Wie weit leise und laute Stellen auseinanderliegen. Der Wert braucht etwa eine Minute, bis er ruhig steht."</string>
+    <string name="live_loudness_peak" formatted="false">"True Peak"</string>
+    <string name="live_loudness_peak_about" formatted="false">"Der höchste Punkt der Welle bisher, auch zwischen zwei Samples. Über 0\u00a0dBTP kann der Klang verzerren."</string>
+    <string name="live_loudness_ratio" formatted="false">"Spitze zu Lautheit"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"Wie weit die höchste Spitze über dem Durchschnitt liegt. Eine kleine Zahl bedeutet stark komprimierte Musik."</string>
+    <string name="live_loudness_correlation" formatted="false">"Stereo-Korrelation"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"+1: links und rechts sind gleich. 0: sie haben nichts gemeinsam. Unter 0: in Mono gehen Teile verloren."</string>
+    <string name="live_loudness_system_effects" formatted="false">"Systemeffekte sind an. Android wendet sie erst danach an, deshalb sind sie in diesen Werten nicht enthalten."</string>
+    <string name="live_loudness_mix" formatted="false">"Die Lautheit eines Mixes lässt sich nicht messen."</string>
+</resources>

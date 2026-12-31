@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"De laatste 3 seconden"</string>
+    <string name="live_loudness_song">"Dit nummer, %1$s gemeten"</string>
+    <string name="live_loudness_watch">"Sinds je dit opende, %1$s gemeten"</string>
+    <string name="live_loudness_hand">"Sinds je opnieuw begon, %1$s gemeten"</string>
+    <string name="live_loudness_with_volume" formatted="false">"Gemeten na bewerking en volume."</string>
+    <string name="live_loudness_before_volume" formatted="false">"Gemeten na bewerking, vóór het volume."</string>
+    <string name="live_loudness_untouched" formatted="false">"Bit-perfecte uitvoer: gemeten zoals het in het bestand staat."</string>
+    <string name="live_loudness_idle" formatted="false">"Er speelt nu niets op dit apparaat, dus er is geen luidheid om te meten."</string>
+    <string name="live_loudness_unavailable" formatted="false">"De luidheid kan hier niet worden gemeten. Aurora ziet de samples niet bij directe USB, DSD, casten, een mix of meer dan twee kanalen."</string>
+    <string name="live_loudness_restart" formatted="false">"Opnieuw beginnen"</string>
+    <string name="live_loudness_explain" formatted="false">"Waarden uitleggen"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"Uitleg verbergen"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"LUFS is luidheid zoals mensen die horen. Hoe dichter bij 0, hoe luider."</string>
+    <string name="live_loudness_now" formatted="false">"Op dit moment"</string>
+    <string name="live_loudness_now_about" formatted="false">"De laatste 0,4 seconden."</string>
+    <string name="live_loudness_average" formatted="false">"Gemiddelde"</string>
+    <string name="live_loudness_average_about" formatted="false">"Alles wat tot nu toe is gemeten. Stilte en heel zachte stukken tellen niet mee."</string>
+    <string name="live_loudness_source" formatted="false">"Gemiddelde vóór bewerking"</string>
+    <string name="live_loudness_source_about" formatted="false">"Hetzelfde voor het nummer zoals het is gedecodeerd, vóór niveauaanpassing en effecten."</string>
+    <string name="live_loudness_range" formatted="false">"Luidheidsbereik"</string>
+    <string name="live_loudness_range_about" formatted="false">"Hoe ver zachte en luide stukken uit elkaar liggen. Het duurt ongeveer een minuut tot de waarde stabiel is."</string>
+    <string name="live_loudness_peak" formatted="false">"Echte piek"</string>
+    <string name="live_loudness_peak_about" formatted="false">"Het hoogste punt van de golf tot nu toe, ook tussen twee samples. Boven 0\u00a0dBTP kan het geluid vervormen."</string>
+    <string name="live_loudness_ratio" formatted="false">"Piek ten opzichte van luidheid"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"Hoe ver de hoogste piek boven het gemiddelde ligt. Een klein getal betekent sterk gecomprimeerde muziek."</string>
+    <string name="live_loudness_correlation" formatted="false">"Stereocorrelatie"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"+1: links en rechts zijn gelijk. 0: ze hebben niets gemeen. Onder 0: in mono gaan delen verloren."</string>
+    <string name="live_loudness_system_effects" formatted="false">"Systeemeffecten staan aan. Android past ze pas hierna toe, dus ze zitten niet in deze waarden."</string>
+    <string name="live_loudness_mix" formatted="false">"De luidheid van een mix kan niet worden gemeten."</string>
+</resources>

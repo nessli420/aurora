@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"पिछले 3 सेकंड"</string>
+    <string name="live_loudness_song">"यह गाना, %1$s मापा गया"</string>
+    <string name="live_loudness_watch">"इसे खोलने के बाद से, %1$s मापा गया"</string>
+    <string name="live_loudness_hand">"फिर से शुरू करने के बाद से, %1$s मापा गया"</string>
+    <string name="live_loudness_with_volume" formatted="false">"प्रोसेसिंग और वॉल्यूम के बाद मापा गया।"</string>
+    <string name="live_loudness_before_volume" formatted="false">"प्रोसेसिंग के बाद, वॉल्यूम से पहले मापा गया।"</string>
+    <string name="live_loudness_untouched" formatted="false">"बिट-परफ़ेक्ट आउटपुट: जैसा फ़ाइल में है, वैसा ही मापा गया।"</string>
+    <string name="live_loudness_idle" formatted="false">"इस डिवाइस पर अभी कुछ नहीं चल रहा है, इसलिए मापने के लिए कोई लाउडनेस नहीं है।"</string>
+    <string name="live_loudness_unavailable" formatted="false">"यहाँ लाउडनेस नहीं मापी जा सकती। डायरेक्ट USB, DSD, कास्ट, मिक्स या दो से ज़्यादा चैनल होने पर Aurora को सैंपल नहीं दिखते।"</string>
+    <string name="live_loudness_restart" formatted="false">"फिर से शुरू करें"</string>
+    <string name="live_loudness_explain" formatted="false">"मान समझाएँ"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"समझाना छिपाएँ"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"LUFS वह लाउडनेस है जैसी लोग सुनते हैं। 0 के जितना पास, उतना तेज़।"</string>
+    <string name="live_loudness_now" formatted="false">"अभी"</string>
+    <string name="live_loudness_now_about" formatted="false">"पिछले 0.4 सेकंड।"</string>
+    <string name="live_loudness_average" formatted="false">"औसत"</string>
+    <string name="live_loudness_average_about" formatted="false">"अब तक मापा गया सब कुछ। ख़ामोशी और बहुत धीमे हिस्से नहीं गिने जाते।"</string>
+    <string name="live_loudness_source" formatted="false">"प्रोसेसिंग से पहले का औसत"</string>
+    <string name="live_loudness_source_about" formatted="false">"डिकोड हुए गाने के लिए यही मान, लेवल बराबर करने और इफ़ेक्ट से पहले।"</string>
+    <string name="live_loudness_range" formatted="false">"लाउडनेस रेंज"</string>
+    <string name="live_loudness_range_about" formatted="false">"धीमे और तेज़ हिस्सों में कितना फ़र्क है। इसे ठहरने में लगभग एक मिनट लगता है।"</string>
+    <string name="live_loudness_peak" formatted="false">"ट्रू पीक"</string>
+    <string name="live_loudness_peak_about" formatted="false">"अब तक तरंग का सबसे ऊँचा बिंदु, दो सैंपल के बीच भी। 0\u00a0dBTP से ऊपर आवाज़ बिगड़ सकती है।"</string>
+    <string name="live_loudness_ratio" formatted="false">"पीक और लाउडनेस का अंतर"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"सबसे ऊँचा पीक औसत से कितना ऊपर है। छोटी संख्या का मतलब है बहुत कंप्रेस किया हुआ संगीत।"</string>
+    <string name="live_loudness_correlation" formatted="false">"स्टीरियो सहसंबंध"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"+1: बायाँ और दायाँ एक जैसे हैं। 0: उनमें कुछ भी समान नहीं। 0 से नीचे: मोनो में कुछ हिस्से खो जाते हैं।"</string>
+    <string name="live_loudness_system_effects" formatted="false">"सिस्टम इफ़ेक्ट चालू हैं। Android इन्हें इसके बाद लगाता है, इसलिए ये इन मानों में शामिल नहीं हैं।"</string>
+    <string name="live_loudness_mix" formatted="false">"मिक्स की लाउडनेस नहीं मापी जा सकती।"</string>
+</resources>

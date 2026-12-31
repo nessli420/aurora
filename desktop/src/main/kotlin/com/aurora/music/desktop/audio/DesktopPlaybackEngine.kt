@@ -150,6 +150,9 @@ class DesktopPlaybackEngine(
     private var crossfade: Crossfade? = null
     private var heardMarker: Marker? = null
     private var renderMarker: Marker? = null
+    // the song whose loudness counts, and whether its first sound is still to come
+    private var countedSong = 0L
+    private var songStarts = false
     private var load: Load? = null
     private var prepared: Prefetch? = null
     private var pendingReopen: PendingStart? = null
@@ -693,6 +696,8 @@ class DesktopPlaybackEngine(
         lastStatus = null
         markers.clear()
         renderMarker = null
+        beforeMeter.jump()
+        afterMeter.jump()
         contentEnded = false
         endError = null
         broken = null
@@ -1491,6 +1496,10 @@ class DesktopPlaybackEngine(
         val mode = if (quantize) config.outputRatePolicy.ditherMode(format.encoding.pcm) else OutputDitherMode.OFF
         pendingLength = encoder.encode(mixBlock, format.encoding.pcm, format.encoding.bytesPerSample, mode, bytes)
         pendingOffset = 0
+        renderMarker?.takeIf { songStarts && it.frame < streamFrames + frames }?.let {
+            songStarts = false
+            afterMeter.songStarts(it.frame - streamFrames)
+        }
         afterMeter.observe(bytesView, 0, pendingLength, renderTimeUs())
         streamFrames += frames
     }
@@ -1560,6 +1569,12 @@ class DesktopPlaybackEngine(
             beforeRate = track.rate
             beforeMeter.configure(PcmConstants.ENCODING_PCM_FLOAT, 2, track.rate)
         }
+        if (countedSong == track.entry.uid && reason != TransitionReason.REPEAT) return
+        countedSong = track.entry.uid
+        songStarts = true
+        beforeMeter.songStarts()
+        // after a skip nothing of the old song is still to come, and in a pause nothing of this one either
+        if (streamFrames == 0L) { beforeMeter.songOver(); afterMeter.songOver() }
     }
 
     // what comes out of the deck from here on is that much older, so the position waits until the sound is there again

@@ -69,9 +69,9 @@ class NoiseShapedDither(seed: Int = 0x51a72e3b) : PcmDither {
     }
 }
 
-class OutputDither {
-    private val flat = TpdfDither()
-    private val shaped = NoiseShapedDither()
+class OutputDither(seed: Int = LAST) {
+    private val flat = TpdfDither(seed)
+    private val shaped = NoiseShapedDither(seed)
     private var selected = OutputDitherMode.OFF
 
     fun select(mode: OutputDitherMode): PcmDither? {
@@ -84,4 +84,10 @@ class OutputDither {
     }
 
     fun reset() { flat.reset(); shaped.reset() }
+
+    companion object {
+        const val LAST = 0x51a72e3b
+        /** for sound that is dithered again later, equal noise twice would add up louder. */
+        const val EARLIER = 0x2f6b1c97
+    }
 }

@@ -11,6 +11,7 @@ import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.platform.DesktopSettings
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
+import com.aurora.music.playback.loudness.LoudnessWatch
 import com.aurora.music.viewmodel.SongQueue
 import com.aurora.music.viewmodel.Starts
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,7 @@ val EMPTY_SONG = Song("", appString(R.string.text_nothing_playing_13ae37), "", "
 
 private val IdleSignalPath: StateFlow<SignalPath> = MutableStateFlow(SignalPath())
 private val NoQueueUndo: StateFlow<Long?> = MutableStateFlow(null)
+private val NoLoudnessWatch = LoudnessWatch()
 
 // what the mini player names: a station shows the song it announces, then its artist and the station's name
 val PlayerUiState.shown: Song get() = radioNowPlaying?.takeIf { current.isRadio() }?.let { now ->
@@ -102,6 +104,8 @@ interface PlayerController {
     val signalPath: StateFlow<SignalPath> get() = IdleSignalPath
     /** [signalPath] with the spectrum, which costs work for every sample as long as somebody looks. */
     val measuredPath: StateFlow<SignalPath> get() = signalPath
+    /** Loudness is in both paths while somebody [looks][LoudnessWatch.look] at it. */
+    val loudnessWatch: LoudnessWatch get() = NoLoudnessWatch
     val messages: Flow<String> get() = emptyFlow()
     val queueUndo: StateFlow<Long?> get() = NoQueueUndo
     fun undoQueueReplacement(token: Long) {}

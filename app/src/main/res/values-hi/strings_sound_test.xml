@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"मेरी सेटिंग्स जाँचें"</string>
+    <string name="sound_test_summary" formatted="false">"मापता है कि आपकी साउंड सेटिंग्स संगीत के साथ क्या करती हैं"</string>
+    <string name="live_loudness_search" formatted="false">"संगीत अभी कितना तेज़ है"</string>
+    <string name="sound_test_intro" formatted="false">"Aurora आपकी साउंड सेटिंग्स से टेस्ट ध्वनियाँ गुज़ारता है और मापता है कि क्या निकलता है। आपको कुछ सुनाई नहीं देता और आपका संगीत चलता रहता है।"</string>
+    <string name="sound_test_start" formatted="false">"जाँच शुरू करें"</string>
+    <string name="sound_test_again" formatted="false">"फिर से जाँचें"</string>
+    <string name="sound_test_running" formatted="false">"जाँच जारी है…"</string>
+    <string name="sound_test_failed">"जाँच नहीं हो सकी। %1$s"</string>
+    <string name="sound_test_formats">"%1$s से %2$s तक जाँचा गया"</string>
+    <string name="sound_test_assumed" formatted="false">"कुछ नहीं चल रहा था, इसलिए एक आम फ़ॉर्मैट लिया गया। कोई गाना चलाएँ और उसका फ़ॉर्मैट लेने के लिए फिर से जाँचें।"</string>
+    <string name="sound_test_unknown" formatted="false">"जो अभी चल रहा है उसका फ़ॉर्मैट पता नहीं है, इसलिए एक आम फ़ॉर्मैट लिया गया।"</string>
+    <string name="sound_test_bypassed" formatted="false">"उपयोग में आ रहा आउटपुट गाने इन साउंड सेटिंग्स के बिना चलाता है। जाँच दिखाती है कि दूसरे आउटपुट पर ये क्या करती हैं।"</string>
+    <string name="sound_test_scope" formatted="false">"इसमें आउटपुट तक Aurora का हिस्सा शामिल है, ड्राइवर, DAC या आपका हेडफ़ोन नहीं। ReplayGain, गति और फ़ेड शामिल नहीं हैं।"</string>
+    <string name="sound_test_exact_yes" formatted="false">"हर टेस्ट सैंपल बिना बदले निकला, बिट दर बिट"</string>
+    <string name="sound_test_exact_no" formatted="false">"सैंपल रास्ते में बदलते हैं"</string>
+    <string name="sound_test_change_rate" formatted="false">"सैंपल रेट बदलता है"</string>
+    <string name="sound_test_change_effects" formatted="false">"साउंड इफ़ेक्ट चालू हैं"</string>
+    <string name="sound_test_change_volume" formatted="false">"वॉल्यूम कम किया हुआ है"</string>
+    <string name="sound_test_change_depth" formatted="false">"सैंपल आउटपुट के लिए राउंड किए जाते हैं"</string>
+    <string name="sound_test_flat">"%1$s के भीतर सपाट"</string>
+    <string name="sound_test_shaped">"ध्वनि बदली जाती है, %1$s से %2$s तक"</string>
+    <string name="sound_test_peak_fits" formatted="false">"तेज़ टेस्ट ध्वनि पर भी कोई क्लिपिंग नहीं"</string>
+    <string name="sound_test_peak_now" formatted="false">"इस वॉल्यूम पर कोई क्लिपिंग नहीं, तेज़ टेस्ट ध्वनि पर भी नहीं"</string>
+    <string name="sound_test_peak_over">"तेज़ गाने क्लिप हो सकते हैं, पीक फ़ुल स्केल से %1$s ऊपर जाते हैं"</string>
+    <string name="sound_test_peak_full">"इस वॉल्यूम पर कोई क्लिपिंग नहीं, लेकिन पूरे वॉल्यूम पर पीक फ़ुल स्केल से %1$s ऊपर जाते हैं"</string>
+    <string name="sound_test_tone_far">"विकृति %1$s, सुनाई देने की सीमा से बहुत नीचे"</string>
+    <string name="sound_test_tone_low">"विकृति %1$s, बहुत कम"</string>
+    <string name="sound_test_tone_heard">"विकृति %1$s, शायद सुनाई दे"</string>
+    <string name="sound_test_tone_none" formatted="false">"नॉइज़ से ऊपर कोई विकृति नहीं"</string>
+    <string name="sound_test_noise_none" formatted="false">"ख़ामोशी में बिल्कुल नॉइज़ नहीं"</string>
+    <string name="sound_test_noise_low">"नॉइज़ %1$s, सुनाई देने के लिए बहुत धीमा"</string>
+    <string name="sound_test_noise_heard">"नॉइज़ %1$s, ऊँचे वॉल्यूम पर ख़ामोशी में शायद सुनाई दे"</string>
+    <string name="sound_test_fast">"इस डिवाइस के लिए काफ़ी तेज़, चलने के समय का %1$s लेता है"</string>
+    <string name="sound_test_slow">"इस डिवाइस की सीमा के पास, चलने के समय का %1$s लेता है, ध्वनि अटक सकती है"</string>
+    <string name="sound_test_numbers" formatted="false">"सटीक आँकड़े"</string>
+    <string name="sound_test_against" formatted="false">"1 kHz की तुलना में"</string>
+    <string name="sound_test_gain" formatted="false">"1 kHz पर गेन"</string>
+    <string name="sound_test_tone">"विकृति और नॉइज़, %1$s का टोन"</string>
+    <string name="sound_test_noise" formatted="false">"ख़ामोशी में नॉइज़"</string>
+    <string name="sound_test_noise_ear" formatted="false">"कान को सुनाई देने वाला नॉइज़"</string>
+    <string name="sound_test_peak" formatted="false">"तेज़ टेस्ट ध्वनि का सबसे ऊँचा पीक"</string>
+    <string name="sound_test_rate_down">"%1$s से ऊपर के टोन में से जो बचता है"</string>
+    <string name="sound_test_rate_up">"%1$s से ऊपर की मिरर छवियाँ"</string>
+    <string name="sound_test_rate" formatted="false">"सैंपल रेट में बदलाव"</string>
+    <string name="sound_test_exact" formatted="false">"बिट दर बिट"</string>
+    <string name="sound_test_time" formatted="false">"प्रोसेसिंग समय"</string>
+    <string name="sound_test_time_value">"चलने के समय का %1$s"</string>
+    <string name="sound_test_sides">"बायाँ %1$s, दायाँ %2$s"</string>
+    <string name="sound_test_why_system" formatted="false">"सिस्टम इक्वलाइज़र चालू है, और Aurora उसे माप नहीं सकता"</string>
+    <string name="sound_test_why_level" formatted="false">"एक इफ़ेक्ट ध्वनि के साथ वॉल्यूम घटाता-बढ़ाता है, एक ही आँकड़ा भ्रामक होगा"</string>
+    <string name="sound_test_why_adds" formatted="false">"एक इफ़ेक्ट जानबूझकर ध्वनि जोड़ता है"</string>
+    <string name="sound_test_why_moves" formatted="false">"एक इफ़ेक्ट ध्वनि को लगातार बदलता है"</string>
+    <string name="sound_test_why_rings" formatted="false">"रिवर्ब या इको गूँजता रहता है, एक ही आँकड़ा भ्रामक होगा"</string>
+    <string name="sound_test_why_volume" formatted="false">"लाउडनेस वॉल्यूम के साथ बदलता है, आँकड़ा सिर्फ़ एक वॉल्यूम के लिए सही होगा"</string>
+    <string name="sound_test_why_mixes" formatted="false">"बायाँ और दायाँ मिलाए जाते हैं"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"ReplayGain हर गाने को अपना स्तर देता है"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"सैंपल रेट वही रहता है"</string>
+    <string name="sound_test_why_silent" formatted="false">"कोई ध्वनि नहीं निकलती"</string>
+    <string name="sound_test_why_time" formatted="false">"यह डिवाइस इसे समय पर मापने के लिए बहुत धीमा था"</string>
+    <string name="sound_test_copy" formatted="false">"नतीजे कॉपी करें"</string>
+    <string name="sound_test_copied" formatted="false">"नतीजे कॉपी हो गए"</string>
+    <string name="sound_test_float" formatted="false">"32-बिट फ़्लोट"</string>
+</resources>

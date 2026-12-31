@@ -31,9 +31,12 @@ class MixControls(private val mix: MixController, private val scope: CoroutineSc
         scope.launch { mix.state.map { it.playing }.distinctUntilChanged().collect { if (it) heardLast.value = true } }
     }
 
+    /** Whether a mix was heard last, playing or paused, and not the player. */
+    val heard: Boolean get() = heardLast.value && mix.state.value.projectId.isNotEmpty()
+
     /** The space bar in a window that shows [player]. */
     fun togglePlay(player: PlayerController) {
-        if (heardLast.value && mix.state.value.projectId.isNotEmpty()) toggle() else if (player.state.value.hasTrack) player.togglePlay()
+        if (heard) toggle() else if (player.state.value.hasTrack) player.togglePlay()
     }
 
     /** What the tray and the media keys act on: the player in control, or the mix in its place. */

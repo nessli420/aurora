@@ -85,6 +85,12 @@ class UsbGraphProcessor(
         return outputFormat
     }
 
+    /** A song starts with the next buffer, or [withFormat] with the next [configure]. */
+    fun songStarts(withFormat: Boolean) {
+        val delay = (engine.outputDelayFrames + resamplingLatencyFrames).toLong()
+        after?.songStarts(if (source.sampleRate > 0) delay * outputFormat.sampleRate / source.sampleRate else 0, withFormat)
+    }
+
     fun queueInput(buffer: ByteBuffer, timeUs: Long, mediaTimeUs: Long = timeUs): Boolean {
         check(!ended)
         if (bytes.hasRemaining() || pendingEngineOutput != null) return false

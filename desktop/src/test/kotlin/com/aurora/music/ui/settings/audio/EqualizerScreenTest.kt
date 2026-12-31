@@ -141,10 +141,10 @@ class EqualizerScreenTest {
 
     @Test fun moreToolsLeadToEveryAudioPage() = home {
         shows(R.string.sound_effects)
-        listOf(R.string.reverb_title, R.string.text_saved_processing_presets_f22d4b, R.string.text_preset_rules_c9d4d1, R.string.text_compare_presets_b7d8ea, R.string.text_measurement_tuning_815052,
+        listOf(R.string.reverb_title, R.string.text_saved_processing_presets_f22d4b, R.string.text_preset_rules_c9d4d1, R.string.text_compare_presets_b7d8ea, R.string.sound_test_title, R.string.text_measurement_tuning_815052,
             R.string.text_impulse_responses_b2ac6e, R.string.text_processing_rack_f7dff1, R.string.text_listening_levels_c1db13, R.string.text_volume_loudness_0e8ee1).forEach(::reach)
         ui.runOnIdle {
-            assertEquals(listOf(Routes.SETTINGS_REVERB, Routes.SETTINGS_PROCESSING_PRESETS, Routes.SETTINGS_PRESET_RULES, Routes.SETTINGS_COMPARISON, Routes.SETTINGS_TUNING, Routes.SETTINGS_IMPULSES,
+            assertEquals(listOf(Routes.SETTINGS_REVERB, Routes.SETTINGS_PROCESSING_PRESETS, Routes.SETTINGS_PRESET_RULES, Routes.SETTINGS_COMPARISON, Routes.SETTINGS_SOUND_TEST, Routes.SETTINGS_TUNING, Routes.SETTINGS_IMPULSES,
                 Routes.SETTINGS_PROCESSING_RACK, Routes.SETTINGS_LISTENING, Routes.SETTINGS_LOUDNESS), opened)
         }
     }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"\u2067آخری 3 سیکنڈ\u2069"</string>
+    <string name="live_loudness_song">"\u2067یہ گانا، \u2066%1$s\u2069 ناپا گیا\u2069"</string>
+    <string name="live_loudness_watch">"\u2067اسے کھولنے کے بعد سے، \u2066%1$s\u2069 ناپا گیا\u2069"</string>
+    <string name="live_loudness_hand">"\u2067دوبارہ شروع کرنے کے بعد سے، \u2066%1$s\u2069 ناپا گیا\u2069"</string>
+    <string name="live_loudness_with_volume" formatted="false">"\u2067پروسیسنگ اور والیوم کے بعد ناپا گیا۔\u2069"</string>
+    <string name="live_loudness_before_volume" formatted="false">"\u2067پروسیسنگ کے بعد، والیوم سے پہلے ناپا گیا۔\u2069"</string>
+    <string name="live_loudness_untouched" formatted="false">"\u2067بٹ پرفیکٹ آؤٹ پٹ: جیسا فائل میں ہے ویسا ہی ناپا گیا۔\u2069"</string>
+    <string name="live_loudness_idle" formatted="false">"\u2067اس ڈیوائس پر ابھی کچھ نہیں چل رہا، اس لیے ناپنے کو کوئی لاؤڈنیس نہیں ہے۔\u2069"</string>
+    <string name="live_loudness_unavailable" formatted="false">"\u2067یہاں لاؤڈنیس نہیں ناپی جا سکتی۔ براہ راست USB، DSD، کاسٹ، مکس یا دو سے زیادہ چینلز پر Aurora کو سیمپل نظر نہیں آتے۔\u2069"</string>
+    <string name="live_loudness_restart" formatted="false">"\u2067دوبارہ شروع کریں\u2069"</string>
+    <string name="live_loudness_explain" formatted="false">"\u2067قدروں کی وضاحت\u2069"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"\u2067وضاحت چھپائیں\u2069"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"\u2067LUFS وہ لاؤڈنیس ہے جیسے لوگ سنتے ہیں۔ 0 کے جتنا قریب، اتنی زیادہ آواز۔\u2069"</string>
+    <string name="live_loudness_now" formatted="false">"\u2067ابھی\u2069"</string>
+    <string name="live_loudness_now_about" formatted="false">"\u2067آخری \u20660.4\u2069 سیکنڈ۔\u2069"</string>
+    <string name="live_loudness_average" formatted="false">"\u2067اوسط\u2069"</string>
+    <string name="live_loudness_average_about" formatted="false">"\u2067اب تک جو کچھ ناپا گیا۔ خاموشی اور بہت دھیمے حصے شمار نہیں ہوتے۔\u2069"</string>
+    <string name="live_loudness_source" formatted="false">"\u2067پروسیسنگ سے پہلے کی اوسط\u2069"</string>
+    <string name="live_loudness_source_about" formatted="false">"\u2067ڈیکوڈ ہوئے گانے کے لیے یہی قدر، لیول برابر کرنے اور ایفیکٹس سے پہلے۔\u2069"</string>
+    <string name="live_loudness_range" formatted="false">"\u2067لاؤڈنیس کی حد\u2069"</string>
+    <string name="live_loudness_range_about" formatted="false">"\u2067دھیمے اور تیز حصوں میں کتنا فرق ہے۔ اسے ٹھہرنے میں تقریباً ایک منٹ لگتا ہے۔\u2069"</string>
+    <string name="live_loudness_peak" formatted="false">"\u2067حقیقی چوٹی\u2069"</string>
+    <string name="live_loudness_peak_about" formatted="false">"\u2067اب تک لہر کا سب سے اونچا مقام، دو سیمپلز کے درمیان بھی۔ \u20660\u00a0dBTP\u2069 سے اوپر آواز بگڑ سکتی ہے۔\u2069"</string>
+    <string name="live_loudness_ratio" formatted="false">"\u2067چوٹی اور لاؤڈنیس کا فرق\u2069"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"\u2067سب سے اونچی چوٹی اوسط سے کتنی اوپر ہے۔ چھوٹا عدد بہت کمپریس کی ہوئی موسیقی کا مطلب ہے۔\u2069"</string>
+    <string name="live_loudness_correlation" formatted="false">"\u2067سٹیریو ہم ربطی\u2069"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"\u2067\u2066+1\u2069: بایاں اور دایاں ایک جیسے ہیں۔ \u20660\u2069: ان میں کچھ مشترک نہیں۔ \u20660\u2069 سے نیچے: مونو میں کچھ حصے کھو جاتے ہیں۔\u2069"</string>
+    <string name="live_loudness_system_effects" formatted="false">"\u2067سسٹم ایفیکٹس آن ہیں۔ Android انہیں اس کے بعد لگاتا ہے، اس لیے وہ ان قدروں میں شامل نہیں ہیں۔\u2069"</string>
+    <string name="live_loudness_mix" formatted="false">"\u2067مکس کی لاؤڈنیس نہیں ناپی جا سکتی۔\u2069"</string>
+</resources>

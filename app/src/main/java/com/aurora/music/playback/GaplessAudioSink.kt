@@ -39,6 +39,8 @@ class GaplessAudioSink(
     private val untouched: () -> Boolean = { false },
     // the format before a downmix, its encoding in the file where the decoder tells, and the downmix, right before the sinks below hear of it
     private val onSource: (format: Format, fileEncoding: Int, downmix: StereoDownmix?) -> Unit = { _, _, _ -> },
+    // right before the first audio of another song, and not after a seek within one
+    private val onSong: () -> Unit = {},
     // the level of the audio that follows, with true where a song starts
     private val onLevel: (gain: Double, start: Boolean) -> Unit = { _, _ -> },
 ) : ForwardingAudioSink(delegate) {
@@ -91,7 +93,8 @@ class GaplessAudioSink(
     private var blockAt = 0
     private var blockLeft = 0
     private var blockSource = 0L
-    private class Song(val from: Long, val tags: com.aurora.music.playback.loudness.GainTags?)
+    private class Song(val from: Long, val tags: com.aurora.music.playback.loudness.GainTags?, val id: Long?)
+    private var songId: Long? = null
     private val songs = ArrayDeque<Song>()
     private var playing: Song? = null
     private var level = 1.0
@@ -217,7 +220,7 @@ class GaplessAudioSink(
         if (anchorPending && buffer.hasRemaining()) {
             // media3 keeps trimmed priming out of media time, so the first kept frame sits at the buffer time
             anchors.addLast(longArrayOf(source + streamDelay, presentationTimeUs, rate.toLong()))
-            if (levels != null) songs.addLast(Song(source, levels.at(presentationTimeUs)))
+            if (levels != null) songs.addLast(levels.at(presentationTimeUs).let { Song(source, it, levels.song) })
             anchorPending = false
             streamDelay = 0
         }
@@ -238,7 +241,7 @@ class GaplessAudioSink(
     private fun untrimmed(buffer: ByteBuffer, timeUs: Long, units: Int): Boolean {
         if (levels != null && buffer.hasRemaining()) {
             val start = anchorPending
-            if (start) { playing = Song(0, levels.at(timeUs)); anchorPending = false }
+            if (start) { playing = levels.at(timeUs).let { Song(0, it, levels.song) }; anchorPending = false; announce() }
             val gain = levels.gain(playing?.tags)
             if (start || gain != level) { level = gain; onLevel(gain, start) }
         }
@@ -296,10 +299,16 @@ class GaplessAudioSink(
         val levels = levels ?: return blockLeft
         var start = false
         if (from != GaplessTrimmer.GAP) while (songs.isNotEmpty() && songs.first().from <= from) { playing = songs.removeFirst(); start = true }
+        if (start) announce()
         val gain = levels.gain(playing?.tags)
         if (start || gain != level) { level = gain; onLevel(gain, start) }
         val next = songs.firstOrNull()?.from
         return if (next == null || from == GaplessTrimmer.GAP) blockLeft else minOf(blockLeft.toLong(), next - from).toInt()
+    }
+
+    private fun announce() {
+        val id = playing?.id ?: return
+        if (id != songId) { songId = id; levels?.heard = id; onSong() }
     }
 
     private fun mediaUs(at: Long): Long {

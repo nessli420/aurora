@@ -90,6 +90,45 @@ class GaplessAudioSinkTest {
         assertEquals(144_000, calls.sumOf { it.bytes } / 4)
     }
 
+    @Test fun anotherSongIsAnnouncedAtItsFirstFrameAndASeekIsNone() {
+        for (inert in listOf(false, true)) {
+            calls.clear()
+            val levels = StreamLevels { GainPolicy(GainPolicy.OFF) }
+            val starts = mutableListOf<Int>()
+            val sink = GaplessAudioSink(inner, { 0 }, inert = inert, levels = levels, onSong = { starts += calls.sumOf { it.bytes } / 4 })
+            levels.start(0, 7) { null }
+            levels.add(1_000_000, 8) { null }
+            sink.configure(format(48_000), 0, null)
+            sink.feed(ByteBuffer.allocateDirect(48_000 * 4), 0)
+            sink.handleDiscontinuity()
+            sink.feed(ByteBuffer.allocateDirect(48_000 * 4), 1_000_000)
+            sink.flush()
+            levels.start(1_500_000, 8) { null }
+            sink.feed(ByteBuffer.allocateDirect(48_000 * 4), 1_500_000)
+            assertEquals("$inert", listOf(0, 48_000), starts)
+        }
+    }
+
+    @Test fun aSkipIsToldBeforeTheOtherSongSoundsAndASeekIsNot() {
+        for (inert in listOf(false, true)) {
+            val levels = StreamLevels { GainPolicy(GainPolicy.OFF) }
+            val sink = GaplessAudioSink(inner, { 0 }, inert = inert, levels = levels)
+            levels.start(0, 7) { null }
+            levels.add(1_000_000, 8) { null }
+            sink.configure(format(48_000), 0, null)
+            sink.feed(ByteBuffer.allocateDirect(48_000 * 4), 0)
+            var skips = 0
+            levels.onSkip = { skips++ }
+            sink.flush()
+            levels.start(500_000, 7) { null }
+            sink.feed(ByteBuffer.allocateDirect(24_000 * 4), 500_000)
+            assertEquals("$inert", 0, skips)
+            sink.flush()
+            levels.start(0, 9) { null }
+            assertEquals("$inert", 1, skips)
+        }
+    }
+
     @Test fun audioThatPassesAsItIsStillTellsItsLevel() {
         for (inert in listOf(true, false)) {
             val levels = StreamLevels { GainPolicy(GainPolicy.TRACK) }

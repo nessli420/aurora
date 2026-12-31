@@ -989,6 +989,7 @@ fun AuroraApp() {
                     com.aurora.music.ui.screens.settings.SignalPathScreen(
                         contentPadding = padding, onBack = { nav.popBackStack() },
                         onOpenOutput = { nav.navigate(Routes.SETTINGS_OUTPUT) },
+                        onOpenTest = { nav.navigate(Routes.SETTINGS_SOUND_TEST) },
                     )
                 }
                 composable(Routes.SETTINGS_NETWORK) {
@@ -1159,6 +1160,9 @@ fun AuroraApp() {
                     com.aurora.music.ui.screens.settings.ConvolutionLibraryScreen(
                         contentPadding = padding, onBack = { nav.popBackStack() },
                     )
+                }
+                composable(Routes.SETTINGS_SOUND_TEST) {
+                    com.aurora.music.ui.screens.settings.SoundTestScreen(padding, onBack = { nav.popBackStack() })
                 }
                 composable(Routes.SETTINGS_COMPARISON) {
                     com.aurora.music.ui.screens.settings.ComparisonScreen(

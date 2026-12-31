@@ -7,8 +7,8 @@ import com.aurora.music.playback.engine.PcmBoundary
 import com.aurora.music.playback.engine.PcmEncoding
 import java.nio.ByteBuffer
 
-class PcmOutputEncoder {
-    private val dither = OutputDither()
+class PcmOutputEncoder(seed: Int = OutputDither.LAST) {
+    private val dither = OutputDither(seed)
     private var view: ByteBuffer? = null
     private var packed = ByteBuffer.allocate(0)
 

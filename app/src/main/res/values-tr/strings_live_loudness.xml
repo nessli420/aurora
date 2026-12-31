@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"Son 3 saniye"</string>
+    <string name="live_loudness_song">"Bu şarkı, %1$s ölçüldü"</string>
+    <string name="live_loudness_watch">"Bunu açtığından beri, %1$s ölçüldü"</string>
+    <string name="live_loudness_hand">"Baştan başladığından beri, %1$s ölçüldü"</string>
+    <string name="live_loudness_with_volume" formatted="false">"İşleme ve ses düzeyinden sonra ölçüldü."</string>
+    <string name="live_loudness_before_volume" formatted="false">"İşlemeden sonra, ses düzeyinden önce ölçüldü."</string>
+    <string name="live_loudness_untouched" formatted="false">"Bit-perfect çıkış: dosyada olduğu gibi ölçüldü."</string>
+    <string name="live_loudness_idle" formatted="false">"Şu anda bu cihazda bir şey çalmıyor, bu yüzden ölçülecek bir ses yüksekliği yok."</string>
+    <string name="live_loudness_unavailable" formatted="false">"Ses yüksekliği burada ölçülemiyor. Aurora; doğrudan USB, DSD, yayınlama, miks veya ikiden fazla kanalda örnekleri göremez."</string>
+    <string name="live_loudness_restart" formatted="false">"Baştan başla"</string>
+    <string name="live_loudness_explain" formatted="false">"Değerleri açıkla"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"Açıklamaları gizle"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"LUFS, sesin insanların duyduğu yüksekliğidir. 0\'a ne kadar yakınsa ses o kadar yüksektir."</string>
+    <string name="live_loudness_now" formatted="false">"Şu anda"</string>
+    <string name="live_loudness_now_about" formatted="false">"Son 0,4 saniye."</string>
+    <string name="live_loudness_average" formatted="false">"Ortalama"</string>
+    <string name="live_loudness_average_about" formatted="false">"Şimdiye kadar ölçülen her şey. Sessizlik ve çok kısık bölümler sayılmaz."</string>
+    <string name="live_loudness_source" formatted="false">"İşlemeden önceki ortalama"</string>
+    <string name="live_loudness_source_about" formatted="false">"Şarkının çözülmüş hâli için aynı değer; düzey ayarından ve efektlerden önce."</string>
+    <string name="live_loudness_range" formatted="false">"Ses yüksekliği aralığı"</string>
+    <string name="live_loudness_range_about" formatted="false">"Kısık ve yüksek bölümlerin birbirinden ne kadar uzak olduğu. Oturması yaklaşık bir dakika sürer."</string>
+    <string name="live_loudness_peak" formatted="false">"Gerçek tepe"</string>
+    <string name="live_loudness_peak_about" formatted="false">"Dalganın şimdiye kadarki en yüksek noktası, iki örnek arasında da olabilir. 0\u00a0dBTP üzerinde ses bozulabilir."</string>
+    <string name="live_loudness_ratio" formatted="false">"Tepe ile ses yüksekliği farkı"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"En yüksek tepenin ortalamadan ne kadar yukarıda olduğu. Küçük bir sayı, çok sıkıştırılmış müzik demektir."</string>
+    <string name="live_loudness_correlation" formatted="false">"Stereo korelasyonu"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"+1: sol ve sağ aynı. 0: ortak hiçbir şeyleri yok. 0\'ın altı: monoda bazı kısımlar kaybolur."</string>
+    <string name="live_loudness_system_effects" formatted="false">"Sistem efektleri açık. Android bunları daha sonra uygular, bu yüzden bu değerlere dahil değiller."</string>
+    <string name="live_loudness_mix" formatted="false">"Bir miksin ses yüksekliği ölçülemez."</string>
+</resources>

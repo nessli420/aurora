@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"최근 3초"</string>
+    <string name="live_loudness_song">"이 곡, %1$s 측정됨"</string>
+    <string name="live_loudness_watch">"연 뒤로 %1$s 측정됨"</string>
+    <string name="live_loudness_hand">"다시 시작한 뒤로 %1$s 측정됨"</string>
+    <string name="live_loudness_with_volume" formatted="false">"처리와 음량 조절 뒤에 측정했습니다."</string>
+    <string name="live_loudness_before_volume" formatted="false">"처리 뒤, 음량 조절 앞에서 측정했습니다."</string>
+    <string name="live_loudness_untouched" formatted="false">"비트 퍼펙트 출력: 파일에 있는 그대로 측정했습니다."</string>
+    <string name="live_loudness_idle" formatted="false">"지금 이 기기에서 재생 중인 것이 없어 측정할 라우드니스가 없습니다."</string>
+    <string name="live_loudness_unavailable" formatted="false">"여기서는 라우드니스를 측정할 수 없습니다. 다이렉트 USB, DSD, 전송, 믹스 또는 세 채널 이상에서는 Aurora가 샘플을 볼 수 없습니다."</string>
+    <string name="live_loudness_restart" formatted="false">"다시 시작"</string>
+    <string name="live_loudness_explain" formatted="false">"값 설명 보기"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"설명 숨기기"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"LUFS는 사람이 듣는 대로의 소리 크기입니다. 0에 가까울수록 큽니다."</string>
+    <string name="live_loudness_now" formatted="false">"지금"</string>
+    <string name="live_loudness_now_about" formatted="false">"최근 0.4초."</string>
+    <string name="live_loudness_average" formatted="false">"평균"</string>
+    <string name="live_loudness_average_about" formatted="false">"지금까지 측정한 전체입니다. 무음과 아주 작은 부분은 세지 않습니다."</string>
+    <string name="live_loudness_source" formatted="false">"처리 전 평균"</string>
+    <string name="live_loudness_source_about" formatted="false">"디코딩된 그대로의 곡에 대한 같은 값으로, 레벨 조정과 효과 이전입니다."</string>
+    <string name="live_loudness_range" formatted="false">"라우드니스 범위"</string>
+    <string name="live_loudness_range_about" formatted="false">"작은 부분과 큰 부분의 차이입니다. 안정되기까지 1분쯤 걸립니다."</string>
+    <string name="live_loudness_peak" formatted="false">"트루 피크"</string>
+    <string name="live_loudness_peak_about" formatted="false">"지금까지 파형에서 가장 높은 지점이며 두 샘플 사이도 포함합니다. 0\u00a0dBTP를 넘으면 소리가 일그러질 수 있습니다."</string>
+    <string name="live_loudness_ratio" formatted="false">"피크 대 라우드니스"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"가장 높은 피크가 평균보다 얼마나 높은지입니다. 작은 수는 많이 압축된 음악을 뜻합니다."</string>
+    <string name="live_loudness_correlation" formatted="false">"스테레오 상관"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"+1: 왼쪽과 오른쪽이 같습니다. 0: 공통점이 없습니다. 0 미만: 모노에서 일부가 사라집니다."</string>
+    <string name="live_loudness_system_effects" formatted="false">"시스템 효과가 켜져 있습니다. Android가 이 뒤에 적용하므로 이 값에는 포함되지 않습니다."</string>
+    <string name="live_loudness_mix" formatted="false">"믹스의 라우드니스는 측정할 수 없습니다."</string>
+</resources>

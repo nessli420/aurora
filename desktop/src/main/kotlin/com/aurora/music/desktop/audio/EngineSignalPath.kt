@@ -2,6 +2,7 @@ package com.aurora.music.desktop.audio
 
 import com.aurora.music.data.AudioMeasurements
 import com.aurora.music.data.AudioSpectrum
+import com.aurora.music.data.LiveLoudness
 import com.aurora.music.data.PcmLevels
 import com.aurora.music.data.Preservation
 import com.aurora.music.data.SignalFormat
@@ -17,13 +18,37 @@ import java.util.Locale
 
 fun PlaybackEngine.signalPath(): SignalPath {
     val before = beforeMeter.snapshot()
-    return state.value.signalPath(dspReport(), before, afterMeter.snapshot(), rackMeters(), before?.let { spectrum(it) })
+    return state.value.signalPath(dspReport(), before, afterMeter.snapshot(), rackMeters(), before?.let { spectrum(it) },
+        afterMeter.loudnessSnapshot(), beforeMeter.loudnessSnapshot())
 }
 
 fun PlaybackEngine.takeSpectrum(on: Boolean) {
     beforeMeter.spectrumEnabled = on
     afterMeter.spectrumEnabled = on
 }
+
+fun PlaybackEngine.watchLoudness(on: Boolean) {
+    beforeMeter.watchLoudness(on)
+    afterMeter.watchLoudness(on)
+}
+
+fun PlaybackEngine.startLoudnessOver() {
+    beforeMeter.startLoudnessOver()
+    afterMeter.startLoudnessOver()
+}
+
+/** Of a mix, which has decks and an output of its own that nothing measures. */
+internal fun mixSignalPath() = SignalPath(
+    active = true, output = "${outputApi(false)} shared · Mix", preservation = Preservation.MODIFIED,
+    note = "Mix playback applies per-deck processing and gains",
+    reasons = listOf("Mix uses independent decoded decks, per-clip processing and timeline gains"),
+    source = SignalStage("Source", "Multiple mix clips; no single source format", "Active mix"),
+    decoder = SignalStage("Decoder", "Independent FFmpeg decoders; per-deck formats not instrumented", "Active mix"),
+    processing = SignalStage("Processing", "Per-deck processing → timeline gains → sum → global processing → volume", "Mix processing order; what is active is not measured here"),
+    resampling = SignalStage("Resampling", "Each deck to the rate of the output where it differs", "Mix processing order"),
+    outputStage = SignalStage("Output", "Shared ${outputApi(false)} stream · 32-bit float", "Active mix", SignalFormat(bitDepth = 32, channels = 2, encoding = "float PCM")),
+    device = SignalStage("Device", "Hardware format and downstream processing unknown"),
+)
 
 // as old as the levels beside it, so that a pause keeps both and an earlier song's never shows
 private fun PlaybackEngine.spectrum(levels: PcmLevels): AudioSpectrum? {
@@ -39,12 +64,12 @@ private fun EngineState.levelText(): String? {
 }
 
 fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: PcmLevels?, nodeMeters: List<RackNodeMeter>,
-    spectrum: AudioSpectrum? = null): SignalPath {
+    spectrum: AudioSpectrum? = null, loudness: LiveLoudness? = null, sourceLoudness: LiveLoudness? = null): SignalPath {
     if (current == null) return SignalPath()
     val info = source
     val out = output
     if (info == null || out == null) {
-        return SignalPath(active = true, note = "Opening the source", reasons = listOf("The decoder or the output is not open yet"))
+        return SignalPath(active = true, opening = true, note = "Opening the source", reasons = listOf("The decoder or the output is not open yet"))
     }
     val format = info.sampleFormat
     val fitsOutput = format.kind == SampleKind.INTEGER && format.bits <= out.encoding.validBits && info.channels <= 2 && info.decimatedFrom == 0
@@ -120,7 +145,10 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
         latency = if (report == null) SignalStage("Latency", "Processor delay unavailable") else SignalStage("Latency",
             "Rack: ${report.latencyFrames} frames · SRC: ${report.resamplerLookaheadFrames} frames · Tail: ${report.tailFrames} frames",
             "Compiled processor delay; output buffer and hardware latency are not included"),
-        measurements = AudioMeasurements(before, after, isPlaying, after != null, crossfading, spectrum),
+        // a dac with its own volume gets the samples at full level
+        measurements = AudioMeasurements(before, after, isPlaying, after != null, crossfading, spectrum, loudness, sourceLoudness,
+            volumeIncluded = out.hardwareVolumeDb == null),
+        opening = after == null,
         dropouts = dropouts,
         nodeMeters = nodeMeters,
         songId = current?.song?.id,
