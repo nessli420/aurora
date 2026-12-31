@@ -973,7 +973,7 @@ private fun Shell(
             )
         }
         composable(Routes.SIGNAL_PATH) {
-            SignalPathScreen(padding, player.measuredPath, onBack = pop, onOpenOutput = { nav.navigate(Routes.SETTINGS_OUTPUT) })
+            SignalPathScreen(padding, player.measuredPath, player.loudnessWatch, onBack = pop, onOpenOutput = { nav.navigate(Routes.SETTINGS_OUTPUT) }, onOpenTest = { nav.navigate(Routes.SETTINGS_SOUND_TEST) })
         }
         composable(Routes.SETTINGS_OUTPUT) {
             AudioOutputSettingsScreen(padding, onBack = pop, onOpenSignalPath = { nav.navigate(Routes.SIGNAL_PATH) })
@@ -1031,6 +1031,9 @@ private fun Shell(
                 onOpenDiscord = { nav.navigate(Routes.SETTINGS_INTEGRATION_DISCORD) },
                 onOpenAcoustId = { nav.navigate(Routes.SETTINGS_INTEGRATION_ACOUSTID) },
             )
+        }
+        composable(Routes.SETTINGS_SOUND_TEST) {
+            com.aurora.music.ui.screens.settings.SoundTestScreen(padding, player.signalPath, player.volume, onBack = pop)
         }
         composable(Routes.SETTINGS_COMPARISON) {
             val comparisonVM = viewModel { com.aurora.music.viewmodel.ComparisonViewModel(container, player) }

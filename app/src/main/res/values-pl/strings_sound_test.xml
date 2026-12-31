@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sound_test_title" formatted="false">"Sprawdź moje ustawienia"</string>
+    <string name="sound_test_summary" formatted="false">"Mierzy, co twoje ustawienia dźwięku robią z muzyką"</string>
+    <string name="live_loudness_search" formatted="false">"Jak głośna jest teraz muzyka"</string>
     <string name="sound_test_intro" formatted="false">"Aurora przepuszcza dźwięki testowe przez twoje ustawienia dźwięku i mierzy, co wychodzi. Nic nie słyszysz, a muzyka gra dalej."</string>
     <string name="sound_test_start" formatted="false">"Rozpocznij test"</string>
     <string name="sound_test_again" formatted="false">"Sprawdź ponownie"</string>

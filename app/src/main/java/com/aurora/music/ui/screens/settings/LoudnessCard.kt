@@ -58,16 +58,15 @@ import kotlin.math.abs
 private const val LOWEST = -40f
 private const val NONE = "–"
 
-/** Loudness of what goes out, measured as long as this is on the screen. */
+// measures while the page is open, also when the card is scrolled away
 @Composable
-fun LoudnessCard(path: SignalPath, watch: LoudnessWatch) {
+internal fun WatchLoudness(watch: LoudnessWatch) {
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(watch, owner) { owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { watch.look() } }
-    LoudnessPanel(path, watch::startOver)
 }
 
 @Composable
-internal fun LoudnessPanel(path: SignalPath, onStartOver: () -> Unit) {
+internal fun LoudnessCard(path: SignalPath, onStartOver: () -> Unit) {
     val state = path.loudnessState
     SettingsGroup {
         if (state == LoudnessState.IDLE || state == LoudnessState.UNAVAILABLE) SettingsCell(16.dp) {

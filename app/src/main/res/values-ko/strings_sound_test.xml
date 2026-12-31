@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sound_test_title" formatted="false">"내 설정 테스트"</string>
+    <string name="sound_test_summary" formatted="false">"사운드 설정이 음악을 어떻게 바꾸는지 측정"</string>
+    <string name="live_loudness_search" formatted="false">"지금 음악이 얼마나 큰지"</string>
     <string name="sound_test_intro" formatted="false">"Aurora가 테스트 음을 사운드 설정에 통과시켜 나오는 소리를 측정합니다. 아무 소리도 들리지 않고 음악은 계속 재생됩니다."</string>
     <string name="sound_test_start" formatted="false">"테스트 시작"</string>
     <string name="sound_test_again" formatted="false">"다시 테스트"</string>

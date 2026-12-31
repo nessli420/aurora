@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sound_test_title" formatted="false">"\u2067اختبار إعداداتي\u2069"</string>
+    <string name="sound_test_summary" formatted="false">"\u2067يقيس ما تفعله إعدادات الصوت لديك بالموسيقى\u2069"</string>
+    <string name="live_loudness_search" formatted="false">"\u2067مدى علو الموسيقى الآن\u2069"</string>
     <string name="sound_test_intro" formatted="false">"\u2067يمرر Aurora أصواتًا اختبارية عبر إعدادات الصوت لديك ويقيس ما يخرج منها. لن تسمع شيئًا، وتستمر موسيقاك في التشغيل.\u2069"</string>
     <string name="sound_test_start" formatted="false">"\u2067بدء الاختبار\u2069"</string>
     <string name="sound_test_again" formatted="false">"\u2067الاختبار مجددًا\u2069"</string>

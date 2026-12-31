@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sound_test_title" formatted="false">"मेरी सेटिंग्स जाँचें"</string>
+    <string name="sound_test_summary" formatted="false">"मापता है कि आपकी साउंड सेटिंग्स संगीत के साथ क्या करती हैं"</string>
+    <string name="live_loudness_search" formatted="false">"संगीत अभी कितना तेज़ है"</string>
     <string name="sound_test_intro" formatted="false">"Aurora आपकी साउंड सेटिंग्स से टेस्ट ध्वनियाँ गुज़ारता है और मापता है कि क्या निकलता है। आपको कुछ सुनाई नहीं देता और आपका संगीत चलता रहता है।"</string>
     <string name="sound_test_start" formatted="false">"जाँच शुरू करें"</string>
     <string name="sound_test_again" formatted="false">"फिर से जाँचें"</string>

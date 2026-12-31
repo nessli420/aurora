@@ -22,7 +22,7 @@ import com.aurora.music.data.UiPrefs
 import com.aurora.music.localization.appString
 import com.aurora.music.playback.loudness.LoudnessWatch
 import com.aurora.music.ui.screens.settings.LoudnessCard
-import com.aurora.music.ui.screens.settings.LoudnessPanel
+import com.aurora.music.ui.screens.settings.WatchLoudness
 import com.aurora.music.ui.testing.EdtScene
 import com.aurora.music.ui.testing.edt
 import com.aurora.music.ui.theme.AuroraTheme
@@ -50,7 +50,7 @@ class LoudnessCardTest {
             var height = 0
             EdtScene(360, 2_600) {
                 CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
-                    AuroraTheme(UiPrefs()) { Column { Box(Modifier.onSizeChanged { height = it.height }) { LoudnessPanel(path) {} } } }
+                    AuroraTheme(UiPrefs()) { Column { Box(Modifier.onSizeChanged { height = it.height }) { LoudnessCard(path) {} } } }
                 }
             }.use { scene ->
                 fun claimed(shown: SignalPath): List<Int> {
@@ -87,7 +87,7 @@ class LoudnessCardTest {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { watch.watched.collect { watched = it } }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { watch.startsOver.collect { startsOver++ } }
         EdtScene(360, 900) {
-            CompositionLocalProvider(LocalLifecycleOwner provides owner) { AuroraTheme(UiPrefs()) { LoudnessCard(path, watch) } }
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) { AuroraTheme(UiPrefs()) { WatchLoudness(watch); LoudnessCard(path, watch::startOver) } }
         }.use { scene ->
             fun until(what: String, done: () -> Boolean) {
                 val end = System.currentTimeMillis() + 10_000

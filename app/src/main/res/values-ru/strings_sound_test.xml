@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sound_test_title" formatted="false">"Проверить мои настройки"</string>
+    <string name="sound_test_summary" formatted="false">"Измеряет, что ваши настройки звука делают с музыкой"</string>
+    <string name="live_loudness_search" formatted="false">"Насколько громко сейчас звучит музыка"</string>
     <string name="sound_test_intro" formatted="false">"Aurora пропускает тестовые звуки через ваши настройки звука и измеряет, что получается. Вы ничего не слышите, а музыка продолжает играть."</string>
     <string name="sound_test_start" formatted="false">"Начать проверку"</string>
     <string name="sound_test_again" formatted="false">"Проверить ещё раз"</string>
