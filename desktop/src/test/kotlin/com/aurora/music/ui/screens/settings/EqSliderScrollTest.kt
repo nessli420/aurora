@@ -13,6 +13,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.dp
+import com.aurora.music.R
+import com.aurora.music.localization.appString
 import com.aurora.music.playback.DspCoeffBuilder
 import com.aurora.music.ui.testing.EdtScene
 import com.aurora.music.ui.testing.region
@@ -29,7 +31,7 @@ import kotlin.math.sin
 // issue #35: with more sliders than fit, a mouse user has to be able to reach the ones off the edge
 class EqSliderScrollTest {
     private val shots = System.getenv("AURORA_SHOTS")?.let { File(it, "eq-sliders") }
-    private val width = 900
+    private val width = 600
 
     private fun scene(gains: List<Float>, height: Int = 700): Pair<EdtScene, Int> {
         var accent = 0
@@ -39,7 +41,7 @@ class EqSliderScrollTest {
                 Surface {
                     // the settings page scrolls vertically around the editor, like the real one
                     Column(Modifier.width(width.dp).verticalScroll(rememberScrollState())) {
-                        EqEditor(DspCoeffBuilder.CUSTOM_LAYOUT, gains, emptyList(), DspCoeffBuilder.MAX_PARAMETRIC, 48_000, com.aurora.music.data.EqCurve.MATCHED, {}, { _, _ -> }, {})
+                        EqEditor(DspCoeffBuilder.CUSTOM_LAYOUT, gains, emptyList(), DspCoeffBuilder.MAX_PARAMETRIC, 48_000, com.aurora.music.data.EqCurve.MATCHED, {}, { _, _ -> }, {}, {})
                         Spacer(Modifier.height(600.dp))
                     }
                 }
@@ -53,10 +55,10 @@ class EqSliderScrollTest {
         input { sendPointerEvent(PointerEventType.Scroll, Offset(width / 2f, y.toFloat()), scrollDelta = Offset(0f, 1f)) }
     }
 
-    /** With every gain at 0 dB the thumbs share one row: returns that row and how many thumbs show. */
-    private fun thumbRow(image: Image, accent: Int): Pair<Int, Int> {
+    // with every gain at 0 the knobs share one row: returns that row and how many of them show
+    private fun EdtScene.knobRow(image: Image, accent: Int): Pair<Int, Int> {
         val bitmap = Bitmap.makeFromImage(image)
-        val y = (image.height / 2 until image.height).maxBy { y -> (0 until image.width).count { x -> bitmap.getColor(x, y) == accent } }
+        val y = labels().first { it.first == "20 Hz" }.second.y.toInt()
         var runs = 0; var inRun = false
         for (x in 0 until image.width) {
             val hit = bitmap.getColor(x, y) == accent
@@ -73,18 +75,18 @@ class EqSliderScrollTest {
         scene.use {
             it.input { sendPointerEvent(PointerEventType.Move, Offset(width / 2f, 10f)) }
             val before = it.settle()
-            val (y, visible) = thumbRow(before, accent)
+            val (y, visible) = it.knobRow(before, accent)
             assertTrue("31 sliders shouldn't all fit in ${width}px: $visible", visible in 5 until DspCoeffBuilder.MAX_GRAPHIC)
 
             it.wheel(y, 3)
             val scrolled = it.settle()
             assertFalse("the wheel moved the slider row", scrolled.band(y - 100, y + 100).contentEquals(before.band(y - 100, y + 100)))
-            assertTrue("the page stayed put while the row could still move", scrolled.band(0, 300).contentEquals(before.band(0, 300)))
+            assertTrue("the page stayed put while the row could still move", scrolled.band(0, 60).contentEquals(before.band(0, 60)))
 
             // far more notches than the row has room for: once it runs out the rest reach the page
             it.wheel(y, 40)
             val handedBack = it.settle()
-            assertFalse("at the row's end the wheel scrolls the page again", handedBack.band(0, 300).contentEquals(scrolled.band(0, 300)))
+            assertFalse("at the row's end the wheel scrolls the page again", handedBack.band(0, 60).contentEquals(scrolled.band(0, 60)))
         }
     }
 
@@ -92,9 +94,8 @@ class EqSliderScrollTest {
         val (scene, accent) = scene(List(DspCoeffBuilder.MAX_GRAPHIC) { 0f })
         scene.use {
             val before = it.settle()
-            val (y, _) = thumbRow(before, accent)
-            // the arrow is a 40dp button just inside the 12dp padding at the row's right edge
-            it.click(width - 12f - 20f, y.toFloat())
+            val (y, _) = it.knobRow(before, accent)
+            it.labels().first { (label, _) -> label == appString(R.string.text_next_bc9819) }.second.let { at -> it.click(at.x, at.y) }
             val paged = it.settle()
             assertFalse("the arrow moved the row", paged.band(y - 100, y + 100).contentEquals(before.band(y - 100, y + 100)))
         }
@@ -104,7 +105,8 @@ class EqSliderScrollTest {
         if (shots == null) return
         val (scene, _) = scene(List(DspCoeffBuilder.MAX_GRAPHIC) { i -> (sin(i / 3.0) * 6).toFloat() }, height = 760)
         scene.use {
-            val y = 545
+            it.settle()
+            val y = it.labels().first { (label, _) -> label == "20 Hz" }.second.y.toInt()
             it.input { sendPointerEvent(PointerEventType.Move, Offset(width / 2f, y.toFloat())) }
             it.settle().saveTo(shots, "1-start")
             it.wheel(y, 5)

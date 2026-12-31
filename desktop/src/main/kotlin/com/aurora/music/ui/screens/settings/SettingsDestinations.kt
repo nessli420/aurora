@@ -20,7 +20,8 @@ object SettingsDestinations {
     val analysis = SettingsDestination(Routes.SETTINGS_SONIC, R.string.text_library_analysis_discovery_211d17, R.string.text_library_scans_sonic_radio_and_auto_dj_dbb04a)
     val playback = SettingsDestination(Routes.SETTINGS_PLAYBACK, R.string.text_playback_quality_144407, R.string.text_streaming_quality_crossfade_gapless_and_speed_602d35)
     val output = SettingsDestination(Routes.SETTINGS_OUTPUT, R.string.text_audio_output_2b89cc, R.string.text_output_device_hi_res_and_usb_modes_58ec99)
-    val equalizer = SettingsDestination(Routes.SETTINGS_EQ, R.string.text_equalizer_effects_e6ad57, R.string.text_eq_device_presets_convolution_and_channels_4e2569)
+    val equalizer = SettingsDestination(Routes.SETTINGS_EQ, R.string.text_equalizer_effects_e6ad57, R.string.sound_home_summary)
+    val headphones = SettingsDestination(Routes.SETTINGS_HEADPHONES, R.string.text_headphones_453cce, R.string.sound_headphones_hint)
     val advancedAudio = SettingsDestination(Routes.SETTINGS_ADVANCED_AUDIO, R.string.text_advanced_audio_decbca, R.string.text_processing_tuning_and_extensions_d9a2fc)
     val processingPresets = SettingsDestination(Routes.SETTINGS_PROCESSING_PRESETS, R.string.text_saved_processing_presets_f22d4b, R.string.text_save_and_restore_your_audio_settings_6ec6de)
     val processingRack = SettingsDestination(Routes.SETTINGS_PROCESSING_RACK, R.string.text_processing_rack_f7dff1, R.string.text_arrange_and_tune_your_audio_processing_stages_67b15f)
@@ -46,7 +47,7 @@ object SettingsDestinations {
     val diagnosticRun = SettingsDestination(Routes.SETTINGS_DIAGNOSTIC_RUN, R.string.diag_run_title, R.string.diag_run_summary)
     val diagnosticLogs = SettingsDestination(Routes.SETTINGS_DIAGNOSTIC_LOGS, R.string.diag_logs_title, R.string.diag_logs_summary)
 
-    val all = listOf(accounts, sources, merge, storage, analysis, playback, output, equalizer, advancedAudio, processingRack, reverb, tuning, impulses, comparison, presetRules, processingPresets, loudness,
+    val all = listOf(accounts, sources, merge, storage, analysis, playback, output, equalizer, headphones, advancedAudio, processingRack, reverb, tuning, impulses, comparison, presetRules, processingPresets, loudness,
         listening, signalPath, appearance, lyrics, visualizer, connect, copy, integrations, insights, historyImport, backup, whatsNew, about, diagnosticRun, diagnosticLogs)
 
     // the audio pages simple mode takes out of the settings

@@ -10,6 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +27,14 @@ import org.junit.Test
 @OptIn(ExperimentalTestApi::class)
 class ComparisonScreenTest {
     private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 20_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun ComposeUiTest.chosen(row: String, name: String) = onAllNodes(hasText(row) and hasText(name)).fetchSemanticsNodes().isNotEmpty()
+    private fun ComposeUiTest.choose(row: String, from: String, to: String) {
+        waitUntil(timeoutMillis = 20_000) { chosen(row, from) }
+        onNodeWithText(row).performClick()
+        onNode(hasText(to) and hasAnyAncestor(isPopup())).performClick()
+        waitUntil(timeoutMillis = 20_000) { chosen(row, to) }
+    }
 
     @Test fun theChosenPresetsSurviveAVisitToAnotherPage() {
         AccountEnvironment(seed = { for (name in listOf("Flat", "Warm", "Bright")) settingsStore.saveProcessingPreset(name).getOrThrow() }).use { environment ->
@@ -41,19 +52,14 @@ class ComparisonScreenTest {
                         }
                     }
                 }
-                awaitText("A · Flat")
-                onNodeWithText("A · Flat").performClick()
-                onNodeWithText("Bright").performClick()
-                awaitText("A · Bright")
-                onNodeWithText("B · Warm").performClick()
-                onNodeWithText("Flat").performClick()
-                awaitText("B · Flat")
+                choose("Preset A", "Flat", "Bright")
+                choose("Preset B", "Warm", "Flat")
 
                 open = false
                 waitForIdle()
                 open = true
-                awaitText("A · Bright")
-                awaitText("B · Flat")
+                awaitText("Preset A")
+                waitUntil(timeoutMillis = 20_000) { chosen("Preset A", "Bright") && chosen("Preset B", "Flat") }
             }
         }
     }

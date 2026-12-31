@@ -56,6 +56,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -157,11 +158,11 @@ fun PageHeader(
         }
         Column(Modifier.weight(1f)) {
             if (!eyebrow.isNullOrBlank()) Eyebrow(eyebrow, MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text(
+            WholeWords(
                 title,
-                style = titleStyle,
+                style = titleStyle.forLongTitle(),
                 fontWeight = FontWeight.Black,
-                maxLines = 1,
+                maxLines = if (LocalDensity.current.fontScale > 1.1f) 3 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) Text(

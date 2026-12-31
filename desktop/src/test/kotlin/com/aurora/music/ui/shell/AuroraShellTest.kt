@@ -310,7 +310,7 @@ class AuroraShellTest {
             scene.type("preset rules")
             scene.click(appString(R.string.text_preset_rules_c9d4d1))
             scene.shot("preset-rules")
-            assertTrue(scene.shows(appString(R.string.text_no_matching_rule_6426f8)))
+            assertTrue(scene.shows(appString(R.string.audio_rules_empty)))
             scene.press(Shortcut.BACK)
             assertEquals(Routes.HOME, scene.route)
         }

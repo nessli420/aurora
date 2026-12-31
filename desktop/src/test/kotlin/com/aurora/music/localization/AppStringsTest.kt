@@ -56,7 +56,7 @@ class AppStringsTest {
         assertEquals("Как в системе", appString(R.string.language_system))
         assertEquals("ru", AppStrings.language)
         AppStrings.setLocale("sv")
-        assertEquals("System Default", appString(R.string.language_system))
+        assertEquals("System default", appString(R.string.language_system))
         assertEquals("en", AppStrings.language)
     }
 
@@ -67,12 +67,12 @@ class AppStringsTest {
         assertEquals("ru", Locale.getDefault().language)
         AppStrings.setLocale("en")
         assertEquals("en", AppStrings.languageTag.value)
-        assertEquals("System Default", appString(R.string.language_system))
+        assertEquals("System default", appString(R.string.language_system))
     }
 
     @Test fun formatsArgumentsWithTheActiveLocale() {
         AppStrings.setLocale("en")
-        assertEquals("Bind \"EQ\" To USB", appString(R.string.text_bind_to_75e438, "EQ", "USB"))
+        assertEquals("Bind \"EQ\" to USB", appString(R.string.text_bind_to_75e438, "EQ", "USB"))
         assertEquals("50% downloaded", appString(R.string.text_downloaded_a2ae75, "50"))
         assertEquals("%1\$s%% downloaded", appString(R.string.text_downloaded_a2ae75))
         assertTrue(appString(R.string.artwork_cache_usage, 1.5).startsWith("Artwork cache: 1.5 MB"))
@@ -115,7 +115,7 @@ class AppStringsTest {
 
     @Test fun mergesDesktopStringsIntoTheSameTables() {
         AppStrings.setLocale("en")
-        assertEquals("Exclusive Mode", appString(R.string.text_exclusive_mode_01d9b2))
+        assertEquals("Exclusive mode", appString(R.string.text_exclusive_mode_01d9b2))
         assertEquals("88200 Hz is unavailable; using 44100 Hz.", appString(R.string.text_hz_is_unavailable_using_hz_14de1c, 88200, 44100))
         assertTrue(appString(R.string.text_aurora_takes_sole_control_of_the_device_and_sends_samples_at_the_cfbce6).contains("track's own rate"))
         assertEquals("Built with Compose Multiplatform & Material 3.", appString(R.string.text_built_with_compose_multiplatform_material_3_389c3a))
@@ -149,7 +149,7 @@ class AppStringsTest {
         assertEquals("1 pista", appPlural(R.plurals.track_count, 1))
         assertEquals("2 pistas", appPlural(R.plurals.track_count, 2))
         AppStrings.setLocale("fr")
-        assertEquals("Langue du système", appString(R.string.language_system))
+        assertEquals("Par défaut du système", appString(R.string.language_system))
         assertEquals("50 % téléchargé", appString(R.string.text_downloaded_a2ae75, "50"))
         assertEquals("2 pistes", appPlural(R.plurals.track_count, 2))
         AppStrings.setLocale("zh-CN")

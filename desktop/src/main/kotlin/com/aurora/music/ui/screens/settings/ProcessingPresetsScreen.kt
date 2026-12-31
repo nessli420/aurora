@@ -1,40 +1,24 @@
 package com.aurora.music.ui.screens.settings
 
-import com.aurora.music.ui.components.settingsSide
-import com.aurora.music.localization.appString
-import com.aurora.music.R
-
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.AlertDialog
-import com.aurora.music.ui.theme.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.aurora.music.ui.theme.OutlinedButton
-import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,26 +32,40 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.aurora.music.ui.components.EmptyState
-import com.aurora.music.ui.components.LoadingState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aurora.music.R
+import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
+import com.aurora.music.data.PlaybackPrefs
+import com.aurora.music.data.PresetInUse
 import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.ProcessingPresetLibrary
+import com.aurora.music.data.ProcessingRack
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.desktop.ui.LocalDesktopContainer
+import com.aurora.music.localization.appString
+import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.components.LoadingState
+import com.aurora.music.ui.components.settingsSide
+import com.aurora.music.ui.theme.Button
+import com.aurora.music.ui.theme.OutlinedTextField
+import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.util.writeAtomically
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.zip.ZipException
 
 private enum class PresetNameMode { SAVE, RENAME, DUPLICATE }
+private data class Sound(val presets: ProcessingPresetLibrary, val audio: AudioPrefs, val playback: PlaybackPrefs, val rack: ProcessingRack)
 private data class PresetNameDialog(val mode: PresetNameMode, val preset: ProcessingPreset? = null)
 
 @Composable
@@ -88,6 +86,13 @@ fun ProcessingPresetsScreen(
     var lastAction by remember { mutableStateOf<String?>(null) }
     var actionFailed by remember { mutableStateOf(false) }
     var showOutputBindings by remember { mutableStateOf(false) }
+    var lastUsed by remember { mutableStateOf<String?>(null) }
+    val inUse by remember(store) {
+        val impulses = combine(store.impulseLibrary.catch { emit(emptyList()) }, store.processingRackAssets.catch { emit(emptyList()) }) { saved, active -> saved + active }
+        combine(store.processingPresetLibrary, store.audioPrefs, store.playbackPrefs, store.processingRack, impulses) { presets, audio, playback, rack, responses ->
+            Sound(presets, audio, playback, rack) to responses
+        }.conflate().map { (now, responses) -> PresetInUse.find(now.presets.presets, now.audio, now.playback, now.rack, responses).map { it.id } }.flowOn(Dispatchers.Default)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
 
     if (showOutputBindings) {
         OutputPresetBindingsScreen(contentPadding) { showOutputBindings = false }
@@ -134,107 +139,72 @@ fun ProcessingPresetsScreen(
         val file = FilePickers.openFile(appString(R.string.text_import_preset_a72e4d), listOf("zip")) ?: return
         perform(appString(R.string.text_importing_preset_21cb3f)) {
             val imported = withContext(Dispatchers.IO) { file.inputStream().use { store.importProcessingPreset(it).getOrThrow() } }
-            appString(R.string.text_imported_tap_apply_when_you_want_to_use_it_b70105, (imported.name))
+            appString(R.string.audio_preset_imported, (imported.name))
         }
     }
 
     val editable = library != null && library?.error == null && !busy
+    val presets = library?.presets.orEmpty()
+    // equal presets are all heard, but only one of them can be the chosen one
+    val current = lastUsed?.takeIf { it in inUse } ?: inUse.firstOrNull()
     val listState = rememberLazyListState()
+    val title = appString(R.string.text_saved_processing_presets_f22d4b)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            SettingsTopBar(appString(R.string.text_saved_processing_presets_f22d4b), onBack)
-            SettingsList(contentPadding, state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item {
-                    com.aurora.music.ui.theme.OutlinedButton(onClick = { showOutputBindings = true }, enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide()).pointerHoverIcon(PointerIcon.Hand)) { Text(appString(R.string.text_output_presets_8523fd)) }
-                }
-                item {
-                    Text(
-                        appString(R.string.text_save_eq_effects_loudness_and_output_settings_cfa9ad),
-                        Modifier.padding(horizontal = settingsSide(), vertical = 8.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                item {
-                    Button(
-                        onClick = { nameDialog = PresetNameDialog(PresetNameMode.SAVE) },
-                        enabled = editable,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide()).pointerHoverIcon(PointerIcon.Hand),
-                    ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Text(appString(R.string.text_save_current_settings_0eaab9), Modifier.padding(start = 8.dp))
+            RackTopBar(title, inner = false, onBack) {
+                RackMenu(appString(R.string.text_actions_for_cf6f1b, title)) { listOf(RackAction(appString(R.string.text_import_preset_a72e4d), editable) { importPreset() }) }
+            }
+            AudioBusy(busy && busyMessage != appString(R.string.text_updating_preset_aae445), busyMessage)
+            RackList(contentPadding, listState) {
+                if (presets.isNotEmpty()) item {
+                    RackNote(appString(R.string.audio_presets_about))
+                    Button(onClick = { nameDialog = PresetNameDialog(PresetNameMode.SAVE) }, enabled = editable,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp).pointerHoverIcon(PointerIcon.Hand)) {
+                        Icon(Icons.Filled.Add, null)
+                        Text(appString(R.string.audio_save_sound), Modifier.padding(start = 8.dp))
                     }
                 }
-                item {
-                    OutlinedButton(
-                        onClick = ::importPreset,
-                        enabled = editable,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide()).pointerHoverIcon(PointerIcon.Hand),
-                    ) {
-                        Icon(Icons.Filled.FileDownload, contentDescription = null)
-                        Text(appString(R.string.text_import_preset_a72e4d), Modifier.padding(start = 8.dp))
-                    }
-                    Text(appString(R.string.text_imported_presets_stay_inactive_until_applied_cdd01b),
-                        Modifier.padding(horizontal = settingsSide(), vertical = 8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (autoEqAutoSwitch) item { RackNote(appString(R.string.text_manual_presets_pause_automatic_switching_76e93a)) }
+                library?.error?.let { error -> item { SettingsGroup { AudioCard(appString(R.string.text_presets_unavailable_d18129), error = true) { AudioLine(error) } } } }
+                lastAction?.takeIf { actionFailed }?.let { message ->
+                    item { Text(message, Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
                 }
-                if (busy) {
-                    item {
-                        Text(busyMessage, Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                    }
+                if (library == null) item { LoadingState() }
+                else if (library?.error == null && presets.isEmpty()) item {
+                    EmptyState(Icons.Filled.Bookmark, appString(R.string.text_no_saved_presets_yet_a819ff), subtitle = appString(R.string.audio_presets_empty),
+                        action = appString(R.string.audio_save_sound)) { if (editable) nameDialog = PresetNameDialog(PresetNameMode.SAVE) }
                 }
-                if (autoEqAutoSwitch) {
-                    item {
-                        Text(appString(R.string.text_manual_presets_pause_automatic_switching_76e93a),
-                            Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                library?.error?.let { error ->
-                    item {
-                        SettingsGroup {
-                            Text(appString(R.string.text_presets_unavailable_d18129), Modifier.padding(start = settingsSide(), end = settingsSide(), top = 16.dp),
-                                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
-                            Text(error, Modifier.padding(horizontal = settingsSide(), vertical = 12.dp),
-                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (presets.isNotEmpty()) item {
+                    SettingsGroup {
+                        Column(Modifier.selectableGroup()) {
+                            presets.forEachIndexed { index, preset ->
+                                if (index > 0) RackDivider(settingsSide())
+                                val selected = preset.id == current
+                                AudioItemRow(preset.name, preset.contents(), selected, if (selected) appString(R.string.audio_in_use) else null, enabled = editable, choice = true, onClick = {
+                                    lastUsed = preset.id
+                                    perform {
+                                        val applied = store.applyProcessingPreset(preset.id).getOrThrow()
+                                        appString(R.string.text_applied_3d3cce, (applied.presetName)) + if (applied.restartRequired)
+                                            appString(R.string.text_restart_aurora_to_activate_the_changed_output_or_engine_settings_b7046b)
+                                        else ""
+                                    }
+                                }) {
+                                    RackMenu(appString(R.string.text_actions_for_cf6f1b, preset.name)) { listOf(
+                                        RackAction(appString(R.string.text_rename_d3f4cb), editable) { nameDialog = PresetNameDialog(PresetNameMode.RENAME, preset) },
+                                        RackAction(appString(R.string.text_duplicate_972d57), editable) { nameDialog = PresetNameDialog(PresetNameMode.DUPLICATE, preset) },
+                                        RackAction(appString(R.string.text_export_f3e4fa), editable) { exportPreset(preset) },
+                                        RackAction(appString(R.string.text_delete_f6fdbe), editable, danger = true) { deleteTarget = preset },
+                                    ) }
+                                }
+                            }
                         }
                     }
                 }
-                lastAction?.takeIf { actionFailed }?.let { message ->
-                    item {
-                        Text(message, Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (actionFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                    }
-                }
-                if (library == null) {
-                    item { LoadingState() }
-                } else if (library?.error == null && library?.presets.isNullOrEmpty()) {
-                    item { EmptyState(Icons.Filled.Bookmark, appString(R.string.text_no_saved_presets_yet_a819ff)) }
-                }
-                items(library?.presets.orEmpty(), key = { it.id }) { preset ->
-                    ProcessingPresetCard(
-                        preset = preset,
-                        enabled = editable,
-                        onApply = {
-                            perform {
-                                val applied = store.applyProcessingPreset(preset.id).getOrThrow()
-                                appString(R.string.text_applied_3d3cce, (applied.presetName)) + if (applied.restartRequired)
-                                    appString(R.string.text_restart_aurora_to_activate_the_changed_output_or_engine_settings_b7046b)
-                                else ""
-                            }
-                        },
-                        onRename = { nameDialog = PresetNameDialog(PresetNameMode.RENAME, preset) },
-                        onDuplicate = { nameDialog = PresetNameDialog(PresetNameMode.DUPLICATE, preset) },
-                        onExport = { exportPreset(preset) },
-                        onDelete = { deleteTarget = preset },
-                    )
-                }
+                item { SettingsSectionTitle(appString(R.string.nav_section_more)) }
                 item {
                     SettingsGroup {
+                        SettingsNavRow(Icons.Filled.Devices, appString(R.string.text_output_presets_8523fd), appString(R.string.audio_output_presets_hint)) { if (!busy) showOutputBindings = true }
+                        SettingsRowDivider()
                         SettingsDestinationRow(Icons.Filled.Route, SettingsDestinations.signalPath,
                             appString(R.string.text_inspect_the_active_processing_after_applying_a_preset_c9b6f4), onClick = onOpenSignalPath)
                     }
@@ -252,7 +222,7 @@ fun ProcessingPresetsScreen(
                 nameDialog = null
                 perform {
                     when (dialog.mode) {
-                        PresetNameMode.SAVE -> appString(R.string.text_saved_290e9d, (store.saveProcessingPreset(name).getOrThrow().name))
+                        PresetNameMode.SAVE -> store.saveProcessingPreset(name).getOrThrow().let { lastUsed = it.id; appString(R.string.text_saved_290e9d, it.name) }
                         PresetNameMode.RENAME -> {
                             store.renameProcessingPreset(requireNotNull(dialog.preset).id, name).getOrThrow()
                             appString(R.string.text_renamed_preset_to_5dc3bd, (name))
@@ -264,7 +234,7 @@ fun ProcessingPresetsScreen(
         )
     }
     deleteTarget?.let { preset ->
-        AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, 
+        AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh,
             onDismissRequest = { deleteTarget = null },
             title = { AudioDialogTitle(appString(R.string.text_delete_preset_f004e2)) },
             text = { Text(appString(R.string.text_delete_your_current_audio_settings_will_stay_as_they_are_243d73, (preset.name))) },
@@ -282,55 +252,18 @@ fun ProcessingPresetsScreen(
     }
 }
 
-@Composable
-private fun ProcessingPresetCard(
-    preset: ProcessingPreset,
-    enabled: Boolean,
-    onApply: () -> Unit,
-    onRename: () -> Unit,
-    onDuplicate: () -> Unit,
-    onExport: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    var menuOpen by remember(preset.id) { mutableStateOf(false) }
-    SettingsGroup {
-        Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(preset.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Box {
-                IconButton(onClick = { menuOpen = true }, enabled = enabled, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = appString(R.string.text_actions_for_cf6f1b, (preset.name)))
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text(appString(R.string.text_rename_d3f4cb)) }, onClick = { menuOpen = false; onRename() })
-                    DropdownMenuItem(text = { Text(appString(R.string.text_duplicate_972d57)) }, onClick = { menuOpen = false; onDuplicate() })
-                    DropdownMenuItem(text = { Text(appString(R.string.text_export_f3e4fa)) }, onClick = { menuOpen = false; onExport() })
-                    DropdownMenuItem(text = { Text(appString(R.string.text_delete_f6fdbe)) }, onClick = { menuOpen = false; onDelete() })
-                }
-            }
-        }
-        val engine = if (preset.audio.dspMode == DspMode.CUSTOM) appString(R.string.text_custom_dsp_df083c)
-            else appString(R.string.text_tone_shaping_off_37d5aa)
-        val replayGain = when (preset.audio.replayGain) { 1 -> appString(R.string.text_track_replaygain_ddc5fd); 2 -> appString(R.string.text_album_replaygain_23ed6d); else -> appString(R.string.text_replaygain_off_d67cdc) }
-        Text("$engine · $replayGain", Modifier.padding(horizontal = settingsSide()),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        val playback = buildList {
-            add(appString(R.string.text_default_speed_3297b3, (preset.playback.defaultSpeed)))
-            if (preset.playback.monoAudio) add(appString(R.string.text_mono_c5c553))
-            if (preset.playback.skipSilence) add(appString(R.string.text_skip_silence_3d4da2))
-            if (preset.playback.crossfadeSec > 0) add(appString(R.string.text_s_crossfade_0fa271, (preset.playback.crossfadeSec)))
-        }.joinToString(" · ")
-        Text(playback, Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (preset.audio.dspConvEnabled) {
-            Text(appString(R.string.text_convolution_206000, (preset.audio.dspConvIrName.ifBlank { appString(R.string.text_saved_impulse_response_a5fc40) })),
-                Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        TextButton(onClick = onApply, enabled = enabled, modifier = Modifier.padding(start = 12.dp, bottom = 4.dp).pointerHoverIcon(PointerIcon.Hand)) { Text(appString(R.string.text_apply_cfea41)) }
+private fun ProcessingPreset.contents(): String = buildList {
+    if (rack.enabled) add(appString(R.string.audio_rack_stages, rack.name, rack.nodes.size))
+    else {
+        add(if (audio.dspMode == DspMode.CUSTOM) appString(R.string.text_custom_dsp_df083c) else appString(R.string.text_tone_shaping_off_37d5aa))
+        if (audio.dspConvEnabled) add(appString(R.string.text_convolution_206000, (audio.dspConvIrName.ifBlank { appString(R.string.text_saved_impulse_response_a5fc40) })))
     }
-}
+    when (audio.replayGain) { 1 -> add(appString(R.string.text_track_replaygain_ddc5fd)); 2 -> add(appString(R.string.text_album_replaygain_23ed6d)) }
+    if (playback.defaultSpeed != 1f) add(appString(R.string.text_default_speed_3297b3, (playback.defaultSpeed)))
+    if (playback.monoAudio) add(appString(R.string.text_mono_c5c553))
+    if (playback.skipSilence) add(appString(R.string.text_skip_silence_3d4da2))
+    if (playback.crossfadeSec > 0) add(appString(R.string.text_s_crossfade_0fa271, (playback.crossfadeSec)))
+}.joinToString(" · ")
 
 private fun processingPresetFileName(name: String): String {
     val base = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
@@ -348,18 +281,14 @@ private fun ProcessingPresetNameDialog(dialog: PresetNameDialog, onDismiss: () -
         })
     }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    val title = when (dialog.mode) { PresetNameMode.SAVE -> appString(R.string.text_save_current_settings_0eaab9); PresetNameMode.RENAME -> appString(R.string.text_rename_preset_52abbe); PresetNameMode.DUPLICATE -> appString(R.string.text_duplicate_preset_27bc59) }
-    AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, 
+    val title = when (dialog.mode) { PresetNameMode.SAVE -> appString(R.string.audio_save_sound); PresetNameMode.RENAME -> appString(R.string.text_rename_preset_52abbe); PresetNameMode.DUPLICATE -> appString(R.string.text_duplicate_preset_27bc59) }
+    AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh,
         onDismissRequest = onDismiss,
         title = { AudioDialogTitle(title) },
         text = {
-            Column {
-                OutlinedTextField(value = name, onValueChange = { name = it.take(80) }, label = { Text(appString(R.string.text_preset_name_eb39e1)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth().focusRequester(focus))
-                Spacer(Modifier.height(8.dp))
-                Text("${name.length}/80", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            OutlinedTextField(value = name, onValueChange = { name = it.take(80) }, label = { Text(appString(R.string.text_preset_name_eb39e1)) },
+                singleLine = true, supportingText = { Text("${name.length}/80") }, modifier = Modifier.fillMaxWidth().focusRequester(focus))
         },
         confirmButton = { TextButton(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text(if (dialog.mode == PresetNameMode.DUPLICATE) appString(R.string.text_duplicate_972d57) else appString(R.string.text_save_efc007)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } },

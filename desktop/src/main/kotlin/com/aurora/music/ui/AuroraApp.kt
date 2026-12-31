@@ -1042,7 +1042,7 @@ private fun Shell(
             com.aurora.music.ui.screens.settings.TuningProjectsScreen(contentPadding = padding, onBack = pop,
                 onOpenRack = { nav.navigate(Routes.SETTINGS_PROCESSING_RACK) })
         }
-        composable(Routes.SETTINGS_PRESET_RULES) { com.aurora.music.ui.screens.settings.PresetRulesScreen(padding, onBack = pop) }
+        composable(Routes.SETTINGS_PRESET_RULES) { com.aurora.music.ui.screens.settings.PresetRulesScreen(padding, onBack = pop) { nav.navigate(Routes.SETTINGS_PROCESSING_PRESETS) } }
         composable(Routes.SETTINGS_SONIC) { com.aurora.music.ui.screens.settings.SonicSettingsScreen(padding, onBack = pop) }
         composable(Routes.SETTINGS_INTEGRATION_ACOUSTID) { com.aurora.music.ui.screens.settings.AcoustIdIntegrationScreen(padding, pop) }
         composable(Routes.SETTINGS_INTEGRATION_DISCORD) {
@@ -1068,15 +1068,9 @@ private fun Shell(
         }
         composable(Routes.SETTINGS_NAV_MENU) { NavigationMenuScreen(padding, pop) }
         composable(Routes.SETTINGS_EQ) {
-            EqualizerScreen(
-                contentPadding = padding, signalPath = player.signalPath, onBack = pop,
-                onOpenLoudness = { nav.navigate(Routes.SETTINGS_LOUDNESS) },
-                onOpenProcessingPresets = { nav.navigate(Routes.SETTINGS_PROCESSING_PRESETS) },
-                onOpenProcessingRack = { nav.navigate(Routes.SETTINGS_PROCESSING_RACK) },
-                onOpenImpulses = { nav.navigate(Routes.SETTINGS_IMPULSES) },
-                onOpenReverb = { nav.navigate(Routes.SETTINGS_REVERB) },
-            )
+            EqualizerScreen(padding, player.signalPath, onBack = pop, exclusiveOutput = player.exclusiveOutput) { nav.navigate(it.route) }
         }
+        composable(Routes.SETTINGS_HEADPHONES) { com.aurora.music.ui.screens.settings.HeadphonesScreen(padding, onBack = pop, exclusiveOutput = player.exclusiveOutput) }
         composable(Routes.SETTINGS_REVERB) { com.aurora.music.ui.screens.settings.ReverbSettingsScreen(padding, onBack = pop) }
         composable(Routes.SETTINGS_LYRICS) { com.aurora.music.ui.screens.settings.LyricsSettingsScreen(padding, onBack = pop) }
         composable(Routes.SETTINGS_MERGE) { com.aurora.music.ui.screens.settings.MergeOptionsScreen(padding, onBack = pop) }
@@ -1779,7 +1773,6 @@ private fun Shell(
                                                     onOpenPlayback = { open(Routes.SETTINGS_PLAYBACK) },
                                                     onOpenOutput = { open(Routes.SETTINGS_OUTPUT) },
                                                     onOpenLoudness = { open(Routes.SETTINGS_LOUDNESS) },
-                                                    onOpenAdvancedAudio = { open(Routes.SETTINGS_ADVANCED_AUDIO) },
                                                     onOpenSignalPath = { open(Routes.SIGNAL_PATH) },
                                                     onOpenEq = { open(Routes.SETTINGS_EQ) },
                                                     onOpenVisualizer = { open(Routes.SETTINGS_VISUALIZER) },

@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import com.aurora.music.ui.components.wheelScrollsHorizontally
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -20,8 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import com.aurora.music.ui.theme.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,7 +48,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.aurora.music.R
@@ -68,6 +64,10 @@ import com.aurora.music.playback.engine.ConcertAcoustics
 import java.text.NumberFormat
 import kotlin.math.atan2
 import kotlin.math.hypot
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import kotlin.math.roundToInt
 
 internal fun concertVenueName(id: Int): String = appString(when (id) {
     ConcertVenue.CLUB -> R.string.concert_venue_club
@@ -119,17 +119,20 @@ internal fun ChoiceChips(labels: List<String>, selected: Int, modifier: Modifier
     val inset = with(LocalDensity.current) { 32.dp.roundToPx() }
     val target = starts[selected]
     LaunchedEffect(target) { if (target != null) scroll.animateScrollTo((target - inset).coerceAtLeast(0)) }
-    Row(modifier.fillMaxWidth().wheelScrollsHorizontally(scroll).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.fillMaxWidth().wheelScrollsHorizontally(scroll).horizontalScroll(scroll).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         labels.forEachIndexed { id, label ->
             val active = id == selected
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.onGloballyPositioned { starts[id] = it.positionInParent().x.toInt() }.paperClip(RoundedCornerShape(50))
-                    .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .clickable { onPick(id) }.pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 16.dp, vertical = 8.dp),
-            )
+            Box(Modifier.onGloballyPositioned { starts[id] = it.positionInParent().x.toInt() }.heightIn(min = 48.dp)
+                .selectable(active, role = Role.RadioButton) { onPick(id) }.pointerHoverIcon(PointerIcon.Hand), Alignment.Center) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                    color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.paperClip(RoundedCornerShape(50))
+                        .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
         }
     }
 }
@@ -139,17 +142,26 @@ internal fun ReverbModeChips(concert: Boolean, modifier: Modifier = Modifier, on
     SegmentedChoice(listOf(appString(R.string.reverb_mode_studio), appString(R.string.reverb_mode_concert)), if (concert) 1 else 0, modifier) { onPick(it == 1) }
 
 @Composable
-internal fun ConcertSceneChips(concert: ConcertPrefs, modifier: Modifier = Modifier, label: Boolean = true, onChange: (ConcertPrefs) -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (label) ChipLabel(appString(R.string.concert_section_scenes))
+internal fun ConcertSceneChips(concert: ConcertPrefs, onChange: (ConcertPrefs) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ChipLabel(appString(R.string.concert_section_scenes))
         ChoiceChips(SCENE_NAMES.map { appString(it) }, ConcertScene.ALL.indexOfFirst { it.matches(concert) }) { onChange(ConcertScene.ALL[it].applyTo(concert)) }
     }
 }
 
 @Composable
-internal fun ConcertStyleChips(concert: ConcertPrefs, modifier: Modifier = Modifier, labelVenue: Boolean = true, onChange: (ConcertPrefs) -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (labelVenue) ChipLabel(appString(R.string.concert_section_venue))
+internal fun ConcertSceneRow(concert: ConcertPrefs, onChange: (ConcertPrefs) -> Unit) {
+    val picked = ConcertScene.ALL.indexOfFirst { it.matches(concert) }
+    val names = SCENE_NAMES.map { appString(it) }
+    RackChoiceRow(appString(R.string.audio_scene), if (picked < 0) names + appString(R.string.reverb_custom) else names, if (picked < 0) names.size else picked) {
+        ConcertScene.ALL.getOrNull(it)?.let { scene -> onChange(scene.applyTo(concert)) }
+    }
+}
+
+@Composable
+internal fun ConcertStyleChips(concert: ConcertPrefs, onChange: (ConcertPrefs) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ChipLabel(appString(R.string.concert_section_venue))
         ChoiceChips(ConcertVenue.ORDER.map(::concertVenueName), ConcertVenue.ORDER.indexOf(concert.venue)) { onChange(concert.withVenue(ConcertVenue.ORDER[it])) }
         ChipLabel(appString(R.string.concert_sound))
         ChoiceChips(ConcertSound.ORDER.map(::concertSoundName), ConcertSound.ORDER.indexOf(concert.sound)) { onChange(concert.withSound(ConcertSound.ORDER[it])) }
@@ -161,75 +173,68 @@ private fun ChipLabel(text: String) =
     Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
 
 @Composable
-internal fun ConcertRoomSliders(concert: ConcertPrefs, modifier: Modifier = Modifier, onChange: (ConcertPrefs) -> Unit) {
+internal fun ConcertVenueRows(concert: ConcertPrefs, onChange: (ConcertPrefs) -> Unit) {
     val venue = ConcertVenue.ALL[concert.venue]
     val percent = remember { NumberFormat.getPercentInstance() }
-    Column(modifier) {
-        ChipLabel(appString(R.string.concert_stage))
-        SegmentedChoice(listOf(appString(R.string.concert_stage_end), appString(R.string.concert_stage_centre)), concert.layout(), Modifier.padding(vertical = 8.dp)) {
-            onChange(concert.withLayout(if (it == 1) ConcertLayout.CENTRE else ConcertLayout.END))
-        }
-        ConcertSlider(appString(R.string.concert_size), concert.size,
-            label = { appString(R.string.concert_size_value, "%.0f".format(venue.widthM(it)), "%.0f".format(venue.lengthM(it))) }) { onChange(concert.copy(size = it)) }
-        ConcertSlider(appString(R.string.concert_openness), concert.openness, label = {
-            when { it < 0.03f -> appString(R.string.concert_enclosed); it > 0.97f -> appString(R.string.concert_open_air); else -> percent.format(it) }
-        }) { onChange(concert.copy(openness = it)) }
-        val bands = remember(concert) { ConcertAcoustics.room(concert).decayBands }
-        Text(appString(R.string.concert_decay) + "  " + listOf(0 to "125", 2 to "500", 4 to "2k", 6 to "8k").joinToString("  ·  ") { (b, hz) ->
-            (if (hz.endsWith("k")) appString(R.string.reverb_value_khz, hz.dropLast(1)) else appString(R.string.reverb_value_hz, hz)) + " " +
-                appString(R.string.reverb_value_seconds, "%.1f".format(bands[b]))
-        }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+    RackChoiceRow(appString(R.string.concert_section_venue), ConcertVenue.ORDER.map(::concertVenueName), ConcertVenue.ORDER.indexOf(concert.venue)) { onChange(concert.withVenue(ConcertVenue.ORDER[it])) }
+    RackChoiceRow(appString(R.string.concert_sound), ConcertSound.ORDER.map(::concertSoundName), ConcertSound.ORDER.indexOf(concert.sound)) { onChange(concert.withSound(ConcertSound.ORDER[it])) }
+    RackChoiceRow(appString(R.string.concert_stage), listOf(appString(R.string.concert_stage_end), appString(R.string.concert_stage_centre)), concert.layout()) {
+        onChange(concert.withLayout(if (it == 1) ConcertLayout.CENTRE else ConcertLayout.END))
     }
+    AudioSliderRow(appString(R.string.concert_size), concert.size, 0f..1f,
+        { appString(R.string.concert_size_value, "%.0f".format(venue.widthM(it)), "%.0f".format(venue.lengthM(it))) }) { onChange(concert.copy(size = it)) }
+    AudioSliderRow(appString(R.string.concert_openness), concert.openness, 0f..1f, {
+        when { it < 0.03f -> appString(R.string.concert_enclosed); it > 0.97f -> appString(R.string.concert_open_air); else -> percent.format(it) }
+    }, audioPercent()) { onChange(concert.copy(openness = it)) }
+    val bands = remember(concert) { ConcertAcoustics.room(concert).decayBands }
+    RackNote(appString(R.string.concert_decay) + ": " + listOf(0 to "125", 2 to "500", 4 to "2k", 6 to "8k").joinToString(" · ") { (b, hz) ->
+        (if (hz.endsWith("k")) appString(R.string.reverb_value_khz, hz.dropLast(1)) else appString(R.string.reverb_value_hz, hz)) + " " +
+            appString(R.string.reverb_value_seconds, "%.1f".format(bands[b]))
+    })
 }
 
-// how loud the show runs, and in the settings screen how busy it is and what's in your ears
 @Composable
-internal fun ConcertShowControls(concert: ConcertPrefs, modifier: Modifier = Modifier, full: Boolean = false, onChange: (ConcertPrefs) -> Unit) {
+internal fun ConcertLoudness(concert: ConcertPrefs, onChange: (ConcertPrefs) -> Unit) =
+    AudioSlider(appString(R.string.concert_loudness), concert.showDb, ConcertPrefs.MIN_DB..ConcertPrefs.MAX_DB, { appString(R.string.concert_loudness_value, "%.0f".format(it)) }) { onChange(concert.copy(showDb = it)) }
+
+// how loud and how busy the show is and what's in your ears
+@Composable
+internal fun ConcertShowRows(concert: ConcertPrefs, onChange: (ConcertPrefs) -> Unit) {
     val percent = remember { NumberFormat.getPercentInstance() }
-    Column(modifier) {
-        ConcertSlider(appString(R.string.concert_loudness), concert.showDb, ConcertPrefs.MIN_DB..ConcertPrefs.MAX_DB,
-            label = { appString(R.string.concert_loudness_value, "%.0f".format(it)) }) { onChange(concert.copy(showDb = it)) }
-        if (full) {
-            ConcertSlider(appString(R.string.concert_crowd), concert.crowd, label = percent::format) { onChange(concert.copy(crowd = it)) }
-            ConcertSlider(appString(R.string.concert_audience), concert.occupancy, label = {
-                when { it < 0.03f -> appString(R.string.concert_audience_empty); it > 0.97f -> appString(R.string.concert_audience_packed); else -> percent.format(it) }
-            }) { onChange(concert.copy(occupancy = it)) }
-            ConcertSlider(appString(R.string.concert_stage_sound), concert.stageDb, -12f..12f,
-                label = { appString(R.string.concert_stage_sound_value, (if (it > 0.5f) "+" else "") + "%.0f".format(it)) }) { onChange(concert.copy(stageDb = it)) }
-            ChipLabel(appString(R.string.concert_subs))
-            SegmentedChoice(listOf(appString(R.string.concert_subs_auto), appString(R.string.concert_subs_split), appString(R.string.concert_subs_centre),
-                appString(R.string.concert_subs_cardioid)), concert.subLayout, Modifier.padding(vertical = 8.dp)) {
-                onChange(concert.copy(subLayout = it.coerceIn(ConcertSubs.AUTO, ConcertSubs.CARDIOID)))
-            }
-            ChipLabel(appString(R.string.concert_earplugs))
-            SegmentedChoice(listOf(appString(R.string.concert_earplugs_none), appString(R.string.concert_earplugs_musician), appString(R.string.concert_earplugs_foam)),
-                concert.earplugs, Modifier.padding(vertical = 8.dp)) { onChange(concert.copy(earplugs = it.coerceIn(ConcertEarplugs.NONE, ConcertEarplugs.FOAM))) }
-            ChipLabel(appString(R.string.concert_listen))
-            SegmentedChoice(listOf(appString(R.string.concert_listen_headphones), appString(R.string.concert_listen_speakers)),
-                if (concert.binaural) 0 else 1, Modifier.padding(vertical = 8.dp)) { onChange(concert.copy(binaural = it == 0)) }
-        }
-    }
+    val loud = ConcertPrefs.MIN_DB..ConcertPrefs.MAX_DB
+    AudioSliderRow(appString(R.string.concert_loudness), concert.showDb, loud, { appString(R.string.concert_loudness_value, "%.0f".format(it)) }, audioWhole(loud)) { onChange(concert.copy(showDb = it)) }
+    AudioSliderRow(appString(R.string.concert_crowd), concert.crowd, 0f..1f, percent::format, audioPercent()) { onChange(concert.copy(crowd = it)) }
+    AudioSliderRow(appString(R.string.concert_audience), concert.occupancy, 0f..1f, {
+        when { it < 0.03f -> appString(R.string.concert_audience_empty); it > 0.97f -> appString(R.string.concert_audience_packed); else -> percent.format(it) }
+    }, audioPercent()) { onChange(concert.copy(occupancy = it)) }
+    AudioSliderRow(appString(R.string.concert_stage_sound), concert.stageDb, -12f..12f,
+        { appString(R.string.concert_stage_sound_value, (if (it > 0.5f) "+" else "") + it.whole()) }, audioWhole(-12f..12f)) { onChange(concert.copy(stageDb = it)) }
+    RackChoiceRow(appString(R.string.concert_subs), listOf(appString(R.string.concert_subs_auto), appString(R.string.concert_subs_split), appString(R.string.concert_subs_centre),
+        appString(R.string.concert_subs_cardioid)), concert.subLayout) { onChange(concert.copy(subLayout = it.coerceIn(ConcertSubs.AUTO, ConcertSubs.CARDIOID))) }
+    RackChoiceRow(appString(R.string.concert_earplugs), listOf(appString(R.string.concert_earplugs_none), appString(R.string.concert_earplugs_musician), appString(R.string.concert_earplugs_foam)),
+        concert.earplugs) { onChange(concert.copy(earplugs = it.coerceIn(ConcertEarplugs.NONE, ConcertEarplugs.FOAM))) }
+    RackChoiceRow(appString(R.string.concert_listen), listOf(appString(R.string.concert_listen_headphones), appString(R.string.concert_listen_speakers)),
+        if (concert.binaural) 0 else 1) { onChange(concert.copy(binaural = it == 0)) }
 }
 
 // the weather out there: humidity and temperature change how much treble the air takes over distance
 @Composable
-internal fun ConcertAirControls(concert: ConcertPrefs, modifier: Modifier = Modifier, onChange: (ConcertPrefs) -> Unit) {
+internal fun ConcertAirRows(concert: ConcertPrefs, onChange: (ConcertPrefs) -> Unit) {
     val percent = remember { NumberFormat.getPercentInstance() }
-    Column(modifier) {
-        ConcertSlider(appString(R.string.concert_temperature), concert.temperatureC, -10f..40f,
-            label = { appString(R.string.concert_temperature_value, "%.0f".format(it)) }) { onChange(concert.copy(temperatureC = it)) }
-        ConcertSlider(appString(R.string.concert_humidity), concert.humidity, 5f..100f, label = { percent.format(it / 100f) }) { onChange(concert.copy(humidity = it)) }
-    }
+    AudioSliderRow(appString(R.string.concert_temperature), concert.temperatureC, -10f..40f,
+        { appString(R.string.concert_temperature_value, it.whole()) }, audioWhole(-10f..40f)) { onChange(concert.copy(temperatureC = it)) }
+    AudioSliderRow(appString(R.string.concert_humidity), concert.humidity, 5f..100f, { percent.format(it / 100f) }, audioWhole(5f..100f)) { onChange(concert.copy(humidity = it)) }
 }
+
+// a rounded number with a real minus and no minus zero
+private fun Float.whole() = roundToInt().toString().replace('-', '\u2212')
 
 // a measured room from the impulse library replaces the modelled reflections and tail
 @Composable
-internal fun ConcertMeasuredRoom(concert: ConcertPrefs, rooms: List<Pair<String, String>>, modifier: Modifier = Modifier, onChange: (ConcertPrefs) -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChoiceChips(listOf(appString(R.string.concert_room_modelled)) + rooms.map { it.second },
-            rooms.indexOfFirst { it.first == concert.roomImpulse } + 1) { onChange(concert.copy(roomImpulse = rooms.getOrNull(it - 1)?.first)) }
-        if (rooms.isEmpty()) Text(appString(R.string.concert_room_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+internal fun ConcertRoomRow(concert: ConcertPrefs, rooms: List<Pair<String, String>>, onChange: (ConcertPrefs) -> Unit) {
+    RackChoiceRow(appString(R.string.concert_room), listOf(appString(R.string.concert_room_modelled)) + rooms.map { it.second },
+        rooms.indexOfFirst { it.first == concert.roomImpulse } + 1) { onChange(concert.copy(roomImpulse = rooms.getOrNull(it - 1)?.first)) }
+    if (rooms.isEmpty()) RackNote(appString(R.string.concert_room_hint))
 }
 
 @Composable
@@ -242,7 +247,9 @@ internal fun ConcertPositionPicker(concert: ConcertPrefs, modifier: Modifier = M
         ConcertVenueMap(shown, concert, room.listenerHeightM > 0,
             appString(if (room.listenerHeightM > 0) R.string.concert_distance_raised else R.string.concert_distance, "%.0f".format(room.distanceM)),
             onDraft = { draft = it }, onChange = onChange)
-        ChoiceChips(seats.map { concertSeatName(shown.venue, it) }, seats.indexOf(shown.seat())) { onChange(concert.withSeat(seats[it])) }
+        val names = seats.map { concertSeatName(shown.venue, it) }
+        if (hint) AudioChips(names, seats.indexOf(shown.seat())) { onChange(concert.withSeat(seats[it])) }
+        else ChoiceChips(names, seats.indexOf(shown.seat())) { onChange(concert.withSeat(seats[it])) }
         if (hint) Text(appString(R.string.concert_map_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -342,25 +349,4 @@ private fun venueRect(canvas: Size, aspect: Float, pad: Float): Rect {
     val w = canvas.width - 2 * pad; val h = canvas.height - 2 * pad
     val size = if (w / h > aspect) Size(h * aspect, h) else Size(w, w / aspect)
     return Rect(Offset((canvas.width - size.width) / 2, (canvas.height - size.height) / 2), size)
-}
-
-// drafts the thumb locally so datastore round-trips never make it jump
-@Composable
-private fun ConcertSlider(title: String, value: Float, range: ClosedFloatingPointRange<Float> = 0f..1f, label: (Float) -> String, onChange: (Float) -> Unit) {
-    var draft by remember { mutableStateOf<Float?>(null) }
-    val shown = draft ?: value
-    Column {
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(label(shown), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Slider(
-            value = shown.coerceIn(range.start, range.endInclusive),
-            onValueChange = { draft = it; onChange(it) },
-            onValueChangeFinished = { draft = null },
-            valueRange = range,
-            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary),
-        )
-    }
 }

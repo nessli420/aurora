@@ -5,17 +5,13 @@ import com.aurora.music.localization.appString
 import com.aurora.music.R
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
-import com.aurora.music.ui.theme.FilterChip
 import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.TextButton
-import com.aurora.music.ui.theme.OutlinedButton
 import com.aurora.music.ui.theme.Button
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,12 +22,9 @@ import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
-import com.aurora.music.ui.theme.pressClickable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
@@ -52,6 +45,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.log10
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.SaveAlt
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -80,7 +75,8 @@ fun ConvolutionLibraryScreen(contentPadding: PaddingValues, signalPath: StateFlo
     val ready = entries != null && loadError == null && !busy
     val current = entries?.firstOrNull { it.id == selectedId }
     val selectedPath = audio?.dspConvIrPath.orEmpty()
-    val convolutionEnabled = if (rack?.enabled == true && audio?.dspMode == DspMode.CUSTOM) {
+    val racked = rack?.enabled == true && audio?.dspMode == DspMode.CUSTOM
+    val convolutionEnabled = if (racked) {
         rack!!.nodes.any { it.kind == RackNodeKind.CONVOLUTION && !it.bypass && it.wet > 0f }
     } else audio?.dspConvEnabled == true
 
@@ -119,71 +115,63 @@ fun ConvolutionLibraryScreen(contentPadding: PaddingValues, signalPath: StateFlo
     BackHandler(onBack = ::back)
 
     val listState = rememberLazyListState()
+    val saved = entries
+    val unsaved = selectedPath.isNotBlank() && saved?.none { it.sourcePath == selectedPath || it.prepared?.path == selectedPath } == true
+    fun actions(entry: ImpulseLibraryEntry) = listOf(
+        RackAction(appString(R.string.text_rename_d3f4cb), ready) { rename = entry },
+        RackAction(appString(R.string.text_delete_f6fdbe), ready, danger = true) { delete = entry },
+    )
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            SettingsTopBar(current?.name ?: appString(R.string.text_ir_library_46a40d), ::back)
-            AudioSection(busy) {
-                Text(workingText, Modifier.padding(horizontal = settingsSide(), vertical = 6.dp), style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+            RackTopBar(current?.name ?: appString(R.string.text_impulse_responses_b2ac6e), inner = selectedId != null, ::back) {
+                if (current != null) RackMenu(appString(R.string.text_actions_for_cf6f1b, current.name)) { actions(current) }
             }
-            SettingsList(contentPadding, state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (loadError != null) item {
-                    SettingsGroup {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(appString(R.string.text_ir_library_unavailable_ba529f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
-                            Text(loadError!!, style = MaterialTheme.typography.bodySmall)
-                            Text(appString(R.string.text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5), style = MaterialTheme.typography.bodySmall)
-                        }
+            AudioBusy(busy, workingText)
+            if (selectedId == null) RackList(contentPadding, listState) {
+                loadError?.let { item { LibraryError(it) } }
+                if (!saved.isNullOrEmpty()) item {
+                    RackNote(appString(R.string.audio_ir_about))
+                    Button(onClick = ::importWav, enabled = ready, modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp).pointerHoverIcon(PointerIcon.Hand)) {
+                        Icon(Icons.Filled.Add, null)
+                        Text(appString(R.string.text_import_wav_962ac2), Modifier.padding(start = 8.dp))
                     }
                 }
-                if (selectedId == null) {
-                    item {
-                        Button(onClick = ::importWav, enabled = ready,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide()).pointerHoverIcon(PointerIcon.Hand)) {
-                            Icon(Icons.Filled.Add, null)
-                            Text(appString(R.string.text_import_wav_962ac2), Modifier.padding(start = 8.dp))
+                if (saved == null) item { LoadingState() }
+                else if (saved.isEmpty() && loadError == null) item {
+                    EmptyState(Icons.Filled.GraphicEq, appString(R.string.text_no_saved_impulse_responses_5d3fa1), subtitle = appString(R.string.audio_ir_about),
+                        action = appString(R.string.text_import_wav_962ac2)) { if (ready) importWav() }
+                }
+                if (saved != null && (unsaved || saved.isNotEmpty())) item {
+                    SettingsGroup {
+                        if (unsaved) AudioItemRow(audio?.dspConvIrName.orEmpty().ifBlank { appString(R.string.text_selected_ir_6a167c) }, appString(R.string.audio_ir_not_saved), selected = true) {
+                            TextButton(enabled = ready, onClick = { perform(appString(R.string.text_saving_selected_ir_1e5b57)) { selectedId = store.importCurrentImpulse().getOrThrow().id } }) {
+                                Text(appString(R.string.audio_ir_keep))
+                            }
                         }
-                    }
-                    if (selectedPath.isNotBlank() && entries != null && entries!!.none {
-                        it.sourcePath == selectedPath || it.prepared?.path == selectedPath
-                    }) item {
-                        SettingsGroup {
-                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(audio?.dspConvIrName?.ifBlank { appString(R.string.text_selected_ir_6a167c) } ?: appString(R.string.text_selected_ir_6a167c), style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                OutlinedButton(enabled = ready, onClick = { perform(appString(R.string.text_saving_selected_ir_1e5b57)) {
-                                    selectedId = store.importCurrentImpulse().getOrThrow().id
-                                } }, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_add_selected_ir_to_library_d9c2a9)) }
+                        saved.forEachIndexed { index, entry ->
+                            if (unsaved || index > 0) RackDivider(settingsSide())
+                            val mark = when (selectedPath) {
+                                entry.sourcePath -> appString(R.string.text_original_selected_634e39)
+                                entry.prepared?.path -> appString(R.string.text_variant_selected_b06527)
+                                else -> null
+                            }
+                            AudioItemRow(entry.name, entry.sourceMetadata.summary(), mark != null, mark, enabled = ready, onClick = { selectedId = entry.id }) {
+                                RackMenu(appString(R.string.text_actions_for_cf6f1b, entry.name)) { actions(entry) }
                             }
                         }
                     }
-                    when {
-                        entries == null -> item { LoadingState() }
-                        loadError != null -> Unit
-                        entries!!.isEmpty() -> item { EmptyState(Icons.Filled.GraphicEq, appString(R.string.text_no_saved_impulse_responses_5d3fa1)) }
-                        else -> items(entries!!, key = { it.id }) { entry ->
-                            ImpulseLibraryRow(entry, ready, selectedPath, onOpen = { selectedId = entry.id },
-                                onRename = { rename = entry }, onDelete = { delete = entry })
-                        }
-                    }
-                } else if (current != null) {
-                    item {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
-                            TextButton(enabled = ready, onClick = { rename = current }) { Text(appString(R.string.text_rename_d3f4cb)) }
-                            TextButton(enabled = ready, onClick = { delete = current }) { Text(appString(R.string.text_delete_f6fdbe)) }
-                        }
-                    }
-                    item {
-                        ImpulseDetails(current, ready, selectedPath, playbackRate,
-                            onSelect = { prepared -> perform(appString(R.string.text_selecting_ir_cac365)) {
-                                store.selectImpulse(current.id, prepared).getOrThrow()
-                                notify(appString(R.string.text_ir_selected_9c0796))
-                            } }, onExport = { exportWav(current, it) }, onPrepare = { prepare = current })
-                    }
-                    if (!convolutionEnabled && audio != null && rack != null) item {
-                        ImpulseStatusText(appString(R.string.text_enable_convolution_in_equalizer_or_processing_rack_a19cc2))
-                    }
-                } else if (entries != null && loadError == null) item { ImpulseStatusText(appString(R.string.text_this_ir_is_no_longer_in_the_library_7118f3)) }
+                }
+            } else RackPage(contentPadding) {
+                loadError?.let { LibraryError(it) }
+                if (current != null) {
+                    ImpulseDetails(current, ready, selectedPath, playbackRate, convolutionEnabled.takeIf { !racked && audio != null && rack != null },
+                        onPlay = { on -> scope.launch { store.setDspConvEnabled(on) } },
+                        onSelect = { prepared -> perform(appString(R.string.text_selecting_ir_cac365)) {
+                            store.selectImpulse(current.id, prepared).getOrThrow()
+                            notify(appString(R.string.text_ir_selected_9c0796))
+                        } }, onExport = { exportWav(current, it) }, onPrepare = { prepare = current })
+                    if (!convolutionEnabled && racked) RackNote(appString(R.string.text_enable_convolution_in_equalizer_or_processing_rack_a19cc2))
+                } else if (entries != null && loadError == null) RackNote(appString(R.string.text_this_ir_is_no_longer_in_the_library_7118f3))
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = contentPadding.calculateBottomPadding() + 8.dp))
@@ -207,35 +195,15 @@ fun ConvolutionLibraryScreen(contentPadding: PaddingValues, signalPath: StateFlo
 }
 
 @Composable
-private fun ImpulseLibraryRow(entry: ImpulseLibraryEntry, enabled: Boolean, selectedPath: String,
-    onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
-    var menu by remember { mutableStateOf(false) }
-    SettingsGroup {
-        Row(Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand).pressClickable(enabled = enabled, onClick = onOpen).padding(start = settingsSide(), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(entry.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(entry.sourceMetadata.summary(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val selection = when (selectedPath) {
-                    entry.sourcePath -> appString(R.string.text_original_selected_634e39)
-                    entry.prepared?.path -> appString(R.string.text_variant_selected_b06527)
-                    else -> null
-                }
-                selection?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
-            }
-            Box {
-                IconButton(enabled = enabled, onClick = { menu = true }, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) { Icon(Icons.Filled.MoreVert, appString(R.string.text_actions_for_cf6f1b, (entry.name))) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(appString(R.string.text_rename_d3f4cb)) }, onClick = { menu = false; onRename() })
-                    DropdownMenuItem(text = { Text(appString(R.string.text_delete_f6fdbe)) }, onClick = { menu = false; onDelete() })
-                }
-            }
-        }
+private fun LibraryError(message: String) = SettingsGroup {
+    AudioCard(appString(R.string.text_ir_library_unavailable_ba529f), error = true) {
+        AudioLine(message)
+        AudioLine(appString(R.string.text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5))
     }
 }
 
 @Composable
-private fun ImpulseDetails(entry: ImpulseLibraryEntry, enabled: Boolean, selectedPath: String, playbackRate: Int?,
+private fun ImpulseDetails(entry: ImpulseLibraryEntry, enabled: Boolean, selectedPath: String, playbackRate: Int?, playing: Boolean?, onPlay: (Boolean) -> Unit,
     onSelect: (Boolean) -> Unit, onExport: (Boolean) -> Unit, onPrepare: () -> Unit) {
     var prepared by rememberSaveable(entry.id) { mutableStateOf(false) }
     val showingPrepared = prepared && entry.prepared != null
@@ -250,51 +218,56 @@ private fun ImpulseDetails(entry: ImpulseLibraryEntry, enabled: Boolean, selecte
         val result = withContext(Dispatchers.IO) { ImpulseLibraryFiles.preview(entry, showingPrepared) }
         result.onSuccess { preview = it }.onFailure { previewError = it.message ?: appString(R.string.text_could_not_read_the_waveform_f99d0d) }
     }
+    if (entry.prepared != null) SegmentedChoice(listOf(appString(R.string.text_original_c0a806), appString(R.string.text_variant_cc91b1)), if (showingPrepared) 1 else 0,
+        Modifier.padding(horizontal = settingsSide(), vertical = 8.dp)) { prepared = it == 1 }
     SettingsGroup {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !showingPrepared, onClick = { prepared = false }, label = { Text(appString(R.string.text_original_c0a806)) })
-                if (entry.prepared != null) FilterChip(selected = showingPrepared, onClick = { prepared = true }, label = { Text(appString(R.string.text_variant_cc91b1)) })
-            }
-            Text(metadata.summary(), style = MaterialTheme.typography.titleSmall)
-            Text(appString(R.string.text_frames_ms_753397, (metadata.frames), (impulseNumber(metadata.frames * 1000.0 / metadata.sampleRate))), style = MaterialTheme.typography.bodySmall)
+        AudioCard(metadata.summary()) {
+            AudioLine(appString(R.string.text_frames_ms_753397, (metadata.frames), (impulseNumber(metadata.frames * 1000.0 / metadata.sampleRate))))
             val format = when (metadata.precision) {
                 SamplePrecision.FLOAT_32 -> appString(R.string.text_32_bit_float_a68053)
                 SamplePrecision.FLOAT_64 -> appString(R.string.text_64_bit_float_eaae87)
                 else -> appString(R.string.text_bit_pcm_692bdd, (metadata.validBits))
             }
-            Text(appString(R.string.text_peak_6a5678, (format), (metadata.peak.peakLabel())), style = MaterialTheme.typography.bodySmall)
-            Text(appString(R.string.text_source_e9f395, (entry.sourceName)), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            AudioLine(appString(R.string.text_peak_6a5678, (format), (metadata.peak.peakLabel())))
+            AudioLine(appString(R.string.text_source_e9f395, (entry.sourceName)))
             if (showingPrepared) {
                 val options = entry.prepared!!.preparation
-                Text(buildList {
+                AudioLine(buildList {
                     add(appString(R.string.text_frames_fef602, (options.startFrame), (options.endFrameExclusive)))
                     if (options.normalization != ImpulseNormalization.NONE) add(options.normalization.label())
                     if (options.minimumPhase) add(appString(R.string.text_minimum_phase_500a84))
                     if (options.delayFrames > 0) add(appString(R.string.text_ms_delay_3db8d0, (impulseNumber(options.delayFrames * 1000.0 / metadata.sampleRate))))
-                }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall)
+                }.joinToString(" · "))
             }
             when {
                 preview != null -> ImpulseWaveform(preview!!)
-                previewError != null -> Text(previewError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                previewError != null -> AudioLine(previewError!!, error = true)
                 else -> LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            if (!estimate.supported) Text(
-                appString(R.string.text_too_long_at_khz_trim_first_79c65a, (impulseNumber(targetRate / 1000.0))),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            Button(onClick = { onSelect(showingPrepared) }, enabled = enabled && selectedPath != assetPath && preview != null && estimate.supported,
-                modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)) { Text(if (selectedPath == assetPath) appString(R.string.text_selected_9a976f) else appString(R.string.text_select_0fc8ec, (if (showingPrepared) appString(R.string.text_variant_cc91b1) else appString(R.string.text_original_c0a806)))) }
-            OutlinedButton(onClick = { onExport(showingPrepared) }, enabled = enabled, modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)) { Text(appString(R.string.text_export_wav_f98f7d)) }
-            OutlinedButton(onClick = onPrepare, enabled = enabled, modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)) { Text(appString(R.string.text_prepare_impulse_828a45)) }
-            TextButton(onClick = { showSize = !showSize }) { Text(if (showSize) appString(R.string.text_hide_playback_size_fd99cc) else appString(R.string.text_playback_size_aeb4ca)) }
-            AudioSection(showSize, spacing = 10.dp) {
-                Text(appString(R.string.text_khz_32b265, (impulseNumber(targetRate / 1000.0)), (if (playbackRate == null) appString(R.string.text_source_rate_cf5128) else appString(R.string.text_current_playback_27f5a5))), style = MaterialTheme.typography.bodySmall)
-                Text(appString(R.string.text_taps_estimated_memory_mib_88d38b, (estimate.targetFrames), (impulseNumber((estimate.decodedBytes + estimate.partitionBytes) / 1048576.0))),
-                    style = MaterialTheme.typography.bodySmall)
-                if (estimate.resamplingDelayFrames > 0) Text(appString(R.string.text_src_delay_ms_165eac, (impulseNumber(estimate.resamplingDelayFrames * 1000.0 / targetRate))),
-                    style = MaterialTheme.typography.bodySmall)
-            }
+            if (!estimate.supported) AudioLine(appString(R.string.text_too_long_at_khz_trim_first_79c65a, (impulseNumber(targetRate / 1000.0))), error = true)
+        }
+    }
+    val chosen = selectedPath == assetPath
+    Button(onClick = { onSelect(showingPrepared) }, enabled = enabled && !chosen && preview != null && estimate.supported,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 12.dp).pointerHoverIcon(PointerIcon.Hand)) {
+        Text(if (chosen) appString(R.string.audio_in_use) else appString(R.string.audio_ir_use))
+    }
+    // a chosen response is silent until it is switched on
+    if (chosen && playing != null) {
+        SettingsGroup { SoundSwitchRow(Icons.Filled.GraphicEq, appString(R.string.rack_impulse), appString(R.string.rack_about_convolution), playing, onPlay) }
+        AudioGap()
+    }
+    SettingsGroup {
+        RowScaffold(Icons.Filled.ContentCut, appString(R.string.text_prepare_impulse_828a45), appString(R.string.audio_ir_prepare_hint), { if (enabled) onPrepare() }) {}
+        SettingsRowDivider()
+        RowScaffold(Icons.Filled.SaveAlt, appString(R.string.text_export_wav_f98f7d), null, { if (enabled) onExport(showingPrepared) }) {}
+    }
+    AudioGap()
+    RackFold(appString(R.string.text_playback_size_aeb4ca), null, showSize, { showSize = !showSize }) {
+        AudioCard(null) {
+            AudioLine(appString(R.string.text_khz_32b265, (impulseNumber(targetRate / 1000.0)), (if (playbackRate == null) appString(R.string.text_source_rate_cf5128) else appString(R.string.text_current_playback_27f5a5))))
+            AudioLine(appString(R.string.text_taps_estimated_memory_mib_88d38b, (estimate.targetFrames), (impulseNumber((estimate.decodedBytes + estimate.partitionBytes) / 1048576.0))))
+            if (estimate.resamplingDelayFrames > 0) AudioLine(appString(R.string.text_src_delay_ms_165eac, (impulseNumber(estimate.resamplingDelayFrames * 1000.0 / targetRate))))
         }
     }
 }
@@ -308,12 +281,6 @@ private fun ImpulseNameDialog(initial: String, onDismiss: () -> Unit, onSave: (S
         dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } })
 }
 
-@Composable
-private fun ImpulseStatusText(text: String) {
-    Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
 internal fun ImpulseMetadata.summary(): String = appString(R.string.text_khz_368e33, (when (channels) { 1 -> appString(R.string.text_mono_c5c553); 4 -> appString(R.string.text_true_stereo_ll_lr_rl_rr_f8b7db); else -> appString(R.string.text_stereo_f4f390) }), (impulseNumber(sampleRate / 1000.0)))
 internal fun impulseNumber(value: Double): String = String.format(Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.')
-internal fun Double.peakLabel(): String = if (this == 0.0) "−∞ dBFS" else "${impulseNumber(20.0 * log10(this))} dBFS"
+internal fun Double.peakLabel(): String = if (this == 0.0) "−∞ dBFS" else "${impulseNumber(20.0 * log10(this)).replace('-', '−')} dBFS"

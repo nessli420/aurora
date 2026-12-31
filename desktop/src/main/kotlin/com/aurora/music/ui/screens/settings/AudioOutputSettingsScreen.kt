@@ -1,7 +1,9 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.lookLabelStyle
 import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
 
@@ -33,6 +35,7 @@ import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import com.aurora.music.ui.components.WholeWords
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,7 +49,6 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.desktop.audio.ExclusiveFormats
@@ -154,23 +156,21 @@ fun AudioOutputSettingsScreen(
             }
             item {
                 SettingsGroup {
-                    SegmentedRow(appString(R.string.text_output_buffer_61b372), BUFFERS.map { appString(R.string.text_ms_1191ce, it) }, BUFFERS.indices.minBy { abs(BUFFERS[it] - bufferMs) }) { i ->
+                    RackChoiceRow(appString(R.string.text_output_buffer_61b372), BUFFERS.map { appString(R.string.text_ms_1191ce, it) }, BUFFERS.indices.minBy { abs(BUFFERS[it] - bufferMs) }) { i ->
                         scope.launch { container.desktopSettings.setOutputBufferMs(BUFFERS[i]) }
                     }
                 }
             }
             item { Note(appString(R.string.text_larger_buffers_ride_out_heavy_system_load_smaller_ones_react_fast_e4d5f8)) }
-            item { OutputRateSettings(ratePolicy, capable) { change -> scope.launch { store.updateOutputRatePolicy(change) } } }
+            // said first, so nobody sets a rate that shared mode ignores
+            val shared = if (!capable || exclusive) null else if (windows) R.string.text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_caca2d
+                else R.string.text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_219b9f
+            item { OutputRateSettings(ratePolicy, capable, shared?.let { appString(it) }) { change -> scope.launch { store.updateOutputRatePolicy(change) } } }
             if (capable) {
-                item {
-                    Note(appString(if (windows) R.string.text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_caca2d
-                    else R.string.text_the_sample_rate_policy_and_dither_apply_in_exclusive_mode_shared_219b9f))
-                }
-
                 item { SettingsSectionTitle(appString(if (windows) R.string.text_windows_capabilities_0f1fa0 else R.string.text_device_capabilities_4cac01)) }
                 item {
                     SettingsGroup {
-                        Text(capabilities ?: appString(R.string.text_output_unknown_ef4fdb), Modifier.padding(20.dp),
+                        Text(capabilities ?: appString(R.string.text_output_unknown_ef4fdb), Modifier.padding(settingsSide(), 20.dp),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -231,9 +231,10 @@ private fun DeviceRow(icon: ImageVector, title: String, subtitle: String?, selec
         ) { Icon(icon, null, tint = ink, modifier = Modifier.size(20.dp)) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            WholeWords(title, if (isClassicLook()) MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium) else lookLabelStyle())
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
+        Spacer(Modifier.width(12.dp))
         RadioButton(selected = selected, onClick = null)
     }
 }

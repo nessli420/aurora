@@ -36,6 +36,7 @@ object Routes {
     const val SETTINGS_MERGE = "settings_merge"
     const val SIGNAL_PATH = "signal_path"
     const val SETTINGS_EQ = "settings_eq"
+    const val SETTINGS_HEADPHONES = "settings_headphones"
     const val SETTINGS_PROCESSING_PRESETS = "settings_processing_presets"
     const val SETTINGS_PROCESSING_RACK = "settings_processing_rack"
     const val SETTINGS_TUNING = "settings_tuning"
