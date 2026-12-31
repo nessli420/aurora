@@ -18,8 +18,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 // the desktop counterpart of android's mix session: one mix at a time, and the regular player and the mix never play together
 class MixService(
@@ -63,7 +65,8 @@ class MixService(
         val sound = MixSound(awaited = true)
         val mix = try {
             DesktopMixPlayer(project, bus, resolve, output, { main?.preferredOutput?.value }, fromSec, sound,
-                { volumeGain(main?.volume?.value ?: 1f).toDouble() }) { report(appString(R.string.playback_song_skipped, it.title)) }
+                { volumeGain(main?.volume?.value ?: 1f).toDouble() }, { report(appString(R.string.playback_song_skipped, it.title)) },
+                { runBlocking { settings.outputRatePolicy.first().resampler } })
         } catch (e: Exception) {
             share(false)
             throw e

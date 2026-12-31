@@ -22,6 +22,7 @@ import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.BandlimitedResampler
 import com.aurora.music.playback.engine.ChannelLayout
 import com.aurora.music.playback.engine.ProductionSerialRack
+import com.aurora.music.playback.engine.ResamplerQuality
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -44,12 +45,16 @@ object ComparisonRenderer {
         // what the output keeps in front of either preset
         correction: HeadphoneCorrection? = null): ComparisonAudio = withContext(Dispatchers.Default) {
         require(startSeconds in 0..86_400) { "Invalid selection start." }
-        val source = withContext(Dispatchers.IO) { decode(stream, startSeconds, outputRate) }
+        val decoded = withContext(Dispatchers.IO) { decode(stream, startSeconds) }
         currentCoroutineContext().ensureActive()
-        val first = render(source, presetA, relativeVolume, correction)
+        val qualityA = presetA.playback.outputRatePolicy.resampler
+        val qualityB = presetB.playback.outputRatePolicy.resampler
+        val sourceA = convert(decoded, outputRate, qualityA)
+        val first = render(sourceA, presetA, relativeVolume, correction)
         currentCoroutineContext().ensureActive()
-        val second = render(source, presetB, relativeVolume, correction)
-        ComparisonMatching.match(source.rate, first.first, second.first, first.second, second.second, source.warmupFrames)
+        val sourceB = if (qualityB == qualityA) sourceA else convert(decoded, outputRate, qualityB)
+        val second = render(sourceB, presetB, relativeVolume, correction)
+        ComparisonMatching.match(sourceA.rate, first.first, second.first, first.second, second.second, sourceA.warmupFrames)
     }
 
     suspend fun render(source: ComparisonSource, preset: ProcessingPreset, relativeVolume: Double = 1.0,
@@ -103,7 +108,7 @@ object ComparisonRenderer {
     }
 
     // two seconds before the selection settle the processing; the selection itself runs fifteen seconds
-    suspend fun decode(stream: ResolvedStream, startSeconds: Int, outputRate: Int): ComparisonSource {
+    suspend fun decode(stream: ResolvedStream, startSeconds: Int): ComparisonSource {
         val interrupt = AtomicBoolean()
         val decoder = FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
         try {
@@ -124,17 +129,18 @@ object ComparisonRenderer {
             }
             require(frames >= rate * 2) { "The selection needs at least one second of audio." }
             require(data.all { it.isFinite() }) { "The source contains invalid audio samples." }
-            val warmup = (startSeconds - decodeStart) * rate
-            val samples = data.copyOf(frames * 2)
-            if (rate == outputRate) return ComparisonSource(rate, samples, warmup)
-            return ComparisonSource(outputRate, resample(samples, rate, outputRate), (warmup.toLong() * outputRate / rate).toInt())
+            return ComparisonSource(rate, data.copyOf(frames * 2), (startSeconds - decodeStart) * rate)
         } finally {
             decoder.close()
         }
     }
 
-    private fun resample(samples: DoubleArray, from: Int, to: Int): DoubleArray {
-        val resampler = BandlimitedResampler(from, to)
+    private fun convert(source: ComparisonSource, rate: Int, quality: ResamplerQuality): ComparisonSource =
+        if (source.rate == rate) source
+        else ComparisonSource(rate, resample(source.samples, source.rate, rate, quality), (source.warmupFrames.toLong() * rate / source.rate).toInt())
+
+    private fun resample(samples: DoubleArray, from: Int, to: Int, quality: ResamplerQuality): DoubleArray {
+        val resampler = BandlimitedResampler(from, to, quality = quality)
         val frames = samples.size / 2
         val out = DoubleArray(((frames.toLong() * to / from) + 16).toInt() * 2)
         var offset = 0

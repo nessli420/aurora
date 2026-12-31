@@ -7,6 +7,7 @@ import com.aurora.music.mix.MixClip
 import com.aurora.music.playback.engine.BandlimitedResampler
 import com.aurora.music.playback.engine.BiquadCoefficients
 import com.aurora.music.playback.engine.PrecisionDspCoeffBuilder
+import com.aurora.music.playback.engine.ResamplerQuality
 import com.aurora.music.playback.engine.TimeStretcher
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
@@ -59,12 +60,13 @@ private class Biquad(var c: BiquadCoefficients) {
 }
 
 /** One clip's audio from its source to the mix bus, at the output rate. The thread that renders it is the one that closes it. */
-internal class MixDeck private constructor(clip: MixClip, private val decoder: FfmpegDecoder, private val outputRate: Int, startOffsetSec: Double) : AutoCloseable {
+internal class MixDeck private constructor(clip: MixClip, private val decoder: FfmpegDecoder, private val outputRate: Int, startOffsetSec: Double,
+    quality: ResamplerQuality) : AutoCloseable {
     var clip: MixClip = clip
         set(value) { field = value; configure() }
     private val rate = decoder.info.sampleRate
     // resampled before it is stretched: the search in a hi-res file costs more than a core can give
-    private val resampler = if (rate == outputRate) null else BandlimitedResampler(rate, outputRate)
+    private val resampler = if (rate == outputRate) null else BandlimitedResampler(rate, outputRate, quality = quality)
     private val stretcher = TimeStretcher(outputRate)
     private val cubic = CubicResampler()
     private val block = DoubleArray(BLOCK * 2)
@@ -172,9 +174,10 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: F
         private val CEILING = 10.0.pow(-0.5 / 20.0)
 
         /** Blocks while a stream connects and while the deck reads from it, until [interrupt] is set. */
-        fun open(clip: MixClip, stream: ResolvedStream, outputRate: Int, startOffsetSec: Double, interrupt: AtomicBoolean = AtomicBoolean()): MixDeck {
+        fun open(clip: MixClip, stream: ResolvedStream, outputRate: Int, startOffsetSec: Double, interrupt: AtomicBoolean = AtomicBoolean(),
+            quality: ResamplerQuality = ResamplerQuality.HIGH): MixDeck {
             val decoder = FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
-            return try { MixDeck(clip, decoder, outputRate, startOffsetSec) } catch (e: Throwable) { decoder.close(); throw e }
+            return try { MixDeck(clip, decoder, outputRate, startOffsetSec, quality) } catch (e: Throwable) { decoder.close(); throw e }
         }
     }
 }

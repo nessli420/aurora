@@ -246,7 +246,10 @@ fun ProcessingRackScreen(contentPadding: PaddingValues, signalPath: StateFlow<Si
                                                 val node = ProcessingRackNode(UUID.randomUUID().toString(), kind.label(), kind,
                                                     wet = if (kind == RackNodeKind.SPACE) .25f else 1f,
                                                     oversampling = RackStages.oversamplingFor(kind, current),
-                                                    audio = AudioPrefs(dspLimiterEnabled = false, dspLimiterCeilingDb = -1f))
+                                                    audio = AudioPrefs(dspLimiterEnabled = false, dspLimiterCeilingDb = -1f, dspEqCurve = EqCurve.MATCHED,
+                                                        dspCrossfeedModel = CrossfeedModel.NATURAL),
+                                                    loudness = if (kind == RackNodeKind.LOUDNESS) RackLoudness(referenceVolume = .8) else null,
+                                                    tone = if (kind == RackNodeKind.TONE) RackTone() else null)
                                                 change { RackStages.append(it, listOf(node)) }
                                                 editingId = node.id
                                             })
@@ -450,10 +453,13 @@ private fun RackNodeEditor(node: ProcessingRackNode, totalBands: Int, rackEnable
                         EqEditor(audio.dspGraphicLayout, audio.dspGraphicBands, audio.dspParametric,
                             maxBands = minOf(stageLimit, audio.dspParametric.size + ProcessingRackCodec.MAX_TOTAL_PARAMETRIC_BANDS - totalBands),
                             sampleRate = decoderRate ?: 48_000,
+                            curve = audio.dspEqCurve, onCurve = { curve -> changeAudio { it.copy(dspEqCurve = curve) } },
                             onGraphic = { layout, gains -> changeAudio { it.copy(dspGraphicLayout = layout, dspGraphicBands = gains) } },
                             onBands = { bands -> changeAudio { it.copy(dspParametric = bands) } },
                             footer = appString(R.string.text_bands_256_across_rack_39ea04, audio.dspParametric.size, stageLimit, totalBands),
-                            limitAction = onSplitEq?.let { appString(R.string.eq_move_to_stage) to it })
+                            limitAction = onSplitEq?.let { appString(R.string.eq_move_to_stage) to it },
+                            phase = node.eqPhase ?: RackEqPhase.MINIMUM,
+                            onPhase = if (legacy) null else ({ phase -> onEdit { it.copy(eqPhase = phase.takeIf { it != RackEqPhase.MINIMUM }) } }))
                     }
                 }
             }
@@ -474,7 +480,10 @@ private fun RackNodeEditor(node: ProcessingRackNode, totalBands: Int, rackEnable
                 SettingsGroup { SettingsSliderRow(appString(R.string.text_tube_saturation_8c63f8), "${(audio.dspSaturation * 100).roundToInt()}%", audio.dspSaturation.coerceIn(0f, 1f), 0f..1f) { value -> changeAudio { it.copy(dspSaturation = value) } } }
             }
             if (shows(RackNodeKind.CROSSFEED, appString(R.string.text_crossfeed_e6b7b4))) item {
-                SettingsGroup { SettingsSliderRow(appString(R.string.text_crossfeed_e6b7b4), "${(audio.dspCrossfeed * 100).roundToInt()}%", audio.dspCrossfeed.coerceIn(0f, 1f), 0f..1f) { value -> changeAudio { it.copy(dspCrossfeed = value) } } }
+                SettingsGroup {
+                    SettingsSliderRow(appString(R.string.text_crossfeed_e6b7b4), "${(audio.dspCrossfeed * 100).roundToInt()}%", audio.dspCrossfeed.coerceIn(0f, 1f), 0f..1f) { value -> changeAudio { it.copy(dspCrossfeed = value) } }
+                    CrossfeedModelPicker(audio.dspCrossfeedModel) { model -> changeAudio { it.copy(dspCrossfeedModel = model) } }
+                }
             }
             if (shows(RackNodeKind.COMPRESSOR, appString(R.string.text_dynamics_7d5536))) item {
                 SettingsGroup {
@@ -606,7 +615,7 @@ private fun RackDbSlider(label: String, value: Float, range: ClosedFloatingPoint
 private fun splitEqStage(legacy: ProcessingRackNode, name: String) = ProcessingRackNode(UUID.randomUUID().toString(), name, RackNodeKind.EQ,
     bypass = legacy.bypass, inputs = legacy.inputs,
     audio = AudioPrefs(dspLimiterEnabled = false, dspLimiterCeilingDb = -1f, dspGraphicLayout = legacy.audio.dspGraphicLayout,
-        dspGraphicBands = legacy.audio.dspGraphicBands, dspParametric = legacy.audio.dspParametric))
+        dspGraphicBands = legacy.audio.dspGraphicBands, dspParametric = legacy.audio.dspParametric, dspEqCurve = legacy.audio.dspEqCurve))
 
 private fun ProcessingRack.parametricBandCount(): Int = nodes.filter { it.kind == RackNodeKind.EQ || it.kind == RackNodeKind.LEGACY_DSP }.sumOf { it.audio.dspParametric.size }
 private fun rackDb(value: Float) = appString(R.string.text_1f_db_731a6b).format(value)

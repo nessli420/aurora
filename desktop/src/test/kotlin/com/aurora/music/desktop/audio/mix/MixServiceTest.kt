@@ -18,6 +18,7 @@ import com.aurora.music.mix.MixCommand
 import com.aurora.music.mix.MixController
 import com.aurora.music.mix.MixProject
 import com.aurora.music.model.Song
+import com.aurora.music.playback.engine.ResamplerQuality
 import com.aurora.music.ui.settings.general.FakePlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -147,6 +148,20 @@ class MixServiceTest {
         eventually(20_000) { abs(level() - 0.5f) < 0.002f }
         controls.volume.value = 0f
         eventually(20_000) { level() == 0f }
+    }
+
+    @Test fun theChosenConverterIsUsedInAMix() {
+        runBlocking { store.updateOutputRatePolicy { it.copy(resampler = ResamplerQuality.MINIMUM_PHASE) }.getOrThrow() }
+        val file = temp.newFile("click.wav")
+        file.writeBytes(wavBytes(44_100, 2, 16, 44_100 * 5) { frame, _ -> if (frame == 22_050) 16_384 else 0 })
+        service.start(mix(Song("click", "Click", "Aurora", "", "", 5, streamUrl = desktopFileUri(file.path))), 0f)
+        eventually(20_000) { fake.opened.isNotEmpty() && fake.last.heardFrames() > 30_000 }
+        val left = fake.last.heardFloats().let { all -> FloatArray(all.size / 2) { abs(all[it * 2]) } }
+        val click = left.indices.maxBy { left[it] }
+        assertTrue("click ${left[click]}", left[click] > 0.1f)
+        // a linear-phase filter rings here already
+        val ahead = (click - 120..click - 60).maxOf { left[it] }
+        assertTrue("$ahead ahead of the click", ahead < 1e-5f)
     }
 
     @Test fun theSleepTimerEndsAMix() {

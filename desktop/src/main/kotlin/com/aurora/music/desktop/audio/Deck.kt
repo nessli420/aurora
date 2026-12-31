@@ -157,6 +157,8 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
     private var decodedCount = 0
     private var decodedOffset = 0
     private var configuredAt = 0L
+    // the part of the chain's delay that trackStart includes
+    private var delay = 0
     var track: OpenTrack? = null; private set
     var pending: PendingStart? = null
     var fill = 0; private set
@@ -186,8 +188,17 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         resetInput()
         prepareStretcher(track.rate)
         startLevel(track)
-        trackStart = chain.latencyFrames.toLong()
+        delay = chain.latencyFrames
+        trackStart = delay.toLong()
         return trackStart
+    }
+
+    /** How many frames later the sound comes since the last call, as a new graph may look further ahead. */
+    fun takeDelay(): Int {
+        val added = chain.latencyFrames - delay
+        delay += added
+        trackStart += added
+        return added
     }
 
     fun switchTo(track: OpenTrack, format: ChainFormat, gap: Int = 0): Long {
@@ -214,7 +225,8 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         resetInput()
         gapLeft = gap
         prepareStretcher(next.track.rate)
-        val boundary = produced + outputFrames(gap.toLong()) + chain.latencyFrames
+        delay = chain.latencyFrames
+        val boundary = produced + outputFrames(gap.toLong()) + delay
         startLevel(next.track)
         trackStart = boundary
         return boundary

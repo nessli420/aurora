@@ -39,7 +39,7 @@ class EqSliderScrollTest {
                 Surface {
                     // the settings page scrolls vertically around the editor, like the real one
                     Column(Modifier.width(width.dp).verticalScroll(rememberScrollState())) {
-                        EqEditor(DspCoeffBuilder.CUSTOM_LAYOUT, gains, emptyList(), DspCoeffBuilder.MAX_PARAMETRIC, 48_000, { _, _ -> }, {})
+                        EqEditor(DspCoeffBuilder.CUSTOM_LAYOUT, gains, emptyList(), DspCoeffBuilder.MAX_PARAMETRIC, 48_000, com.aurora.music.data.EqCurve.MATCHED, {}, { _, _ -> }, {})
                         Spacer(Modifier.height(600.dp))
                     }
                 }

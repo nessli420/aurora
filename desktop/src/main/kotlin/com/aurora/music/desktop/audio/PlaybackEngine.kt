@@ -27,6 +27,8 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     val config: EngineConfig
     val beforeMeter: PcmLevelMeter
     val afterMeter: PcmLevelMeter
+    /** the level in dB SPL of a full scale sine with aurora's own volume all the way up, null when no calibration knows it. */
+    fun calibrate(fullScaleDb: Double?) = Unit
     var visualizer: VisualizerController?
 
     fun setQueue(songs: List<Song>, startIndex: Int = 0, startPositionMs: Long = 0, play: Boolean = true)

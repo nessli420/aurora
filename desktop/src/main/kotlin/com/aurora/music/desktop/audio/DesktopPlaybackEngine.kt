@@ -388,6 +388,11 @@ class DesktopPlaybackEngine(
         deliver { publish() }
     }
 
+    override fun calibrate(fullScaleDb: Double?) {
+        val level = if (fullScaleDb == null || master.volume <= 0) Double.NaN else fullScaleDb + 20 * kotlin.math.log10(master.volume)
+        chains.forEach { it.engine.fullScaleDb = level }
+    }
+
     override fun sleepFade(fadeMs: Int) = post {
         if (fadeMs > 0 && playWhenReady && phase != EnginePhase.IDLE && phase != EnginePhase.ENDED) master.sleepFade(framesFor(fadeMs))
         else {
@@ -420,6 +425,8 @@ class DesktopPlaybackEngine(
             val track = deck?.track
             if (output != null && track != null && (previous.bufferMs != config.bufferMs || !compatibleOutput(track))) {
                 closeOutput()
+                restartAtHeard()
+            } else if (deck?.chain?.format?.let { it.resampling && it.policy.resampler != config.outputRatePolicy.resampler } == true) {
                 restartAtHeard()
             } else {
                 deck?.chain?.format?.let { deck.chain.continueWith(it.copy(policy = config.outputRatePolicy)) }
@@ -1106,7 +1113,7 @@ class DesktopPlaybackEngine(
 
     private fun advanceTimeline(now: Long) {
         val frames = heard(now)
-        while (markers.isNotEmpty() && markers.first().frame <= frames) cross(markers.removeFirst())
+        while (markers.isNotEmpty() && markers.first().from <= frames) cross(markers.removeFirst())
         val marker = heardMarker
         val heardMs = if (marker != null && marker.msPerFrame > 0) positionOf(marker, frames) - marker.startMs else 0
         if (failures > 0 && heardMs >= 1_000 && marker?.entry?.uid != failedWhile) resetFailures()
@@ -1257,6 +1264,8 @@ class DesktopPlaybackEngine(
     private fun service(deck: Deck) {
         repeat(SERVICE_ROUNDS) {
             deck.fill()
+            val added = deck.takeDelay()
+            if (added != 0 && deck === primary) delayMarkers(deck, added)
             deck.failure?.let {
                 deck.failure = null
                 readFailed(deck, it)
@@ -1347,7 +1356,8 @@ class DesktopPlaybackEngine(
                 pendingReopen = PendingStart(incoming, reason, format)
                 deck.endInput()
             }
-            current.sourceRate == format.sourceRate && current.resampleRate == format.resampleRate && current.outputRate == format.outputRate ->
+            current.sourceRate == format.sourceRate && current.resampleRate == format.resampleRate && current.outputRate == format.outputRate &&
+                (!format.resampling || current.policy.resampler == format.policy.resampler) ->
                 addMarker(deck, deck.switchTo(incoming, format, gapFrames(format.sourceRate)), incoming, reason)
             else -> {
                 deck.pending = PendingStart(incoming, reason, format)
@@ -1478,7 +1488,7 @@ class DesktopPlaybackEngine(
         val format = checkNotNull(negotiated)
         val quantize = !blockUnity || fading != null || primary?.chain?.needsQuantization() == true
         lastQuantized = quantize
-        val mode = if (quantize) config.outputRatePolicy.ditherMode else OutputDitherMode.OFF
+        val mode = if (quantize) config.outputRatePolicy.ditherMode(format.encoding.pcm) else OutputDitherMode.OFF
         pendingLength = encoder.encode(mixBlock, format.encoding.pcm, format.encoding.bytesPerSample, mode, bytes)
         pendingOffset = 0
         afterMeter.observe(bytesView, 0, pendingLength, renderTimeUs())
@@ -1550,6 +1560,16 @@ class DesktopPlaybackEngine(
             beforeRate = track.rate
             beforeMeter.configure(PcmConstants.ENCODING_PCM_FLOAT, 2, track.rate)
         }
+    }
+
+    // what comes out of the deck from here on is that much older, so the position waits until the sound is there again
+    private fun delayMarkers(deck: Deck, added: Int) {
+        val from = deck.streamStart + deck.produced
+        val next = markers.indexOfFirst { it.from > from }.let { if (it < 0) markers.size else it }
+        for (i in next until markers.size) markers[i] = markers[i].later(added)
+        val playing = if (next > 0) markers[next - 1] else heardMarker
+        if (playing != null && playing.msPerFrame > 0) markers.add(next, playing.heldAt(from, added, positionOf(playing, from)))
+        renderMarker = renderMarker?.later(added)
     }
 
     private fun onDevice(event: DeviceEvent) {
@@ -1666,7 +1686,7 @@ class DesktopPlaybackEngine(
     private fun frameOf(ms: Long, rate: Int) = ms * rate / 1000
 
     private fun positionOf(marker: Marker, frames: Long): Long {
-        val position = marker.startMs + (maxOf(0L, frames - marker.frame) * marker.msPerFrame).toLong()
+        val position = maxOf(marker.leastMs, marker.startMs + (maxOf(0L, frames - marker.frame) * marker.msPerFrame).toLong())
         return if (marker.durationMs > 0) minOf(position, marker.durationMs) else position
     }
 
@@ -1720,8 +1740,8 @@ class DesktopPlaybackEngine(
                 resampling = report?.resampling == true,
                 gainApplied = !blockUnity,
                 level = marker?.let { m -> primary?.track?.takeIf { it.entry.uid == m.entry.uid }?.level(config.replayGain) ?: config.replayGain.level(m.entry.song.gainTags) },
-                ditherLabel = if (integer && lastQuantized && policy.ditherMode != OutputDitherMode.OFF)
-                    policy.ditherLabel(format!!.sampleRate) else null,
+                quantized = integer && lastQuantized,
+                ditherLabel = if (integer && lastQuantized) policy.ditherLabel(format!!.encoding.pcm, format.sampleRate) else null,
                 bitPerfect = integer && format!!.exclusive && !lastQuantized && report?.bitExact == true,
                 rateFallbackReason = format?.rateFallbackReason,
             ),
@@ -1744,8 +1764,14 @@ class DesktopPlaybackEngine(
         val info: StreamInfo?,
         val decoderName: String?,
         val reason: TransitionReason?,
+        // it counts from here on, and says no less than this
+        val from: Long = frame,
+        val leastMs: Long = 0,
     ) {
         fun frozenAt(positionMs: Long) = Marker(0, entry, positionMs, 0.0, durationMs, info, decoderName, null)
+        fun later(frames: Int) = Marker(frame + frames, entry, startMs, msPerFrame, durationMs, info, decoderName, reason, from + frames, leastMs)
+        fun heldAt(from: Long, frames: Int, positionMs: Long) =
+            Marker(frame + frames, entry, startMs, msPerFrame, durationMs, info, decoderName, null, from, positionMs)
     }
 
     private class Load(val entry: QueueEntry, @Volatile var positionMs: Long, @Volatile var track: OpenTrack?, @Volatile var goesOn: Boolean) {

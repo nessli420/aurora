@@ -57,6 +57,15 @@ class EngineSignalPathTest {
         assertNull(path.source.format?.bitDepth)
     }
 
+    @Test fun roundingWithoutDitherIsNamed() {
+        val output = OutputInfo("dac", "DAC", true, 44_100, OutputEncoding.S24, false)
+        val cd = flac.copy(sampleFormat = SourceSampleFormat(SampleKind.INTEGER, 16))
+        fun reasons(quantized: Boolean) = state(output, ProcessingFacts(dspActive = true, quantized = quantized), cd)
+            .signalPath(null, null, null, emptyList()).reasons
+        assertTrue("Samples are quantized to 24-bit integers" in reasons(true))
+        assertTrue(reasons(false).none { "quantized" in it })
+    }
+
     @Test fun aSurroundMixIsExplained() {
         val output = OutputInfo("dac", "DAC", true, 48_000, OutputEncoding.S24, false)
         val path = state(output, info = flac.copy(channels = 6)).signalPath(null, null, null, emptyList())

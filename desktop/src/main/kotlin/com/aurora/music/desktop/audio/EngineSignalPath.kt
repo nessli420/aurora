@@ -59,7 +59,7 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
             else "Playback speed ${speed}x changes tempo and pitch")
         levelText()?.let { add("$it is applied before processing") }
         if (processing.gainApplied) add("Volume or crossfade gain is applied")
-        if (!out.encoding.isFloat && (processing.ditherLabel != null || !fitsOutput)) {
+        if (!out.encoding.isFloat && (processing.quantized || !fitsOutput)) {
             add("Samples are quantized to ${out.encoding.validBits}-bit integers" + (processing.ditherLabel?.let { " with $it" } ?: ""))
         }
     }
@@ -105,7 +105,7 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
         resampling = SignalStage("Resampling", listOfNotNull(
             if (info.decimatedFrom > 0) "${info.decimatedFrom} → ${info.sampleRate} Hz · Decimated in the decoder" else null,
             processing.rateFallbackReason ?: when {
-                processing.resampling -> "${info.sampleRate} → ${out.sampleRate} Hz · Bandlimited SRC"
+                processing.resampling -> "${info.sampleRate} → ${out.sampleRate} Hz · Bandlimited SRC" + (report?.resamplerQuality?.let { ", ${it.label}" } ?: "")
                 info.decimatedFrom > 0 -> null
                 else -> "Following source rate"
             },

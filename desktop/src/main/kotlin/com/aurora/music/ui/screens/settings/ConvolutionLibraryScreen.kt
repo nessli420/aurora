@@ -243,7 +243,6 @@ private fun ImpulseDetails(entry: ImpulseLibraryEntry, enabled: Boolean, selecte
     val metadata = if (showingPrepared) entry.prepared!!.metadata else entry.sourceMetadata
     val targetRate = playbackRate ?: metadata.sampleRate
     val estimate = remember(metadata, targetRate) { ImpulseLibraryFiles.estimate(metadata, targetRate) }
-    val sourceSupported = metadata.frames <= ImpulseLibraryCodec.MAX_PREPARED_FRAMES
     var showSize by rememberSaveable(entry.id) { mutableStateOf(false) }
     var preview by remember(entry, showingPrepared) { mutableStateOf<ImpulsePreview?>(null) }
     var previewError by remember(entry, showingPrepared) { mutableStateOf<String?>(null) }
@@ -270,7 +269,7 @@ private fun ImpulseDetails(entry: ImpulseLibraryEntry, enabled: Boolean, selecte
                 val options = entry.prepared!!.preparation
                 Text(buildList {
                     add(appString(R.string.text_frames_fef602, (options.startFrame), (options.endFrameExclusive)))
-                    if (options.normalization != ImpulseNormalization.NONE) add(appString(R.string.text_peak_1_db_472a8a))
+                    if (options.normalization != ImpulseNormalization.NONE) add(options.normalization.label())
                     if (options.minimumPhase) add(appString(R.string.text_minimum_phase_500a84))
                     if (options.delayFrames > 0) add(appString(R.string.text_ms_delay_3db8d0, (impulseNumber(options.delayFrames * 1000.0 / metadata.sampleRate))))
                 }.joinToString(" · "),
@@ -281,10 +280,10 @@ private fun ImpulseDetails(entry: ImpulseLibraryEntry, enabled: Boolean, selecte
                 previewError != null -> Text(previewError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 else -> LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            if (!sourceSupported || !estimate.supported) Text(
-                if (!sourceSupported) appString(R.string.text_trim_this_response_before_selecting_it_c65802) else appString(R.string.text_too_long_at_khz_trim_first_79c65a, (impulseNumber(targetRate / 1000.0))),
+            if (!estimate.supported) Text(
+                appString(R.string.text_too_long_at_khz_trim_first_79c65a, (impulseNumber(targetRate / 1000.0))),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            Button(onClick = { onSelect(showingPrepared) }, enabled = enabled && selectedPath != assetPath && preview != null && sourceSupported && estimate.supported,
+            Button(onClick = { onSelect(showingPrepared) }, enabled = enabled && selectedPath != assetPath && preview != null && estimate.supported,
                 modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)) { Text(if (selectedPath == assetPath) appString(R.string.text_selected_9a976f) else appString(R.string.text_select_0fc8ec, (if (showingPrepared) appString(R.string.text_variant_cc91b1) else appString(R.string.text_original_c0a806)))) }
             OutlinedButton(onClick = { onExport(showingPrepared) }, enabled = enabled, modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)) { Text(appString(R.string.text_export_wav_f98f7d)) }
             OutlinedButton(onClick = onPrepare, enabled = enabled, modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)) { Text(appString(R.string.text_prepare_impulse_828a45)) }
