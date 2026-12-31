@@ -117,12 +117,14 @@ class LoudnessMeter(private val sampleRate: Int, private val channels: Int) {
     }
 }
 
-private class KWeighting(rate: Int) {
-    private val b0: Double; private val b1: Double; private val b2: Double; private val a1: Double; private val a2: Double
-    private val c1: Double; private val c2: Double
+internal class KWeighting(rate: Int) {
+    private var b0 = 0.0; private var b1 = 0.0; private var b2 = 0.0; private var a1 = 0.0; private var a2 = 0.0
+    private var c1 = 0.0; private var c2 = 0.0
     private var s1 = 0.0; private var s2 = 0.0; private var t1 = 0.0; private var t2 = 0.0
 
-    init {
+    init { configure(rate) }
+
+    fun configure(rate: Int) {
         // the 48 khz table of the standard, worked out for every rate
         val q = 0.7071752369554196; val k = tan(PI * 1681.974450955533 / rate); val a0 = 1 + k / q + k * k
         val high = 10.0.pow(3.999843853973347 / 20); val band = high.pow(0.4996667741545416)
@@ -130,6 +132,7 @@ private class KWeighting(rate: Int) {
         a1 = 2 * (k * k - 1) / a0; a2 = (1 - k / q + k * k) / a0
         val lowQ = 0.5003270373238773; val low = tan(PI * 38.13547087602444 / rate); val low0 = 1 + low / lowQ + low * low
         c1 = 2 * (low * low - 1) / low0; c2 = (1 - low / lowQ + low * low) / low0
+        reset()
     }
 
     fun process(input: Double): Double {
@@ -147,11 +150,15 @@ private class KWeighting(rate: Int) {
 }
 
 /** The top between the samples, four times as many of them, or two above 96 kHz. */
-private class TruePeak(rate: Int) {
-    private val taps = if (rate > 192_000) null else if (rate > 96_000) DOUBLE else FOURFOLD
+internal class TruePeak(rate: Int) {
+    private var taps = taps(rate)
     private val history = DoubleArray(HALF * 4)
     private var position = 0
+    // samples until the history is whole, for a sound that did not begin here
+    private var blind = 0
     var peak = 0.0; private set
+
+    fun configure(rate: Int) { taps = taps(rate) }
 
     fun add(value: Double) {
         val level = abs(value)
@@ -159,6 +166,7 @@ private class TruePeak(rate: Int) {
         val phases = taps ?: return
         history[position] = value; history[position + HALF * 2] = value
         position = (position + 1) % (HALF * 2)
+        if (blind > 0 && --blind > 0) return
         for (phase in phases) {
             var sum = 0.0
             for (i in phase.indices) sum += phase[i] * history[position + i]
@@ -166,9 +174,13 @@ private class TruePeak(rate: Int) {
             if (between > peak) peak = between
         }
     }
-    fun reset() { history.fill(0.0); position = 0; peak = 0.0 }
+    fun reset() { history.fill(0.0); position = 0; peak = 0.0; blind = 0 }
+    fun forget() { peak = 0.0 }
+    /** What follows comes from somewhere else, and nothing lies between it and the sample before. */
+    fun jump() { blind = HALF * 2 }
 
     private companion object {
+        fun taps(rate: Int) = if (rate > 192_000) null else if (rate > 96_000) DOUBLE else FOURFOLD
         const val HALF = 12
         val FOURFOLD = phases(4)
         val DOUBLE = phases(2)

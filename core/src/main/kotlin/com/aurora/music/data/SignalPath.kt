@@ -55,6 +55,10 @@ data class SignalPath(
     val device: SignalStage = SignalStage("Device"),
     val latency: SignalStage = SignalStage("Latency", "Processor, sink and downstream latency are not measured"),
     val measurements: AudioMeasurements? = null,
+    /** The first samples are still on their way, so what can be measured is not known yet. */
+    val opening: Boolean = false,
+    /** Effects of the system change the sound behind every measurement. */
+    val systemEffects: Boolean = false,
     /** Media3 AudioTrack underrun notifications for the primary player's lifetime; null elsewhere. */
     val audioTrackUnderruns: Long? = null,
     /** How often a desktop output ran dry while it played, since the app started; null where nothing tells. */

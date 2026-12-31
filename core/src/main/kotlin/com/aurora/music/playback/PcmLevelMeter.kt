@@ -1,6 +1,8 @@
 package com.aurora.music.playback
 
+import com.aurora.music.data.LiveLoudness
 import com.aurora.music.data.PcmLevels
+import com.aurora.music.playback.loudness.LiveLoudnessMeter
 import java.nio.ByteBuffer
 import kotlin.math.abs
 import kotlin.math.max
@@ -10,6 +12,8 @@ import kotlin.math.sqrt
 class PcmLevelMeter {
     val spectrum = PcmSpectrumTap()
     @Volatile var spectrumEnabled = true
+    // only there while somebody looks
+    @Volatile private var loudness: LiveLoudnessMeter? = null
     private var encoding = 0
     private var channels = 0
     private var rate = 0
@@ -48,11 +52,26 @@ class PcmLevelMeter {
             else -> 0
         }
         window = max(1, sampleRate / 10)
+        loudness?.formatStarts()
         reset()
     }
 
+    fun watchLoudness(on: Boolean) { if (on != (loudness != null)) loudness = if (on) LiveLoudnessMeter() else null }
+    fun startLoudnessOver() { loudness?.startOver() }
+    fun loudnessSnapshot(): LiveLoudness? = loudness?.snapshot()
+
+    /** On the audio thread: loudness counts anew [afterFrames] from here, or [withFormat] with the next [configure]. */
+    fun songStarts(afterFrames: Long = 0, withFormat: Boolean = false) { loudness?.songStarts(afterFrames, withFormat) }
+
+    /** On the audio thread: nothing more comes of the song that was measured. */
+    fun songOver() { loudness?.songOver() }
+
+    /** What follows doesn't join on to what was observed. */
+    fun jump() { loudness?.jump() }
+
     fun reset() {
         spectrum.reset()
+        jump()
         count = 0; frames = 0; fullScale = 0; invalid = 0
         peakL = 0.0; peakR = 0.0; sumL = 0.0; sumR = 0.0
         revision++
@@ -68,6 +87,8 @@ class PcmLevelMeter {
         var position = start
         var offsetFrames = 0
         val withSpectrum = spectrumEnabled
+        val live = loudness
+        live?.prepare(rate)
         val positiveMax = when (encoding) {
             PcmConstants.ENCODING_PCM_16BIT -> 32767.0 / 32768.0
             PcmConstants.ENCODING_PCM_24BIT -> 8388607.0 / 8388608.0
@@ -80,6 +101,7 @@ class PcmLevelMeter {
             if (!left.isFinite()) { invalid++; left = 0.0 }
             if (channels == 2 && !right.isFinite()) { invalid++; right = 0.0 }
             if (channels == 1) right = left
+            live?.add(left, right)
             if (withSpectrum) spectrum.observe(left, right, rate, if (presentationTimeUs == PcmConstants.TIME_UNSET) PcmConstants.TIME_UNSET
                 else presentationTimeUs + offsetFrames * 1_000_000L / rate)
             if (left >= positiveMax || left <= -1.0) fullScale++
