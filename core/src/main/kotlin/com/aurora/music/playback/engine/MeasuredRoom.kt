@@ -6,49 +6,38 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
-// a measured room response in place of the modelled reflections and tail; its direct sound is cut (the model supplies that).
-// each part starts one of its own blocks after the peak, so the block latency lands every reflection where it was measured,
-// and only the first reflections pay for the short blocks
-class MeasuredRoom private constructor(left: DoubleArray, right: DoubleArray, val energy: Double) {
-    private val early = PrecisionConvolver(left.copyOf(min(left.size, LATE_START)), right.copyOf(min(right.size, LATE_START)), BLOCK)
-    private val late = if (left.size <= LATE_START) null
-        else PrecisionConvolver(left.copyOfRange(LATE_START, left.size), right.copyOfRange(LATE_START, right.size), LATE_BLOCK)
-    private val lateIn = DoubleArray(LATE_BLOCK * 2)
-    private val lateOut = DoubleArray(LATE_BLOCK * 2)
-    private var latePos = 0
-    val frames = left.size + BLOCK
+// a measured room without its direct sound (the model supplies that). it starts one block late, which makes up for the block latency
+class MeasuredRoom private constructor(paths: List<DoubleArray>, val energy: Double) {
+    // a recording with one source hears both speakers from there, one with two keeps them apart
+    private val sources = if (paths.size == 4) 2 else 1
+    private val mono = paths.size == 1
+    private val convolver = if (sources == 2) PrecisionConvolver(paths[0], paths[3], BLOCK, paths[1], paths[2])
+        else PrecisionConvolver(paths[0], DoubleArray(1), BLOCK, if (mono) null else paths[1])
+    private val feed = DoubleArray(BLOCK * 2)
+    val frames = paths.first().size + BLOCK
+    /** makes it as loud as the modelled rooms. */
+    val level = 1 / sqrt(energy)
 
     // one block in, and out comes what the room plays during the next one
     fun process(input: DoubleArray, output: DoubleArray) {
-        early.queueInput(input, 0, BLOCK)
-        early.readOutput(output, 0, BLOCK)
-        if (late == null) return
-        System.arraycopy(input, 0, lateIn, latePos * 2, BLOCK * 2)
-        latePos += BLOCK
-        if (latePos == LATE_BLOCK) {
-            late.queueInput(lateIn, 0, LATE_BLOCK)
-            late.readOutput(lateOut, 0, LATE_BLOCK)
-            latePos = 0
-        }
-        for (i in 0 until BLOCK * 2) output[i] += lateOut[latePos * 2 + i]
+        if (sources == 1) for (i in 0 until BLOCK) feed[i * 2] = (input[i * 2] + input[i * 2 + 1]) * 0.5
+        convolver.queueInput(if (sources == 1) feed else input, 0, BLOCK)
+        convolver.readOutput(output, 0, BLOCK)
+        if (mono) for (i in 0 until BLOCK) output[i * 2 + 1] = output[i * 2]
     }
 
-    fun reset() {
-        early.reset(); late?.reset()
-        lateOut.fill(0.0); latePos = 0
-    }
+    fun reset() = convolver.reset()
 
     companion object {
         const val BLOCK = 128
-        private const val LATE_BLOCK = 2048
-        private const val LATE_START = LATE_BLOCK - BLOCK
         private const val DIRECT_SEC = 0.0025
         private const val INAUDIBLE = 1e-4
 
         fun prepare(impulse: ImpulseResponse, rate: Int): MeasuredRoom {
             val from = impulse.sampleRate
-            val paths = impulse.matrixChannels().let { listOf(it.first(), it.last()) }
+            val paths = impulse.matrixChannels()
             val (direct, peak) = peakOf(paths, 0)
             require(peak > 0) { "Impulse response is silent" }
             val (_, loudest) = peakOf(paths, direct + (max(DIRECT_SEC, BLOCK.toDouble() / rate) * from).toInt() + 1)
@@ -75,10 +64,11 @@ class MeasuredRoom private constructor(left: DoubleArray, right: DoubleArray, va
                 require(n > 0) { "Impulse response has no room after its direct sound" }
                 return DoubleArray(n) { i -> path[at + BLOCK + i] * ((i - quiet).toDouble() / fade).coerceIn(0.0, 1.0) }
             }
-            val l = trim(room[0]); val r = trim(room[1])
-            val energy = (musicEnergy(l, rate) + musicEnergy(r, rate)) / 2
+            val trimmed = room.map(::trim)
+            // what one side hears of the same music from all sources
+            val energy = trimmed.sumOf { musicEnergy(it, rate) } / minOf(2, trimmed.size)
             require(energy > 0) { "Impulse response has no room after its direct sound" }
-            return MeasuredRoom(l, r, energy)
+            return MeasuredRoom(trimmed, energy)
         }
 
         private fun peakOf(paths: List<DoubleArray>, from: Int): Pair<Int, Double> {

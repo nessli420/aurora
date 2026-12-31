@@ -1,5 +1,7 @@
 package com.aurora.music.playback.engine
 
+import com.aurora.music.data.CrossfeedModel
+import com.aurora.music.data.EqCurve
 import com.aurora.music.data.FilterType
 import com.aurora.music.data.ParamBandCodec
 import com.aurora.music.playback.DspBand
@@ -19,7 +21,7 @@ class PrecisionDspCoefficients internal constructor(
     val preampLin: Double,
     val balL: Double, val balR: Double, val width: Double, val satDrive: Double,
     val delayL: Int, val delayR: Int, val trimL: Double, val trimR: Double,
-    val crossfeedAmt: Double, val crossfeedLpfA: Double, val crossfeedDelay: Int,
+    val crossfeedAmt: Double, val crossfeedLpfA: Double, val crossfeedDelay: Int, val crossfeed: CrossfeedCoefficients,
     val compEnabled: Boolean, val compThreshLin: Double, val compRatio: Double,
     val compAtt: Double, val compRel: Double,
 ) {
@@ -43,10 +45,10 @@ object PrecisionDspCoeffBuilder {
         val bank = Array(DspCoeffBuilder.TOTAL_BIQUADS) { BiquadCoefficients.IDENTITY }
         for (i in 0 until DspCoeffBuilder.MAX_GRAPHIC) {
             if (i < frequencies.size) bank[i] = band(0, frequencies[i].toDouble(),
-                p.graphic.getOrElse(i) { 0f }.toDouble(), graphicQ, sampleRate)
+                p.graphic.getOrElse(i) { 0f }.toDouble(), graphicQ, sampleRate, p.curve)
         }
         p.parametric.take(DspCoeffBuilder.MAX_PARAMETRIC).forEachIndexed { index, b ->
-            cascade(b, sampleRate).forEachIndexed { section, coefficient ->
+            cascade(b, sampleRate, p.curve).forEachIndexed { section, coefficient ->
                 bank[DspCoeffBuilder.MAX_GRAPHIC + index * DspCoeffBuilder.MAX_SECTIONS_PER_BAND + section] = coefficient
             }
         }
@@ -61,9 +63,10 @@ object PrecisionDspCoeffBuilder {
             delayL = (p.delayLeftMs / 1000f * sampleRate).toInt().coerceIn(0, DspCoeffBuilder.MAX_CHANNEL_DELAY),
             delayR = (p.delayRightMs / 1000f * sampleRate).toInt().coerceIn(0, DspCoeffBuilder.MAX_CHANNEL_DELAY),
             trimL = dbToLin(p.trimLeftDb.toDouble()), trimR = dbToLin(p.trimRightDb.toDouble()),
-            crossfeedAmt = p.crossfeed.toDouble().coerceIn(0.0, 1.0) * 0.5,
+            crossfeedAmt = if (p.crossfeedModel == CrossfeedModel.CLASSIC) p.crossfeed.toDouble().coerceIn(0.0, 1.0) * 0.5 else 0.0,
             crossfeedLpfA = exp(-2.0 * PI * 700.0 / sampleRate),
             crossfeedDelay = (0.0003f * sampleRate).toInt().coerceIn(1, DspCoeffBuilder.MAX_CROSSFEED_DELAY),
+            crossfeed = CrossfeedCoefficients.of(p.crossfeedModel, p.crossfeed.toDouble().coerceIn(0.0, 1.0), sampleRate),
             compEnabled = p.compEnabled, compThreshLin = dbToLin(p.compThreshDb.toDouble()),
             compRatio = p.compRatio.toDouble().coerceAtLeast(1.0),
             compAtt = envelope(0.010, sampleRate), compRel = envelope(0.20, sampleRate),
@@ -71,10 +74,16 @@ object PrecisionDspCoeffBuilder {
     }
 
     /** Out-of-band filters bypass. Keep gain-zero graphic pole histories for live-update parity. */
-    fun band(type: Int, frequencyHz: Double, gainDb: Double, q: Double, sampleRate: Int): BiquadCoefficients {
+    fun band(type: Int, frequencyHz: Double, gainDb: Double, q: Double, sampleRate: Int,
+        curve: EqCurve = EqCurve.COMPATIBLE): BiquadCoefficients {
         require(sampleRate in 8_000..768_000)
         require(frequencyHz.isFinite() && gainDb.isFinite() && q.isFinite() && q > 0.0)
         if (frequencyHz <= 0.0 || frequencyHz >= sampleRate / 2.0) return BiquadCoefficients.IDENTITY
+        val compatible = bilinear(type, frequencyHz, gainDb, q, sampleRate)
+        return if (curve == EqCurve.COMPATIBLE) compatible else MatchedFilter.design(type, frequencyHz, gainDb, q, sampleRate, compatible)
+    }
+
+    private fun bilinear(type: Int, frequencyHz: Double, gainDb: Double, q: Double, sampleRate: Int): BiquadCoefficients {
         val a = 10.0.pow(gainDb / 40.0)
         val omega = 2.0 * PI * frequencyHz / sampleRate
         val cosine = cos(omega)
@@ -122,7 +131,7 @@ object PrecisionDspCoeffBuilder {
         }
     }
 
-    fun cascade(b: DspBand, sampleRate: Int): List<BiquadCoefficients> {
+    fun cascade(b: DspBand, sampleRate: Int, curve: EqCurve = EqCurve.COMPATIBLE): List<BiquadCoefficients> {
         require(sampleRate in 8_000..768_000)
         val type = FilterType.fromLegacy(b.type)
         require(b.order in type.orders && b.freqHz.isFinite() && b.gainDb.isFinite() && b.q.isFinite())
@@ -136,8 +145,8 @@ object PrecisionDspCoeffBuilder {
         val frequency = b.freqHz.toDouble()
         val q = b.q.toDouble().coerceAtLeast(.1)
         val sections = when (type) {
-            FilterType.TILT -> listOf(band(1, frequency, -b.gainDb.toDouble() / 2, q, sampleRate),
-                band(2, frequency, b.gainDb.toDouble() / 2, q, sampleRate))
+            FilterType.TILT -> listOf(band(1, frequency, -b.gainDb.toDouble() / 2, q, sampleRate, curve),
+                band(2, frequency, b.gainDb.toDouble() / 2, q, sampleRate, curve))
             FilterType.BUTTERWORTH_LOW_PASS, FilterType.BUTTERWORTH_HIGH_PASS,
             FilterType.LINKWITZ_RILEY_LOW_PASS, FilterType.LINKWITZ_RILEY_HIGH_PASS -> {
                 val linkwitz = type == FilterType.LINKWITZ_RILEY_LOW_PASS || type == FilterType.LINKWITZ_RILEY_HIGH_PASS
@@ -145,12 +154,13 @@ object PrecisionDspCoeffBuilder {
                 val highPass = type == FilterType.BUTTERWORTH_HIGH_PASS || type == FilterType.LINKWITZ_RILEY_HIGH_PASS
                 val prototype = List(order / 2) { i ->
                     val sectionQ = 1.0 / (2.0 * cos(PI * (2 * i + 1) / (2 * order)))
-                    band(if (highPass) 4 else 3, frequency, 0.0, sectionQ, sampleRate)
+                    // a low and a high pass of this kind only add up to a flat sum as bilinear filters
+                    band(if (highPass) 4 else 3, frequency, 0.0, sectionQ, sampleRate, if (linkwitz) EqCurve.COMPATIBLE else curve)
                 }
                 if (linkwitz) prototype + prototype else prototype
             }
             else -> listOf(if (type.hasGain && b.gainDb == 0f) BiquadCoefficients.IDENTITY
-                else band(type.code, frequency, b.gainDb.toDouble(), q, sampleRate))
+                else band(type.code, frequency, b.gainDb.toDouble(), q, sampleRate, curve))
         }
         require(sections.all { c ->
             listOf(c.b0, c.b1, c.b2, c.a1, c.a2).all { it.isFinite() } &&

@@ -7,17 +7,26 @@ data class OutputRatePolicy(
     val fixedRate: Int = 48_000,
     val preserveFamily: Boolean = true,
     val maximumRate: Int = 192_000,
-    val tpdfDither: Boolean = false,
-    val noiseShaping: Boolean? = false,
+    val dither: DitherChoice = DitherChoice.AUTOMATIC,
+    val resampler: ResamplerQuality = ResamplerQuality.HIGH,
 ) {
-    val ditherMode: OutputDitherMode get() = when {
-        !tpdfDither -> OutputDitherMode.OFF
-        noiseShaping == true -> OutputDitherMode.NOISE_SHAPED
-        else -> OutputDitherMode.TPDF
+    /** what changed samples get on their way into [encoding]. Automatic only covers up the steps of 16 bits. */
+    fun ditherMode(encoding: PcmEncoding): OutputDitherMode = if (encoding.integerBits == 0) OutputDitherMode.OFF else when (dither) {
+        DitherChoice.AUTOMATIC -> if (encoding.integerBits <= 16) OutputDitherMode.TPDF else OutputDitherMode.OFF
+        DitherChoice.OFF -> OutputDitherMode.OFF
+        DitherChoice.TPDF -> OutputDitherMode.TPDF
+        DitherChoice.NOISE_SHAPED -> OutputDitherMode.NOISE_SHAPED
     }
 
-    fun ditherLabel(sampleRate: Int): String = if (ditherMode == OutputDitherMode.NOISE_SHAPED &&
-        sampleRate >= NoiseShapedDither.MIN_SHAPED_RATE) "First-order noise-shaped dither" else "TPDF dither"
+    fun ditherLabel(encoding: PcmEncoding, sampleRate: Int): String? = when (ditherMode(encoding)) {
+        OutputDitherMode.OFF -> null
+        OutputDitherMode.TPDF -> "TPDF dither"
+        OutputDitherMode.NOISE_SHAPED -> when {
+            sampleRate < NoiseShapedDither.MIN_SHAPED_RATE -> "TPDF dither"
+            sampleRate < NoiseCurve.ULTRASONIC_RATE -> "9th-order noise-shaped dither (hearing-weighted)"
+            else -> "9th-order noise-shaped dither (noise moved above 20 kHz)"
+        }
+    }
 }
 
 data class OutputRateDecision(val sampleRate: Int, val fallbackReason: String? = null)

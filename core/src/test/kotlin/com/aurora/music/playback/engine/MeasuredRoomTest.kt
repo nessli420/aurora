@@ -2,12 +2,17 @@ package com.aurora.music.playback.engine
 
 import com.aurora.music.playback.ImpulseResponse
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
 
 class MeasuredRoomTest {
+    @get:Rule val folder = TemporaryFolder()
     private val block = MeasuredRoom.BLOCK
 
     // what the room plays, from the first frame of the input on
@@ -40,6 +45,38 @@ class MeasuredRoomTest {
         assertArrayEquals(expected, play(room, input, expected.size), 1e-9)
         room.reset()
         assertArrayEquals("nothing stays behind after a seek", expected, play(room, input, expected.size), 1e-9)
+    }
+
+    private fun matrix(vararg paths: FloatArray): ImpulseResponse {
+        val frames = paths.first().size
+        val wav = ByteBuffer.allocate(44 + frames * 16).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put("RIFF".toByteArray()); putInt(36 + frames * 16); put("WAVEfmt ".toByteArray()); putInt(16)
+            putShort(3); putShort(4); putInt(48_000); putInt(48_000 * 16); putShort(16); putShort(32)
+            put("data".toByteArray()); putInt(frames * 16)
+            for (i in 0 until frames) for (path in paths) putFloat(path[i])
+        }
+        return ImpulseResponse.loadWavResult(folder.newFile().apply { writeBytes(wav.array()) }).getOrThrow()
+    }
+
+    @Test fun aRoomRecordedWithTwoSpeakersKeepsThemApart() {
+        fun path(direct: Float, echo: Int, gain: Float) = FloatArray(3_000).also { it[100] = direct; it[100 + echo] = gain }
+        val impulse = matrix(path(1f, 500, .4f), path(.5f, 600, .2f), path(.4f, 700, .1f), path(.9f, 800, .3f))
+        val room = MeasuredRoom.prepare(impulse, 48_000)
+        fun heard(input: Int, output: Int): Pair<Int, Double> {
+            val x = DoubleArray(block * 2); val y = DoubleArray(block * 2); val all = DoubleArray(2_048)
+            room.reset()
+            for (start in 0 until 2_048 step block) {
+                x.fill(0.0); if (start == 0) x[input] = 1.0
+                room.process(x, y)
+                for (i in 0 until block) if (start + block + i < all.size) all[start + block + i] = y[i * 2 + output]
+            }
+            return all.indices.maxBy { abs(all[it]) }.let { it to all[it] }
+        }
+        for ((route, expected) in listOf((0 to 0) to (500 to .4), (1 to 1) to (800 to .3), (0 to 1) to (600 to .2), (1 to 0) to (700 to .1))) {
+            val (at, gain) = heard(route.first, route.second)
+            assertEquals("from ${route.first} to ${route.second}", expected.first, at)
+            assertEquals(expected.second, gain, 1e-6)
+        }
     }
 
     @Test fun reflectionsKeepTheirPlaceAtEverySampleRate() {

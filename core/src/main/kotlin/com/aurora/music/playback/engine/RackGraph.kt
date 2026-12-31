@@ -27,6 +27,8 @@ internal class ParallelSchedule(rack: ProcessingRack, private val format: AudioS
     val convolutionActive: Boolean
     val supportsInputTailHandover: Boolean
     var relativeVolume = 1.0
+    var volumeFraction = Double.NaN
+    var fullScaleDb = Double.NaN
     private var inputCount = 0
     private var ready = false
     private var ended = false
@@ -127,7 +129,7 @@ internal class ParallelSchedule(rack: ProcessingRack, private val format: AudioS
             block.begin(OUTPUT_FRAMES, nextTime, nextFrame); mix(connections[index], block)
             if (!node.bypass && node.wet > 0.0) {
                 if (node.blends) { block.samples.copyInto(wetScratch); dryDelays[index].process(wetScratch, OUTPUT_FRAMES) }
-                node.volume = relativeVolume; node.process(block)
+                node.volume = relativeVolume; node.volumeFraction = volumeFraction; node.fullScaleDb = fullScaleDb; node.process(block)
                 if (node.blends) for (i in 0 until block.sampleCount) if (node.affectsChannel(i and 1))
                     block.samples[i] = wetScratch[i] * (1 - node.wet) + block.samples[i] * node.wet
             }

@@ -4,6 +4,9 @@ import com.aurora.music.data.*
 import kotlin.math.*
 
 internal interface AdvancedRackKernel {
+    var fullScaleDb: Double
+        get() = Double.NaN
+        set(value) = Unit
     fun process(block: AudioBlock, volume: Double = 1.0)
     fun reset()
     fun copyStateFrom(previous: AdvancedRackKernel) = Unit

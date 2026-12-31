@@ -4,6 +4,8 @@ import com.aurora.music.data.ProcessingPresetBundle
 import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.engine.SamplePrecision
 import com.aurora.music.playback.engine.BandlimitedResampler
+import com.aurora.music.playback.engine.ConvolutionSpectra
+import com.aurora.music.playback.engine.PrecisionConvolver
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -58,10 +60,10 @@ object ImpulseLibraryFiles {
         require(targetSampleRate in 8_000..768_000) { "Invalid output sample rate." }
         require(blockSize in 16..4096 && blockSize and (blockSize - 1) == 0) { "Invalid convolution block size." }
         val frames = BandlimitedResampler.impulseFrames(metadata.frames, metadata.sampleRate, targetSampleRate).coerceAtLeast(1)
-        val partitions = ((frames + blockSize - 1) / blockSize).toInt()
-        val paths = if (metadata.channels == 4) 4 else 2
-        return ImpulseResourceEstimate(targetSampleRate, frames, frames <= ImpulseLibraryCodec.MAX_PREPARED_FRAMES,
-            frames * paths * 8, partitions, partitions.toLong() * paths * 4 * (2 * blockSize) * 8,
+        // four paths take the room of two stereo stages in a rack
+        val longest = PrecisionConvolver.MAX_IR_FRAMES / if (metadata.channels == 4) 2 else 1
+        return ImpulseResourceEstimate(targetSampleRate, frames, frames <= longest,
+            frames * maxOf(2, metadata.channels) * 8, ConvolutionSpectra.bytes(frames, metadata.channels, blockSize),
             BandlimitedResampler.impulseDelayFrames(metadata.sampleRate, targetSampleRate))
     }
 
@@ -79,8 +81,9 @@ object ImpulseLibraryFiles {
         require(loaded.metadata == expectedMetadata) { "Impulse metadata does not match its file." }
         if (variant != null) {
             val expected = preparedSamples(selected(entry, false), variant.preparation)
-            // minimum phase goes through ln, exp, sin and cos, whose last bits differ between a phone and a computer
-            val tolerance = if (variant.preparation.minimumPhase) loaded.metadata.peak * 1e-5 else 0.0
+            // ln, exp, sin and cos differ in their last bits between a phone and a computer
+            val calculated = variant.preparation.run { minimumPhase || softEdges || normalization == ImpulseNormalization.LOUDEST_TONE_0_DB }
+            val tolerance = if (calculated) loaded.metadata.peak * 1e-5 else 0.0
             require(abs(expected.metadata.peak - loaded.metadata.peak) <= tolerance && expected.metadata.copy(peak = loaded.metadata.peak) == loaded.metadata &&
                 expected.delayFrames == loaded.impulse.alignmentFrames && expected.channels.zip(loaded.impulse.matrixChannels()).all { (a, b) ->
                     a.size == b.size && a.indices.all { abs(a[it] - b[it]) <= tolerance }
@@ -119,17 +122,25 @@ object ImpulseLibraryFiles {
 
     private fun preparedSamples(source: Loaded, preparation: ImpulsePreparation): PreparedSamples {
         ImpulseLibraryCodec.validatePreparation(preparation, source.metadata)
-        val channels = source.impulse.matrixChannels().map { original ->
-            val trimmed = original.copyOfRange(preparation.startFrame, preparation.endFrameExclusive)
-            val phased = if (preparation.minimumPhase) MinimumPhaseImpulse.convert(trimmed) else trimmed
-            DoubleArray(phased.size + preparation.delayFrames).also { phased.copyInto(it, preparation.delayFrames) }
+        val originals = source.impulse.matrixChannels()
+        val trimmed = originals.map { it.copyOfRange(preparation.startFrame, preparation.endFrameExclusive) }
+        if (preparation.softEdges) ImpulseShaping.soften(originals, trimmed, preparation.startFrame, source.metadata.sampleRate)
+        val phased = when {
+            !preparation.minimumPhase -> trimmed
+            preparation.keepTiming && trimmed.size == 4 -> ImpulseShaping.minimumPhase(trimmed, source.metadata.sampleRate)
+            else -> trimmed.map(MinimumPhaseImpulse::convert)
         }
+        val channels = phased.map { path -> DoubleArray(path.size + preparation.delayFrames).also { path.copyInto(it, preparation.delayFrames) } }
         val maximum = peak(channels)
         val gain = when (preparation.normalization) {
             ImpulseNormalization.NONE -> 1.0
             ImpulseNormalization.PEAK_MINUS_1_DB -> {
                 require(maximum > 0.0) { "Cannot normalize a silent trim." }
                 NORMALIZED_PEAK / maximum
+            }
+            ImpulseNormalization.LOUDEST_TONE_0_DB -> {
+                require(maximum > 0.0) { "Cannot normalize a silent trim." }
+                1.0 / ImpulseShaping.loudestTone(channels)
             }
         }
         for (channel in channels) for (i in channel.indices) channel[i] = (channel[i] * gain).toFloat().toDouble()

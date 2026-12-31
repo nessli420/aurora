@@ -66,10 +66,12 @@ interface DspSettings {
     suspend fun setDspGraphicBands(v: List<Float>): Preferences
     suspend fun setDspGraphic(layout: Int, bands: List<Float>): Preferences
     suspend fun setDspParametric(v: List<ParamBand>): Preferences
+    suspend fun setDspEqCurve(v: EqCurve): Preferences
     suspend fun setDspPreamp(v: Float): Preferences
     suspend fun setDspBalance(v: Float): Preferences
     suspend fun setDspWidth(v: Float): Preferences
     suspend fun setDspCrossfeed(v: Float): Preferences
+    suspend fun setDspCrossfeedModel(v: CrossfeedModel): Preferences
     suspend fun setDspLimiterEnabled(v: Boolean): Preferences
     suspend fun setDspCeiling(v: Float): Preferences
     suspend fun setDspCompEnabled(v: Boolean): Preferences
@@ -174,6 +176,7 @@ internal class DspSettingsStore(
             if (key != null && (key in rules.manual || rules.enabled && rules.bindings.any { it.routeKey == key })) return@edit
             if (p[Keys.PROCESSING_RACK]?.let(editor::decodeRack)?.enabled == true) { result = DeviceEqResult.RACK_IS_ON; return@edit }
             p[Keys.DSP_PARAMETRIC] = ParamBandCodec.encodePreference(binding.bands)
+            p[Keys.DSP_EQ_CURVE] = (binding.curve ?: EqCurve.COMPATIBLE).name
             p[Keys.DSP_PREAMP] = binding.preampDb
             p[Keys.DSP_MODE] = DspMode.CUSTOM
             p[Keys.AUTOEQ_PROFILE] = binding.profileName
@@ -248,6 +251,8 @@ internal class DspSettingsStore(
         val bands = ParamBandCodec.encodePreference(correction.bands)
         editor.editManualProcessing(strict) { p ->
             p[Keys.DSP_PARAMETRIC] = bands
+            // these profiles are made with the bilinear filters
+            p[Keys.DSP_EQ_CURVE] = EqCurve.COMPATIBLE.name
             p[Keys.DSP_PREAMP] = correction.preampDb
             p[Keys.DSP_MODE] = DspMode.CUSTOM
             p[Keys.AUTOEQ_PROFILE] = name
@@ -266,7 +271,7 @@ internal class DspSettingsStore(
             require(expected.route.bindsDeviceEq) { "This output bypasses local processing." }
             strict.edit { p ->
                 require(editor.processingRoutes.current == expected) { "The output changed. Try again." }
-                val binding = EqBinding(key, expected.route.label, profile, preampDb, bands)
+                val binding = EqBinding(key, expected.route.label, profile, preampDb, bands, readEqCurve(p))
                 p[Keys.EQ_BINDINGS] = gson.toJson(editor.parseBindings(p[Keys.EQ_BINDINGS]).filterNot { it.deviceKey == key } + binding)
                 p[Keys.AUTOEQ_SWITCH] = true
                 val rules = ProcessingRouteCodec.decode(p[Keys.PROCESSING_ROUTES]).getOrThrow()
@@ -348,13 +353,13 @@ internal class DspSettingsStore(
         if (moved.any { ParsedEq(it.preampDb, it.bands).isInEqualizer(p) }) clearEqualizer(p, route)
         all.copy(enabled = all.enabled || moved.isNotEmpty(), devices = all.devices + moved.map {
             DeviceCorrection(it.deviceKey, it.deviceLabel, HeadphoneCorrectionCodec.validate(HeadphoneCorrection(
-                it.profileName.ifBlank { it.deviceLabel }.ifBlank { "EQ" }, ParsedEq(it.preampDb, playable(it.bands)))))
+                it.profileName.ifBlank { it.deviceLabel }.ifBlank { "EQ" }, ParsedEq(it.preampDb, playable(it.bands)), curve = it.curve ?: EqCurve.COMPATIBLE)))
         })
     }
 
     override suspend fun useActiveEqAsCorrection(): Result<Unit> = impulseResult { outputInUse() }.fold({ route -> editCorrections { p, all ->
         val correction = HeadphoneCorrection(p[Keys.AUTOEQ_PROFILE].orEmpty(),
-            ParsedEq(p[Keys.DSP_PREAMP] ?: 0f, playable(ParamBandCodec.decodePreference(p[Keys.DSP_PARAMETRIC]))))
+            ParsedEq(p[Keys.DSP_PREAMP] ?: 0f, playable(ParamBandCodec.decodePreference(p[Keys.DSP_PARAMETRIC]))), curve = readEqCurve(p))
         removeBindings(p, route)
         clearEqualizer(p, route)
         all.pinned(route, correction).copy(enabled = true)
@@ -375,18 +380,26 @@ internal class DspSettingsStore(
             if (rack?.enabled == true) p[Keys.PROCESSING_RACK] = ProcessingRackCodec.encode(rack.copy(enabled = false))
         }
     }
-    override suspend fun setDspGraphicBands(v: List<Float>) = editor.editManualProcessing { it[Keys.DSP_GRAPHIC] = v.joinToString(",") }
+    override suspend fun setDspGraphicBands(v: List<Float>) = editor.editManualProcessing { keepCurve(it); it[Keys.DSP_GRAPHIC] = v.joinToString(",") }
     override suspend fun setDspGraphic(layout: Int, bands: List<Float>) = editor.editManualProcessing {
+        keepCurve(it)
         it[Keys.DSP_GRAPHIC_LAYOUT] = layout
         it[Keys.DSP_GRAPHIC] = bands.joinToString(",")
     }
     override suspend fun setDspParametric(v: List<ParamBand>) = editor.editManualProcessing {
+        keepCurve(it)
         it[Keys.DSP_PARAMETRIC] = ParamBandCodec.encodePreference(v)
     }
+    override suspend fun setDspEqCurve(v: EqCurve) = editor.editManualProcessing { it[Keys.DSP_EQ_CURVE] = v.name }
+    private fun keepCurve(p: MutablePreferences) { p[Keys.DSP_EQ_CURVE] = readEqCurve(p).name }
     override suspend fun setDspPreamp(v: Float) = editor.editManualProcessing { it[Keys.DSP_PREAMP] = v }
     override suspend fun setDspBalance(v: Float) = editor.editManualProcessing { it[Keys.DSP_BALANCE] = v }
     override suspend fun setDspWidth(v: Float) = editor.editManualProcessing { it[Keys.DSP_WIDTH] = v }
-    override suspend fun setDspCrossfeed(v: Float) = editor.editManualProcessing { it[Keys.DSP_CROSSFEED] = v }
+    override suspend fun setDspCrossfeed(v: Float) = editor.editManualProcessing {
+        it[Keys.DSP_CROSSFEED_MODEL] = readCrossfeedModel(it).name
+        it[Keys.DSP_CROSSFEED] = v
+    }
+    override suspend fun setDspCrossfeedModel(v: CrossfeedModel) = editor.editManualProcessing { it[Keys.DSP_CROSSFEED_MODEL] = v.name }
     override suspend fun setDspLimiterEnabled(v: Boolean) = editor.editManualProcessing { it[Keys.DSP_LIMITER] = v }
     override suspend fun setDspCeiling(v: Float) = editor.editManualProcessing { it[Keys.DSP_CEILING] = v }
     override suspend fun setDspCompEnabled(v: Boolean) = editor.editManualProcessing { it[Keys.DSP_COMP] = v }

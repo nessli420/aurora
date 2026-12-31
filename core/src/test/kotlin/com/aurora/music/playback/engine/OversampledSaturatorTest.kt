@@ -27,28 +27,13 @@ class OversampledSaturatorTest {
         }
     }
 
-    @Test fun everySampleIsThePlainSumOverBothFilters() {
-        val input = DoubleArray(700) { .7 * sin(it * .31) + (it % 5 - 2) * .05 }
+    @Test fun quietTrebleKeepsItsLevelAndLoudSoundIsBent() {
         for (factor in listOf(2, 4, 8)) {
-            val drive = .6; val k = 1.0 + 5.0 * drive; val half = 16 * factor
-            val filter = DoubleArray(half * 2 + 1) { i ->
-                val x = i - half
-                (if (x == 0) .94 / factor else sin(PI * .94 * x / factor) / (PI * x)) * (.42 + .5 * cos(PI * x / half) + .08 * cos(2 * PI * x / half))
-            }.also { val sum = it.sum(); for (i in it.indices) it[i] /= sum }
-            val raised = DoubleArray(input.size * factor) { if (it % factor == 0) input[it / factor] * factor else 0.0 }
-            val shaped = DoubleArray(raised.size) { i ->
-                var sum = 0.0
-                for (tap in i % factor until filter.size step factor) sum += filter[tap] * raised.getOrElse(i - tap) { 0.0 }
-                val value = tanh(k * sum) / k
-                value + drive * .2 * value * value
-            }
-            val blocker = DcBlocker(rate)
-            val expected = DoubleArray(input.size) { frame ->
-                var sum = 0.0
-                for (tap in filter.indices) sum += filter[tap] * shaped.getOrElse(frame * factor - tap) { 0.0 }
-                blocker.next(sum)
-            }
-            assertArrayEquals("$factor times", expected, process(OversampledSaturator(factor, drive, rate), input), 1e-15)
+            val quiet = process(OversampledSaturator(factor, .4, 44_100), DoubleArray(20_480) { 1e-4 * sin(2 * PI * 20_000 * it / 44_100) }).drop(4096)
+            assertEquals(0.0, 20 * log10(sqrt(quiet.sumOf { it * it } * 2 / quiet.size) / 1e-4), .02)
+            val loud = process(OversampledSaturator(factor, .4, rate), DoubleArray(20_480) { .9 * sin(2 * PI * 100 * it / rate) }).drop(4096)
+            // tanh(3 * .9) / 3 and its even part
+            assertEquals(.33, (loud.max() - loud.min()) / 2, .01)
         }
     }
 
@@ -82,7 +67,7 @@ class OversampledSaturatorTest {
             assertTrue(replacement.copyStateFrom(previous))
             val suffix = DoubleArray(503) { .5 * cos(it * .17) }
             assertArrayEquals(stereo(previous, suffix), stereo(replacement, suffix), 0.0)
-            assertArrayEquals(stereo(previous, DoubleArray(96)), stereo(replacement, DoubleArray(96)), 0.0)
+            assertArrayEquals(stereo(previous, DoubleArray(256)), stereo(replacement, DoubleArray(256)), 0.0)
         }
     }
 

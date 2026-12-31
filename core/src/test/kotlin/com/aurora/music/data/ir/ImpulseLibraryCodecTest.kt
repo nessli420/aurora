@@ -21,9 +21,9 @@ class ImpulseLibraryCodecTest {
     @Test fun rejectsUnknownMissingDuplicateWronglyTypedAndTrailingFields() {
         val json = ImpulseLibraryCodec.encodeLibrary(listOf(entry()))
         for (bad in listOf(
-            json.replace("\"schemaVersion\":2", "\"schemaVersion\":2,\"schemaVersion\":2"),
-            json.replace("\"schemaVersion\":2", "\"schemaVersion\":3"),
-            json.replace("\"schemaVersion\":2", "\"schemaVersion\":\"2\""),
+            json.replace("\"schemaVersion\":3", "\"schemaVersion\":3,\"schemaVersion\":3"),
+            json.replace("\"schemaVersion\":3", "\"schemaVersion\":4"),
+            json.replace("\"schemaVersion\":3", "\"schemaVersion\":\"3\""),
             json.replace("\"prepared\":null", "\"unused\":null"),
             json.replace("\"channels\":2", "\"channels\":null"),
             json.replace("\"frames\":128", "\"frames\":1.5"),
@@ -97,7 +97,23 @@ class ImpulseLibraryCodecTest {
     @Test fun preparedLengthIsBoundedWithoutConstrainingTheOriginal() {
         val source = metadata.copy(frames = ImpulseLibraryCodec.MAX_SOURCE_FRAMES)
         ImpulseLibraryCodec.validateMetadata(source)
-        ImpulseLibraryCodec.validatePreparation(ImpulsePreparation(123, 123 + 262_144), source)
-        assertTrue(runCatching { ImpulseLibraryCodec.validatePreparation(ImpulsePreparation(0, 262_145), source) }.isFailure)
+        ImpulseLibraryCodec.validatePreparation(ImpulsePreparation(0, 1_048_576), source)
+        assertTrue(runCatching { ImpulseLibraryCodec.validatePreparation(ImpulsePreparation(0, 1_048_576, delayFrames = 1), source) }.isFailure)
+        ImpulseLibraryCodec.validatePreparation(ImpulsePreparation(123, 123 + 262_144, minimumPhase = true), source)
+        assertTrue(runCatching { ImpulseLibraryCodec.validatePreparation(ImpulsePreparation(0, 262_145, minimumPhase = true), source) }.isFailure)
+    }
+
+    @Test fun librariesFromBeforeKeepWhatTheirCopiesWereMadeWith() {
+        val old = entry().copy(prepared = ImpulsePreparedAsset("/data/impulses/prepared.wav", "b".repeat(64),
+            metadata.copy(frames = 64, precision = SamplePrecision.FLOAT_32), ImpulsePreparation(32, 96, minimumPhase = true)))
+        val json = ImpulseLibraryCodec.encodeLibrary(listOf(old))
+        val before = json.replace("\"schemaVersion\":3", "\"schemaVersion\":2").replace(Regex(",\"softEdges\":false|,\"keepTiming\":false"), "")
+        assertFalse(before.contains("softEdges") || before.contains("keepTiming"))
+        assertEquals(listOf(old), ImpulseLibraryCodec.decodeLibrary(before).getOrThrow())
+        val new = old.copy(prepared = old.prepared!!.copy(preparation = ImpulsePreparation(32, 96, ImpulseNormalization.LOUDEST_TONE_0_DB,
+            minimumPhase = true, softEdges = true, keepTiming = true)))
+        val written = ImpulseLibraryCodec.encodeLibrary(listOf(new))
+        assertEquals(listOf(new), ImpulseLibraryCodec.decodeLibrary(written).getOrThrow())
+        assertTrue(ImpulseLibraryCodec.decodeLibrary(written.replace("\"softEdges\":true", "\"softEdges\":1")).isFailure)
     }
 }

@@ -52,6 +52,48 @@ class ProcessingPresetTest {
         }
     }
 
+    @Test fun aPresetFromBeforeTheCurveChoiceKeepsTheOlderCurve() {
+        val old = changedJson {
+            it.addProperty("schemaVersion", 6); it.getAsJsonObject("audio").apply { remove("dspEqCurve"); remove("dspCrossfeedModel") }
+            it.getAsJsonObject("playback").getAsJsonObject("outputRatePolicy").apply { remove("dither"); remove("resampler"); addProperty("tpdfDither", false); addProperty("noiseShaping", false) }
+        }
+        val read = ProcessingPresetCodec.decode(old)
+        assertNull(read.error)
+        assertEquals(EqCurve.COMPATIBLE, read.presets.single().audio.dspEqCurve)
+        assertEquals(CrossfeedModel.CLASSIC, read.presets.single().audio.dspCrossfeedModel)
+    }
+
+    @Test fun aPresetInUseBeforeTheChoicesStillEqualsThePreferences() {
+        fun json(preset: ProcessingPreset, version: Int) = JsonParser.parseString(ProcessingPresetCodec.encode(listOf(preset))).asJsonArray.also { array ->
+            val o = array[0].asJsonObject
+            fun older(audio: com.google.gson.JsonObject) { audio.remove("dspEqCurve"); audio.remove("dspCrossfeedModel") }
+            o.addProperty("schemaVersion", version); older(o.getAsJsonObject("audio"))
+            o.getAsJsonObject("rack").apply { addProperty("schemaVersion", 4); getAsJsonArray("nodes").forEach { older(it.asJsonObject.getAsJsonObject("audio")) } }
+            val playback = o.getAsJsonObject("playback")
+            playback.getAsJsonObject("outputRatePolicy").apply { remove("dither"); remove("resampler"); addProperty("tpdfDither", false); addProperty("noiseShaping", false) }
+            if (version == 1) {
+                o.remove("rack"); o.remove("rackImpulseAssets")
+                for (field in listOf("outputRatePolicy", "usbOutputMode", "usbFallbackPolicy")) playback.remove(field)
+            }
+        }.toString()
+        fun read(json: String) = ProcessingPresetCodec.decode(json).let { assertNull(it.error); it.presets.single() }
+        for (crossfeed in listOf(0f, .3f)) for (graphic in listOf(emptyList(), listOf(0f, 0f), listOf(0f, 2f)))
+            for (bands in listOf(emptyList(), listOf(ParamBand(80f, -3f, .7f)))) {
+                val audio = fixture().audio.copy(dspCrossfeed = crossfeed, dspGraphicBands = graphic, dspParametric = bands)
+                val preset = fixture().copy(audio = audio, rack = ProcessingRack.legacy(audio, true))
+                val stored = androidx.datastore.preferences.core.mutablePreferencesOf()
+                writeProcessingAudio(stored, audio)
+                stored.remove(SettingsKeys.DSP_EQ_CURVE); stored.remove(SettingsKeys.DSP_CROSSFEED_MODEL)
+                val old = read(json(preset, 6))
+                assertEquals(readAudioPrefs(stored), old.audio)
+                assertEquals(old.audio, read(json(preset, 1)).audio)
+                assertEquals(old.rack, read(json(preset, 1)).rack)
+                // only what has no effect starts with the newer choices
+                assertEquals(if (graphic.any { it != 0f } || bands.isNotEmpty()) EqCurve.COMPATIBLE else EqCurve.MATCHED, old.audio.dspEqCurve)
+                assertEquals(if (crossfeed > 0) CrossfeedModel.CLASSIC else CrossfeedModel.NATURAL, old.audio.dspCrossfeedModel)
+            }
+    }
+
     @Test fun futureVersionsAndFractionalVersionsAreRejected() {
         assertNotNull(ProcessingPresetCodec.decode(changedJson { it.addProperty("schemaVersion", ProcessingPresetCodec.SCHEMA_VERSION + 1) }).error)
         assertNotNull(ProcessingPresetCodec.decode(changedJson { it.addProperty("schemaVersion", 1.5) }).error)
@@ -109,13 +151,14 @@ class ProcessingPresetTest {
             }
             val decoded = ProcessingPresetCodec.decode(json)
             assertNull(decoded.error)
-            assertEquals(com.aurora.music.playback.engine.OutputRatePolicy(), decoded.presets.single().playback.outputRatePolicy)
+            assertEquals(OutputRatePolicyCodec.LEGACY, decoded.presets.single().playback.outputRatePolicy)
             assertTrue(decoded.presets.single().rackImpulseAssets.isEmpty())
         }
     }
 
     @Test fun outputPolicyIsStrictAndCapturedInPreset() {
-        val policy = com.aurora.music.playback.engine.OutputRatePolicy(com.aurora.music.playback.engine.OutputRateMode.FIXED, 96_000, tpdfDither = true)
+        val policy = com.aurora.music.playback.engine.OutputRatePolicy(com.aurora.music.playback.engine.OutputRateMode.FIXED, 96_000,
+            dither = com.aurora.music.playback.engine.DitherChoice.TPDF)
         val preset = fixture().copy(playback = fixture().playback.copy(outputRatePolicy = policy))
         assertEquals(policy, ProcessingPresetCodec.decode(ProcessingPresetCodec.encode(listOf(preset))).presets.single().playback.outputRatePolicy)
         assertNotNull(ProcessingPresetCodec.decode(changedJson {
@@ -123,20 +166,29 @@ class ProcessingPresetTest {
         }).error)
     }
 
-    @Test fun oldPresetsRetainTpdfAndNewPresetsRetainNoiseShaping() {
-        val policy = com.aurora.music.playback.engine.OutputRatePolicy(tpdfDither = true, noiseShaping = true)
-        val preset = fixture().copy(playback = fixture().playback.copy(outputRatePolicy = policy))
-        val json = ProcessingPresetCodec.encode(listOf(preset))
-        assertEquals(preset, ProcessingPresetCodec.decode(json).presets.single())
-        val legacy = JsonParser.parseString(json).asJsonArray.apply {
-            get(0).asJsonObject.addProperty("schemaVersion", 5)
-            get(0).asJsonObject.getAsJsonObject("playback").getAsJsonObject("outputRatePolicy").remove("noiseShaping")
+    @Test fun presetsFromBeforeKeepTheirDitherAndFilter() {
+        for ((version, shaping, choice) in listOf(Triple(5, null, "TPDF"), Triple(6, false, "TPDF"), Triple(6, true, "NOISE_SHAPED"))) {
+            val legacy = changedJson {
+                it.addProperty("schemaVersion", version)
+                it.getAsJsonObject("playback").getAsJsonObject("outputRatePolicy").apply {
+                    remove("dither"); remove("resampler")
+                    addProperty("tpdfDither", true)
+                    if (shaping != null) addProperty("noiseShaping", shaping)
+                }
+            }
+            val migrated = ProcessingPresetCodec.decode(legacy)
+            assertNull(migrated.error)
+            assertEquals(OutputRatePolicyCodec.LEGACY.copy(dither = enumValueOf(choice)), migrated.presets.single().playback.outputRatePolicy)
+            assertEquals(ProcessingPresetCodec.SCHEMA_VERSION, migrated.presets.single().schemaVersion)
+            assertNotNull(ProcessingPresetCodec.decode(legacy.replace("\"schemaVersion\":$version", "\"schemaVersion\":7")).error)
         }
-        val migrated = ProcessingPresetCodec.decode(legacy.toString())
-        assertNull(migrated.error)
-        assertEquals(policy.copy(noiseShaping = false), migrated.presets.single().playback.outputRatePolicy)
-        legacy[0].asJsonObject.addProperty("schemaVersion", 6)
-        assertNotNull(ProcessingPresetCodec.decode(legacy.toString()).error)
+        val policy = com.aurora.music.playback.engine.OutputRatePolicy(dither = com.aurora.music.playback.engine.DitherChoice.NOISE_SHAPED,
+            resampler = com.aurora.music.playback.engine.ResamplerQuality.MINIMUM_PHASE)
+        val preset = fixture().copy(playback = fixture().playback.copy(outputRatePolicy = policy))
+        assertEquals(preset, ProcessingPresetCodec.decode(ProcessingPresetCodec.encode(listOf(preset))).presets.single())
+        for (field in listOf("dither", "resampler")) assertNotNull(ProcessingPresetCodec.decode(changedJson {
+            it.getAsJsonObject("playback").getAsJsonObject("outputRatePolicy").remove(field)
+        }).error)
     }
 
     @Test fun versionFourPresetsMigrateUsbPolicyWithoutChangingSound() {
@@ -146,10 +198,11 @@ class ProcessingPresetTest {
             addProperty("schemaVersion", 4)
             getAsJsonObject("playback").remove("usbOutputMode")
             getAsJsonObject("playback").remove("usbFallbackPolicy")
+            getAsJsonObject("playback").getAsJsonObject("outputRatePolicy").apply { remove("dither"); remove("resampler"); addProperty("tpdfDither", false) }
         }
         val decoded = ProcessingPresetCodec.decode(json.toString())
         assertNull(decoded.error)
-        assertEquals(original, decoded.presets.single())
+        assertEquals(original.copy(playback = original.playback.copy(outputRatePolicy = OutputRatePolicyCodec.LEGACY)), decoded.presets.single())
         assertEquals(decoded, ProcessingPresetCodec.decode(ProcessingPresetCodec.encode(decoded.presets)))
     }
 

@@ -7,9 +7,9 @@ import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.BandlimitedResampler
 import com.aurora.music.playback.engine.ChannelLayout
-import com.aurora.music.playback.engine.OutputDitherMode
 import com.aurora.music.playback.engine.OutputRatePolicy
 import com.aurora.music.playback.engine.PcmEncoding
+import com.aurora.music.playback.engine.ResamplerQuality
 import com.aurora.music.playback.engine.SamplePrecision
 import kotlin.math.roundToInt
 
@@ -53,6 +53,7 @@ data class DspChainReport(
     val bitExact: Boolean,
     val measuredRoomFailure: String? = null,
     val correction: String? = null,
+    val resamplerQuality: ResamplerQuality? = null,
 )
 
 class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) {
@@ -79,8 +80,9 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
         val current = resampler
         resampler = when {
             !format.resampling -> null
-            current?.sourceRate == format.resampleRate && current.targetRate == format.outputRate -> current
-            else -> BandlimitedResampler(format.resampleRate, format.outputRate)
+            current?.sourceRate == format.resampleRate && current.targetRate == format.outputRate &&
+                current.quality == format.policy.resampler -> current
+            else -> BandlimitedResampler(format.resampleRate, format.outputRate, quality = format.policy.resampler)
         }
         this.format = format
         clear()
@@ -89,7 +91,9 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
     fun continueWith(format: ChainFormat) {
         val current = checkNotNull(this.format) { "Configure the chain before continuing it" }
         require(current.sourceRate == format.sourceRate && current.resampleRate == format.resampleRate &&
-            current.outputRate == format.outputRate) { "A continuation must keep the chain rates" }
+            current.outputRate == format.outputRate && (resampler == null || resampler?.quality == format.policy.resampler)) {
+            "A continuation must keep the chain rates and their filter"
+        }
         this.format = format
     }
 
@@ -163,7 +167,6 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
     fun report(gain: Double = 1.0): DspChainReport {
         val format = format
         val exact = format != null && bitExact(format)
-        val dither = format != null && format.policy.ditherMode != OutputDitherMode.OFF && needsQuantization(gain)
         return DspChainReport(
             processingChangesSamples = engine.effectsChangeSamples,
             processingActive = engine.processingActive || engine.convolutionProcessingActive,
@@ -176,10 +179,11 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
             tailFrames = engine.rackTailFrames,
             resampling = resampler != null,
             resamplerLookaheadFrames = resampler?.lookaheadFrames ?: 0,
-            ditherLabel = if (dither) format?.policy?.ditherLabel(format.outputRate) else null,
+            ditherLabel = if (format != null && needsQuantization(gain)) format.policy.ditherLabel(format.encoding, format.outputRate) else null,
             bitExact = exact && gain == 1.0,
             measuredRoomFailure = engine.measuredRoomFailure,
             correction = engine.correctionDescription,
+            resamplerQuality = resampler?.quality,
         )
     }
 

@@ -3,6 +3,7 @@ package com.aurora.music.playback.engine
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.RackEqChannel
+import com.aurora.music.data.RackEqPhase
 import com.aurora.music.data.RackNodeKind
 import com.aurora.music.playback.DspBand
 import com.aurora.music.playback.DspCoeffBuilder
@@ -22,6 +23,7 @@ import kotlin.math.sin
  * Phase and group delay are NaN below [phaseUndefinedBelowDb]; phase is unwrapped separately
  * across each contiguous valid segment of this sampled grid. Very narrow features can require
  * more points. Negative group delay is valid and must not be silently clamped to zero.
+ * [latencyFrames] delays the dry mix and every other branch alike, so phase and group delay leave it out.
  */
 data class EqResponse(
     val sampleRate: Int,
@@ -35,6 +37,7 @@ data class EqResponse(
     val magnitudeFloorDb: Double,
     val phaseUndefinedBelowDb: Double,
     val scope: String,
+    val latencyFrames: Int = 0,
 )
 
 /** Preparation-only shared bank: these are the exact coefficients used by the playback node. */
@@ -45,11 +48,17 @@ internal object ProductionEqCoefficients {
         val layout = DspCoeffBuilder.graphicLayout(audio.dspGraphicLayout, audio.dspGraphicBands)
         val graphic = audio.dspGraphicBands.mapIndexed { index, gain ->
             PrecisionDspCoeffBuilder.band(0, layout.freqs.getOrElse(index) { 0f }.toDouble(),
-                gain.toDouble(), layout.q.toDouble(), sampleRate)
+                gain.toDouble(), layout.q.toDouble(), sampleRate, audio.dspEqCurve)
         }
-        return (graphic + audio.dspParametric.flatMap {
-            PrecisionDspCoeffBuilder.cascade(DspBand.from(it), sampleRate)
-        }).toTypedArray()
+        return (graphic + parametric(audio, sampleRate).flatMap { it.second }).toTypedArray()
+    }
+
+    /** the filter type of every section, in the same order. */
+    fun kinds(audio: AudioPrefs, sampleRate: Int): IntArray =
+        (List(audio.dspGraphicBands.size) { 0 } + parametric(audio, sampleRate).flatMap { (type, sections) -> sections.map { type } }).toIntArray()
+
+    private fun parametric(audio: AudioPrefs, sampleRate: Int): List<Pair<Int, List<BiquadCoefficients>>> = audio.dspParametric.map {
+        it.filterType.code to PrecisionDspCoeffBuilder.cascade(DspBand.from(it), sampleRate, audio.dspEqCurve)
     }
 }
 
@@ -77,6 +86,19 @@ object EqResponseCalculator {
         return calculateNodeAtFrequencies(node, sampleRate, frequencies, channel)
     }
 
+    /** what the phase choice of an equalizer stage adds to the delay. */
+    fun delayMs(phase: RackEqPhase, sampleRate: Int): Double = PhasedEq.latencyMs(phase, sampleRate)
+
+    /** the magnitude of a linear or mixed phase equalizer at any frequencies, in db. */
+    fun phasedMagnitude(audio: AudioPrefs, phase: RackEqPhase, sampleRate: Int, frequenciesHz: DoubleArray): DoubleArray {
+        val design = PhasedEq.design(ProductionEqCoefficients.build(audio, sampleRate), phase, sampleRate)
+        val transfer = DoubleArray(4)
+        return DoubleArray(frequenciesHz.size) {
+            design.evaluate(2.0 * PI * minOf(frequenciesHz[it] / sampleRate, .499999), transfer)
+            maxOf(MAGNITUDE_FLOOR_DB, 20.0 * log10(hypot(transfer[0], transfer[1])))
+        }
+    }
+
     internal fun calculateNodeAtFrequencies(node: ProcessingRackNode, sampleRate: Int, frequenciesHz: DoubleArray,
         channel: RackEqChannel = node.eqChannel): EqResponse {
         require(node.kind == RackNodeKind.EQ) { "Only dedicated EQ nodes have a complete linear EQ response" }
@@ -85,8 +107,12 @@ object EqResponseCalculator {
             "Select left or right when this stage processes only one channel."
         }
         val dryChannel = node.eqChannel != RackEqChannel.BOTH && node.eqChannel != channel
-        return calculateCoefficients(ProductionEqCoefficients.build(node.audio, sampleRate), sampleRate,
-            frequenciesHz, node.wet.toDouble(), node.bypass || dryChannel).let {
+        val bands = ProductionEqCoefficients.build(node.audio, sampleRate)
+        val bypass = node.bypass || dryChannel
+        val phased = if (node.runs && node.phase != RackEqPhase.MINIMUM) PhasedEq.design(bands, node.phase, sampleRate) else null
+        return calculate(sampleRate, frequenciesHz, node.wet.toDouble(), bypass) { omega, transfer ->
+            if (phased != null && !bypass) phased.evaluate(omega, transfer) else evaluate(bands, omega, transfer)
+        }.copy(latencyFrames = phased?.latencyFrames ?: 0).let {
             it.copy(scope = "${channel.name.lowercase().replaceFirstChar { c -> c.uppercase() }} channel response. ${it.scope}" +
                 if (dryChannel) "; this channel passes through unchanged" else "")
         }
@@ -94,7 +120,11 @@ object EqResponseCalculator {
 
     /** Also permits known FIR/delay reference coefficients in tests without adding filter types. */
     internal fun calculateCoefficients(bands: Array<BiquadCoefficients>, sampleRate: Int,
-        frequenciesHz: DoubleArray, wet: Double = 1.0, bypass: Boolean = false): EqResponse {
+        frequenciesHz: DoubleArray, wet: Double = 1.0, bypass: Boolean = false): EqResponse =
+        calculate(sampleRate, frequenciesHz, wet, bypass) { omega, transfer -> evaluate(bands, omega, transfer) }
+
+    private inline fun calculate(sampleRate: Int, frequenciesHz: DoubleArray, wet: Double, bypass: Boolean,
+        evaluate: (Double, DoubleArray) -> Unit): EqResponse {
         require(sampleRate in 8_000..768_000)
         require(wet.isFinite() && wet in 0.0..1.0)
         require(frequenciesHz.isNotEmpty() && frequenciesHz.size <= MAX_POINTS)
@@ -108,7 +138,7 @@ object EqResponseCalculator {
         var previousPhase = Double.NaN
         val mix = if (bypass) 0.0 else wet
         for (index in frequencies.indices) {
-            evaluate(bands, 2.0 * PI * frequencies[index] / sampleRate, transfer)
+            evaluate(2.0 * PI * frequencies[index] / sampleRate, transfer)
             val real = 1.0 - mix + mix * transfer[0]
             val imaginary = mix * transfer[1]
             val derivativeReal = mix * transfer[2]

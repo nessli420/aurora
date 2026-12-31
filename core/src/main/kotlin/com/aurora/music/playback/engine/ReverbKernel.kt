@@ -13,16 +13,21 @@ import kotlin.math.sqrt
 
 // stereo diffuser into an 8-line householder fdn with frequency-dependent decay, modulated lines and early reflections;
 // the processor's own instance can also render concert mode (its delay lines are only allocated when asked for)
-class ReverbKernel(concertCapable: Boolean = false) {
-    @Volatile var settings: ReverbPrefs = ReverbPrefs()
+class ReverbKernel(private val concertCapable: Boolean = false) {
+    // everything that is slow to work out is done by whoever changes the settings, the audio thread takes it as it is
+    var settings: ReverbPrefs
+        get() = plan.raw
+        set(value) { synchronized(planning) { plan = Plan(value, rate, plan) } }
+    private val planning = Any()
+    @Volatile private var plan = Plan(ReverbPrefs(), 0, null)
     // set off the audio thread when concert mode uses a measured room instead of the modelled one
     @Volatile var measured: MeasuredRoom? = null
     val active: Boolean get() = rate > 0 && !idle
-    val tailFrames: Int get() = if (active) max(tailLimit, inUse?.frames ?: 0) else 0
+    val tailFrames: Int get() = if (active) maxOf(tailLimit, inUse?.frames ?: 0, leaving?.frames ?: 0) else 0
 
     private var rate = 0
     @Volatile private var idle = true
-    private var applied: ReverbPrefs? = null
+    private var applied: Plan? = null
 
     private var pre = Array(2) { DoubleArray(1) }
     private var preMask = 0
@@ -57,12 +62,17 @@ class ReverbKernel(concertCapable: Boolean = false) {
     private var lowK = 0.0; private var highK = 0.0; private var sideK = 0.0
     private var sideLow = 0.0
     private var binaural = false
+    // no room is the modelled one. a new one fades in while the one before it fades out
     private var inUse: MeasuredRoom? = null
-    private var measuredGain = 0.0
-    private var roomGain = 0.0
+    private var leaving: MeasuredRoom? = null
+    private var swap = 1.0
+    private var roomGain = 0.0; private var roomGainTarget = 0.0
     private val roomIn = DoubleArray(MeasuredRoom.BLOCK * 2)
-    private val roomOut = DoubleArray(MeasuredRoom.BLOCK * 2)
+    private var roomOut = DoubleArray(MeasuredRoom.BLOCK * 2)
+    private var leavingOut = DoubleArray(MeasuredRoom.BLOCK * 2)
     private var roomPos = 0
+    // how long the late network has had nothing to do
+    private var resting = 0
     private val squeeze = LiveCompressor()
     private var duck = 0.0
     private val pa = PaDrive()
@@ -90,7 +100,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
 
     fun configure(sampleRate: Int) {
         if (sampleRate != rate) {
-            rate = sampleRate
+            synchronized(planning) { rate = sampleRate; plan = Plan(plan.raw, sampleRate, plan) }
             pre = Array(2) { DoubleArray(pow2((MAX_PREDELAY_SEC + ER_LEFT.last().coerceAtLeast(ER_RIGHT.last()) * MAX_SCALE) * rate + 8)) }
             preMask = pre[0].size - 1
             val diffusionSize = pow2(DIFFUSION_SEC * STEP_RANGE.max() * MAX_SCALE * rate + 8)
@@ -122,7 +132,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
         send = 0.0; dry = 1.0; silentFrames = 0
         gain.fill(0.0); fade = 0.0; lowState.fill(0.0); highState.fill(0.0); sideLow = 0.0
         squeeze.reset(); duck = 0.0; pa.reset(); crowd.reset(); vocals.reset(); renderer?.reset()
-        inUse?.reset(); roomPos = 0; roomOut.fill(0.0); renderer?.taps = inUse == null
+        inUse?.reset(); leaving = null; swap = 1.0; roomPos = 0; roomOut.fill(0.0); leavingOut.fill(0.0); resting = 0
         applied = null; idle = true
     }
 
@@ -146,10 +156,11 @@ class ReverbKernel(concertCapable: Boolean = false) {
 
     fun process(block: AudioBlock) {
         if (rate == 0) return
-        val current = settings
-        if (idle && !current.enabled) return
-        if (current !== applied) apply(current, idle)
-        if (current.enabled) silentFrames = 0
+        val current = plan
+        val cold = idle
+        if (cold && !current.prefs.enabled) return
+        if (current !== applied) apply(current, cold)
+        if (current.prefs.enabled) silentFrames = 0
         idle = false
         val frames = block.frameCount
         if (frames == 0) return
@@ -164,11 +175,19 @@ class ReverbKernel(concertCapable: Boolean = false) {
             for (j in 0..2) bandNow[j] += (bandTarget[j] - bandNow[j]) * glide
         }
         updateAbsorption(scale + scaleStep * frames * 0.5, bands)
-        val measuredNow = if (bands) measured else null
-        if (measuredNow !== inUse) {
-            inUse = measuredNow; roomPos = 0; roomOut.fill(0.0); measuredNow?.reset(); renderer?.taps = measuredNow == null
+        if (!live) { inUse = null; leaving = null; swap = 1.0 }
+        // the room stays until concert mode has faded out, and a further change waits for the fade of the last one
+        val wanted = if (concert) measured else inUse
+        if (wanted !== inUse && swap >= 1.0) {
+            val quiet = cold || fade <= FADE_FLOOR
+            if (inUse == null) roomPos = 0
+            leaving = if (quiet) null else inUse
+            inUse = wanted; wanted?.reset()
+            val out = leavingOut; leavingOut = roomOut; roomOut = out; roomOut.fill(0.0)
+            swap = if (quiet) 1.0 else 0.0
         }
-        measuredGain = roomGain / kotlin.math.sqrt(measuredNow?.energy ?: 1.0)
+        if (cold || fade <= FADE_FLOOR) roomGain = roomGainTarget
+        val swapStep = 1 / (SWAP_SEC * rate)
         val samples = block.samples
         val k = smoothing
         val r = rate.toDouble()
@@ -204,51 +223,73 @@ class ReverbKernel(concertCapable: Boolean = false) {
             y = f[5] * rr + fs[6]; fs[6] = f[6] * rr - f[8] * y + fs[7]; fs[7] = f[7] * rr - f[9] * y; rr = y
             pre[0][prePos] = l; pre[1][prePos] = rr
 
-            var erL = 0.0; var erR = 0.0
-            val erScale = scale * r
-            if (!live || early > EARLY_FLOOR) for (tap in 0 until ER_TAPS) {
-                erL += ER_GAIN[tap] * linear(pre[tap and 1], preMask, prePos, predelay + ER_LEFT[tap] * erScale)
-                erR += ER_GAIN[tap] * linear(pre[(tap + 1) and 1], preMask, prePos, predelay + ER_RIGHT[tap] * erScale)
-            }
             if (live) {
                 for (g in 0 until GAINS) gain[g] += (gainTarget[g] - gain[g]) * k
                 fade += (fadeTarget - fade) * k
+                if (concert && fade > 1 - 1e-9) fade = 1.0
+                roomGain += (roomGainTarget - roomGain) * k
+            }
+            // equal power, two rooms have little in common
+            var arrived = 1.0; var remains = 0.0
+            if (swap < 1.0) {
+                swap += swapStep
+                if (swap >= 1.0) { swap = 1.0; leaving = null }
+                else { val t = swap * swap * (3 - 2 * swap); arrived = sqrt(t); remains = sqrt(1 - t) }
+            }
+            val modelled = if (inUse == null) arrived else if (leaving == null) remains else 0.0
+            val network = !live || fade < 1.0 || modelled * gain[LATE] > 1e-9
+
+            var erL = 0.0; var erR = 0.0
+            val erScale = scale * r
+            if (network && (!live || early > EARLY_FLOOR)) for (tap in 0 until ER_TAPS) {
+                erL += ER_GAIN[tap] * linear(pre[tap and 1], preMask, prePos, predelay + ER_LEFT[tap] * erScale)
+                erR += ER_GAIN[tap] * linear(pre[(tap + 1) and 1], preMask, prePos, predelay + ER_RIGHT[tap] * erScale)
             }
             val pl = linear(pre[0], preMask, prePos, predelay)
             val pr = linear(pre[1], preMask, prePos, predelay)
             prePos = (prePos + 1) and preMask
 
-            for (c in 0 until LINES) channels[c] = if (c and 1 == 0) pl else pr
-            for (step in 0 until STEPS) {
-                for (c in 0 until LINES) {
-                    val index = step * LINES + c
-                    val buffer = diffusion[index]
-                    buffer[diffusionPos] = channels[c]
-                    channels[c] = FLIP[index] * linear(buffer, diffusionMask, diffusionPos, max(1.0, DIFFUSION_TIMES[index] * scale * r))
+            var outL = 0.0; var outR = 0.0
+            if (network) {
+                resting = 0
+                for (c in 0 until LINES) channels[c] = if (c and 1 == 0) pl else pr
+                for (step in 0 until STEPS) {
+                    for (c in 0 until LINES) {
+                        val index = step * LINES + c
+                        val buffer = diffusion[index]
+                        buffer[diffusionPos] = channels[c]
+                        channels[c] = FLIP[index] * linear(buffer, diffusionMask, diffusionPos, max(1.0, DIFFUSION_TIMES[index] * scale * r))
+                    }
+                    hadamard(channels)
                 }
-                hadamard(channels)
-            }
-            diffusionPos = (diffusionPos + 1) and diffusionMask
+                diffusionPos = (diffusionPos + 1) and diffusionMask
 
-            var outL = 0.0; var outR = 0.0; var sum = 0.0
-            for (i in 0 until LINES) {
-                val c = oscCos[i] * stepCos[i] - oscSin[i] * stepSin[i]
-                oscSin[i] = oscSin[i] * stepCos[i] + oscCos[i] * stepSin[i]; oscCos[i] = c
-                val delayed = hermite(lines[i], lineMask, linePos, LINE_SEC[i] * scale * r + depth * oscSin[i])
-                val z = if (!bands) b0[i] * delayed + a1[i] * absorbed[i] else {
-                    // three-band loss per line so lows, mids and highs each die at their own rt60
-                    lowState[i] += lowK * (delayed - lowState[i]); highState[i] += highK * (delayed - highState[i])
-                    loopMid[i] * (delayed + loopLow[i] * lowState[i] + loopHigh[i] * (delayed - highState[i]))
+                var sum = 0.0
+                for (i in 0 until LINES) {
+                    val c = oscCos[i] * stepCos[i] - oscSin[i] * stepSin[i]
+                    oscSin[i] = oscSin[i] * stepCos[i] + oscCos[i] * stepSin[i]; oscCos[i] = c
+                    val delayed = hermite(lines[i], lineMask, linePos, LINE_SEC[i] * scale * r + depth * oscSin[i])
+                    val z = if (!bands) b0[i] * delayed + a1[i] * absorbed[i] else {
+                        // three-band loss per line so lows, mids and highs each die at their own rt60
+                        lowState[i] += lowK * (delayed - lowState[i]); highState[i] += highK * (delayed - highState[i])
+                        loopMid[i] * (delayed + loopLow[i] * lowState[i] + loopHigh[i] * (delayed - highState[i]))
+                    }
+                    absorbed[i] = z; sum += z
+                    outL += OUT_LEFT[i] * z; outR += OUT_RIGHT[i] * z
                 }
-                absorbed[i] = z; sum += z
-                outL += OUT_LEFT[i] * z; outR += OUT_RIGHT[i] * z
-            }
-            sum *= 2.0 / LINES
-            for (i in 0 until LINES) lines[i][linePos] = settled(absorbed[i] - sum + channels[i])
-            linePos = (linePos + 1) and lineMask
-            if (linePos and 4095 == 0) for (i in 0 until LINES) {
-                val norm = (3.0 - oscCos[i] * oscCos[i] - oscSin[i] * oscSin[i]) * 0.5
-                oscCos[i] *= norm; oscSin[i] *= norm
+                sum *= 2.0 / LINES
+                for (i in 0 until LINES) lines[i][linePos] = settled(absorbed[i] - sum + channels[i])
+                linePos = (linePos + 1) and lineMask
+                if (linePos and 4095 == 0) for (i in 0 until LINES) {
+                    val norm = (3.0 - oscCos[i] * oscCos[i] - oscSin[i] * oscSin[i]) * 0.5
+                    oscCos[i] *= norm; oscSin[i] *= norm
+                }
+            } else if (resting <= lineMask) {
+                // wiped as it would have been overwritten, so nothing old is left when it is needed again
+                if (resting++ == 0) { absorbed.fill(0.0); lowState.fill(0.0); highState.fill(0.0) }
+                for (buffer in diffusion) buffer[diffusionPos] = 0.0
+                for (buffer in lines) buffer[linePos] = 0.0
+                diffusionPos = (diffusionPos + 1) and diffusionMask; linePos = (linePos + 1) and lineMask
             }
 
             val wl = outL * wetNorm + erL * early
@@ -267,17 +308,18 @@ class ReverbKernel(concertCapable: Boolean = false) {
                 y = f[10] * tl + fs[8]; fs[8] = f[11] * tl - f[13] * y + fs[9]; fs[9] = f[12] * tl - f[14] * y; tl += y * gain[BOOM]
                 y = f[10] * tr + fs[10]; fs[10] = f[11] * tr - f[13] * y + fs[11]; fs[11] = f[12] * tr - f[14] * y; tr += y * gain[BOOM]
                 val venue = renderer!!
+                venue.tapGain = modelled
                 venue.render(paL * send, paR * send, (inL - vocal) * send, (inR - vocal) * send)
-                var roomL: Double; var roomR: Double
-                val measuredRoom = inUse
-                if (measuredRoom == null) { roomL = venue.left + tl * gain[LATE]; roomR = venue.right + tr * gain[LATE] }
-                else {
+                val late = gain[LATE] * modelled
+                var roomL = venue.left + tl * late; var roomR = venue.right + tr * late
+                val here = inUse; val before = leaving
+                if (here != null || before != null) {
                     // the measured response runs in fixed blocks, so its output never depends on how the host splits audio
-                    roomL = venue.left + roomOut[roomPos * 2] * measuredGain; roomR = venue.right + roomOut[roomPos * 2 + 1] * measuredGain
-                    val mono = (feedL + feedR) * 0.5 * send
-                    roomIn[roomPos * 2] = mono; roomIn[roomPos * 2 + 1] = mono
+                    if (here != null) { val g = roomGain * here.level * arrived; roomL += roomOut[roomPos * 2] * g; roomR += roomOut[roomPos * 2 + 1] * g }
+                    if (before != null) { val g = roomGain * before.level * remains; roomL += leavingOut[roomPos * 2] * g; roomR += leavingOut[roomPos * 2 + 1] * g }
+                    roomIn[roomPos * 2] = feedL * send; roomIn[roomPos * 2 + 1] = feedR * send
                     if (++roomPos == MeasuredRoom.BLOCK) {
-                        measuredRoom.process(roomIn, roomOut)
+                        here?.process(roomIn, roomOut); before?.process(roomIn, leavingOut)
                         roomPos = 0
                     }
                 }
@@ -296,16 +338,21 @@ class ReverbKernel(concertCapable: Boolean = false) {
         }
         settle(filterState); settle(absorbed); settle(lowState); settle(highState); sideLow = settled(sideLow)
         if (live) { pa.settle(); vocals.settle(); squeeze.settle(); renderer?.settle() }
-        if (!current.enabled) {
+        if (!current.prefs.enabled) {
             silentFrames += frames
             if (silentFrames > tailFrames) reset()
         }
     }
 
-    private fun apply(raw: ReverbPrefs, snap: Boolean) {
-        val p = raw.clamped()
-        val venue = p.concertPrefs.takeIf { it.enabled && renderer != null }
-        val room = venue?.let { ConcertAcoustics.room(it) }
+    private inner class Plan(val raw: ReverbPrefs, rate: Int, before: Plan?) {
+        val prefs = raw.clamped()
+        val venue = prefs.concertPrefs.takeIf { it.enabled && concertCapable }
+        val room: ConcertRoom? = venue?.let { if (it == before?.venue) before.room else ConcertAcoustics.room(it) }
+        val slots: ConcertRenderer.Slots? = room?.let { ConcertRenderer.Slots().load(it, rate) }
+    }
+
+    private fun apply(plan: Plan, snap: Boolean) {
+        val p = plan.prefs; val venue = plan.venue; val room = plan.room
         val s = room?.late ?: p
         scaleTarget = 0.3 + 1.2 * s.size
         predelayTarget = s.predelayMs / 1000.0 * rate
@@ -324,9 +371,9 @@ class ReverbKernel(concertCapable: Boolean = false) {
         concert = room != null
         fadeTarget = if (concert) 1.0 else 0.0
         if (room != null) {
-            renderer!!.setRoom(room, snap)
+            renderer!!.setRoom(checkNotNull(plan.slots), snap)
             binaural = room.binaural
-            roomGain = room.roomGain
+            roomGainTarget = room.roomGain
             val b = room.decayBands
             bandTarget[0] = (b[0] + b[1]) / 2; bandTarget[1] = (b[2] + b[3] + b[4]) / 3; bandTarget[2] = (b[5] + b[6]) / 2
             // the tail is normalised for white noise, music-like spectra ring about 4.5 dB hotter
@@ -341,9 +388,9 @@ class ReverbKernel(concertCapable: Boolean = false) {
         }
         if (snap) {
             scale = scaleTarget; predelay = predelayTarget; wet = wetTarget; early = earlyTarget; width = widthTarget
-            fade = fadeTarget; gainTarget.copyInto(gain); bandTarget.copyInto(bandNow); decayNow = decaySec; hfNow = hfRatio
+            fade = fadeTarget; roomGain = roomGainTarget; gainTarget.copyInto(gain); bandTarget.copyInto(bandNow); decayNow = decaySec; hfNow = hfRatio
         }
-        applied = raw
+        applied = plan
     }
 
 
@@ -452,6 +499,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
         private const val MAX_DEPTH_SEC = 0.0008
         private const val DIFFUSION_SEC = 0.045
         private const val GLIDE_SEC = 0.08
+        private const val SWAP_SEC = 0.05
         private const val OUTPUT_GAIN = 2.1
         private const val ER_NORM = 0.55
         private const val GAINS = 8

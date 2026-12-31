@@ -236,6 +236,8 @@ internal object SettingsKeys {
     val DSP_DELAY_R = floatPreferencesKey("dsp_delay_r")
     val DSP_TRIM_L = floatPreferencesKey("dsp_trim_l")
     val DSP_TRIM_R = floatPreferencesKey("dsp_trim_r")
+    val DSP_EQ_CURVE = stringPreferencesKey("dsp_eq_curve")
+    val DSP_CROSSFEED_MODEL = stringPreferencesKey("dsp_crossfeed_model")
     val UI_THEME_MODE = intPreferencesKey("ui_theme_mode")
     val UI_THEME_STYLE = intPreferencesKey("ui_theme_style")
     val UI_PAGE_LAYOUT = intPreferencesKey("ui_page_layout")

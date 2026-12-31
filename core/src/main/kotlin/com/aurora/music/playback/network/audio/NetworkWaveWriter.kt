@@ -17,16 +17,11 @@ class NetworkWaveWriter(
     file: File,
     val sampleRate: Int = SAMPLE_RATE,
     private val maxBytes: Long = MAX_BYTES,
-    dither: Boolean = false,
-    noiseShaping: Boolean = false,
+    dither: OutputDitherMode = OutputDitherMode.OFF,
 ) : Closeable {
     private val output: RandomAccessFile
     private val bytes = ByteBuffer.allocate(8192 * FRAME_BYTES)
-    private val noise = OutputDither().select(when {
-        !dither -> OutputDitherMode.OFF
-        noiseShaping -> OutputDitherMode.NOISE_SHAPED
-        else -> OutputDitherMode.TPDF
-    })
+    private val noise = OutputDither().select(dither)
     private var finished = false
     var framesWritten: Long = 0; private set
 

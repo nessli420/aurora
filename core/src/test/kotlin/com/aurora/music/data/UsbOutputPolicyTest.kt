@@ -30,13 +30,16 @@ class UsbOutputPolicyTest {
 
     @Test fun legacyRuleRecoveryRetainsBaselineAndAppliedSoundWithSafeUsbDefaults() {
         val baseline = ProcessingPreset(UUID.randomUUID().toString(), "Baseline", createdAtMs = 1,
-            audio = AudioPrefs(dspPreampDb = -12f), playback = ProcessingPlaybackPrefs(bitPerfectUsb = true))
+            audio = AudioPrefs(dspPreampDb = -12f), playback = ProcessingPlaybackPrefs(bitPerfectUsb = true, outputRatePolicy = OutputRatePolicyCodec.LEGACY))
         val applied = baseline.copy(id = UUID.randomUUID().toString(), name = "Rule", audio = AudioPrefs(dspPreampDb = -8f))
         val session = PresetRuleSession(baseline, applied, UUID.randomUUID().toString(), applied.id)
         val old = JsonParser.parseString(PresetRuleSessionCodec.encode(session)).asJsonObject
         for (key in listOf("baseline", "applied")) old.getAsJsonArray(key)[0].asJsonObject.apply {
             addProperty("schemaVersion", 4)
-            getAsJsonObject("playback").apply { remove("usbOutputMode"); remove("usbFallbackPolicy") }
+            getAsJsonObject("playback").apply {
+                remove("usbOutputMode"); remove("usbFallbackPolicy")
+                getAsJsonObject("outputRatePolicy").apply { remove("dither"); remove("resampler"); addProperty("tpdfDither", false) }
+            }
         }
         val recovered = PresetRuleSessionCodec.decode(old.toString()).getOrThrow()
         assertEquals(session, recovered)

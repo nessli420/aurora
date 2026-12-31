@@ -32,6 +32,8 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
     private val delayR = DoubleArray(DspCoeffBuilder.MAX_CHANNEL_DELAY + 1)
     private var crossfeedWrite = 0; private var delayWrite = 0
     private var crossfeedLpfL = 0.0; private var crossfeedLpfR = 0.0
+    private var crossfeedAmt = 0.0
+    private val crossfeed = Crossfeed(format.sampleRate)
     private val dcL = DcBlocker(format.sampleRate); private val dcR = DcBlocker(format.sampleRate)
     private var compressorGain = 1.0
     /** what the compressor takes off right now. */
@@ -52,8 +54,12 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
         }
         if (!smoothingInitialized) {
             preamp = c.preampLin; balanceL = c.balL; balanceR = c.balR; width = c.width
+            crossfeedAmt = c.crossfeedAmt
+            crossfeed.start(c.crossfeed)
             smoothingInitialized = true
         }
+        crossfeed.prepare(c.crossfeed)
+        val crosses = crossfeed.runs(c.crossfeed)
         val satK = 1.0 + 5.0 * c.satDrive
         val delayOn = c.delayL > 0 || c.delayR > 0
         var position = 0
@@ -75,14 +81,19 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
             val mid = 0.5 * (left + right)
             val side = 0.5 * (left - right) * width
             left = mid + side; right = mid - side
-            if (c.crossfeedAmt > 0.0) {
+            if (c.crossfeedAmt > 0.0 || crossfeedAmt > 0.0) {
+                crossfeedAmt = settled(c.crossfeedAmt + (crossfeedAmt - c.crossfeedAmt) * smoothCoefficient)
                 val read = (crossfeedWrite - c.crossfeedDelay + ringL.size) % ringL.size
                 crossfeedLpfL = c.crossfeedLpfA * crossfeedLpfL + (1.0 - c.crossfeedLpfA) * ringL[read]
                 crossfeedLpfR = c.crossfeedLpfA * crossfeedLpfR + (1.0 - c.crossfeedLpfA) * ringR[read]
                 ringL[crossfeedWrite] = left; ringR[crossfeedWrite] = right
                 crossfeedWrite = (crossfeedWrite + 1) % ringL.size
-                left += c.crossfeedAmt * crossfeedLpfR
-                right += c.crossfeedAmt * crossfeedLpfL
+                left += crossfeedAmt * crossfeedLpfR
+                right += crossfeedAmt * crossfeedLpfL
+            }
+            if (crosses) {
+                val over = crossfeed.next(left - right, c.crossfeed)
+                left -= over; right += over
             }
             if (c.compEnabled) {
                 val level = max(abs(left), abs(right))
@@ -112,6 +123,7 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
             xR1[i] = settled(xR1[i]); xR2[i] = settled(xR2[i]); yR1[i] = settled(yR1[i]); yR2[i] = settled(yR2[i])
         }
         crossfeedLpfL = settled(crossfeedLpfL); crossfeedLpfR = settled(crossfeedLpfR)
+        crossfeed.settle()
         balanceL = settled(balanceL); balanceR = settled(balanceR); width = settled(width)
     }
 
@@ -157,6 +169,7 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
         inL1 = 0.0; inL2 = 0.0; inR1 = 0.0; inR2 = 0.0
         ringL.fill(0.0); ringR.fill(0.0); delayL.fill(0.0); delayR.fill(0.0)
         crossfeedWrite = 0; delayWrite = 0; crossfeedLpfL = 0.0; crossfeedLpfR = 0.0
+        crossfeed.reset()
         dcL.reset(); dcR.reset(); reductionDb = 0.0
         compressorGain = 1.0; smoothingInitialized = false
     }
@@ -170,7 +183,8 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
         other.ringL.copyInto(ringL); other.ringR.copyInto(ringR)
         other.delayL.copyInto(delayL); other.delayR.copyInto(delayR)
         crossfeedWrite = other.crossfeedWrite; delayWrite = other.delayWrite
-        crossfeedLpfL = other.crossfeedLpfL; crossfeedLpfR = other.crossfeedLpfR
+        crossfeedLpfL = other.crossfeedLpfL; crossfeedLpfR = other.crossfeedLpfR; crossfeedAmt = other.crossfeedAmt
+        crossfeed.copyStateFrom(other.crossfeed)
         dcL.copyStateFrom(other.dcL); dcR.copyStateFrom(other.dcR)
         compressorGain = other.compressorGain
         preamp = other.preamp; balanceL = other.balanceL; balanceR = other.balanceR; width = other.width

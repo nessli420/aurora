@@ -39,6 +39,8 @@ fun AudioPrefs.dspParams(mono: Boolean): DspParams {
         compEnabled = dspCompEnabled,
         compThreshDb = dspCompThreshDb,
         compRatio = dspCompRatio,
+        curve = dspEqCurve,
+        crossfeedModel = dspCrossfeedModel,
     )
 }
 

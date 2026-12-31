@@ -42,6 +42,46 @@ class HeadphoneCorrectionTest {
         assertEquals(DeviceEqResult.APPLIED, store.applyEqBindingIfEnabled(binding, store.processingRoutes.current))
     }
 
+    private suspend fun loadMatchedEq() {
+        store.processingRoutes.publish(dac)
+        store.setDspParametric(listOf(band))
+        store.setDspPreamp(-3f)
+        store.setDspEqCurve(EqCurve.MATCHED)
+        store.setActiveEqProfile("Mine")
+    }
+
+    @Test fun aDeviceEqKeepsTheCurveItWasSavedWith() = runBlocking {
+        loadMatchedEq()
+        store.bindEqToCurrentOutput("Mine", -3f, listOf(band)).getOrThrow()
+        store.upsertEqBinding(EqBinding(phoneKey, "Phone", "HD 600", -3f, listOf(band)))
+        val bindings = store.eqBindings.first()
+        suspend fun curveOn(route: ProcessingRoute): EqCurve {
+            store.processingRoutes.publish(route)
+            assertEquals(DeviceEqResult.APPLIED, store.applyEqBindingIfEnabled(bindings.single { it.deviceKey == route.key }, store.processingRoutes.current))
+            return store.audioPrefs.first().dspEqCurve
+        }
+        assertEquals(EqCurve.COMPATIBLE, curveOn(phone))
+        assertEquals(EqCurve.MATCHED, curveOn(dac))
+        store.useEqBindingsAsCorrections().getOrThrow()
+        assertEquals(mapOf(dacKey to EqCurve.MATCHED, phoneKey to EqCurve.COMPATIBLE),
+            store.headphoneCorrections.first().devices.associate { it.deviceKey to it.correction.curve })
+    }
+
+    @Test fun anEqualizerThatBecomesACorrectionKeepsItsCurve() = runBlocking {
+        loadMatchedEq()
+        store.useActiveEqAsCorrection().getOrThrow()
+        assertEquals(EqCurve.MATCHED, store.pinnedCorrection.first().playing!!.curve)
+    }
+
+    @Test fun onlyAnotherCurveIsWrittenDownAndNoneMeansTheUsualOne() {
+        val usual = HeadphoneCorrections(devices = listOf(DeviceCorrection(dacKey, "DAC", hd600)))
+        val matched = HeadphoneCorrections(devices = listOf(DeviceCorrection(dacKey, "DAC", hd600.copy(curve = EqCurve.MATCHED))))
+        assertFalse(HeadphoneCorrectionCodec.encode(usual).contains("curve"))
+        for (value in listOf(usual, matched)) assertEquals(value, HeadphoneCorrectionCodec.decode(HeadphoneCorrectionCodec.encode(value)).getOrThrow())
+        assertTrue(HeadphoneCorrectionCodec.decode(HeadphoneCorrectionCodec.encode(matched).replace("MATCHED", "OTHER")).isFailure)
+        assertEquals(EqCurve.COMPATIBLE, com.google.gson.Gson().fromJson("{\"deviceKey\":\"a\"}", EqBinding::class.java).curve)
+    }
+
     @Test fun aCorrectionBelongsToItsOutputAndLeavesTheEqualizerAlone() = runBlocking {
         store.setDspPreamp(-1f)
         store.setDspParametric(listOf(ParamBand(200f, 1f, 1f)))

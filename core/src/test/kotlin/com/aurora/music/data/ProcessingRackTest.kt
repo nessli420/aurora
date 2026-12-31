@@ -1,6 +1,5 @@
 package com.aurora.music.data
 
-import com.aurora.music.playback.engine.OutputRatePolicy
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.junit.Assert.*
@@ -62,7 +61,7 @@ class ProcessingRackTest {
         val encoded = ProcessingRackCodec.encode(graph)
         assertTrue(ProcessingRackCodec.decode(encoded.replace("\"enabled\":true", "\"enabled\":false,\"enabled\":true")).isFailure)
         assertTrue(ProcessingRackCodec.decode(changed { it.addProperty("extra", true) }).isFailure)
-        assertTrue(ProcessingRackCodec.decode(changed { it.addProperty("schemaVersion", 5) }).isFailure)
+        assertTrue(ProcessingRackCodec.decode(changed { it.addProperty("schemaVersion", 6) }).isFailure)
         assertTrue(ProcessingRackCodec.decode(changed { it.addProperty("schemaVersion", 1.5) }).isFailure)
         assertTrue(ProcessingRackCodec.decode(changed { it.getAsJsonArray("nodes")[0].asJsonObject.addProperty("kind", "UNKNOWN") }).isFailure)
         assertTrue(runCatching { ProcessingRackCodec.validate(graph.copy(nodes = listOf(graph.nodes[0], graph.nodes[0]))) }.isFailure)
@@ -156,7 +155,7 @@ class ProcessingRackTest {
         assertEquals(ProcessingPresetCodec.SCHEMA_VERSION, migrated.schemaVersion)
         assertEquals(original.audio, migrated.audio)
         // a preset from before the choice keeps its undithered sound
-        assertEquals(original.playback.copy(outputRatePolicy = OutputRatePolicy()), migrated.playback)
+        assertEquals(original.playback.copy(outputRatePolicy = OutputRatePolicyCodec.LEGACY), migrated.playback)
         assertEquals(ProcessingRack.legacy(original.audio, true), migrated.rack)
         assertEquals(migrated, ProcessingPresetCodec.decode(ProcessingPresetCodec.encode(listOf(migrated))).presets.single())
     }

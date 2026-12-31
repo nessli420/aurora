@@ -12,6 +12,7 @@ import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
+import com.aurora.music.playback.engine.PrecisionConvolver
 import org.junit.Assert.*
 import org.junit.Test
 import kotlin.math.abs
@@ -272,7 +273,8 @@ class PrecisionBlockProcessorTest {
     @Test fun settingsStillWorkWhileTheImpulseCantBePrepared() {
         val processor = PrecisionBlockProcessor()
         processor.convolutionEnabled = true
-        processor.setImpulse(ImpulseResponse(FloatArray(300_000) { 1f }, FloatArray(300_000) { 1f }, 48_000), 0f)
+        val long = FloatArray(PrecisionConvolver.MAX_IR_FRAMES + 1) { 1f }
+        processor.setImpulse(ImpulseResponse(long, long, 48_000), 0f)
         processor.update(DspParams(limiterEnabled = false)); processor.enabled = true
         processor.configure(48_000); awaitPrepared(processor, ConvolutionPreparationState.FAILED)
         fun last(): Double {
@@ -363,6 +365,41 @@ class PrecisionBlockProcessorTest {
         assertEquals(0, ended(hall, music) { queueEndOfStream(drainTail = false) }.size)
         assertEquals(0, ended(hall, music) { queueEndOfStream(ringOut = false) }.size)
         assertEquals(0, ended(hall.copy(enabled = false), music) { queueEndOfStream() }.size)
+    }
+
+    @Test fun aMeasuredRoomPlaysUntilTheNextOneIsReady() {
+        fun room(seconds: Double) = FloatArray((48_000 * seconds).toInt()) { if (it == 50) 1f else .05f / (1 + it / 500) }.let { ImpulseResponse(it, it, 48_000) }
+        fun concert(id: String?) = ReverbPrefs(enabled = true, concert = ConcertPrefs(enabled = true, roomImpulse = id))
+        val processor = PrecisionBlockProcessor()
+        fun await(condition: () -> Boolean) {
+            val deadline = System.nanoTime() + 10_000_000_000L
+            while (!condition()) { check(System.nanoTime() < deadline); Thread.sleep(1) }
+        }
+        val first = room(.5)
+        processor.reverbSettings = concert("a"); processor.setRackImpulses(mapOf("a" to first)); processor.configure(48_000)
+        await { processor.measuredRoomLoaded }
+        processor.reverbSettings = concert("b")
+        assertTrue("b isn't loaded yet", processor.measuredRoomLoaded)
+        processor.setRackImpulses(mapOf("a" to first))
+        assertTrue("and what was there comes again", processor.measuredRoomLoaded)
+        processor.setRackImpulses(mapOf("b" to room(.3)))
+        repeat(200) { assertTrue(processor.measuredRoomLoaded); Thread.sleep(1) }
+        // a silent one can't be prepared, and says so when it is its turn
+        processor.reverbSettings = concert("c")
+        processor.setRackImpulses(mapOf("c" to ImpulseResponse(FloatArray(100), FloatArray(100), 48_000)))
+        await { processor.measuredRoomFailure != null }
+        assertFalse(processor.measuredRoomLoaded)
+        fun playing(id: String) { processor.reverbSettings = concert(id); processor.setRackImpulses(mapOf(id to room(.3))); await { processor.measuredRoomLoaded } }
+        playing("d")
+        processor.setRackImpulses(emptyMap())
+        assertFalse("it is gone", processor.measuredRoomLoaded)
+        playing("e")
+        processor.reverbSettings = concert(null)
+        assertFalse("the modelled one is wanted", processor.measuredRoomLoaded)
+        playing("f")
+        processor.reverbSettings = concert("g"); processor.configure(96_000)
+        assertFalse("it has another rate", processor.measuredRoomLoaded)
+        processor.reset()
     }
 
     @Test fun aSongThatAlreadyFadedOutEndsSoonAndApplauseHasALimit() {

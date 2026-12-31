@@ -40,7 +40,7 @@ internal class CorrectionStage(val correction: HeadphoneCorrection, rate: Int) {
     }
 
     private fun filterNode(channel: RackEqChannel, bands: List<ParamBand>) = ProcessingRackNode("$ID-${channel.name}", NAME, RackNodeKind.EQ,
-        audio = AudioPrefs(dspGraphicBands = emptyList(), dspParametric = bands), eqChannel = channel)
+        audio = AudioPrefs(dspGraphicBands = emptyList(), dspParametric = bands, dspEqCurve = correction.curve), eqChannel = channel)
 
     companion object {
         private const val NAME = "Headphone correction"

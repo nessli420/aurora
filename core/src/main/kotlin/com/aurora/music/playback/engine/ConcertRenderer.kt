@@ -23,15 +23,15 @@ class ConcertRenderer {
         private set
     var right = 0.0
         private set
-    // off while a measured room supplies the reflections
-    var taps = true
+    // how much of the reflections is heard, none while a measured room supplies them
+    var tapGain = 1.0
     private var rate = 0
     private var lines = Array(ConcertAcoustics.FEEDS) { DoubleArray(1) }
     private var mask = 0
     private var pos = 0
     private val current = Slots()
     private val next = Slots()
-    private var pending: ConcertRoom? = null
+    private var pending: Slots? = null
     private var fading = false
     private var mix = 0.0
     private var fadeStep = 0.0
@@ -73,9 +73,9 @@ class ConcertRenderer {
     }
 
     // snap is for a cold start; otherwise the new room fades in once any running fade is done
-    fun setRoom(room: ConcertRoom, snap: Boolean) {
-        if (snap) { current.load(room, rate); fading = false; pending = null; return }
-        if (fading) pending = room else { next.load(room, rate); fading = true; mix = 0.0 }
+    internal fun setRoom(room: Slots, snap: Boolean) {
+        if (snap) { current.copyFrom(room); fading = false; pending = null; return }
+        if (fading) pending = room else { next.copyFrom(room); fading = true; mix = 0.0 }
     }
 
     fun render(paL: Double, paR: Double, inL: Double, inR: Double) {
@@ -113,15 +113,15 @@ class ConcertRenderer {
         val torso = current.torso + (next.torso - current.torso) * w
         val torsoGain = current.torsoGain + (next.torsoGain - current.torsoGain) * w
         val cue = current.cues + (next.cues - current.cues) * w
-        left = shaped(0, directL, pinna, torso, torsoGain, cue) + tapsL
-        right = shaped(1, directR, pinna, torso, torsoGain, cue) + tapsR
+        left = shaped(0, directL, pinna, torso, torsoGain, cue) + tapsL * tapGain
+        right = shaped(1, directR, pinna, torso, torsoGain, cue) + tapsR * tapGain
         earPos = (earPos + 1) and (EAR_LINE - 1)
 
         if (fading) {
             mix += fadeStep
             if (mix >= 1.0) {
                 current.copyFrom(next); fading = false; mix = 0.0
-                pending?.let { pending = null; next.load(it, rate); fading = true }
+                pending?.let { pending = null; next.copyFrom(it); fading = true }
             }
         }
     }
@@ -175,8 +175,8 @@ class ConcertRenderer {
         coef[c + 3] = -2 * cw / a0; coef[c + 4] = (1 - alpha) / a0
     }
 
-    // per-source parameters for both ears, worked out once per room
-    private class Slots {
+    // per-source parameters for both ears, worked out once per room and never on the audio thread
+    internal class Slots {
         val feed = IntArray(MAX); val delayL = DoubleArray(MAX); val delayR = DoubleArray(MAX)
         val gainL = DoubleArray(MAX); val gainR = DoubleArray(MAX); val shadeL = DoubleArray(MAX); val shadeR = DoubleArray(MAX)
         val topL = DoubleArray(MAX); val topR = DoubleArray(MAX)
@@ -191,7 +191,7 @@ class ConcertRenderer {
             direct = o.direct; count = o.count; pinna = o.pinna; torso = o.torso; torsoGain = o.torsoGain; cues = o.cues
         }
 
-        fun load(room: ConcertRoom, rate: Int) {
+        fun load(room: ConcertRoom, rate: Int): Slots {
             count = 0
             for (p in room.paths) put(p, room.binaural, rate)
             direct = count
@@ -201,6 +201,7 @@ class ConcertRenderer {
             torso = (0.6 + 0.6 * max(0.0, sin(up))) * 1e-3 * rate
             torsoGain = 0.15 + 0.15 * max(0.0, sin(up))
             cues = if (room.binaural) 1.0 else 0.0
+            return this
         }
 
         private fun put(p: ConcertPath, binaural: Boolean, rate: Int) {
@@ -236,7 +237,7 @@ class ConcertRenderer {
 
         fun accumulate(r: ConcertRenderer, acc: DoubleArray, weight: Double) {
             for (i in 0 until count) {
-                if (i >= direct && !r.taps) break
+                if (i >= direct && r.tapGain == 0.0) break
                 val buffer = r.line(feed[i])
                 val xl = r.tap(buffer, delayL[i]) * weight
                 val xr = if (delayR[i] == delayL[i]) xl else r.tap(buffer, delayR[i]) * weight

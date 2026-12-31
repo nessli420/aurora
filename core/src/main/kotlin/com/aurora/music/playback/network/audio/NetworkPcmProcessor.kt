@@ -8,6 +8,7 @@ import com.aurora.music.playback.engine.BandlimitedResampler
 import com.aurora.music.playback.engine.ChannelLayout
 import com.aurora.music.playback.engine.MeasuredRoom
 import com.aurora.music.playback.engine.ProductionSerialRack
+import com.aurora.music.playback.engine.ResamplerQuality
 import com.aurora.music.playback.engine.ReverbKernel
 import com.aurora.music.playback.engine.ReverbRingOut
 
@@ -24,6 +25,7 @@ class NetworkPcmProcessor(
     reverb: ReverbPrefs = ReverbPrefs(),
     // the measured rooms a concert can play in, by id
     rooms: Map<String, ImpulseResponse> = emptyMap(),
+    resampling: ResamplerQuality = ResamplerQuality.HIGH,
 ) {
     private val kernel = if (!reverb.enabled) null else ReverbKernel(concertCapable = true).also { kernel ->
         kernel.configure(graph.format.sampleRate)
@@ -36,7 +38,7 @@ class NetworkPcmProcessor(
     private val input = AudioBlock(graph.format, ProductionSerialRack.INPUT_FRAMES)
     private val converted = AudioBlock(AudioStreamFormat(writer.sampleRate, ChannelLayout.STEREO), 4096)
     private val resampler = if (graph.format.sampleRate == writer.sampleRate) null
-        else BandlimitedResampler(graph.format.sampleRate, writer.sampleRate)
+        else BandlimitedResampler(graph.format.sampleRate, writer.sampleRate, quality = resampling)
     private val held: DoubleArray
     private var head = encoderDelay
     private var heldRead = 0

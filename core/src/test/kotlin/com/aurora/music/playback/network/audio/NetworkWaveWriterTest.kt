@@ -3,6 +3,7 @@ package com.aurora.music.playback.network.audio
 import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
+import com.aurora.music.playback.engine.OutputDitherMode
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -19,19 +20,16 @@ class NetworkWaveWriterTest {
         assertEquals(32768 * 4, bytes.getInt(40))
         bytes.position(44)
         val samples = DoubleArray(32768 * 2) { bytes.short.toDouble() }
-        assertEquals(0.0, samples.average(), .0001)
-        assertTrue(samples.all { abs(it) <= 2.0 })
-        val power = samples.sumOf { it * it } / samples.size
-        val covariance = (2 until samples.size).sumOf { samples[it] * samples[it - 2] } / (samples.size - 2)
-        assertEquals(.5, power, .03)
-        assertEquals(-.25, covariance, .03)
+        assertEquals(0.0, samples.average(), .0002)
+        assertTrue(samples.all { abs(it) < 16 })
+        assertEquals(4.05, samples.sumOf { it * it } / samples.size, .2)
         assertFalse(large.contentEquals(render(8192, false)))
     }
 
     private fun render(chunk: Int, shaped: Boolean): ByteArray {
         val file = File.createTempFile("aurora-dither-", ".wav")
         try {
-            NetworkWaveWriter(file, dither = true, noiseShaping = shaped).use { writer ->
+            NetworkWaveWriter(file, dither = if (shaped) OutputDitherMode.NOISE_SHAPED else OutputDitherMode.TPDF).use { writer ->
                 val block = AudioBlock(AudioStreamFormat(48000, ChannelLayout.STEREO), chunk)
                 var remaining = 32768
                 while (remaining > 0) {

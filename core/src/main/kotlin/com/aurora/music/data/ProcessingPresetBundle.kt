@@ -212,7 +212,7 @@ object ProcessingPresetBundle {
             "This is not an Aurora processing preset."
         }
         val version = root.get("version")
-        require(version.isJsonPrimitive && version.asJsonPrimitive.isNumber && version.asDouble in listOf(1.0, 2.0, 3.0, 4.0, 5.0, VERSION.toDouble())) {
+        require(version.isJsonPrimitive && version.asJsonPrimitive.isNumber && version.asDouble in listOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, VERSION.toDouble())) {
             "Unsupported preset bundle version."
         }
         require(root.get("preset").isJsonObject) { "Missing preset settings." }
