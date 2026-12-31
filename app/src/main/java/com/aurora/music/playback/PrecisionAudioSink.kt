@@ -70,7 +70,7 @@ class PrecisionAudioSink(
     private var floatRefused = false
     private var tunneling = false
     @Volatile private var recheck = false
-    private val dither = OutputDither()
+    private val dither = OutputDither(OutputDither.EARLIER)
     private var sessionId = C.AUDIO_SESSION_ID_UNSET
     private var sourceBuffer: ByteBuffer? = null
     private var sourceStart = 0
