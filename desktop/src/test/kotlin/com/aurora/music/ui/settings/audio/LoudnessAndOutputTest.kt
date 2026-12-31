@@ -29,8 +29,8 @@ class LoudnessAndOutputTest {
             scene.click(420f, 186f)
             scene.await(read = { it.audioPrefs.first().replayGain }) { it == 1 }
             assertTrue(scene.shot("-track").differsFrom(off))
-            scene.click(400f, 640f)
-            scene.click(400f, 707f)
+            scene.click(400f, 602f)
+            scene.click(400f, 669f)
             assertEquals(listOf("eq", "signal"), events)
         }
     }
