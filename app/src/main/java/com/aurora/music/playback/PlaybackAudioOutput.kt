@@ -1,6 +1,7 @@
 package com.aurora.music.playback
 
 import android.content.Context
+import android.os.Handler
 import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -23,8 +24,8 @@ import com.aurora.music.data.UsbFallbackPolicy
 import com.aurora.music.data.UsbOutputMode
 import com.aurora.music.data.buildSignalPath
 import com.aurora.music.data.monoProcessingLocation
-import com.aurora.music.data.usesFloatPcmPath
 import com.aurora.music.playback.dsd.DsdSourceInfo
+import com.aurora.music.playback.engine.StereoDownmix
 import com.aurora.music.playback.network.endpoint.EndpointRoute
 import com.aurora.music.playback.usb.NativeUsbPcmTransport
 import com.aurora.music.playback.usb.ProcessedUsbAudioSink
@@ -63,8 +64,14 @@ internal class PlaybackAudioOutput(
         else -> null
     } else null
     private val useFloatOut = bitPerfect || initialPrefs.preferHighRes
-    private val usePrecisionProcessing = initialPrefs.preferHighRes || bitPerfect
-    @Volatile var preferHighResPref: Boolean = false
+    @Volatile var preferHighResPref: Boolean = initialPrefs.preferHighRes
+    @Volatile var androidBitPerfectPref: Boolean = initialPrefs.androidBitPerfect
+        set(value) {
+            if (field == value) return
+            field = value
+            sinkEvidence.values.forEach { it.exactSink?.renegotiate() }
+        }
+    var crossfadePref = false
     @Volatile var gapless: Boolean = initialPrefs.gapless
     @Volatile var gainPolicy = com.aurora.music.playback.loudness.GainPolicy()
     private fun gapMs() = if (gapless) 0 else GaplessAudioSink.GAP_MS
@@ -85,7 +92,16 @@ internal class PlaybackAudioOutput(
     @Volatile private var dsdFailedOn: Int? = null
     @Volatile private var usbFailure: String? = null
     @Volatile private var grantedBitPerfect: Boolean = false
-    @Volatile private var deviceSupportsBitPerfect: Boolean = false
+    private val mixer = BitPerfectMixer(context)
+    // a mix or another device plays, and the mixer belongs to nobody
+    @Volatile private var mixerYielded = false
+    // what the output took when it was last looked at, the audio thread asks for it all the time
+    @Volatile private var outputChannels = 0
+    @Volatile private var exactOffered = false
+    private var seenPreferred: Int? = null
+    private var expectedDevice: Int? = null
+    /** Whether songs go out one after the other through the bit-perfect mixer. */
+    val wantsExact: Boolean get() = androidBitPerfectPref && exactOffered
     private class SinkEvidence(policy: () -> com.aurora.music.playback.loudness.GainPolicy) {
         val levels = StreamLevels(policy)
         @Volatile var routedOutput: ConfirmedAudioRoute? = null
@@ -99,8 +115,13 @@ internal class PlaybackAudioOutput(
         val afterMeterProcessor = LevelMeterAudioProcessor(afterMeter)
         val compatibilityProcessor = PrecisionRackAudioProcessor()
         fun processors() = processors(compatibilityProcessor, afterMeterProcessor)
-        var precisionProcessor: PrecisionBlockProcessor? = null
+        val precisionProcessor = PrecisionBlockProcessor()
         @Volatile var precisionSink: PrecisionAudioSink? = null
+        @Volatile var exactSink: BitPerfectAudioSink? = null
+        @Volatile var fileEncoding = Format.NO_VALUE
+        // what the decoder gave before more than two channels were folded
+        @Volatile var unfolded: Format? = null
+        @Volatile var downmix: StereoDownmix? = null
         @Volatile var decoded: Format? = null
         @Volatile var downstreamGain: Float? = null
         val tracks = OutputTrackEvidence<AudioSink.AudioTrackConfig> { a, b ->
@@ -120,7 +141,6 @@ internal class PlaybackAudioOutput(
     private var mixerRequestKey: String? = null
     private var grantedMixerFormat: SignalFormat? = null
     private var mixerRequestDetail: String? = null
-    private var mixerRequestedDevice: android.media.AudioDeviceInfo? = null
     // the first call only lists what is there already
     private var devicesListed = false
     private var connectedAt = -CONNECT_MS
@@ -128,9 +148,9 @@ internal class PlaybackAudioOutput(
         override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>) {
             if (devicesListed) connectedAt = SystemClock.elapsedRealtime()
             devicesListed = true
-            mixerRequestKey = null; nativeRoutes.clear(); changed()
+            devicesChanged()
         }
-        override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>) { mixerRequestKey = null; nativeRoutes.clear(); changed() }
+        override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>) = devicesChanged()
     }
     private val volumeReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: android.content.Intent?) {
@@ -152,7 +172,7 @@ internal class PlaybackAudioOutput(
         initialEvidence.compatibilityProcessor.tpdfDither = processing.outputRatePolicy.tpdfDither
         initialEvidence.compatibilityProcessor.noiseShaping = processing.outputRatePolicy.noiseShaping == true
         processing.addCompatibility(initialEvidence.compatibilityProcessor.engine)
-        if (usePrecisionProcessing) initialEvidence.precisionProcessor = PrecisionBlockProcessor().also { processing.addPrecision(it) }
+        if (useFloatOut) processing.addPrecision(initialEvidence.precisionProcessor)
     }
 
     private val usbProcessor = if (bitPerfect && usbMode == UsbOutputMode.PROCESSED)
@@ -189,31 +209,22 @@ internal class PlaybackAudioOutput(
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink {
-                val routedOutput = ConfirmedAudioRoute(context) { changed() }
-                initialEvidence.routedOutput?.close()
-                initialEvidence.routedOutput = routedOutput
-                val base = DefaultAudioSink.Builder(context)
-                    .setAudioTrackProvider(routedOutput.provider)
-                    .setAudioProcessors(initialEvidence.processors())
-                    .setEnableFloatOutput(useFloatOut)
-                    // float bypasses sonic so use hardware playback params for speed
-                    .setEnableAudioTrackPlaybackParams(useFloatOut || enableAudioTrackPlaybackParams)
-                    .build()
-                val fallback = initialEvidence.precisionProcessor?.let {
-                    PrecisionAudioSink(base, it, initialEvidence.precisionAfterMeter,
-                        { processing.outputRatePolicy }, { routedOutput.supportedSampleRates() }).also { wrapped -> initialEvidence.precisionSink = wrapped }
-                } ?: base
+                val android = androidSink(initialEvidence, enableAudioTrackPlaybackParams)
+                val direct = bitPerfect && usbMode == UsbOutputMode.DIRECT
+                // the dac gets every track as it is, android behind it still needs the joins and the level
+                val relay = if (direct) gapless(initialEvidence, android) else null
+                val fallback = relay ?: android
                 val sink = when {
                     usbProcessor != null -> ProcessedUsbAudioSink(fallback,
                         UsbGraphProcessor(usbProcessor, { processing.outputRatePolicy }, after = initialEvidence.precisionAfterMeter),
                         { NativeUsbPcmTransport(context) }, usbFallback == UsbFallbackPolicy.ANDROID,
-                        { softwareUsbVolume() }, { android.os.Handler(context.mainLooper).post { changed() } })
+                        { softwareUsbVolume() }, { Handler(context.mainLooper).post { changed() } })
                         .also { processedUsbSink = it }
                     bitPerfect -> com.decent.usbaudio.media3.UsbAudioSink(fallback, context,
                         com.decent.usbaudio.media3.UsbAudioSinkConfig(
                             nativeFlacEnabled = dsdWire == null,
                             allowAndroidFallback = usbFallback == UsbFallbackPolicy.ANDROID,
-                            onUsbFailure = { reason -> usbFailure = reason; android.os.Handler(context.mainLooper).post { changed() } },
+                            onUsbFailure = { reason -> usbFailure = reason; Handler(context.mainLooper).post { changed() } },
                             onStreamConfigured = { hardwareVolume?.beforeStream() },
                             stopsAfterSong = stopsAfterSong,
                         )).also {
@@ -233,17 +244,63 @@ internal class PlaybackAudioOutput(
                         super.configure(inputFormat, specifiedBufferSize, outputChannels)
                     }
                 }
-                return GaplessAudioSink(TappingAudioSink(exclusiveSink, visualizer, initialEvidence.beforeMeter, haptics,
+                return gapless(initialEvidence, TappingAudioSink(exclusiveSink, visualizer, initialEvidence.beforeMeter, haptics,
                     onVolume = { initialEvidence.downstreamGain = it },
-                    onEnding = { initialEvidence.compatibilityProcessor.ending = true }) { initialEvidence.decoded = it }, ::gapMs,
-                    inert = bitPerfect && usbMode == UsbOutputMode.DIRECT, levels = initialEvidence.levels) { gain, start -> level(initialEvidence, gain, start) }
+                    onEnding = { initialEvidence.compatibilityProcessor.ending = true }) { initialEvidence.decoded = it }, direct, relay)
             }
         }
-        // prefer ffmpeg decoder so non-flac content decodes to float32
-        if (bitPerfect) {
-            renderersFactory.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
-        }
-        return renderersFactory
+        // usb prefers ffmpeg since it decodes everything to float32, elsewhere it plays what the phone has no decoder for
+        return renderersFactory.setExtensionRendererMode(if (bitPerfect) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+            else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+    }
+
+    private fun androidSink(evidence: SinkEvidence, trackParams: Boolean): AudioSink {
+        val routedOutput = ConfirmedAudioRoute(context) { evidence.precisionSink?.renegotiate(); changed() }
+        evidence.routedOutput?.close()
+        evidence.routedOutput = routedOutput
+        val base = DefaultAudioSink.Builder(context)
+            .setAudioTrackProvider(routedOutput.provider)
+            .setAudioProcessors(evidence.processors())
+            .setEnableFloatOutput(useFloatOut)
+            // float bypasses sonic so use hardware playback params for speed
+            .setEnableAudioTrackPlaybackParams(useFloatOut || trackParams)
+            .setAudioTrackBufferSizeProvider(ConfirmedAudioRoute.trackBuffer)
+            .build()
+        val precision = PrecisionAudioSink(base, evidence.precisionProcessor, evidence.precisionAfterMeter,
+            { processing.outputRatePolicy }, { routedOutput.supportedSampleRates(preferredDeviceId.value) }, useFloatOut)
+        evidence.precisionSink = precision
+        if (bitPerfect || android.os.Build.VERSION.SDK_INT < 34) return precision
+        return BitPerfectAudioSink(precision, AndroidBitPerfectOutput(context, mixer, { preferredDeviceId.value }, routedOutput::watch),
+            wanted = { androidBitPerfectPref && !mixerYielded }, fileEncoding = { evidence.fileEncoding },
+            refusal = { if (evidence.downmix != null) "More than two channels are folded into stereo" else null })
+            .also { evidence.exactSink = it }
+    }
+
+    private fun gapless(evidence: SinkEvidence, sink: AudioSink, inert: Boolean = false, relay: GaplessAudioSink? = null) =
+        GaplessAudioSink(sink, ::gapMs, inert, relay, evidence.levels,
+            keepsSurround = { it <= outputChannels && !processing.needsStereo },
+            depthCounts = { androidBitPerfectPref }, untouched = { evidence.exactSink?.format != null },
+            onSource = { format, encoding, downmix -> evidence.fileEncoding = encoding; evidence.unfolded = format; evidence.downmix = downmix },
+        ) { gain, start -> level(evidence, gain, start) }
+
+    // android's own answers are binder calls, so they are only asked for when the devices or the choice changed
+    private fun refreshOutput() {
+        seenPreferred = preferredDeviceId.value
+        val device = ExpectedOutput.device(context, preferredDeviceId.value)
+        // processed usb takes stereo only
+        outputChannels = if (usbProcessor != null) 0 else device?.channelCounts?.maxOrNull() ?: 0
+        exactOffered = !bitPerfect && mixer.formats(device).isNotEmpty()
+        routes.expect(device?.let { ConfirmedAudioRoute.describe(context, it, "Used when playback starts.") })
+        val moved = device?.id != expectedDevice
+        expectedDevice = device?.id
+        sinkEvidence.values.forEach { it.exactSink?.renegotiate(reopen = moved); it.precisionSink?.renegotiate() }
+    }
+
+    private fun devicesChanged() {
+        mixerRequestKey = null
+        nativeRoutes.clear()
+        refreshOutput()
+        changed()
     }
 
     /** Whether what is played now comes out of the phone, or wherever Android sends it. */
@@ -293,11 +350,11 @@ internal class PlaybackAudioOutput(
         val fadeEvidence = SinkEvidence { gainPolicy }
         fadeEvidence.spectrumTaps(signalPath.subscriptionCount.value > 0)
         processing.addCompatibility(fadeEvidence.compatibilityProcessor.engine)
-        if (usePrecisionProcessing) fadeEvidence.precisionProcessor = PrecisionBlockProcessor().also { processing.addPrecision(it) }
+        if (useFloatOut) processing.addPrecision(fadeEvidence.precisionProcessor)
         processing.apply()
-        fadeEvidence.precisionProcessor?.setImpulse(processing.currentImpulse, processing.lastAudioPrefs?.dspConvMakeupDb ?: 0f)
+        fadeEvidence.precisionProcessor.setImpulse(processing.currentImpulse, processing.lastAudioPrefs?.dspConvMakeupDb ?: 0f)
         fadeEvidence.compatibilityProcessor.engine.setImpulse(processing.currentImpulse, processing.lastAudioPrefs?.dspConvMakeupDb ?: 0f)
-        fadeEvidence.precisionProcessor?.setRackImpulses(processing.rackImpulses)
+        fadeEvidence.precisionProcessor.setRackImpulses(processing.rackImpulses)
         fadeEvidence.compatibilityProcessor.engine.setRackImpulses(processing.rackImpulses)
         fadeEvidence.compatibilityProcessor.tpdfDither = processing.outputRatePolicy.tpdfDither
         fadeEvidence.compatibilityProcessor.noiseShaping = processing.outputRatePolicy.noiseShaping == true
@@ -312,25 +369,11 @@ internal class PlaybackAudioOutput(
                 GaplessAudioRenderer.install(out, context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink)
                 LevelRenderer.install(out, fadeEvidence.levels)
             }
-            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
-                val routedOutput = ConfirmedAudioRoute(context) { changed() }
-                fadeEvidence.routedOutput?.close()
-                fadeEvidence.routedOutput = routedOutput
-                val base = DefaultAudioSink.Builder(context)
-                    .setAudioTrackProvider(routedOutput.provider)
-                    .setAudioProcessors(fadeEvidence.processors())
-                    .setEnableFloatOutput(useFloatOut)
-                    .setEnableAudioTrackPlaybackParams(useFloatOut)
-                    .build()
-                val sink = fadeEvidence.precisionProcessor?.let {
-                    PrecisionAudioSink(base, it, fadeEvidence.precisionAfterMeter,
-                        { processing.outputRatePolicy }, { routedOutput.supportedSampleRates() }).also { wrapped -> fadeEvidence.precisionSink = wrapped }
-                } ?: base
-                return GaplessAudioSink(TappingAudioSink(sink, visualizer, fadeEvidence.beforeMeter,
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+                gapless(fadeEvidence, TappingAudioSink(androidSink(fadeEvidence, trackParams = false), visualizer, fadeEvidence.beforeMeter,
                     onVolume = { fadeEvidence.downstreamGain = it },
-                    onEnding = { fadeEvidence.compatibilityProcessor.ending = true }) { fadeEvidence.decoded = it }, ::gapMs, levels = fadeEvidence.levels) { gain, start -> level(fadeEvidence, gain, start) }
-            }
-        }
+                    onEnding = { fadeEvidence.compatibilityProcessor.ending = true }) { fadeEvidence.decoded = it })
+        }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
         return build(factory).also { attachSignalEvidence(it, fadeEvidence) }
     }
 
@@ -381,6 +424,7 @@ internal class PlaybackAudioOutput(
     fun listen() {
         (context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager)
             .registerAudioDeviceCallback(outputCallback, android.os.Handler(context.mainLooper))
+        refreshOutput()
         androidx.core.content.ContextCompat.registerReceiver(context, volumeReceiver,
             android.content.IntentFilter(VOLUME_ACTION), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         if (bitPerfect) androidx.core.content.ContextCompat.registerReceiver(context, dacReceiver,
@@ -392,7 +436,7 @@ internal class PlaybackAudioOutput(
         runCatching { context.unregisterReceiver(volumeReceiver) }
         if (bitPerfect) runCatching { context.unregisterReceiver(dacReceiver) }
         hardwareVolume?.close()
-        requestBitPerfect(null, null, false)
+        mixer.clearAll()
     }
 
     fun clearEvidence() {
@@ -404,6 +448,7 @@ internal class PlaybackAudioOutput(
         sinkEvidence.values.forEach {
             it.compatibilityProcessor.tpdfDither = policy.tpdfDither
             it.compatibilityProcessor.noiseShaping = policy.noiseShaping == true
+            it.precisionSink?.renegotiate()
         }
     }
 
@@ -425,50 +470,52 @@ internal class PlaybackAudioOutput(
         return am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { id != 0 && it.id == id }
     }
 
-    fun requestBitPerfect(device: android.media.AudioDeviceInfo?, track: AudioSink.AudioTrackConfig?, on: Boolean,
-        exactOnly: Boolean = true) {
-        val key = "${device?.id}:${track?.sampleRate}:${track?.encoding}:${track?.channelConfig}:$on:$exactOnly"
+    // exclusive usb that plays through android, null gives the mixer back
+    private fun requestMixer(device: android.media.AudioDeviceInfo?, track: AudioSink.AudioTrackConfig?) {
+        val key = "${device?.id}:${track?.sampleRate}:${track?.encoding}:${track?.channelConfig}"
         if (key == mixerRequestKey) return
         mixerRequestKey = key
         grantedBitPerfect = false
-        deviceSupportsBitPerfect = false
         grantedMixerFormat = null
         mixerRequestDetail = null
-        if (android.os.Build.VERSION.SDK_INT < 34) return
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-        val attrs = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build()
-        mixerRequestedDevice?.let { previous -> runCatching { am.clearPreferredMixerAttributes(attrs, previous) } }
-        mixerRequestedDevice = null
-        if (!on || device == null || track == null) return
-        runCatching {
-            val supported = am.getSupportedMixerAttributes(device)
-                .filter { it.mixerBehavior == android.media.AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT }
-            deviceSupportsBitPerfect = supported.isNotEmpty()
+        mixer.clear(this)
+        if (device == null || track == null) return
+        val supported = mixer.formats(device)
+        val wanted = MixerFormat(track.sampleRate, track.encoding, track.channelConfig)
+        val chosen = BitPerfectMixerChoice.nearest(supported, wanted)
+        if (chosen == null) {
             mixerRequestDetail = if (supported.isEmpty()) "Device exposes no bit-perfect mixer attributes"
                 else "No bit-perfect mixer attribute matches this AudioTrack format"
-            val wanted = MixerFormat(track.sampleRate, track.encoding, track.channelConfig)
-            val chosen = BitPerfectMixerChoice.choose(supported.map { MixerFormat(it.format.sampleRate, it.format.encoding, it.format.channelMask) },
-                wanted, exactOnly) ?: return@runCatching
-            val attribute = supported.first { MixerFormat(it.format.sampleRate, it.format.encoding, it.format.channelMask) == chosen }
-            grantedBitPerfect = am.setPreferredMixerAttributes(attrs, device, attribute)
-            mixerRequestDetail = when {
-                !grantedBitPerfect -> "Matching mixer preference was not accepted"
-                chosen == wanted -> "Matching mixer preference accepted; actual route and HAL behavior remain unverified"
-                else -> "Bit-perfect mixer preference accepted at the track rate in the device's sample format; Android's conversion is not observed"
-            }
-            if (grantedBitPerfect) {
-                mixerRequestedDevice = device
-                grantedMixerFormat = pcmFormat(chosen.sampleRate, chosen.encoding, Integer.bitCount(chosen.channelMask))
-            }
+            return
+        }
+        grantedBitPerfect = mixer.prefer(this, device, chosen)
+        if (grantedBitPerfect) grantedMixerFormat = pcmFormat(chosen.sampleRate, chosen.encoding, Integer.bitCount(chosen.channelMask))
+        mixerRequestDetail = when {
+            !grantedBitPerfect -> "Matching mixer preference was not accepted"
+            chosen == wanted -> "Matching mixer preference accepted; actual route and HAL behavior remain unverified"
+            else -> "Bit-perfect mixer preference accepted at the track rate in the device's sample format; Android's conversion is not observed"
         }
     }
 
+    /** Something else than the local player has the output now. */
+    fun yieldMixer() {
+        mixerRequestKey = null
+        if (mixerYielded) return
+        mixerYielded = true
+        grantedBitPerfect = false
+        mixer.clearAll()
+    }
+
     fun reportLocal() {
+        if (mixerYielded) {
+            mixerYielded = false
+            sinkEvidence.values.forEach { it.exactSink?.renegotiate(reopen = true) }
+        }
+        if (seenPreferred != preferredDeviceId.value) refreshOutput()
         val item = player.currentMediaItem
         if (item == null || player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
             routes.publish(com.aurora.music.data.routes.ProcessingRoute())
-            requestBitPerfect(null, null, false)
+            requestMixer(null, null)
             val failure = rawDsdSink?.telemetry?.failure ?: rawDsdFailure.takeIf { player.playerError != null }
                 ?: processedUsbSink?.telemetry?.fallbackReason ?: usbSink?.playbackTelemetry?.failure ?: usbFailure
             signalPath.value = if (bitPerfect && failure != null) SignalPath(note = failure,
@@ -478,7 +525,7 @@ internal class PlaybackAudioOutput(
         val state = sinkEvidence[player]
         val rawDsd = rawDsdSink?.telemetry
         if (rawDsd?.active == true || rawDsd?.failure != null) {
-            requestBitPerfect(null, null, false)
+            requestMixer(null, null)
             routes.publish(nativeUsbRoute("Raw DSD USB",
                 "PCM processing is bypassed, so device presets have no effect here.", bypassesProcessing = true))
             val info = DsdSourceInfo.from(rawDsd.source)
@@ -513,7 +560,7 @@ internal class PlaybackAudioOutput(
         val outputFailure = processed?.fallbackReason ?: native?.failure ?: usbFailure
         if (bitPerfect && usbFallback == UsbFallbackPolicy.PAUSE && outputFailure != null) {
             routes.publish(com.aurora.music.data.routes.ProcessingRoute())
-            requestBitPerfect(null, null, false)
+            requestMixer(null, null)
             signalPath.value = SignalPath(output = "USB unavailable", note = outputFailure, reasons = listOf(outputFailure))
             return
         }
@@ -529,9 +576,11 @@ internal class PlaybackAudioOutput(
                 detail = "Waiting for AudioTrack routing."))
         val nativeFlac = native?.nativeFlac == true
         val raw = state?.decoded ?: native?.decodedFormat
+        val direct = usb && !processedUsb
+        val downmix = if (direct) null else state?.downmix
         val decoded = if (nativeFlac) SignalFormat(native!!.sourceRate.takeIf { it > 0 },
             native.sourceDepth.takeIf { it > 0 }, native.sourceChannels.takeIf { it > 0 }, "integer PCM")
-            else raw?.let { pcmFormat(it.sampleRate, it.pcmEncoding, it.channelCount) }
+            else raw?.let { if (downmix != null) state?.unfolded ?: it else it }?.let { pcmFormat(it.sampleRate, it.pcmEncoding, it.channelCount) }
         val source = state?.sources?.get(item.mediaId)
         val dsd = DsdSourceInfo.from(source) ?: DsdSourceInfo.from(raw)
         val sourceFormat = if (dsd != null) SignalFormat(dsd.bitRate, 1, dsd.channels, "DSD")
@@ -540,11 +589,11 @@ internal class PlaybackAudioOutput(
             ?.takeIf { it.matches(CODEC_NAME) }.orEmpty()
         val track = state?.track
         val trackFormat = track?.let { pcmFormat(it.sampleRate, it.encoding, Integer.bitCount(it.channelConfig)) }
-        // media3 floats only high-res decoded pcm, pcm16 still runs processors; fixed for the service lifetime
-        val precise = processedUsb || (!usb && state?.precisionSink?.precisionActive == true)
+        val exact = !usb && state?.exactSink?.format != null
+        val untouched = direct || exact
+        val precise = processedUsb || (!usb && !exact && state?.precisionSink?.precisionActive == true)
         val precisionChain = if (processedUsb) processedUsbSink?.processor?.engine else state?.precisionProcessor
-        val floatPath = if (state?.precisionSink != null) precise else usesFloatPcmPath(useFloatOut, decoded)
-        val processors = !usb && !floatPath && raw != null
+        val processors = !usb && !exact && !precise && raw != null && (!useFloatOut || state?.precisionSink?.fallbackReason != null)
         val engine = if (precise) precisionChain else if (processors) state?.compatibilityProcessor?.engine else null
         val rackActive = engine?.rackActive == true
         val nodes = mutableListOf<String>()
@@ -553,10 +602,20 @@ internal class PlaybackAudioOutput(
         val unknown = mutableListOf<String>()
         if (dsd != null) modifications += "DSD converted to 176400 Hz float PCM with a low-pass decimator"
         outputFailure?.let { unknown += "USB: $it" }
+        if (downmix != null) {
+            nodes += "Stereo downmix of ${downmix.channels} channels (binary64, ITU-R BS.775, bass channel left out, " +
+                String.format(java.util.Locale.US, "%.1f dB", downmix.gainDb) + " so it can't clip)"
+            modifications += "More than two channels are folded into stereo"
+        } else if (!untouched && (raw?.channelCount ?: 0) > 2) nodes += "All ${raw?.channelCount} channels kept, PCM16 transport without Aurora processing"
+        if (!usb && !exact && androidBitPerfectPref) state?.exactSink?.reason?.let { unknown += "Bit-perfect output is on but can't be used: $it" }
         fun node(requested: Boolean, applied: Boolean, name: String) {
             if (applied) { nodes += name; modifications += "$name processes the current samples" }
             else if (requested) bypassed += name
         }
+        val pinned = processing.correction.correction
+        val heardCorrection = engine?.correctionDescription
+        val correction = heardCorrection ?: pinned?.title
+        node(pinned != null, heardCorrection != null, correction.orEmpty())
         val ap = processing.lastAudioPrefs
         val customDspActive = !rackActive && ap?.dspMode == DspMode.CUSTOM && engine?.processingActive == true
         val monoLocation = monoProcessingLocation(processing.monoAudioPref, customDspActive,
@@ -576,13 +635,13 @@ internal class PlaybackAudioOutput(
             engine?.convolutionUnavailableReason?.let { unknown += it }
             if (processing.monoAudioPref) unknown += "The rack owns channel routing; the standard mono setting does not override its nodes"
         } else if (processing.lastRack?.enabled == true && ap?.dspMode == DspMode.CUSTOM) {
-            if (usb && !processedUsb) bypassed += "Processing rack"
+            if (untouched) bypassed += "Processing rack"
             else unknown += "Processing rack requested; waiting for a supported stereo stream and prepared schedule"
         }
         node(processing.reverbPrefs.enabled, engine?.reverbActive == true, processing.reverbPrefs.concertPrefs.takeIf { it.enabled }?.let { "Concert venue simulation (${if (it.binaural) "binaural" else "stereo"}${if (engine?.measuredRoomLoaded == true) " in a measured room" else ""}, ${com.aurora.music.data.ConcertVenue.ALL[it.venue].name}, ${com.aurora.music.data.ConcertSound.ALL[it.sound].name} rig at ${it.showDb.toInt()} dB, ${(it.amount * 100).toInt()}% amount)" }
             ?: "Reverb (binary64 feedback delay network, ${(processing.reverbPrefs.mix * 100).toInt()}% mix)")
         engine?.measuredRoomFailure?.let { unknown += "The measured room could not be prepared, the modelled one plays instead. $it" }
-        if ((processors || precise) && (ap?.dspConvEnabled == true || rackActive)) {
+        if ((processors || precise) && (ap?.dspConvEnabled == true || rackActive || processing.correction.playing != null)) {
             when (engine?.preparationState) {
                 ConvolutionPreparationState.PREPARING -> unknown += "Processing configuration is preparing; the previous ready configuration continues when available"
                 ConvolutionPreparationState.FAILED -> unknown += "The requested processing configuration could not be prepared; the previous configuration or dry convolution fallback remains active. " +
@@ -591,7 +650,7 @@ internal class PlaybackAudioOutput(
                     ?: "Convolution was requested but no valid impulse response is loaded"
             }
         }
-        if (!usb) state?.precisionSink?.fallbackReason?.let { unknown += "High-resolution processing uses compatibility output: $it" }
+        if (!usb && !exact) state?.precisionSink?.fallbackReason?.let { unknown += "High-resolution processing uses compatibility output: $it" }
         if (processedUsb) {
             nodes += "Single ${processed?.validBits}-bit integer conversion after Aurora processing"
             if (processing.outputRatePolicy.tpdfDither && (raw?.pcmEncoding == C.ENCODING_PCM_FLOAT ||
@@ -607,17 +666,17 @@ internal class PlaybackAudioOutput(
         }
         if (processors && (engine?.processingActive == true || engine?.reverbActive == true))
             nodes += "Single PCM16 output conversion after binary64 global processing"
-        if (processors && processing.outputRatePolicy.tpdfDither && engine?.processingChangesSamples == true)
+        if (processors && processing.outputRatePolicy.tpdfDither && (engine?.processingChangesSamples == true || raw?.pcmEncoding != C.ENCODING_PCM_16BIT))
             nodes += "${processing.outputRatePolicy.ditherLabel(raw?.sampleRate ?: 0)} at the final PCM16 conversion"
         if (player.skipSilenceEnabled) {
-            if (usb && !processedUsb) bypassed += "Silence trimming (bit-perfect USB)"
+            if (untouched) bypassed += "Silence trimming (bit-perfect output)"
             else {
                 nodes += "Silence trimming (level-relative threshold, faded cuts)"
                 unknown += "Silence trimming removes near-silent passages and fades their edges; removed-sample counts are not instrumented"
             }
         }
         val systemEffects = processing.audioEffects?.activeEffectNames().orEmpty()
-        if (usb) {
+        if (usb || exact) {
             bypassed += systemEffects
             if (ap?.dspMode == DspMode.SYSTEM && systemEffects.isEmpty()) bypassed += "System effects"
         } else if (systemEffects.isNotEmpty()) {
@@ -625,7 +684,14 @@ internal class PlaybackAudioOutput(
             unknown += "System effects report enabled (${systemEffects.joinToString()}); attachment and processing on the current AudioTrack are not independently measured"
         }
         val level = gainPolicy.level(item.gainTags)
-        if (usb && !processedUsb) {
+        if (exact) {
+            if (level.db != 0.0) bypassed += "ReplayGain (bit-perfect output keeps the samples of the file)"
+            if (player.volume != 1f || fades.sleepFadeActive || fades.wakeFadeActive) bypassed += "Player volume / fades (bit-perfect output is either at full level or muted)"
+            if (crossfadePref) bypassed += "Crossfade (bit-perfect output)"
+            if (player.playbackParameters.speed != 1f || player.playbackParameters.pitch != 1f) bypassed += "Speed / pitch (bit-perfect output)"
+            unknown += "The volume keys may do nothing on this output; the DAC or its amplifier sets the level"
+            if (narrowed(sourceFormat, decoded)) modifications += "Decoder reduces the source sample depth"
+        } else if (direct) {
             hardwareVolume?.state?.let { hw ->
                 nodes += "DAC hardware volume " + (if (hw.muted) "muted" else String.format(java.util.Locale.US, "%.1f dB", hw.current / 256.0)) +
                     " (USB feature unit; samples unchanged)"
@@ -655,24 +721,17 @@ internal class PlaybackAudioOutput(
                 nodes += "USB software gain (${processed?.softwareGain}×)"
                 modifications += "Software volume attenuates samples before USB output"
             }
-            val sourceBits = sourceFormat?.bitDepth
-            val decodedBits = decoded?.bitDepth
-            if (sourceBits != null && decodedBits != null && sourceBits > decodedBits)
-                modifications += "Decoder reduces the source sample depth"
+            if (narrowed(sourceFormat, decoded)) modifications += "Decoder reduces the source sample depth"
         }
         val device = requestedOutputDevice()
-        // automatic output may ask the usb mixer, never report it as the observed route
-        val opportunisticMixer = !usb && !bitPerfect && useFloatOut && !usePrecisionProcessing
         // exclusive usb that fell back to android asks for the bit-perfect mixer at the track rate, as 1.x did
         val exclusiveFallback = !usb && bitPerfect
-        val automaticMixerCandidate = if (device == null && preferredDeviceId.value == 0 &&
-            (opportunisticMixer || exclusiveFallback)) {
+        val automaticMixerCandidate = if (device == null && preferredDeviceId.value == 0 && exclusiveFallback) {
             (context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager)
                 .getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { isUsb(it.type) }
         } else null
         val mixerDevice = device ?: automaticMixerCandidate
-        requestBitPerfect(mixerDevice, track, (opportunisticMixer || exclusiveFallback) && mixerDevice != null && isUsb(mixerDevice.type),
-            exactOnly = !exclusiveFallback)
+        requestMixer(mixerDevice?.takeIf { exclusiveFallback && isUsb(it.type) }, track)
         if (signalPath.subscriptionCount.value > 0 && state != null && (!usb || processedUsb) && raw != null && !state.spectrumBusy &&
             (player.isPlaying || state.spectrum == null || state.spectrumGeneration != state.beforeMeter.spectrum.generation) &&
             System.nanoTime() - state.spectrumRequestedAt > 450_000_000L) {
@@ -716,9 +775,10 @@ internal class PlaybackAudioOutput(
                 usb -> "Media3 decoded PCM → USB transport; Android/app processor chain bypassed"
                 raw == null -> "Waiting for decoded sink format"
                 precise -> "Decoded PCM → binary64 Aurora processing → float32 Android output"
-                state?.precisionSink != null -> "Compatibility PCM16 path; gapless trimming and silence skipping remain available"
-                floatPath -> "High-resolution float path; app AudioProcessors bypassed"
-                else -> "Android PCM processor path (PCM16 transport)"
+                exact -> "Decoded PCM → integer AudioTrack on Android's bit-perfect mixer; Aurora processing bypassed"
+                state?.precisionSink?.fallbackReason != null -> "Decoded PCM → PCM16 compatibility processing → PCM16 Android output"
+                useFloatOut -> "Waiting for the first samples"
+                else -> "16-bit output is selected: decoded PCM → PCM16 processing → PCM16 Android output"
             }, activeNodes = nodes, bypassedNodes = bypassed, modifications = modifications, unknowns = unknown,
             androidTrackFormat = if (usb) null else trackFormat,
             nativeTransportFormat = if (processedUsb) processed?.output?.let { SignalFormat(it.sampleRate, processed.validBits, it.channelCount, "integer PCM") }
@@ -729,15 +789,18 @@ internal class PlaybackAudioOutput(
             nativeContainerBits = if (processedUsb) processed?.containerBits else native?.transportContainerBits?.takeIf { it > 0 },
             nativeClockRate = if (processedUsb) processed?.status?.clockRate else native?.observedClockRate,
             nativePacketErrors = (if (processedUsb) processed?.status?.packetErrors else native?.packetErrors) ?: 0,
-            mixerGrant = grantedBitPerfect, mixerGrantMatchesFormat = grantedMixerFormat != null && grantedMixerFormat == trackFormat,
-            mixerRequestDetail = if (automaticMixerCandidate != null)
+            mixerGrant = exact || grantedBitPerfect,
+            mixerGrantMatchesFormat = exact || grantedMixerFormat != null && grantedMixerFormat == trackFormat,
+            carriedBits = if (exact) state?.exactSink?.carriedBits else null,
+            mixerRequestDetail = if (exact) "Bit-perfect mixer preference accepted for this track; actual route and HAL behavior remain unverified"
+                else if (automaticMixerCandidate != null)
                 "Automatic-output USB candidate (route unverified). ${mixerRequestDetail ?: "Request result unknown"}"
                 else mixerRequestDetail,
             requestedDevice = device?.let { routeCategory(it.type) }, exclusiveRequested = bitPerfect,
             confirmedDevice = if (usb) null else confirmedOutput?.category,
             restartRequired = exclusiveUsbPref != bitPerfect || desiredFloat != useFloatOut ||
                 bitPerfect && (usbModePref != usbMode || usbFallbackPref != usbFallback),
-        )).copy(audioTrackUnderruns = if (!usb && raw != null) state?.underruns else null,
+        )).copy(correction = correction, audioTrackUnderruns = if (!usb && raw != null) state?.underruns else null,
             usbDiagnostics = if (processedUsb) processed?.status?.let { com.aurora.music.data.UsbDiagnostics(it.completedFrames, it.pendingFrames, it.packetErrors, it.timeouts) }
                 else if (usb && native != null) com.aurora.music.data.UsbDiagnostics(native.completedFrames, native.pendingFrames, native.packetErrors, native.timeouts) else null,
             measurements = if ((!usb || processedUsb) && raw != null && state != null)
@@ -767,6 +830,9 @@ internal class PlaybackAudioOutput(
     private fun nativeUsbRoute(label: String, detail: String, bypassesProcessing: Boolean) = nativeRoutes.getOrPut(label) {
         ConfirmedAudioRoute.nativeRoute(context, label, detail, bypassesProcessing)
     }
+
+    private fun narrowed(source: SignalFormat?, decoded: SignalFormat?): Boolean =
+        (source?.bitDepth ?: 0) > (decoded?.bitDepth ?: Int.MAX_VALUE)
 
     private fun softwareUsbVolume(): Double {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager

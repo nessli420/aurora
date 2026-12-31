@@ -172,7 +172,7 @@ class NetworkMediaPreparerDeviceTest {
                 return bytes.open(dataSpec)
             }
         }
-    }, locate, OkHttpClient(), settings, reverb, { null }, { emptyMap() }, { online }, { false })
+    }, locate, OkHttpClient(), settings, reverb, { null }, { emptyMap() }, { null }, { online }, { false })
 
     private suspend fun failure(preparer: NetworkMediaPreparer, item: MediaItem, speaker: Speaker = Speaker("Cast"),
         processed: Boolean = speaker.kind == "DLNA"): Throwable? = try { preparer.prepare(item, speaker, processed).release(); null }

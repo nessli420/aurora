@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Wyjście Androida bit-perfect"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"Wysyła utwory do przetwornika DAC bez zmian, z częstotliwością i głębią bitową pliku. Korektor, efekty, ReplayGain, przenikanie, prędkość i głośność odtwarzacza są pomijane. Przyciski głośności mogą nie działać, więc najpierw przycisz DAC. Pliki, których to wyjście nie obsługuje, są odtwarzane zwykłą drogą. Wyłączne wyjście USB zastępuje tę opcję."</string>
+</resources>

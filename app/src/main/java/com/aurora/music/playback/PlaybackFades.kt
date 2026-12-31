@@ -26,6 +26,8 @@ internal class PlaybackFades(
     private val resumes: (MediaItem) -> Boolean,
     // the music ends with the song that plays
     private val stopsAtEnd: () -> Boolean,
+    // the output takes one song at a time, at full level
+    private val oneDeck: () -> Boolean,
 ) {
     private val player get() = live()
     var fadePlayer: ExoPlayer? = null
@@ -90,7 +92,7 @@ internal class PlaybackFades(
     private fun maybeBeginXfade() {
         val audible = player.isPlaying || (bitPerfect() && player.playWhenReady &&
             player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE && usbSink()?.nativeEngineActive == true)
-        val fades = mayFade(crossfadeMs, stopsAtEnd())
+        val fades = mayFade(crossfadeMs, stopsAtEnd() || oneDeck())
         if (!fades || !audible || player.isCurrentMediaItemLive) {
             if (!fades) clearPrepared()
             return

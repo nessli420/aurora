@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Android 比特完美输出"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"以文件本身的采样率和位深将歌曲原样发送到 DAC。均衡器、效果、ReplayGain、交叉淡化、速度和播放器音量均被绕过。音量键可能不起作用，请先调低 DAC 的音量。此输出不支持的文件会以普通方式播放。独占 USB 输出会取代此选项。"</string>
+</resources>

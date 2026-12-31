@@ -449,8 +449,6 @@
     <string name="text_correction_generated_21f0fd" formatted="false">"Düzeltme oluşturuldu."</string>
     <string name="text_corrections_are_generated_on_device_from_live_squig_link_measurem_eb5940">"Düzeltmeler, canlı squig.link ölçümlerinden %1$s hedefine göre cihazda oluşturulur."</string>
     <string name="text_could_not_append_subchain_b7d429" formatted="false">"Alt zincir sona eklenemedi."</string>
-    <string name="text_could_not_append_these_stages_f06d11" formatted="false">"Bu aşamalar sona eklenemedi."</string>
-    <string name="text_could_not_append_these_stages_the_rack_was_not_changed_f1638c" formatted="false">"Bu aşamalar sona eklenemedi. Raf değiştirilmedi."</string>
     <string name="text_could_not_append_this_correction_the_rack_was_not_changed_9f04fe" formatted="false">"Bu düzeltme sona eklenemedi. Raf değiştirilmedi."</string>
     <string name="text_could_not_bind_this_output_15b372" formatted="false">"Bu çıkış bağlanamadı."</string>
     <string name="text_could_not_build_this_mix_b76def" formatted="false">"Bu miks oluşturulamadı."</string>
@@ -601,7 +599,6 @@
     <string name="text_detector_frequency_7df85c" formatted="false">"Algılayıcı frekansı"</string>
     <string name="text_detector_q_480b14" formatted="false">"Algılayıcı Q"</string>
     <string name="text_device_library_887a24" formatted="false">"Cihaz kitaplığı"</string>
-    <string name="text_device_presets_ca72d3" formatted="false">"Cihaz ön ayarları"</string>
     <string name="text_digital_sample_levels_eed86c" formatted="false">"Dijital örnek düzeyleri"</string>
     <string name="text_direct_bc8152" formatted="false">"Doğrudan"</string>
     <string name="text_direct_usb_bypasses_aurora_s_processing_switch_to_processed_mode_4a9301" formatted="false">"Doğrudan USB, Aurora\'nın işlemesini atlar. Bu DAC\'a ön ayar bağlamak için işlenmiş moda geçin."</string>
@@ -751,7 +748,6 @@
     <string name="text_exporting_project_89978a" formatted="false">"Proje dışa aktarılıyor…"</string>
     <string name="text_exporting_wav_501d1a" formatted="false">"WAV dışa aktarılıyor…"</string>
     <string name="text_exports_aurora_eq_json_for_these_filter_types_368863" formatted="false">"Bu filtre türleri için Aurora EQ JSON\'u dışa aktarır."</string>
-    <string name="text_exports_parametric_filters_with_preamp_0_db_0ec77d">"Ön amfi: 0 dB ile %1$s parametrik filtre dışa aktarır."</string>
     <string name="text_extension_659087" formatted="false">"Uzantı"</string>
     <string name="text_extension_f88c4d" formatted="false">"UZANTI"</string>
     <string name="text_extension_is_unavailable_ad061c" formatted="false">"Uzantı kullanılamıyor."</string>
@@ -1129,7 +1125,6 @@
     <string name="text_match_previous_track_s_tempo_70bf60" formatted="false">"Önceki parçanın temposuna eşleştir"</string>
     <string name="text_matches_current_playback_124000" formatted="false">"Geçerli oynatmayla eşleşiyor."</string>
     <string name="text_matches_ee2dbd" formatted="false">"Eşleşmeler"</string>
-    <string name="text_matching_stereo_rms_over_the_same_selection_within_0_1_db_b1073d" formatted="false">"Eşleştirme: aynı seçim üzerinde stereo RMS, 0,1 dB içinde"</string>
     <string name="text_material_you_needs_android_12_falling_back_to_the_preset_accent_8c9a77" formatted="false">"Material You için Android 12+ gerekir. Hazır vurgu rengine dönülüyor."</string>
     <string name="text_matrix_polarity_and_mono_bass_f23368" formatted="false">"Matris, polarite ve mono bas"</string>
     <string name="text_maximum_a8df2f" formatted="false">"En yüksek"</string>
@@ -1153,7 +1148,6 @@
     <string name="text_measured_attenuation_after_the_dac_gain_use_0_for_a_verified_fixe_5ff94a" formatted="false">"DAC kazancından sonra ölçülen zayıflatma. Doğrulanmış sabit bir çıkış için 0 kullanın."</string>
     <string name="text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789" formatted="false">"Ölçülmüş kulaklık uzamsal filtreleri gerçek stereo WAV dürtüleri kullanır."</string>
     <string name="text_measured_presets_for_wired_and_bluetooth_headphones_earbuds_and_s_dbd541" formatted="false">"Kablolu ve Bluetooth kulaklıklar, kulak içi kulaklıklar ve hoparlörler için ölçülmüş ön ayarlar."</string>
-    <string name="text_measured_rms_a_b_difference_db_afeb51">"Ölçülen RMS: A=%1$s, B=%2$s; fark=%3$s dB"</string>
     <string name="text_measured_speaker_correction_from_spinorama_including_bluetooth_mo_beaf02" formatted="false">"Bluetooth modeller dahil, Spinorama\'dan ölçülmüş hoparlör düzeltmesi. Yerleşim ve oda akustiği sonucu yine de etkiler."</string>
     <string name="text_measured_target_level_offsets_640c07">"Ölçülen / hedef düzey farkları: %1$s / %2$s"</string>
     <string name="text_measurement_details_edeee9" formatted="false">"Ölçüm ayrıntıları"</string>
@@ -1324,7 +1318,6 @@
     <string name="text_only_show_play_downloaded_music_c36019" formatted="false">"Yalnızca indirilen müziği göster ve çal"</string>
     <string name="text_open_a_project_with_measurements_first_5f1e78" formatted="false">"Önce ölçümleri olan bir proje açın."</string>
     <string name="text_open_eq_text_file_33f801" formatted="false">"EQ metin dosyası aç"</string>
-    <string name="text_open_equalizer_apo_text_autoeq_peq_json_or_aurora_eq_json_9a6150" formatted="false">"Equalizer APO metni, AutoEq PEQ JSON veya Aurora EQ JSON açın."</string>
     <string name="text_open_full_processing_presets_8abd2a" formatted="false">"Tam işleme ön ayarlarını aç"</string>
     <string name="text_open_measurement_file_30741a" formatted="false">"Ölçüm dosyası aç"</string>
     <string name="text_open_mix_studio_9ddf16" formatted="false">"Miks stüdyosunu aç"</string>
@@ -1367,8 +1360,6 @@
     <string name="text_pairing_code_309e30" formatted="false">"Eşleştirme kodu"</string>
     <string name="text_pan_left_right_ef4fc7" formatted="false">"Pan · sol / sağ"</string>
     <string name="text_parametric_bands_68b3db">"%1$s parametrik bant · %2$s"</string>
-    <string name="text_parametric_bands_only_use_a_processing_preset_for_routing_and_the_64f11f" formatted="false">"Yalnızca parametrik bantlar. Yönlendirme ve tam raf için bir işleme ön ayarı kullanın."</string>
-    <string name="text_parametric_bands_preamp_6cb314">"%1$s parametrik bant · ön amfi %2$s"</string>
     <string name="text_parametric_eq_02ed4c">"Parametrik EQ · %1$s %2$s"</string>
     <string name="text_parametric_eq_6e40f9" formatted="false">"Parametrik EQ"</string>
     <string name="text_parametric_eq_text_exported_257cfa" formatted="false">"Parametrik EQ metni dışa aktarıldı."</string>
@@ -1632,7 +1623,6 @@
     <string name="text_right_right_ebb708" formatted="false">"Sağ → Sağ"</string>
     <string name="text_right_trim_cadffb" formatted="false">"Sağ ince ayar"</string>
     <string name="text_right_trim_db_ba0e33" formatted="false">"Sağ ince ayar - dB"</string>
-    <string name="text_rms_difference_3f_db_288abf" formatted="false">"RMS farkı: %.3f dB"</string>
     <string name="text_rms_fitting_error_db_fc001a">"RMS uydurma hatası: %1$s → %2$s dB"</string>
     <string name="text_rose_51ad0e" formatted="false">"Gül"</string>
     <string name="text_rotate_radial_styles_72016a" formatted="false">"Radyal stilleri döndür"</string>
@@ -1960,7 +1950,6 @@
     <string name="text_this_removes_the_saved_mix_your_songs_stay_in_your_library_1951d2" formatted="false">"Bu, kayıtlı miksi kaldırır. Şarkılarınız kitaplığınızda kalır."</string>
     <string name="text_this_removes_the_stage_and_its_settings_from_this_rack_03575f" formatted="false">"Bu, aşamayı ve ayarlarını bu raftan kaldırır."</string>
     <string name="text_this_replaces_the_current_rack_saved_presets_stay_available_19c825" formatted="false">"Bu, geçerli rafın yerini alır. Kayıtlı ön ayarlar kullanılabilir kalır."</string>
-    <string name="text_this_stage_has_nonzero_graphic_eq_settings_that_the_text_file_wil_878b50" formatted="false">"Bu aşamada, metin dosyasının dışarıda bırakacağı sıfırdan farklı grafik EQ ayarları var."</string>
     <string name="text_this_style_includes_its_own_colors_and_corners_your_aurora_custom_9b4b82" formatted="false">"Bu stil kendi renklerini ve köşelerini içerir. Aurora özelleştirmeleriniz saklanır."</string>
     <string name="text_this_update_doesn_t_match_the_installed_app_s_signing_key_install_5af2e9" formatted="false">"Bu güncelleme, yüklü uygulamanın imzalama anahtarıyla eşleşmiyor. Güncellemeleri aynı kaynaktan yükleyin."</string>
     <string name="text_three_linked_stereo_bands_8f36e9" formatted="false">"Üç bağlı stereo bant"</string>
@@ -2050,7 +2039,6 @@
     <string name="text_unwrapped_phase_degrees_7f6535" formatted="false">"Açılmış faz (derece)"</string>
     <string name="text_up_2038bd" formatted="false">"Yukarı"</string>
     <string name="text_up_next_tracks_6055c6">"SIRADAKİ  •  %1$s parça"</string>
-    <string name="text_up_to_15_seconds_rms_matched_within_0_1_db_shorter_at_high_sample_64e480" formatted="false">"En fazla 15 saniye, RMS 0,1 dB içinde eşleştirilir. Yüksek örnekleme hızlarında daha kısadır."</string>
     <string name="text_up_to_eight_tracks_can_overlap_at_once_move_this_track_later_in_t_5644e4" formatted="false">"Aynı anda en fazla sekiz parça üst üste binebilir. Bu parçayı mikste daha sonraya taşıyın."</string>
     <string name="text_update_available_21f186" formatted="false">"Güncelleme var"</string>
     <string name="text_update_available_6d5dfc">"%1$s güncellemesi var"</string>

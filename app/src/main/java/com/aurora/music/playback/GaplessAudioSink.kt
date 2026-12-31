@@ -11,6 +11,7 @@ import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.extractor.OpusUtil
+import com.aurora.music.playback.engine.StereoDownmix
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToLong
@@ -20,28 +21,49 @@ import kotlin.math.roundToLong
  * so DSP state, resamplers, USB transports and the AudioTrack carry across joins. It trims encoder
  * delay/padding for every path (Media3 only trims on PCM16), cuts a track that overruns its timeline end
  * (untrimmed Opus or AAC padding), runs [GaplessTrimmer] silence trimming, inserts the gapless-off pause,
- * and maps the continuous inner clock back to media time.
- * [inert] keeps the direct bit-perfect USB driver on its own per-track handling.
+ * and maps the continuous inner clock back to media time. More than two channels are folded into stereo here,
+ * unless [keepsSurround] says that the output takes them as they are.
+ * [inert] keeps the direct bit-perfect USB driver on its own per-track handling; [relay] is the one behind it, for Android.
  */
 @UnstableApi
 class GaplessAudioSink(
     delegate: AudioSink,
     private val gapMs: () -> Int,
     private val inert: Boolean = false,
+    private val relay: GaplessAudioSink? = null,
     private val levels: StreamLevels? = null,
+    private val keepsSurround: (channels: Int) -> Boolean = { false },
+    // whether the depth of a file makes a new format, which decoders that give float for all of them hide
+    private val depthCounts: () -> Boolean = { false },
+    // true while the samples of the file reach the output as they are
+    private val untouched: () -> Boolean = { false },
+    // the format before a downmix, its encoding in the file where the decoder tells, and the downmix, right before the sinks below hear of it
+    private val onSource: (format: Format, fileEncoding: Int, downmix: StereoDownmix?) -> Unit = { _, _, _ -> },
     // the level of the audio that follows, with true where a song starts
     private val onLevel: (gain: Double, start: Boolean) -> Unit = { _, _ -> },
 ) : ForwardingAudioSink(delegate) {
-    private class Pending(val format: Format, val bufferSize: Int, val channels: IntArray?, val delay: Int, val padding: Int, val lead: Int)
+    private class Pending(val format: Format, val bufferSize: Int, val channels: IntArray?, val delay: Int, val padding: Int, val lead: Int,
+        val fileEncoding: Int)
 
     /** Frames the decoder dropped that the timeline still counts, set by [GaplessAudioRenderer] before configure. */
     var timelineLead = 0
+        set(value) { field = value; relay?.timelineLead = value }
     /** Exact end padding of the track now ending (WebM DiscardPadding), set by [GaplessAudioRenderer]. */
     var discardPadding = 0
+        set(value) { field = value; relay?.discardPadding = value }
+    /** How the file stores its samples, whatever the decoder makes of them. Set by [GaplessAudioRenderer] before configure. */
+    var fileEncoding = Format.NO_VALUE
+        set(value) { field = value; relay?.fileEncoding = value }
 
     private var trimmer: GaplessTrimmer? = null
     private var forwarded: Format? = null
     private var forwardedChannels: IntArray? = null
+    private var forwardedBuffer = 0
+    private var forwardedEncoding = Format.NO_VALUE
+    private var downmix: StereoDownmix? = null
+    private var folded = DoubleArray(0)
+    private var outputChannels = 0
+    private var outputEncoding = C.ENCODING_INVALID
     private var pending: Pending? = null
     private var boundaryPending = false
     private var nextStream: IntArray? = null
@@ -77,6 +99,9 @@ class GaplessAudioSink(
 
     override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
         if (inert) { anchorPending = true; return super.configure(inputFormat, specifiedBufferSize, outputChannels) }
+        val fileEncoding = fileEncoding
+        // a decoder that says nothing must not inherit it
+        this.fileEncoding = Format.NO_VALUE
         val stripped = inputFormat.buildUpon().setEncoderDelay(0).setEncoderPadding(0).build()
         val delay = inputFormat.encoderDelay.coerceAtLeast(0)
         val padding = inputFormat.encoderPadding.coerceAtLeast(0)
@@ -88,21 +113,23 @@ class GaplessAudioSink(
         val t = trimmer
         if (t != null && pending == null && current != null && current.pcmEncoding == stripped.pcmEncoding &&
             current.channelCount == stripped.channelCount && current.sampleRate == stripped.sampleRate &&
-            forwardedChannels.contentEquals(outputChannels)) {
+            forwardedChannels.contentEquals(outputChannels) && (!depthCounts() || forwardedEncoding == fileEncoding)) {
             nextStream = intArrayOf(delay, padding, timelineLead)
             return
         }
         nextStream = null
-        pending = Pending(stripped, specifiedBufferSize, outputChannels?.copyOf(), delay, padding, timelineLead)
+        pending = Pending(stripped, specifiedBufferSize, outputChannels?.copyOf(), delay, padding, timelineLead, fileEncoding)
         if (t?.holding != true && blockLeft == 0 && !staging.hasRemaining() && !refused) applyPending()
     }
 
     private fun applyPending() {
         val next = pending ?: return
         pending = null
-        super.configure(next.format, next.bufferSize, next.channels)
         forwarded = next.format
         forwardedChannels = next.channels
+        forwardedBuffer = next.bufferSize
+        forwardedEncoding = next.fileEncoding
+        forward()
         if (baseUs != C.TIME_UNSET && rate > 0) { baseUs += written * 1_000_000L / rate; written = 0 }
         trimmer?.let { referenceDb = it.referenceDb }
         // the new trimmer counts its frames from zero again
@@ -118,13 +145,42 @@ class GaplessAudioSink(
         rate = format.sampleRate
         sampleBytes = bytes
         trimmer = GaplessTrimmer(channels, rate, referenceDb).also {
-            it.skipSilence = skip
+            it.skipSilence = skip && !untouched()
             it.tailHold = rate * END_TRIM_MS / 1000
             it.startStream(next.delay, next.padding)
         }
         streamLead = next.lead
         block = DoubleArray(BLOCK_FRAMES * channels)
-        staging = ByteBuffer.allocateDirect(BLOCK_FRAMES * channels * bytes).order(ByteOrder.LITTLE_ENDIAN).apply { limit(0) }
+        staging = newStaging()
+    }
+
+    private fun newStaging(): ByteBuffer = ByteBuffer.allocateDirect(BLOCK_FRAMES * outputChannels * sampleBytes(outputEncoding))
+        .order(ByteOrder.LITTLE_ENDIAN).apply { limit(0) }
+
+    private fun folds(format: Format) = format.sampleMimeType == MimeTypes.AUDIO_RAW && format.channelCount > 2 &&
+        sampleBytes(format.pcmEncoding) > 0 && !keepsSurround(format.channelCount)
+
+    /** Gives the sinks below the current format, or the stereo it is folded into. */
+    private fun forward() {
+        val format = checkNotNull(forwarded)
+        val mix = if (folds(format)) StereoDownmix(format.channelCount, forwardedChannels) else null
+        onSource(format, forwardedEncoding, mix)
+        downmix = mix
+        outputChannels = if (mix != null) 2 else format.channelCount
+        outputEncoding = if (mix != null) C.ENCODING_PCM_FLOAT else format.pcmEncoding
+        if (mix != null) folded = DoubleArray(BLOCK_FRAMES * 2)
+        try { super.configure(if (mix != null) stereo(format) else format, forwardedBuffer, if (mix != null) null else forwardedChannels) }
+        catch (failure: AudioSink.ConfigurationException) { forwarded = null; throw failure }
+    }
+
+    private fun stereo(format: Format): Format = format.buildUpon().setChannelCount(2).setPcmEncoding(C.ENCODING_PCM_FLOAT).build()
+
+    override fun supportsFormat(format: Format): Boolean = getFormatSupport(format) != AudioSink.SINK_FORMAT_UNSUPPORTED
+
+    // the sinks below only ever see the stereo of a surround file
+    override fun getFormatSupport(format: Format): Int {
+        if (inert || format.channelCount <= 2 || format.sampleMimeType != MimeTypes.AUDIO_RAW) return super.getFormatSupport(format)
+        return if (sampleBytes(format.pcmEncoding) > 0) super.getFormatSupport(stereo(format)) else AudioSink.SINK_FORMAT_UNSUPPORTED
     }
 
     // the sinks below open the next format, or a dac after a seek, while they play. renderers expect a
@@ -148,6 +204,12 @@ class GaplessAudioSink(
         val t = trimmer ?: return untrimmed(buffer, presentationTimeUs, encodedAccessUnitCount)
         finishBoundary(presentationTimeUs)
         if (!drain()) return false
+        // the switch for an equalizer or another output can come in the middle of a song
+        if (channels > 2 && keepsSurround(channels) != (downmix == null)) {
+            forward()
+            staging = newStaging()
+        }
+        t.skipSilence = skip && !untouched()
         val frameBytes = sampleBytes * channels
         require(buffer.remaining() % frameBytes == 0) { "Incomplete PCM frame" }
         if (anchorPending && buffer.hasRemaining()) {
@@ -286,7 +348,7 @@ class GaplessAudioSink(
     override fun setSkipSilenceEnabled(skipSilenceEnabled: Boolean) {
         if (inert) return super.setSkipSilenceEnabled(skipSilenceEnabled)
         skip = skipSilenceEnabled
-        trimmer?.skipSilence = skipSilenceEnabled
+        trimmer?.skipSilence = skipSilenceEnabled && !untouched()
         super.setSkipSilenceEnabled(false)
     }
 
@@ -307,6 +369,8 @@ class GaplessAudioSink(
         trimmer = null
         forwarded = null
         forwardedChannels = null
+        forwardedEncoding = Format.NO_VALUE
+        downmix = null
         pending = null
         boundaryPending = false
         nextStream = null
@@ -348,11 +412,15 @@ class GaplessAudioSink(
 
     private fun encode(first: Int, frames: Int) {
         staging.clear()
+        val mix = downmix
+        mix?.process(block, first, frames, folded)
+        val samples = if (mix != null) folded else block
+        val start = if (mix != null) 0 else first * channels
         // the processors behind this only take stereo
-        val gain = if (channels > 2) level else 1.0
-        for (i in first * channels until (first + frames) * channels) {
-            val v = block[i] * gain
-            when (encoding) {
+        val gain = if (outputChannels > 2) level else 1.0
+        for (i in start until start + frames * outputChannels) {
+            val v = samples[i] * gain
+            when (outputEncoding) {
                 C.ENCODING_PCM_16BIT -> staging.putShort((v * 32768.0).roundToLong().coerceIn(-32768L, 32767L).toInt().toShort())
                 C.ENCODING_PCM_24BIT -> (v * 8388608.0).roundToLong().coerceIn(-8388608L, 8388607L).toInt()
                     .let { staging.put(it.toByte()).put((it shr 8).toByte()).put((it shr 16).toByte()) }
@@ -385,8 +453,11 @@ class GaplessAudioRenderer(context: android.content.Context, factory: MediaCodec
     fallback: Boolean, handler: android.os.Handler?, listener: AudioRendererEventListener?, private val sink: AudioSink,
 ) : MediaCodecAudioRenderer(context, factory, selector, fallback, handler, listener, sink) {
     override fun onOutputFormatChanged(format: Format, mediaFormat: android.media.MediaFormat?) {
-        (sink as? GaplessAudioSink)?.timelineLead = format.initializationData.firstOrNull()
-            ?.takeIf { format.sampleMimeType == MimeTypes.AUDIO_OPUS }?.let(OpusUtil::getPreSkipSamples) ?: 0
+        (sink as? GaplessAudioSink)?.let {
+            it.timelineLead = format.initializationData.firstOrNull()
+                ?.takeIf { format.sampleMimeType == MimeTypes.AUDIO_OPUS }?.let(OpusUtil::getPreSkipSamples) ?: 0
+            it.fileEncoding = format.pcmEncoding
+        }
         super.onOutputFormatChanged(format, mediaFormat)
     }
 

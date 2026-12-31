@@ -318,6 +318,12 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
                 notify(appString(R.string.text_correction_added_to_the_rack_66be55))
             }.onFailure { reviewError = it.message ?: appString(R.string.text_could_not_append_this_correction_the_rack_was_not_changed_9f04fe) }
         }
+    }, onPin = {
+        perform(appString(R.string.correction_setting)) {
+            runCatching { withContext(Dispatchers.Default) { TuningRackPlan.correction(project) } }.fold({ store.setHeadphoneCorrection(it) }, { Result.failure<Unit>(it) })
+                .onSuccess { review = null; notify(appString(R.string.correction_saved)) }
+                .onFailure { reviewError = it.message ?: appString(R.string.correction_failed) }
+        }
     }) }
 }
 
@@ -469,7 +475,7 @@ private fun TuningFitResultCard(fit: TuningFitResult) {
 }
 
 @Composable
-private fun TuningApplyDialog(project: TuningProject, rack: ProcessingRack?, busy: Boolean, error: String?, onDismiss: () -> Unit, onApply: () -> Unit) {
+private fun TuningApplyDialog(project: TuningProject, rack: ProcessingRack?, busy: Boolean, error: String?, onDismiss: () -> Unit, onApply: () -> Unit, onPin: () -> Unit) {
     val fit = project.generatedFit ?: return
     val addedChannels = fit.channels.filter { it.bands.isNotEmpty() }
     val addedNodes = addedChannels.size + (if (fit.preampDb < 0f) 1 else 0) + fit.config.alignmentNodeCount
@@ -490,6 +496,10 @@ private fun TuningApplyDialog(project: TuningProject, rack: ProcessingRack?, bus
             if (rack != null) Text(appString(R.string.text_after_append_16_stages_parametric_bands_590e32, (rack.nodes.size + addedNodes), (oldBands + bands), (ProcessingRackCodec.MAX_TOTAL_PARAMETRIC_BANDS)), style = MaterialTheme.typography.bodySmall)
             if (!capacityOkay) Text(if (rack == null) appString(R.string.text_loading_the_current_rack_24a39a) else appString(R.string.text_the_rack_does_not_have_enough_space_reduce_the_fit_s_band_budget_f8764d),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            if (addedChannels.isNotEmpty()) {
+                TextButton(enabled = !busy, onClick = onPin) { Text(appString(R.string.correction_from_tuning)) }
+                Text(appString(R.string.correction_from_tuning_note), style = MaterialTheme.typography.bodySmall)
+            }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         }

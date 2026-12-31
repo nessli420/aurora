@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"ヘッドホン補正"</string>
+    <string name="correction_subtitle" formatted="false">"この出力に結び付き、自分のイコライザーやラックの前で働きます。それらの設定は変えません。"</string>
+    <string name="correction_play" formatted="false">"補正を適用"</string>
+    <string name="correction_output">"出力：%1$s"</string>
+    <string name="correction_no_output" formatted="false">"この出力は次回に識別できないため、補正を保存できません。"</string>
+    <string name="correction_none" formatted="false">"この出力には補正がありません。"</string>
+    <string name="correction_bypassed" formatted="false">"この出力は Aurora の処理を通らないため、今は補正が聞こえません。"</string>
+    <string name="correction_note" formatted="false">"補正はブーストの余裕を作るためにレベルを下げるので、音量は小さくなります。"</string>
+    <string name="correction_without" formatted="false">"ビットパーフェクト出力、ダイレクト USB、ネットワーク機器へ元のまま送るファイルには適用されません。"</string>
+    <string name="correction_from_equalizer">"イコライザーの %1$s をこの出力の補正にする"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"二重にかからないよう、バンドはイコライザーから外れます。"</string>
+    <string name="correction_into" formatted="false">"プリセットの使い方"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"イコライザーのパラメトリックバンドとプリアンプを置き換えます。"</string>
+    <string name="correction_import" formatted="false">"補正をインポート"</string>
+    <string name="correction_name" formatted="false">"補正の名前"</string>
+    <string name="correction_use" formatted="false">"補正として使う"</string>
+    <string name="correction_set">"%1$s が %2$s を補正するようになりました。"</string>
+    <string name="correction_saved" formatted="false">"この出力に補正を設定しました。"</string>
+    <string name="correction_failed" formatted="false">"補正を保存できませんでした。"</string>
+    <string name="correction_setting" formatted="false">"補正を設定中"</string>
+    <string name="correction_others" formatted="false">"その他の出力"</string>
+    <string name="correction_from_devices" formatted="false">"これらのデバイス EQ を補正に変える"</string>
+    <string name="correction_from_devices_note" formatted="false">"それぞれの出力に結び付いたままで、イコライザーには読み込まれなくなります。すでに補正がある出力はデバイス EQ のままです。"</string>
+    <string name="correction_from_tuning" formatted="false">"ヘッドホン補正として使う"</string>
+    <string name="correction_from_tuning_note" formatted="false">"使用中の出力に、ラックの前で適用します。トリムとディレイは含まれません。"</string>
+    <string name="eq_filters_preamp">"フィルター：%1$s · プリアンプ：%2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"Equalizer APO、AutoEQ、REW、Poweramp のフィルターと Aurora EQ JSON を開けます。"</string>
+    <string name="eq_import_empty" formatted="false">"このファイルには使えるものがありません。"</string>
+    <string name="eq_import_graphic">"グラフィックカーブをフィルターに変換しました。元との差は最大 %1$s dB です。"</string>
+    <string name="eq_import_close">"Aurora で最も近い種類に置き換えたフィルター：%1$s"</string>
+    <string name="eq_import_skipped">"除外：%1$s"</string>
+    <string name="eq_import_failed" formatted="false">"フィルターを使用できませんでした。"</string>
+    <string name="eq_export_note" formatted="false">"プリアンプでブーストをフルスケール未満に保ちます。グラフィックのスライダーはピークフィルターとして書き出します。ルーティングやほかのエフェクトはファイルに含まれません。"</string>
+    <string name="eq_skip_command" formatted="false">"Aurora にない設定"</string>
+    <string name="eq_skip_type" formatted="false">"不明なフィルターの種類"</string>
+    <string name="eq_skip_values" formatted="false">"値がないか、読み取れません"</string>
+    <string name="eq_skip_range" formatted="false">"値が Aurora の対応範囲外です"</string>
+    <string name="eq_skip_channel" formatted="false">"ここでは選べないチャンネル専用"</string>
+    <string name="eq_skip_limit" formatted="false">"フィルターが 64 個を超えています"</string>
+    <string name="eq_skip_rate" formatted="false">"1 つのサンプルレート専用"</string>
+    <string name="eq_skip_preset" formatted="false">"同じファイル内の別のプリセット"</string>
+</resources>

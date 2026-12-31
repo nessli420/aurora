@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"Korekcja słuchawek"</string>
+    <string name="correction_subtitle" formatted="false">"Należy do tego wyjścia i działa przed twoim korektorem lub rackiem, których nigdy nie zmienia."</string>
+    <string name="correction_play" formatted="false">"Odtwarzaj korekcję"</string>
+    <string name="correction_output">"Wyjście: %1$s"</string>
+    <string name="correction_no_output" formatted="false">"Tego wyjścia nie da się później rozpoznać, więc nie można zapisać dla niego korekcji."</string>
+    <string name="correction_none" formatted="false">"To wyjście nie ma korekcji."</string>
+    <string name="correction_bypassed" formatted="false">"To wyjście gra bez przetwarzania Aurory, więc korekcji teraz nie słychać."</string>
+    <string name="correction_note" formatted="false">"Korekcja obniża poziom, aby zmieściły się jej podbicia, więc muzyka gra ciszej."</string>
+    <string name="correction_without" formatted="false">"Wyjście bit-perfect, bezpośrednie USB i oryginalne pliki wysyłane do urządzenia sieciowego grają bez niej."</string>
+    <string name="correction_from_equalizer">"Zmień %1$s z korektora w korekcję tego wyjścia"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"Pasma znikają z korektora, żeby nie działały dwa razy."</string>
+    <string name="correction_into" formatted="false">"Użyj presetu jako"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"Zastępuje pasma parametryczne i przedwzmocnienie korektora."</string>
+    <string name="correction_import" formatted="false">"Importuj korekcję"</string>
+    <string name="correction_name" formatted="false">"Nazwa korekcji"</string>
+    <string name="correction_use" formatted="false">"Użyj jako korekcji"</string>
+    <string name="correction_set">"%1$s koryguje teraz %2$s."</string>
+    <string name="correction_saved" formatted="false">"Korekcja jest ustawiona dla tego wyjścia."</string>
+    <string name="correction_failed" formatted="false">"Nie udało się zapisać korekcji."</string>
+    <string name="correction_setting" formatted="false">"Ustawianie korekcji"</string>
+    <string name="correction_others" formatted="false">"Inne wyjścia"</string>
+    <string name="correction_from_devices" formatted="false">"Zmień te korektory urządzeń w korekcje"</string>
+    <string name="correction_from_devices_note" formatted="false">"Każdy zostaje przy swoim wyjściu i nie jest już wczytywany do korektora. Wyjścia, które mają już korekcję, zachowują swój korektor urządzenia."</string>
+    <string name="correction_from_tuning" formatted="false">"Użyj jako korekcji słuchawek"</string>
+    <string name="correction_from_tuning_note" formatted="false">"Dla używanego wyjścia, przed rackiem. Wyrównanie poziomu i opóźnienie są pominięte."</string>
+    <string name="eq_filters_preamp">"Filtry: %1$s · przedwzmocnienie: %2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"Otwiera filtry z Equalizer APO, AutoEQ, REW i Poweramp oraz JSON korektora Aurora."</string>
+    <string name="eq_import_empty" formatted="false">"Z tego pliku nie da się nic użyć."</string>
+    <string name="eq_import_graphic">"Krzywą graficzną zamieniono na filtry. Odbiegają od niej najwyżej o %1$s dB."</string>
+    <string name="eq_import_close">"Filtry zastąpione najbliższym typem w Aurorze: %1$s"</string>
+    <string name="eq_import_skipped">"Pominięto: %1$s"</string>
+    <string name="eq_import_failed" formatted="false">"Nie udało się użyć filtrów."</string>
+    <string name="eq_export_note" formatted="false">"Przedwzmocnienie utrzymuje podbicia poniżej pełnej skali. Suwaki graficzne są zapisywane jako filtry szczytowe. Routing i inne efekty nie trafiają do pliku."</string>
+    <string name="eq_skip_command" formatted="false">"Aurora nie ma takiego ustawienia"</string>
+    <string name="eq_skip_type" formatted="false">"Nieznany typ filtra"</string>
+    <string name="eq_skip_values" formatted="false">"Brakuje wartości lub nie da się jej odczytać"</string>
+    <string name="eq_skip_range" formatted="false">"Wartość wykracza poza to, co obsługuje Aurora"</string>
+    <string name="eq_skip_channel" formatted="false">"Tylko dla kanałów, których nie można tu wybrać"</string>
+    <string name="eq_skip_limit" formatted="false">"Więcej niż 64 filtry"</string>
+    <string name="eq_skip_rate" formatted="false">"Przygotowane tylko dla jednej częstotliwości próbkowania"</string>
+    <string name="eq_skip_preset" formatted="false">"Inny preset w tym samym pliku"</string>
+</resources>

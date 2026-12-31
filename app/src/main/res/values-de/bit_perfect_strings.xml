@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Bitgenaue Android-Ausgabe"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"Sendet Titel unverändert an den DAC, mit Abtastrate und Bittiefe der Datei. Equalizer, Effekte, ReplayGain, Überblendung, Tempo und Player-Lautstärke werden umgangen. Die Lautstärketasten bewirken womöglich nichts, also zuerst den DAC leiser stellen. Dateien, die dieser Ausgang nicht annimmt, laufen auf dem normalen Weg. Die exklusive USB-Ausgabe ersetzt dies."</string>
+</resources>

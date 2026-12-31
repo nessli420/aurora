@@ -19,6 +19,7 @@ import com.aurora.music.data.DspMode
 import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.chain.activeFor
 import com.aurora.music.playback.chain.applyDsp
+import com.aurora.music.playback.engine.OutputRatePolicy
 import com.aurora.music.playback.engine.ProductionSerialRack
 import com.aurora.music.playback.engine.RackNodeMeter
 import com.google.common.util.concurrent.Futures
@@ -33,7 +34,8 @@ data class MixAudioConfig(val params: DspParams = DspParams(), val mode: Int = D
     val convolutionGain: Float = 0f, val audioSessionId: Int = 0, val replayGain: com.aurora.music.playback.loudness.GainPolicy = com.aurora.music.playback.loudness.GainPolicy(),
     val rack: com.aurora.music.data.ProcessingRack? = null,
     val rackImpulses: Map<String, ImpulseResponse> = emptyMap(), val tpdfDither: Boolean = false,
-    val relativeVolume: Double = 1.0, val noiseShaping: Boolean = false, val reverb: ReverbPrefs = ReverbPrefs())
+    val relativeVolume: Double = 1.0, val noiseShaping: Boolean = false, val reverb: ReverbPrefs = ReverbPrefs(),
+    val floatOutput: Boolean = true, val correction: com.aurora.music.data.HeadphoneCorrection? = null)
 
 /** Whether playback comes back after another app has had its say. A second interruption takes nothing away from that. */
 internal fun resumesAfterLoss(playing: Boolean, waiting: Boolean, change: Int) = (playing || waiting) && change != AudioManager.AUDIOFOCUS_LOSS
@@ -52,8 +54,8 @@ class MixPlayer(
     private val skipped: (Song) -> Unit = {},
     private val sleepAtEndOfTrack: MutableStateFlow<Boolean> = MutableStateFlow(false),
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
-    private inner class Deck(val player: ExoPlayer, val dsp: AuroraDspProcessor, override var clip: MixClip,
-        val globalProcessor: PrecisionRackAudioProcessor, val routedOutput: ConfirmedAudioRoute, val sink: DeckSink,
+    private inner class Deck(val player: ExoPlayer, val dsp: MixEffectsSink, override var clip: MixClip, val precision: PrecisionAudioSink,
+        val precisionEngine: PrecisionBlockProcessor, val globalProcessor: PrecisionRackAudioProcessor, val routedOutput: ConfirmedAudioRoute, val sink: DeckSink,
         override var started: Boolean = false, var bassCut: Float = 0f) : ClockedDeck {
         private val period = Timeline.Period()
         // the track of a cue sheet begins somewhere in its file, and its samples keep the time they have there
@@ -62,8 +64,11 @@ class MixPlayer(
         }
         override val from: Double
             get() = clip.startSec + ((sink.firstSec?.minus(beginSec) ?: (player.currentPosition / 1000.0)) - clip.cueInSec) / clip.speed
-        override val playingSec: Double? get() = sink.firstSec?.let { from + sink.playedSec * transportParams.speed }
+        // the track counts the frames of the song, and stretches them itself
+        override val playingSec: Double? get() = sink.firstSec?.let { from + sink.playedSec / clip.speed }
+        val engine: PrecisionBlockProcessor get() = if (precision.precisionActive) precisionEngine else globalProcessor.engine
     }
+    @Volatile private var conversion = OutputRatePolicy(tpdfDither = audioConfig.tpdfDither, noiseShaping = audioConfig.noiseShaping)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var timeline = MixTimeline(initial.normalized())
     private val project: MixProject get() = timeline.project
@@ -123,15 +128,30 @@ class MixPlayer(
     }
 
     private fun createDeck(clip: MixClip) {
-            val dsp = AuroraDspProcessor().apply { enabled = true }
             val globalProcessor = PrecisionRackAudioProcessor()
             val routedOutput = ConfirmedAudioRoute(context)
-            val sink = DeckSink(DefaultAudioSink.Builder(context).setEnableFloatOutput(false)
+            val floats = globalConfig.floatOutput
+            val sink = DeckSink(DefaultAudioSink.Builder(context).setEnableFloatOutput(floats)
                 .setAudioTrackProvider(routedOutput.provider)
-                .setAudioProcessors(arrayOf(MixStereoProcessor(), dsp, globalProcessor)).build()) { routedOutput.track }
+                // float leaves the speed to the track
+                .setEnableAudioTrackPlaybackParams(true)
+                .setAudioTrackBufferSizeProvider(ConfirmedAudioRoute.trackBuffer)
+                .setAudioProcessors(arrayOf(MixStereoProcessor(), globalProcessor)).build()) { routedOutput.track }
+            val precisionEngine = PrecisionBlockProcessor()
+            val precision = PrecisionAudioSink(sink, precisionEngine, PcmLevelMeter(), { conversion }, floatOutput = floats)
+            val dsp = MixEffectsSink(precision)
+            val entry = GaplessAudioSink(dsp, { 0 })
             val factory = object : DefaultRenderersFactory(context) {
-                override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink = sink
-            }
+                override fun buildAudioRenderers(context: Context, extensionRendererMode: Int,
+                    mediaCodecSelector: androidx.media3.exoplayer.mediacodec.MediaCodecSelector, enableDecoderFallback: Boolean,
+                    audioSink: AudioSink, eventHandler: android.os.Handler, eventListener: AudioRendererEventListener,
+                    out: java.util.ArrayList<Renderer>) {
+                    super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
+                        audioSink, eventHandler, eventListener, out)
+                    GaplessAudioRenderer.install(out, context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink)
+                }
+                override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink = entry
+            }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             val p = ExoPlayer.Builder(context, factory).setMediaSourceFactory(sources)
                 .setAudioAttributes(AudioAttributes.DEFAULT, false)
                 .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(5000, 20000, 500, 1000).build())
@@ -144,7 +164,7 @@ class MixPlayer(
                     .setAlbumTitle(clip.song.album).setExtras(com.aurora.music.playback.PresetContextPublisher.extras(clip.song))
                     .cover(clip.song.artworkUrl).build()).build())
             p.seekTo((clip.cueInSec * 1000).toLong())
-            val deck = Deck(p, dsp, clip, globalProcessor, routedOutput, sink)
+            val deck = Deck(p, dsp, clip, precision, precisionEngine, globalProcessor, routedOutput, sink)
             decks.add(deck)
             configure(deck)
             configureGlobal(deck, globalConfig, true)
@@ -218,30 +238,40 @@ class MixPlayer(
     fun applyAudioConfig(config: MixAudioConfig) {
         val changedImpulse = config.impulse !== globalConfig.impulse
         globalConfig = config
+        conversion = OutputRatePolicy(tpdfDither = config.tpdfDither, noiseShaping = config.noiseShaping)
         decks.forEach { configureGlobal(it, config, changedImpulse) }
     }
 
     private fun configureGlobal(deck: Deck, config: MixAudioConfig, changedImpulse: Boolean) {
-        val engine = deck.globalProcessor.engine
-        engine.applyDsp(config.params, config.mode, config.mono, config.convolution, config.convolutionGain)
-        engine.setRackImpulses(config.rackImpulses)
-        engine.reverbSettings = config.reverb
-        engine.relativeVolume = config.relativeVolume
         deck.globalProcessor.tpdfDither = config.tpdfDither
         deck.globalProcessor.noiseShaping = config.noiseShaping
-        if (changedImpulse) engine.setImpulse(config.impulse, config.convolutionGain)
-        engine.updateRack(config.rack.activeFor(config.mode))
+        for (engine in arrayOf(deck.precisionEngine, deck.globalProcessor.engine)) {
+            engine.applyDsp(config.params, config.mode, config.mono, config.convolution, config.convolutionGain)
+            engine.setRackImpulses(config.rackImpulses)
+            engine.reverbSettings = config.reverb
+            engine.relativeVolume = config.relativeVolume
+            engine.correction = config.correction
+            if (changedImpulse) engine.setImpulse(config.impulse, config.convolutionGain)
+            engine.updateRack(config.rack.activeFor(config.mode))
+        }
     }
+
+    /** the headphone correction that plays now, null without one. */
+    val correctionDescription: String? get() = decks.filter { it.player.isPlaying }.firstNotNullOfOrNull { it.engine.correctionDescription }
 
     val processingDescription: String get() {
         val active = decks.filter { it.player.isPlaying }
-        val racks = active.map { it.globalProcessor.engine }.filter { it.rackActive }
-        return if (racks.isNotEmpty()) "Per-clip DSP → PCM16 boundary → binary64 serial rack (${racks.first().rackDescription}) → PCM16 output → timeline gains. ${racks.size} playing deck(s) report rack processing."
-        else "Per-clip DSP → PCM16 boundary → binary64 global effects/convolution → PCM16 output → timeline gains. Per-deck output levels and the summed output are not measured."
+        val racks = active.map { it.engine }.filter { it.rackActive }
+        val narrow = !globalConfig.floatOutput || active.any { it.precision.fallbackReason != null }
+        val between = if (narrow) "PCM16 boundary (${active.firstNotNullOfOrNull { it.precision.fallbackReason } ?: "16-bit output is selected"})" else "float32"
+        val out = if (narrow) "PCM16 output" else "float32 output"
+        val correction = correctionDescription?.let { " $it is part of that." }.orEmpty()
+        return if (racks.isNotEmpty()) "Per-clip binary64 DSP → $between → binary64 serial rack (${racks.first().rackDescription}) → $out → timeline gains. ${racks.size} playing deck(s) report rack processing.$correction"
+        else "Per-clip binary64 DSP → $between → binary64 global effects/convolution → $out → timeline gains. Per-deck output levels and the summed output are not measured.$correction"
     }
 
     /** the deck whose limiter works hardest. */
-    fun rackMeters(): List<RackNodeMeter> = decks.filter { it.player.isPlaying }.map { it.globalProcessor.engine.rackMeters() }
+    fun rackMeters(): List<RackNodeMeter> = decks.filter { it.player.isPlaying }.map { it.engine.rackMeters() }
         .minByOrNull { meters -> meters.firstOrNull { it.id == ProductionSerialRack.STANDARD_LIMITER }?.changeDb ?: 0.0 }.orEmpty()
 
     val confirmedOutput: com.aurora.music.data.routes.ProcessingRoute get() {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comparison_selection_hint" formatted="false">"15 सेकंड तक, लाउडनेस 0.1 dB के भीतर बराबर की गई। ऊँची सैंपल दरों पर कम। हेडफ़ोन सुधार दोनों में चलता है।"</string>
+    <string name="comparison_match_loudness" formatted="false">"मिलान: उसी हिस्से पर गेटेड लाउडनेस (ITU-R BS.1770), 0.1 dB के भीतर"</string>
+    <string name="comparison_match_rms" formatted="false">"मिलान: उसी हिस्से पर स्टीरियो RMS, 0.1 dB के भीतर, क्योंकि वह लाउडनेस मापने के लिए बहुत धीमा है"</string>
+    <string name="comparison_levels_loudness">"मिलान के बाद लाउडनेस: A %1$s LUFS, B %2$s LUFS, अंतर %3$s dB"</string>
+    <string name="comparison_levels_rms">"मिलान के बाद RMS: A %1$s dBFS, B %2$s dBFS, अंतर %3$s dB"</string>
+</resources>

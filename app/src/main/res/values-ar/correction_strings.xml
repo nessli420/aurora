@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"\u2067تصحيح السماعات\u2069"</string>
+    <string name="correction_subtitle" formatted="false">"\u2067يبقى مع هذا المخرج ويعمل قبل المعادل أو الرف الخاصين بك، ولا يغيّرهما أبدًا.\u2069"</string>
+    <string name="correction_play" formatted="false">"\u2067تشغيل التصحيح\u2069"</string>
+    <string name="correction_output">"\u2067المخرج: %1$s\u2069"</string>
+    <string name="correction_no_output" formatted="false">"\u2067لا يمكن التعرف على هذا المخرج مرة أخرى، لذا لا يمكن حفظ تصحيح له.\u2069"</string>
+    <string name="correction_none" formatted="false">"\u2067لا يوجد تصحيح لهذا المخرج.\u2069"</string>
+    <string name="correction_bypassed" formatted="false">"\u2067يعمل هذا المخرج دون معالجة Aurora، لذا لا يُسمع التصحيح الآن.\u2069"</string>
+    <string name="correction_note" formatted="false">"\u2067يخفض التصحيح المستوى ليتسع لتعزيزاته، فتصبح الموسيقى أهدأ.\u2069"</string>
+    <string name="correction_without" formatted="false">"\u2067الإخراج المطابق للبتات وUSB المباشر والملفات الأصلية المرسلة إلى جهاز على الشبكة تعمل من دونه.\u2069"</string>
+    <string name="correction_from_equalizer">"\u2067تحويل %1$s من المعادل إلى تصحيح لهذا المخرج\u2069"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"\u2067تخرج نطاقاته من المعادل كي لا تعمل مرتين.\u2069"</string>
+    <string name="correction_into" formatted="false">"\u2067استخدام الإعداد المسبق كـ\u2069"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"\u2067يستبدل النطاقات البارامترية والتضخيم المسبق في المعادل.\u2069"</string>
+    <string name="correction_import" formatted="false">"\u2067استيراد تصحيح\u2069"</string>
+    <string name="correction_name" formatted="false">"\u2067اسم التصحيح\u2069"</string>
+    <string name="correction_use" formatted="false">"\u2067استخدام كتصحيح\u2069"</string>
+    <string name="correction_set">"\u2067%1$s يصحّح الآن %2$s.\u2069"</string>
+    <string name="correction_saved" formatted="false">"\u2067تم ضبط التصحيح لهذا المخرج.\u2069"</string>
+    <string name="correction_failed" formatted="false">"\u2067تعذّر حفظ التصحيح.\u2069"</string>
+    <string name="correction_setting" formatted="false">"\u2067جارٍ ضبط التصحيح\u2069"</string>
+    <string name="correction_others" formatted="false">"\u2067مخارج أخرى\u2069"</string>
+    <string name="correction_from_devices" formatted="false">"\u2067تحويل معادلات الأجهزة هذه إلى تصحيحات\u2069"</string>
+    <string name="correction_from_devices_note" formatted="false">"\u2067يبقى كل منها مع مخرجه ولا يُحمَّل بعد الآن في المعادل. المخارج التي لها تصحيح بالفعل تحتفظ بمعادل الجهاز.\u2069"</string>
+    <string name="correction_from_tuning" formatted="false">"\u2067استخدام كتصحيح للسماعات\u2069"</string>
+    <string name="correction_from_tuning_note" formatted="false">"\u2067للمخرج المستخدم، قبل الرف. لا يشمل ضبط المستوى والتأخير.\u2069"</string>
+    <string name="eq_filters_preamp">"\u2067المرشحات: %1$s · التضخيم المسبق: %2$s dB\u2069"</string>
+    <string name="eq_import_formats" formatted="false">"\u2067يفتح مرشحات Equalizer APO وAutoEQ وREW وPoweramp وملفات Aurora EQ JSON.\u2069"</string>
+    <string name="eq_import_empty" formatted="false">"\u2067لا يمكن استخدام أي شيء في هذا الملف.\u2069"</string>
+    <string name="eq_import_graphic">"\u2067تم تحويل المنحنى الرسومي إلى مرشحات تختلف عنه بما يصل إلى %1$s dB.\u2069"</string>
+    <string name="eq_import_close">"\u2067مرشحات استُبدلت بأقرب نوع في Aurora: %1$s\u2069"</string>
+    <string name="eq_import_skipped">"\u2067تم استبعاد: %1$s\u2069"</string>
+    <string name="eq_import_failed" formatted="false">"\u2067تعذّر استخدام المرشحات.\u2069"</string>
+    <string name="eq_export_note" formatted="false">"\u2067يُبقي التضخيم المسبق التعزيزات دون الحد الأقصى. تُكتب أشرطة التمرير الرسومية كمرشحات ذروة. لا يتضمن الملف التوجيه والمؤثرات الأخرى.\u2069"</string>
+    <string name="eq_skip_command" formatted="false">"\u2067لا يوجد هذا الإعداد في Aurora\u2069"</string>
+    <string name="eq_skip_type" formatted="false">"\u2067نوع مرشح غير معروف\u2069"</string>
+    <string name="eq_skip_values" formatted="false">"\u2067قيمة مفقودة أو لا يمكن قراءتها\u2069"</string>
+    <string name="eq_skip_range" formatted="false">"\u2067قيمة خارج ما يدعمه Aurora\u2069"</string>
+    <string name="eq_skip_channel" formatted="false">"\u2067فقط لقنوات لا يمكن اختيارها هنا\u2069"</string>
+    <string name="eq_skip_limit" formatted="false">"\u2067أكثر من 64 مرشحًا\u2069"</string>
+    <string name="eq_skip_rate" formatted="false">"\u2067مصمم لمعدل عينات واحد فقط\u2069"</string>
+    <string name="eq_skip_preset" formatted="false">"\u2067إعداد مسبق آخر في الملف نفسه\u2069"</string>
+</resources>

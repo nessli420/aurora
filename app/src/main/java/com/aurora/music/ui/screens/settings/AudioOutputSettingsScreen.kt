@@ -51,7 +51,7 @@ fun AudioOutputSettingsScreen(
     val container = remember(context) { (context.applicationContext as AuroraApplication).container }
     val store = container.settingsStore
     val prefs by store.playbackPrefs.collectAsStateWithLifecycle(initialValue = PlaybackPrefs())
-    val ratePolicy by store.outputRatePolicy.collectAsStateWithLifecycle(initialValue = com.aurora.music.playback.engine.OutputRatePolicy())
+    val ratePolicy by store.outputRatePolicy.collectAsStateWithLifecycle(initialValue = com.aurora.music.data.OutputRatePolicyCodec.DEFAULT)
     val preferredId by container.preferredAudioDeviceId.collectAsStateWithLifecycle()
     val observation by store.processingRoutes.observations.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -61,6 +61,7 @@ fun AudioOutputSettingsScreen(
     val preferredLabel = if (preferredId == 0) appString(R.string.text_automatic_ac9041) else devices.firstOrNull { it.id == preferredId }?.let {
         if (it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) appString(R.string.text_phone_speaker_ae9329) else it.productName.toString().ifBlank { appString(R.string.text_connected_device_6ed592) }
     } ?: appString(R.string.text_selected_device_disconnected_c2d1b1)
+    val offersBitPerfect = remember(devices) { devices.any { com.aurora.music.playback.BitPerfectMixer.offered(context, it) } }
     val capabilities = remember(observation, devices) {
         val route = observation.route
         val active = devices.firstOrNull { route.kind == ProcessingRouteKind.ANDROID && it.id == route.androidDeviceId }
@@ -107,6 +108,12 @@ fun AudioOutputSettingsScreen(
                         appString(R.string.text_use_float32_when_supported_restart_aurora_to_apply_79edcd),
                         prefs.preferHighRes,
                     ) { value -> scope.launch { store.setPreferHighRes(value) } }
+                    if (offersBitPerfect || prefs.androidBitPerfect) {
+                        SettingsRowDivider()
+                        SettingsSwitchRow(Icons.Filled.HighQuality, appString(R.string.android_bit_perfect),
+                            appString(R.string.android_bit_perfect_detail), prefs.androidBitPerfect,
+                        ) { value -> scope.launch { store.setAndroidBitPerfect(value) } }
+                    }
                 }
             }
             item { SettingsSectionTitle(appString(R.string.text_usb_dac_948bb8)) }

@@ -14,6 +14,10 @@ import com.aurora.music.playback.engine.ChannelLayout
 import com.aurora.music.playback.engine.PcmBoundary
 import com.aurora.music.playback.engine.PcmEncoding
 import com.aurora.music.playback.engine.BandlimitedResampler
+import com.aurora.music.playback.engine.OutputDither
+import com.aurora.music.playback.engine.OutputDitherMode
+import com.aurora.music.playback.engine.OutputRateDecision
+import com.aurora.music.playback.engine.OutputRateMode
 import com.aurora.music.playback.engine.OutputRatePolicy
 import com.aurora.music.playback.engine.OutputRateNegotiator
 import java.nio.ByteBuffer
@@ -21,10 +25,10 @@ import java.nio.ByteOrder
 
 /**
  * Processes decoder PCM before Media3's ordinary processor chain can narrow it to PCM16.
- * Eligible mono and stereo streams reach the delegate as stereo float32; compatibility streams reach its
- * existing PCM16 processors, preserving Media3's trim, channel map and silence skipping.
- * The delegate must enable float output and AudioTrack playback parameters. USB and Mix use
- * their existing sinks. One owned output buffer bounds backpressure and survives retries.
+ * Eligible mono and stereo streams reach the delegate as stereo float32. What the engine can't take, and every stream
+ * once a float AudioTrack was refused or without [floatOutput], reaches the PCM16 processors of the delegate.
+ * The delegate must enable AudioTrack playback parameters and, for [floatOutput], float output.
+ * One owned output buffer bounds backpressure and survives retries.
  */
 @UnstableApi
 class PrecisionAudioSink(
@@ -33,6 +37,7 @@ class PrecisionAudioSink(
     private val afterMeter: PcmLevelMeter,
     private val outputRatePolicy: () -> OutputRatePolicy = { OutputRatePolicy() },
     private val supportedOutputRates: () -> IntArray = { intArrayOf() },
+    private val floatOutput: Boolean = true,
 ) : ForwardingAudioSink(delegate) {
     @Volatile var precisionActive: Boolean = false
         private set
@@ -58,10 +63,10 @@ class PrecisionAudioSink(
     private var active: Configuration? = null
     private var pending: Configuration? = null
     private var activePrecision = false
-    private var requestedSkipSilence = false
-    private var stickyCompatibility = false
-    private var compatibilityAfterTrim = false
+    private var floatRefused = false
     private var tunneling = false
+    @Volatile private var recheck = false
+    private val dither = OutputDither()
     private var sessionId = C.AUDIO_SESSION_ID_UNSET
     private var sourceBuffer: ByteBuffer? = null
     private var sourceStart = 0
@@ -87,7 +92,8 @@ class PrecisionAudioSink(
         // This sink promises decoded processing. Advertising compressed passthrough could let
         // the renderer route encoded data around both precision and compatibility effects.
         if (format.sampleMimeType != MimeTypes.AUDIO_RAW) return AudioSink.SINK_FORMAT_UNSUPPORTED
-        if (format.sampleMimeType == MimeTypes.AUDIO_RAW && bytesPerSample(format.pcmEncoding) > 0) {
+        if (!floatOutput) return super.getFormatSupport(format)
+        if (bytesPerSample(format.pcmEncoding) > 0) {
             // This also allows MediaCodecAudioRenderer to request float decoder output. The
             // final path is decided from configure's actual decoded format and trim metadata.
             return AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY
@@ -105,27 +111,29 @@ class PrecisionAudioSink(
         val mono = if (supported && inputFormat.channelCount == 1)
             AudioBlock(AudioStreamFormat(inputFormat.sampleRate, ChannelLayout.MONO), INPUT_FRAMES) else null
         val next = Configuration(inputFormat, specifiedBufferSize, outputChannels?.copyOf(), block, mono)
-        stickyCompatibility = requestedSkipSilence
-        if (inputFormat.encoderDelay != 0 || inputFormat.encoderPadding != 0) compatibilityAfterTrim = true
         pending = next
         // There cannot be old wrapper data on the first configuration. Later configurations
         // remain pending until old output and the old convolver's valid partial block drain.
         if (active == null) activatePending()
     }
 
+    /** The output changed, or the policy for its rate did: the next buffer looks whether the stream still has the right rate. */
+    fun renegotiate() { recheck = true }
+
+    private fun rateFor(format: Format): OutputRateDecision {
+        val policy = outputRatePolicy()
+        return OutputRateNegotiator.choose(format.sampleRate, policy,
+            if (policy.mode == OutputRateMode.FOLLOW_SOURCE) intArrayOf() else supportedOutputRates())
+    }
+
     private fun reason(configuration: Configuration): String? = when {
-        configuration.format.sampleMimeType != MimeTypes.AUDIO_RAW -> "Encoded audio uses the existing output path"
+        !floatOutput -> "16-bit output is selected"
         configuration.block == null -> "Precision processing requires mono or stereo PCM at a supported sample rate"
         pcmEncoding(configuration.format.pcmEncoding) == null -> "This PCM encoding uses the compatibility processor path"
-        configuration.format.encoderDelay != 0 || configuration.format.encoderPadding != 0 ->
-            "Encoder delay or padding requires the compatibility path for gapless trimming"
         configuration.channelMap?.contentEquals(IntArray(configuration.format.channelCount) { it }) == false ->
             "Channel mapping requires the compatibility processor path"
-        compatibilityAfterTrim ->
-            "Compatibility processing is retained after a padded stream until playback restarts, preserving gapless trimming"
+        floatRefused -> "This output did not open a float32 AudioTrack"
         tunneling -> "Tunneled playback uses the compatibility output path"
-        requestedSkipSilence -> "Silence skipping requires the compatibility processor path"
-        stickyCompatibility -> "Compatibility processing is retained until the next stream after silence skipping"
         else -> null
     }
 
@@ -134,14 +142,13 @@ class PrecisionAudioSink(
         val why = reason(next)
         val precision = why == null
         val encoding = if (precision) C.ENCODING_PCM_FLOAT else C.ENCODING_PCM_16BIT
-        val rate = if (precision) OutputRateNegotiator.choose(next.format.sampleRate, outputRatePolicy(), supportedOutputRates())
-            else com.aurora.music.playback.engine.OutputRateDecision(next.format.sampleRate,
-                if (outputRatePolicy().mode != com.aurora.music.playback.engine.OutputRateMode.FOLLOW_SOURCE) "Rate conversion requires precision output." else null)
+        val rate = if (precision) rateFor(next.format)
+            else OutputRateDecision(next.format.sampleRate,
+                if (outputRatePolicy().mode != OutputRateMode.FOLLOW_SOURCE) "Rate conversion requires precision output." else null)
         val delegateFormat = next.format.buildUpon().setPcmEncoding(encoding).apply {
             setSampleRate(rate.sampleRate)
             if (precision) setChannelCount(2)
-            // A live transition can only leave an untrimmed precision stream. It must not
-            // introduce another encoder trim point in the middle of that same stream.
+            // the wrapper has trimmed already, and the middle of a stream has nothing to trim
             if (precision || next.sameStream) { setEncoderDelay(0); setEncoderPadding(0) }
         }.build()
         super.configure(delegateFormat, next.bufferSize, if (precision) null else next.channelMap)
@@ -158,7 +165,6 @@ class PrecisionAudioSink(
             processor.flush()
             afterMeter.reset()
         }
-        super.setSkipSilenceEnabled(if (precision) false else requestedSkipSilence)
         active = next
         pending = null
         activePrecision = precision
@@ -166,7 +172,7 @@ class PrecisionAudioSink(
         // when a live precision-to-compatibility transition splits one decoder buffer.
         precisionActive = false
         configuredOutputEncoding = encoding
-        fallbackReason = why
+        fallbackReason = why.takeIf { floatOutput }
         processorEos = false
         streamEnded = false
         if (!next.sameStream) {
@@ -217,8 +223,7 @@ class PrecisionAudioSink(
                     output.capacity() / (configuration.format.channelCount * 2))
                 require(frames > 0) { "Unsupported PCM channel count" }
                 output.clear()
-                convertToPcm16(buffer, output, configuration.format.pcmEncoding,
-                    frames * configuration.format.channelCount)
+                convertToPcm16(buffer, configuration.format, frames)
                 output.flip()
                 outputTimeUs = timeUs
                 meteredOutputBytes = 0
@@ -230,6 +235,15 @@ class PrecisionAudioSink(
 
     /** Finish old wrapper data before the delegate sees a new format or discontinuity. */
     private fun advanceBoundary(): Boolean {
+        if (recheck) {
+            recheck = false
+            val now = active
+            if (now != null && pending == null && activePrecision) {
+                val rate = rateFor(now.format)
+                rateFallbackReason = rate.fallbackReason
+                if (rate.sampleRate != configuredOutputSampleRate) pending = now.copy(sameStream = true)
+            }
+        }
         if (pending == null && !discontinuityPending) return true
         if (!drainProcessor(ringOut = pending?.continues(active) == false)) return false
         if (pending != null) activatePending()
@@ -295,9 +309,33 @@ class PrecisionAudioSink(
         return output.hasRemaining()
     }
 
+    // what fits 16 bits is passed on as it is, whatever carried it, and only the rest needs the noise
+    private fun convertToPcm16(input: ByteBuffer, format: Format, frames: Int) {
+        val samples = frames * format.channelCount
+        val start = input.position()
+        var exact = true
+        for (i in 0 until samples) { val v = read(input, format.pcmEncoding) * 32768.0; if (v != Math.rint(v)) exact = false }
+        input.position(start)
+        val mode = outputRatePolicy().ditherMode
+        // the shaped kind keeps the errors of two channels
+        val noise = if (exact) null else
+            dither.select(if (format.channelCount > 2 && mode == OutputDitherMode.NOISE_SHAPED) OutputDitherMode.TPDF else mode)
+        active?.block?.let { noise?.prepare(it.format, PcmEncoding.SIGNED_16_LE) }
+        for (i in 0 until samples) {
+            val value = read(input, format.pcmEncoding)
+            val level = if (noise != null) noise.quantize(value, 32768.0, i % format.channelCount)
+                else Math.round(value * 32768.0).coerceIn(-32768L, 32767L)
+            output.putShort(level.toInt().toShort())
+        }
+    }
+
     private fun writeOutput(): Boolean {
         if (!output.hasRemaining()) return true
-        val accepted = super.handleBuffer(output, outputTimeUs, 1)
+        val accepted = try { super.handleBuffer(output, outputTimeUs, 1) } catch (failure: AudioSink.InitializationException) {
+            if (!activePrecision) throw failure
+            leaveFloat()
+            return false
+        }
         if (activePrecision) {
             // An unusual partial-byte write is measured when its whole frame has completed.
             val completeBytes = output.position() / 8 * 8
@@ -313,6 +351,17 @@ class PrecisionAudioSink(
             output.clear().limit(0)
         }
         return accepted
+    }
+
+    // nothing of the current buffer was heard yet, so it is played again from its start
+    private fun leaveFloat() {
+        floatRefused = true
+        output.clear().limit(0)
+        meteredOutputBytes = 0
+        resetResampler()
+        sourceBuffer?.position(sourceStart)
+        if (pending == null) pending = active?.copy(sameStream = true)
+        activatePending()
     }
 
     private fun drainProcessor(ringOut: Boolean): Boolean {
@@ -342,18 +391,6 @@ class PrecisionAudioSink(
 
     override fun handleDiscontinuity() { discontinuityPending = true }
 
-    override fun setSkipSilenceEnabled(skipSilenceEnabled: Boolean) {
-        requestedSkipSilence = skipSilenceEnabled
-        if (skipSilenceEnabled && activePrecision) {
-            stickyCompatibility = true
-            if (pending == null) pending = active?.copy(sameStream = true)
-            // Apply only after the old precision output drains. Once changed, retain PCM16
-            // until the next stream even if the user immediately disables silence skipping.
-        } else if (!activePrecision) {
-            super.setSkipSilenceEnabled(skipSilenceEnabled)
-        }
-    }
-
     private fun clearBufferedState() {
         output.clear().limit(0)
         meteredOutputBytes = 0
@@ -367,6 +404,7 @@ class PrecisionAudioSink(
         precisionActive = false
         processor.flush()
         resetResampler()
+        dither.reset()
         afterMeter.reset()
     }
 
@@ -381,8 +419,7 @@ class PrecisionAudioSink(
         active = null
         pending = null
         activePrecision = false
-        stickyCompatibility = requestedSkipSilence
-        compatibilityAfterTrim = false
+        floatRefused = false
         configuredOutputEncoding = Format.NO_VALUE
         configuredOutputSampleRate = Format.NO_VALUE
         rateFallbackReason = null
@@ -438,7 +475,7 @@ class PrecisionAudioSink(
             else -> null
         }
 
-        private fun bytesPerSample(encoding: Int): Int = when (encoding) {
+        fun bytesPerSample(encoding: Int): Int = when (encoding) {
             C.ENCODING_PCM_8BIT -> 1
             C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT_BIG_ENDIAN -> 2
             C.ENCODING_PCM_24BIT, C.ENCODING_PCM_24BIT_BIG_ENDIAN -> 3
@@ -446,27 +483,17 @@ class PrecisionAudioSink(
             else -> 0
         }
 
-        /** Match Media3 ToInt16PcmAudioProcessor's truncation and float scaling convention. */
-        private fun convertToPcm16(input: ByteBuffer, output: ByteBuffer, encoding: Int, samples: Int) {
-            var i = 0
-            while (i++ < samples) {
-                when (encoding) {
-                    C.ENCODING_PCM_8BIT -> { output.put(0); output.put(((input.get().toInt() and 255) - 128).toByte()) }
-                    C.ENCODING_PCM_16BIT -> { output.put(input.get()); output.put(input.get()) }
-                    C.ENCODING_PCM_16BIT_BIG_ENDIAN -> { val high = input.get(); output.put(input.get()); output.put(high) }
-                    C.ENCODING_PCM_24BIT -> { input.get(); output.put(input.get()); output.put(input.get()) }
-                    C.ENCODING_PCM_24BIT_BIG_ENDIAN -> { val high = input.get(); val low = input.get(); input.get(); output.put(low); output.put(high) }
-                    C.ENCODING_PCM_32BIT -> { input.get(); input.get(); output.put(input.get()); output.put(input.get()) }
-                    C.ENCODING_PCM_32BIT_BIG_ENDIAN -> { val high = input.get(); val low = input.get(); input.get(); input.get(); output.put(low); output.put(high) }
-                    C.ENCODING_PCM_FLOAT -> {
-                        val bits = (input.get().toInt() and 255) or ((input.get().toInt() and 255) shl 8) or
-                            ((input.get().toInt() and 255) shl 16) or (input.get().toInt() shl 24)
-                        val value = Float.fromBits(bits)
-                        val pcm = if (value.isFinite()) (value.coerceIn(-1f, 1f) * 32767f).toInt() else 0
-                        output.put(pcm.toByte()); output.put((pcm shr 8).toByte())
-                    }
-                    else -> error("Unsupported PCM conversion")
-                }
+        /** one sample, full scale is [-1, 1). */
+        fun read(input: ByteBuffer, encoding: Int): Double {
+            var bits = 0
+            val bytes = bytesPerSample(encoding)
+            val bigEndian = encoding == C.ENCODING_PCM_16BIT_BIG_ENDIAN || encoding == C.ENCODING_PCM_24BIT_BIG_ENDIAN ||
+                encoding == C.ENCODING_PCM_32BIT_BIG_ENDIAN
+            for (i in 0 until bytes) bits = bits or ((input.get().toInt() and 255) shl (if (bigEndian) 32 - (i + 1) * 8 else 32 - (bytes - i) * 8))
+            return when (encoding) {
+                C.ENCODING_PCM_FLOAT -> Float.fromBits(bits).let { if (it.isFinite()) it.toDouble() else 0.0 }
+                C.ENCODING_PCM_8BIT -> (bits xor Int.MIN_VALUE) / 2147483648.0
+                else -> bits / 2147483648.0
             }
         }
 

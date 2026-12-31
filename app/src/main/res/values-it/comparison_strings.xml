@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comparison_selection_hint" formatted="false">"Fino a 15 secondi, con la loudness pareggiata entro 0,1 dB. Meno con frequenze di campionamento alte. Una correzione per cuffie suona con entrambi."</string>
+    <string name="comparison_match_loudness" formatted="false">"Pareggiamento: loudness con gate (ITU-R BS.1770) sulla stessa selezione, entro 0,1 dB"</string>
+    <string name="comparison_match_rms" formatted="false">"Pareggiamento: RMS stereo sulla stessa selezione, entro 0,1 dB, perché è troppo bassa per misurare la loudness"</string>
+    <string name="comparison_levels_loudness">"Loudness dopo il pareggiamento: A %1$s LUFS, B %2$s LUFS, differenza %3$s dB"</string>
+    <string name="comparison_levels_rms">"RMS dopo il pareggiamento: A %1$s dBFS, B %2$s dBFS, differenza %3$s dB"</string>
+</resources>

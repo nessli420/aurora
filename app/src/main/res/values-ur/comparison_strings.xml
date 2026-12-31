@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comparison_selection_hint" formatted="false">"\u206715 سیکنڈ تک، بلندی 0.1 dB کے اندر برابر کی گئی۔ زیادہ سیمپل ریٹ پر کم۔ ہیڈفون کی درستی دونوں میں چلتی ہے۔\u2069"</string>
+    <string name="comparison_match_loudness" formatted="false">"\u2067مطابقت: اسی حصے پر گیٹڈ بلندی (ITU-R BS.1770)، 0.1 dB کے اندر\u2069"</string>
+    <string name="comparison_match_rms" formatted="false">"\u2067مطابقت: اسی حصے پر سٹیریو RMS، 0.1 dB کے اندر، کیونکہ وہ بلندی ناپنے کے لیے بہت دھیما ہے\u2069"</string>
+    <string name="comparison_levels_loudness">"\u2067مطابقت کے بعد بلندی: A %1$s LUFS، B %2$s LUFS، فرق %3$s dB\u2069"</string>
+    <string name="comparison_levels_rms">"\u2067مطابقت کے بعد RMS: A %1$s dBFS، B %2$s dBFS، فرق %3$s dB\u2069"</string>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"Kulaklık düzeltmesi"</string>
+    <string name="correction_subtitle" formatted="false">"Bu çıkışa bağlı kalır ve kendi ekolayzerinden veya rafından önce çalışır, onları hiç değiştirmez."</string>
+    <string name="correction_play" formatted="false">"Düzeltmeyi çal"</string>
+    <string name="correction_output">"Çıkış: %1$s"</string>
+    <string name="correction_no_output" formatted="false">"Bu çıkış yeniden tanınamıyor, bu yüzden onun için düzeltme saklanamaz."</string>
+    <string name="correction_none" formatted="false">"Bu çıkışın düzeltmesi yok."</string>
+    <string name="correction_bypassed" formatted="false">"Bu çıkış Aurora\'nın işlemesi olmadan çalıyor, bu yüzden düzeltme şu an duyulmuyor."</string>
+    <string name="correction_note" formatted="false">"Düzeltme, yükseltmeleri sığsın diye seviyeyi düşürür, bu yüzden müzik daha kısık çalar."</string>
+    <string name="correction_without" formatted="false">"Bit-perfect çıkış, doğrudan USB ve ağ cihazına gönderilen özgün dosyalar onsuz çalar."</string>
+    <string name="correction_from_equalizer">"Ekolayzerdeki %1$s profilini bu çıkışın düzeltmesi yap"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"Bantları iki kez etki etmesin diye ekolayzerden çıkar."</string>
+    <string name="correction_into" formatted="false">"Ön ayarı şu şekilde kullan"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"Ekolayzerin parametrik bantlarını ve ön yükseltmesini değiştirir."</string>
+    <string name="correction_import" formatted="false">"Düzeltme içe aktar"</string>
+    <string name="correction_name" formatted="false">"Düzeltmenin adı"</string>
+    <string name="correction_use" formatted="false">"Düzeltme olarak kullan"</string>
+    <string name="correction_set">"%1$s artık %2$s çıkışını düzeltiyor."</string>
+    <string name="correction_saved" formatted="false">"Düzeltme bu çıkış için ayarlandı."</string>
+    <string name="correction_failed" formatted="false">"Düzeltme kaydedilemedi."</string>
+    <string name="correction_setting" formatted="false">"Düzeltme ayarlanıyor"</string>
+    <string name="correction_others" formatted="false">"Diğer çıkışlar"</string>
+    <string name="correction_from_devices" formatted="false">"Bu cihaz EQ\'larını düzeltmeye dönüştür"</string>
+    <string name="correction_from_devices_note" formatted="false">"Her biri kendi çıkışında kalır ve artık ekolayzere yüklenmez. Zaten düzeltmesi olan çıkışlar cihaz EQ\'sunu korur."</string>
+    <string name="correction_from_tuning" formatted="false">"Kulaklık düzeltmesi olarak kullan"</string>
+    <string name="correction_from_tuning_note" formatted="false">"Kullanılan çıkış için, raftan önce. Seviye ayarı ve gecikme dahil değildir."</string>
+    <string name="eq_filters_preamp">"Filtre: %1$s · ön yükseltme: %2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"Equalizer APO, AutoEQ, REW ve Poweramp filtrelerini ve Aurora EQ JSON dosyalarını açar."</string>
+    <string name="eq_import_empty" formatted="false">"Bu dosyada kullanılabilecek bir şey yok."</string>
+    <string name="eq_import_graphic">"Grafik eğri filtrelere dönüştürüldü. Eğriden en çok %1$s dB sapıyorlar."</string>
+    <string name="eq_import_close">"Aurora\'daki en yakın türle değiştirilen filtreler: %1$s"</string>
+    <string name="eq_import_skipped">"Dışarıda bırakılan: %1$s"</string>
+    <string name="eq_import_failed" formatted="false">"Filtreler kullanılamadı."</string>
+    <string name="eq_export_note" formatted="false">"Ön yükseltme, yükseltmeleri tam ölçeğin altında tutar. Grafik kaydırıcılar tepe filtresi olarak yazılır. Yönlendirme ve diğer efektler dosyaya girmez."</string>
+    <string name="eq_skip_command" formatted="false">"Aurora\'da böyle bir ayar yok"</string>
+    <string name="eq_skip_type" formatted="false">"Bilinmeyen filtre türü"</string>
+    <string name="eq_skip_values" formatted="false">"Bir değer eksik veya okunamıyor"</string>
+    <string name="eq_skip_range" formatted="false">"Bir değer Aurora\'nın desteklediği aralığın dışında"</string>
+    <string name="eq_skip_channel" formatted="false">"Yalnızca burada seçilemeyen kanallar için"</string>
+    <string name="eq_skip_limit" formatted="false">"64\'ten fazla filtre"</string>
+    <string name="eq_skip_rate" formatted="false">"Tek bir örnekleme hızı için yapılmış"</string>
+    <string name="eq_skip_preset" formatted="false">"Aynı dosyadaki başka bir ön ayar"</string>
+</resources>

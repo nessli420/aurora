@@ -30,6 +30,7 @@ internal class PlaybackListeningDetails(
     @Volatile var prefs = InsightsPrefs()
     @Volatile var privateSession = false
     @Volatile var autoEqProfile = ""
+    @Volatile var corrected = false
 
     fun update() {
         recorder.allowed = prefs.enabled && !privateSession
@@ -78,7 +79,7 @@ internal class PlaybackListeningDetails(
             bitDepth = if (path) signal?.bitDepth?.takeIf { it > 0 } else null,
             lossless = if (path) PlayContext.losslessCodec(signal?.codec) else null,
             dspEngine = if (path) audio?.dspMode?.let { when (it) { DspMode.SYSTEM -> "system"; DspMode.CUSTOM -> "custom"; else -> "off" } } else null,
-            autoEq = if (path && audio != null) custom && rack()?.enabled != true && autoEqProfile.isNotBlank() else null,
+            autoEq = if (path && audio != null) corrected || custom && rack()?.enabled != true && autoEqProfile.isNotBlank() else null,
             convolution = if (path && audio != null) custom && audio.dspConvEnabled else null,
             replayGain = if (path) audio?.replayGain else null,
             crossfeed = if (path && audio != null) custom && audio.dspCrossfeed > 0f else null,

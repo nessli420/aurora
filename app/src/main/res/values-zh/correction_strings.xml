@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"耳机校正"</string>
+    <string name="correction_subtitle" formatted="false">"跟随此输出，在你自己的均衡器或机架之前生效，绝不更改它们。"</string>
+    <string name="correction_play" formatted="false">"播放校正"</string>
+    <string name="correction_output">"输出：%1$s"</string>
+    <string name="correction_no_output" formatted="false">"此输出以后无法再次识别，因此不能为它保存校正。"</string>
+    <string name="correction_none" formatted="false">"此输出没有校正。"</string>
+    <string name="correction_bypassed" formatted="false">"此输出不经过 Aurora 的处理，因此现在听不到校正。"</string>
+    <string name="correction_note" formatted="false">"校正会降低电平，为其提升留出空间，因此音乐会变小声。"</string>
+    <string name="correction_without" formatted="false">"比特完美输出、直接 USB 以及原样发送到网络设备的文件不会应用校正。"</string>
+    <string name="correction_from_equalizer">"把均衡器中的 %1$s 变成此输出的校正"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"它的频段会移出均衡器，避免重复生效。"</string>
+    <string name="correction_into" formatted="false">"将预设用作"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"替换均衡器的参量频段和前级增益。"</string>
+    <string name="correction_import" formatted="false">"导入校正"</string>
+    <string name="correction_name" formatted="false">"校正名称"</string>
+    <string name="correction_use" formatted="false">"用作校正"</string>
+    <string name="correction_set">"%1$s 现在校正 %2$s。"</string>
+    <string name="correction_saved" formatted="false">"已为此输出设置校正。"</string>
+    <string name="correction_failed" formatted="false">"无法保存校正。"</string>
+    <string name="correction_setting" formatted="false">"正在设置校正"</string>
+    <string name="correction_others" formatted="false">"其他输出"</string>
+    <string name="correction_from_devices" formatted="false">"把这些设备均衡变成校正"</string>
+    <string name="correction_from_devices_note" formatted="false">"每一个都留在自己的输出上，不再载入均衡器。已有校正的输出会保留其设备均衡。"</string>
+    <string name="correction_from_tuning" formatted="false">"用作耳机校正"</string>
+    <string name="correction_from_tuning_note" formatted="false">"用于当前输出，在机架之前生效。不包含电平微调和延迟。"</string>
+    <string name="eq_filters_preamp">"滤波器：%1$s · 前级增益：%2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"可打开 Equalizer APO、AutoEQ、REW 和 Poweramp 的滤波器，以及 Aurora EQ JSON。"</string>
+    <string name="eq_import_empty" formatted="false">"此文件中没有可用的内容。"</string>
+    <string name="eq_import_graphic">"图示曲线已转换为滤波器，与原曲线最多相差 %1$s dB。"</string>
+    <string name="eq_import_close">"已替换为 Aurora 中最接近类型的滤波器：%1$s"</string>
+    <string name="eq_import_skipped">"未采用：%1$s"</string>
+    <string name="eq_import_failed" formatted="false">"无法使用这些滤波器。"</string>
+    <string name="eq_export_note" formatted="false">"前级增益让提升保持在满刻度以下。图示滑块会写成峰值滤波器。路由和其他效果不包含在文件中。"</string>
+    <string name="eq_skip_command" formatted="false">"Aurora 没有此设置"</string>
+    <string name="eq_skip_type" formatted="false">"未知的滤波器类型"</string>
+    <string name="eq_skip_values" formatted="false">"数值缺失或无法读取"</string>
+    <string name="eq_skip_range" formatted="false">"数值超出 Aurora 支持的范围"</string>
+    <string name="eq_skip_channel" formatted="false">"仅用于此处无法选择的声道"</string>
+    <string name="eq_skip_limit" formatted="false">"超过 64 个滤波器"</string>
+    <string name="eq_skip_rate" formatted="false">"仅适用于一种采样率"</string>
+    <string name="eq_skip_preset" formatted="false">"同一文件中的另一个预设"</string>
+</resources>

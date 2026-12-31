@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"\u2067ہیڈفون کی درستی\u2069"</string>
+    <string name="correction_subtitle" formatted="false">"\u2067اسی آؤٹ پٹ کے ساتھ رہتی ہے اور آپ کے اپنے ایکولائزر یا ریک سے پہلے چلتی ہے، انہیں کبھی نہیں بدلتی۔\u2069"</string>
+    <string name="correction_play" formatted="false">"\u2067درستی چلائیں\u2069"</string>
+    <string name="correction_output">"\u2067آؤٹ پٹ: %1$s\u2069"</string>
+    <string name="correction_no_output" formatted="false">"\u2067اس آؤٹ پٹ کو دوبارہ پہچانا نہیں جا سکتا، اس لیے اس کے لیے درستی محفوظ نہیں ہو سکتی۔\u2069"</string>
+    <string name="correction_none" formatted="false">"\u2067اس آؤٹ پٹ کی کوئی درستی نہیں ہے۔\u2069"</string>
+    <string name="correction_bypassed" formatted="false">"\u2067یہ آؤٹ پٹ Aurora کی پروسیسنگ کے بغیر چلتا ہے، اس لیے درستی ابھی سنائی نہیں دیتی۔\u2069"</string>
+    <string name="correction_note" formatted="false">"\u2067درستی سطح کم کرتی ہے تاکہ اس کے بوسٹ سما سکیں، اس لیے موسیقی دھیمی چلتی ہے۔\u2069"</string>
+    <string name="correction_without" formatted="false">"\u2067بٹ پرفیکٹ آؤٹ پٹ، ڈائریکٹ USB اور نیٹ ورک ڈیوائس کو بھیجی گئی اصل فائلیں اس کے بغیر چلتی ہیں۔\u2069"</string>
+    <string name="correction_from_equalizer">"\u2067ایکولائزر کے %1$s کو اس آؤٹ پٹ کی درستی بنائیں\u2069"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"\u2067اس کے بینڈ ایکولائزر سے نکل جاتے ہیں تاکہ دو بار نہ چلیں۔\u2069"</string>
+    <string name="correction_into" formatted="false">"\u2067پری سیٹ کو اس طور پر استعمال کریں\u2069"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"\u2067ایکولائزر کے پیرامیٹرک بینڈ اور پری ایمپ کو بدل دیتا ہے۔\u2069"</string>
+    <string name="correction_import" formatted="false">"\u2067درستی درآمد کریں\u2069"</string>
+    <string name="correction_name" formatted="false">"\u2067درستی کا نام\u2069"</string>
+    <string name="correction_use" formatted="false">"\u2067درستی کے طور پر استعمال کریں\u2069"</string>
+    <string name="correction_set">"\u2067%1$s اب %2$s کو درست کرتا ہے۔\u2069"</string>
+    <string name="correction_saved" formatted="false">"\u2067اس آؤٹ پٹ کے لیے درستی لگا دی گئی ہے۔\u2069"</string>
+    <string name="correction_failed" formatted="false">"\u2067درستی محفوظ نہیں ہو سکی۔\u2069"</string>
+    <string name="correction_setting" formatted="false">"\u2067درستی لگائی جا رہی ہے\u2069"</string>
+    <string name="correction_others" formatted="false">"\u2067دوسرے آؤٹ پٹ\u2069"</string>
+    <string name="correction_from_devices" formatted="false">"\u2067ڈیوائس کے ان EQ کو درستی میں بدلیں\u2069"</string>
+    <string name="correction_from_devices_note" formatted="false">"\u2067ہر ایک اپنے آؤٹ پٹ کے ساتھ رہتا ہے اور اب ایکولائزر میں لوڈ نہیں ہوتا۔ جن آؤٹ پٹ کی درستی پہلے سے ہے وہ اپنا ڈیوائس EQ رکھتے ہیں۔\u2069"</string>
+    <string name="correction_from_tuning" formatted="false">"\u2067ہیڈفون کی درستی کے طور پر استعمال کریں\u2069"</string>
+    <string name="correction_from_tuning_note" formatted="false">"\u2067استعمال میں موجود آؤٹ پٹ کے لیے، ریک سے پہلے۔ ٹرم اور تاخیر شامل نہیں۔\u2069"</string>
+    <string name="eq_filters_preamp">"\u2067فلٹر: %1$s · پری ایمپ: %2$s dB\u2069"</string>
+    <string name="eq_import_formats" formatted="false">"\u2067Equalizer APO، AutoEQ، REW اور Poweramp کے فلٹر اور Aurora EQ JSON کھولتا ہے۔\u2069"</string>
+    <string name="eq_import_empty" formatted="false">"\u2067اس فائل میں کچھ بھی قابلِ استعمال نہیں۔\u2069"</string>
+    <string name="eq_import_graphic">"\u2067گرافک کرو کو فلٹرز میں بدلا گیا۔ وہ اس سے %1$s dB تک مختلف ہیں۔\u2069"</string>
+    <string name="eq_import_close">"\u2067Aurora کی قریب ترین قسم سے بدلے گئے فلٹر: %1$s\u2069"</string>
+    <string name="eq_import_skipped">"\u2067چھوڑے گئے: %1$s\u2069"</string>
+    <string name="eq_import_failed" formatted="false">"\u2067فلٹر استعمال نہیں ہو سکے۔\u2069"</string>
+    <string name="eq_export_note" formatted="false">"\u2067پری ایمپ بوسٹ کو زیادہ سے زیادہ سطح سے نیچے رکھتا ہے۔ گرافک سلائیڈر پیک فلٹر کے طور پر لکھے جاتے ہیں۔ روٹنگ اور دوسرے ایفیکٹ فائل کا حصہ نہیں۔\u2069"</string>
+    <string name="eq_skip_command" formatted="false">"\u2067Aurora میں ایسی ترتیب نہیں ہے\u2069"</string>
+    <string name="eq_skip_type" formatted="false">"\u2067نامعلوم فلٹر کی قسم\u2069"</string>
+    <string name="eq_skip_values" formatted="false">"\u2067کوئی قدر موجود نہیں یا پڑھی نہیں جا سکتی\u2069"</string>
+    <string name="eq_skip_range" formatted="false">"\u2067کوئی قدر Aurora کی حد سے باہر ہے\u2069"</string>
+    <string name="eq_skip_channel" formatted="false">"\u2067صرف ان چینلز کے لیے جو یہاں چنے نہیں جا سکتے\u2069"</string>
+    <string name="eq_skip_limit" formatted="false">"\u206764 سے زیادہ فلٹر\u2069"</string>
+    <string name="eq_skip_rate" formatted="false">"\u2067صرف ایک سیمپل ریٹ کے لیے بنایا گیا\u2069"</string>
+    <string name="eq_skip_preset" formatted="false">"\u2067اسی فائل کا دوسرا پری سیٹ\u2069"</string>
+</resources>

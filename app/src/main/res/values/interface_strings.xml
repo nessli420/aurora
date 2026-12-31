@@ -449,8 +449,6 @@
     <string name="text_correction_generated_21f0fd" formatted="false">"Correction generated."</string>
     <string name="text_corrections_are_generated_on_device_from_live_squig_link_measurem_eb5940">"Corrections are generated on-device from live squig.link measurements toward the %1$s target."</string>
     <string name="text_could_not_append_subchain_b7d429" formatted="false">"Could not append subchain."</string>
-    <string name="text_could_not_append_these_stages_f06d11" formatted="false">"Could not append these stages."</string>
-    <string name="text_could_not_append_these_stages_the_rack_was_not_changed_f1638c" formatted="false">"Could not append these stages. The rack was not changed."</string>
     <string name="text_could_not_append_this_correction_the_rack_was_not_changed_9f04fe" formatted="false">"Could not append this correction. The rack was not changed."</string>
     <string name="text_could_not_bind_this_output_15b372" formatted="false">"Could not bind this output."</string>
     <string name="text_could_not_build_this_mix_b76def" formatted="false">"Could not build this mix."</string>
@@ -601,7 +599,6 @@
     <string name="text_detector_frequency_7df85c" formatted="false">"Detector Frequency"</string>
     <string name="text_detector_q_480b14" formatted="false">"Detector Q"</string>
     <string name="text_device_library_887a24" formatted="false">"Device Library"</string>
-    <string name="text_device_presets_ca72d3" formatted="false">"Device Presets"</string>
     <string name="text_digital_sample_levels_eed86c" formatted="false">"Digital Sample Levels"</string>
     <string name="text_direct_bc8152" formatted="false">"Direct"</string>
     <string name="text_direct_usb_bypasses_aurora_s_processing_switch_to_processed_mode_4a9301" formatted="false">"Direct USB bypasses Aurora\'s processing. Switch to Processed mode to bind presets to this DAC."</string>
@@ -751,7 +748,6 @@
     <string name="text_exporting_project_89978a" formatted="false">"Exporting project…"</string>
     <string name="text_exporting_wav_501d1a" formatted="false">"Exporting WAV…"</string>
     <string name="text_exports_aurora_eq_json_for_these_filter_types_368863" formatted="false">"Exports Aurora EQ JSON for these filter types."</string>
-    <string name="text_exports_parametric_filters_with_preamp_0_db_0ec77d">"Exports %1$s parametric filters with Preamp: 0 dB."</string>
     <string name="text_extension_659087" formatted="false">"Extension"</string>
     <string name="text_extension_f88c4d" formatted="false">"Extension"</string>
     <string name="text_extension_is_unavailable_ad061c" formatted="false">"Extension is unavailable."</string>
@@ -1129,7 +1125,6 @@
     <string name="text_match_previous_track_s_tempo_70bf60" formatted="false">"Match Previous Track\'s Tempo"</string>
     <string name="text_matches_current_playback_124000" formatted="false">"Matches current playback."</string>
     <string name="text_matches_ee2dbd" formatted="false">"Matches"</string>
-    <string name="text_matching_stereo_rms_over_the_same_selection_within_0_1_db_b1073d" formatted="false">"Matching: stereo RMS over the same selection, within 0.1 dB"</string>
     <string name="text_material_you_needs_android_12_falling_back_to_the_preset_accent_8c9a77" formatted="false">"Material You needs Android 12+. Falling back to the preset accent."</string>
     <string name="text_matrix_polarity_and_mono_bass_f23368" formatted="false">"Matrix, polarity and mono bass"</string>
     <string name="text_maximum_a8df2f" formatted="false">"Maximum"</string>
@@ -1153,7 +1148,6 @@
     <string name="text_measured_attenuation_after_the_dac_gain_use_0_for_a_verified_fixe_5ff94a" formatted="false">"Measured attenuation after the DAC gain. Use 0 for a verified fixed output."</string>
     <string name="text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789" formatted="false">"Measured headphone spatial filters use true-stereo WAV impulses."</string>
     <string name="text_measured_presets_for_wired_and_bluetooth_headphones_earbuds_and_s_dbd541" formatted="false">"Measured presets for wired and Bluetooth headphones, earbuds and speakers."</string>
-    <string name="text_measured_rms_a_b_difference_db_afeb51">"Measured RMS: A=%1$s, B=%2$s; difference=%3$s dB"</string>
     <string name="text_measured_speaker_correction_from_spinorama_including_bluetooth_mo_beaf02" formatted="false">"Measured speaker correction from Spinorama, including Bluetooth models. Placement and room acoustics still affect the result."</string>
     <string name="text_measured_target_level_offsets_640c07">"Measured / target level offsets: %1$s / %2$s"</string>
     <string name="text_measurement_details_edeee9" formatted="false">"Measurement Details"</string>
@@ -1324,7 +1318,6 @@
     <string name="text_only_show_play_downloaded_music_c36019" formatted="false">"Only show &amp; play downloaded music"</string>
     <string name="text_open_a_project_with_measurements_first_5f1e78" formatted="false">"Open a project with measurements first."</string>
     <string name="text_open_eq_text_file_33f801" formatted="false">"Open EQ Text File"</string>
-    <string name="text_open_equalizer_apo_text_autoeq_peq_json_or_aurora_eq_json_9a6150" formatted="false">"Open Equalizer APO text, AutoEq PEQ JSON or Aurora EQ JSON."</string>
     <string name="text_open_full_processing_presets_8abd2a" formatted="false">"Open Full Processing Presets"</string>
     <string name="text_open_measurement_file_30741a" formatted="false">"Open Measurement File"</string>
     <string name="text_open_mix_studio_9ddf16" formatted="false">"Open Mix Studio"</string>
@@ -1367,8 +1360,6 @@
     <string name="text_pairing_code_309e30" formatted="false">"Pairing Code"</string>
     <string name="text_pan_left_right_ef4fc7" formatted="false">"Pan · Left / Right"</string>
     <string name="text_parametric_bands_68b3db">"%1$s parametric bands · %2$s"</string>
-    <string name="text_parametric_bands_only_use_a_processing_preset_for_routing_and_the_64f11f" formatted="false">"Parametric bands only. Use a processing preset for routing and the full rack."</string>
-    <string name="text_parametric_bands_preamp_6cb314">"%1$s parametric bands · preamp %2$s"</string>
     <string name="text_parametric_eq_02ed4c">"Parametric EQ · %1$s %2$s"</string>
     <string name="text_parametric_eq_6e40f9" formatted="false">"Parametric EQ"</string>
     <string name="text_parametric_eq_text_exported_257cfa" formatted="false">"Parametric EQ text exported."</string>
@@ -1632,7 +1623,6 @@
     <string name="text_right_right_ebb708" formatted="false">"Right → Right"</string>
     <string name="text_right_trim_cadffb" formatted="false">"Right Trim"</string>
     <string name="text_right_trim_db_ba0e33" formatted="false">"Right Trim - dB"</string>
-    <string name="text_rms_difference_3f_db_288abf" formatted="false">"RMS Difference: %.3f dB"</string>
     <string name="text_rms_fitting_error_db_fc001a">"RMS Fitting Error: %1$s → %2$s dB"</string>
     <string name="text_rose_51ad0e" formatted="false">"Rose"</string>
     <string name="text_rotate_radial_styles_72016a" formatted="false">"Rotate Radial Styles"</string>
@@ -1960,7 +1950,6 @@
     <string name="text_this_removes_the_saved_mix_your_songs_stay_in_your_library_1951d2" formatted="false">"This removes the saved mix. Your songs stay in your library."</string>
     <string name="text_this_removes_the_stage_and_its_settings_from_this_rack_03575f" formatted="false">"This removes the stage and its settings from this rack."</string>
     <string name="text_this_replaces_the_current_rack_saved_presets_stay_available_19c825" formatted="false">"This replaces the current rack. Saved presets stay available."</string>
-    <string name="text_this_stage_has_nonzero_graphic_eq_settings_that_the_text_file_wil_878b50" formatted="false">"This stage has nonzero graphic EQ settings that the text file will omit."</string>
     <string name="text_this_style_includes_its_own_colors_and_corners_your_aurora_custom_9b4b82" formatted="false">"This style includes its own colors and corners. Your Aurora customizations are saved."</string>
     <string name="text_this_update_doesn_t_match_the_installed_app_s_signing_key_install_5af2e9" formatted="false">"This update doesn\'t match the installed app\'s signing key. Install updates from the same source."</string>
     <string name="text_three_linked_stereo_bands_8f36e9" formatted="false">"Three linked stereo bands"</string>
@@ -2050,7 +2039,6 @@
     <string name="text_unwrapped_phase_degrees_7f6535" formatted="false">"Unwrapped Phase (Degrees)"</string>
     <string name="text_up_2038bd" formatted="false">"Up"</string>
     <string name="text_up_next_tracks_6055c6">"Up Next  •  %1$s tracks"</string>
-    <string name="text_up_to_15_seconds_rms_matched_within_0_1_db_shorter_at_high_sample_64e480" formatted="false">"Up to 15 seconds, RMS matched within 0.1 dB. Shorter at high sample rates."</string>
     <string name="text_up_to_eight_tracks_can_overlap_at_once_move_this_track_later_in_t_5644e4" formatted="false">"Up to eight tracks can overlap at once. Move this track later in the mix."</string>
     <string name="text_update_available_21f186" formatted="false">"Update Available"</string>
     <string name="text_update_available_6d5dfc">"%1$s update available"</string>

@@ -84,7 +84,7 @@ class PlaybackService : MediaLibraryService() {
         isLocal = { mediaSession?.player === player }, bitPerfect = { output.bitPerfect }, usbSink = { output.usbSink },
         independentOutput = { !takesFocus() }, newDeck = ::buildFadeDeck,
         onNewDeck = { applyPreferredDevice(container.preferredAudioDeviceId.value) },
-        resumes = { resumeTracker.resumes(it) }, stopsAtEnd = { container.sleepAtEndOfTrack.value })
+        resumes = { resumeTracker.resumes(it) }, stopsAtEnd = { container.sleepAtEndOfTrack.value }, oneDeck = { output.wantsExact })
     private val sessionCallback = PlaybackSessionCallback(ControllerAccess(this), { libraryBrowser }, scope, ::resumeQueue,
         { p -> if (p === player) { shuffleQueue.originalOrder = null; player.shuffleModeEnabled = false } }, ::updateSignalPath, ::customCommand,
         endAlarm = { alarm.pause() }, justConnected = { output.justConnected() })
@@ -201,6 +201,10 @@ class PlaybackService : MediaLibraryService() {
         networkMedia = NetworkMediaPreparer(this, dataSourceFactory, { musicSourceFactory.located(it) }, container.http,
             container.settingsStore.processingSettings, container.settingsStore.reverbPrefs,
             { processing.currentImpulse }, { processing.rackImpulses },
+            { receiver ->
+                val route = com.aurora.music.data.routes.ProcessingRoute(correctionKey = com.aurora.music.data.routes.RouteIdentity.receiver(receiver.kind, receiver.name))
+                container.settingsStore.headphoneCorrections.first().on(route).playing
+            },
             { container.networkUp }, { networkDisposed })
         val mediaSourceFactory = YoutubeMediaSourceFactory(
             KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output::rawDsd))
@@ -457,6 +461,13 @@ class PlaybackService : MediaLibraryService() {
         }
 
         scope.launch {
+            store.pinnedCorrection.collect {
+                processing.correction = it
+                listeningDetails.corrected = it.playing != null
+                processing.apply()
+            }
+        }
+        scope.launch {
             // one snapshot per preset so new channel settings never pair with the old eq
             store.processingSettings.collect { snapshot ->
                 val prefs = snapshot.playback
@@ -472,6 +483,9 @@ class PlaybackService : MediaLibraryService() {
                 fades.gapless = prefs.gapless
                 output.gapless = prefs.gapless
                 output.preferHighResPref = prefs.preferHighRes
+                if (prefs.androidBitPerfect && !output.androidBitPerfectPref) fades.cancel()
+                output.androidBitPerfectPref = prefs.androidBitPerfect
+                output.crossfadePref = prefs.crossfadeSec > 0
                 output.exclusiveUsbPref = prefs.bitPerfectUsb
                 output.usbModePref = prefs.usbOutputMode
                 output.usbFallbackPref = prefs.usbFallbackPolicy
@@ -684,31 +698,33 @@ class PlaybackService : MediaLibraryService() {
         if (mixPlayer != null && active === mixPlayer) {
             val route = mixPlayer!!.confirmedOutput
             container.settingsStore.processingRoutes.publish(route)
-            output.requestBitPerfect(null, null, false)
+            output.yieldMixer()
             val path = buildSignalPath(SignalPathFacts(kind = if (active.playbackState == Player.STATE_IDLE ||
                 active.playbackState == Player.STATE_ENDED) PlaybackPathKind.IDLE else PlaybackPathKind.MIX,
                 confirmedDevice = route.category))
             container.signalPath.value = if (path.active) path.copy(processing = com.aurora.music.data.SignalStage("Processing",
                 mixPlayer!!.processingDescription, "Active deck processing state; summed output and downstream hardware are not measured"),
+                correction = mixPlayer!!.correctionDescription,
                 nodeMeters = mixPlayer!!.rackMeters()) else path
             return
         }
         remotePlayer?.takeIf { active === it }?.let { remote ->
-            output.requestBitPerfect(null, null, false)
+            output.yieldMixer()
             container.signalPath.value = SignalPath(active = false, output = "Aurora · ${remote.name}",
                 note = "Playing on ${remote.name}; that device owns its audio path.")
             return
         }
         if (networkPlayer != null && active === networkPlayer) {
-            output.requestBitPerfect(null, null, false)
-            container.settingsStore.processingRoutes.publish(com.aurora.music.data.routes.ProcessingRoute(
-                com.aurora.music.data.routes.ProcessingRouteKind.CAST, label = networkPlayer!!.receiver.name,
-                detail = "Network output uses a processing snapshot per track."))
+            output.yieldMixer()
             val remote = networkPlayer!!
             val sending = remote.receiver.kind != "Aurora"
             // a very long song goes out as it is, whatever was chosen
             val original = networkOriginalStream || remote.processingDescription == com.aurora.music.playback.network.audio.DirectNetworkPreparer.SUMMARY
-            container.signalPath.value = SignalPath(active = active.currentMediaItem != null,
+            container.settingsStore.processingRoutes.publish(com.aurora.music.data.routes.ProcessingRoute(
+                com.aurora.music.data.routes.ProcessingRouteKind.CAST, label = remote.receiver.name,
+                detail = "Network output uses a processing snapshot per track.", bypassesProcessing = original || !sending,
+                correctionKey = com.aurora.music.data.routes.RouteIdentity.receiver(remote.receiver.kind, remote.receiver.name)))
+            container.signalPath.value = SignalPath(active = active.currentMediaItem != null, correction = processing.correction.correction?.title,
                 output = "${remote.receiver.kind} · ${remote.receiver.name}", preservation = if (original) com.aurora.music.data.Preservation.UNKNOWN else com.aurora.music.data.Preservation.MODIFIED,
                 note = container.networkOutput.state.value.error ?: if (!sending) "Receiver owns DSP and audio output." else if (original) "Direct Cast; Aurora DSP is bypassed." else "Processed audio; receiver output is unmeasured.",
                 reasons = listOf(if (original) "The original audio file is shared without sample processing." else "Network audio is converted to 48 kHz stereo PCM16.", "Receiver decoding, volume and hardware output are not measured by the sender."),
@@ -727,7 +743,7 @@ class PlaybackService : MediaLibraryService() {
             container.settingsStore.processingRoutes.publish(com.aurora.music.data.routes.ProcessingRoute(
                 com.aurora.music.data.routes.ProcessingRouteKind.CAST, label = "Cast receiver",
                 detail = "Direct Cast bypasses local processing. Output rules are paused."))
-            output.requestBitPerfect(null, null, false)
+            output.yieldMixer()
             container.signalPath.value = buildSignalPath(SignalPathFacts(kind = if (active.currentMediaItem == null ||
                 active.playbackState == Player.STATE_IDLE || active.playbackState == Player.STATE_ENDED) PlaybackPathKind.IDLE else PlaybackPathKind.CAST))
             return
@@ -1195,7 +1211,7 @@ class PlaybackService : MediaLibraryService() {
         publishNowPlaying()
     }
 
-    private fun mixAudioConfig(volume: Double = 1.0): com.aurora.music.mix.MixAudioConfig = processing.mixAudioConfig(volume, output.gainPolicy, container.audioSessionId)
+    private fun mixAudioConfig(volume: Double = 1.0): com.aurora.music.mix.MixAudioConfig = processing.mixAudioConfig(volume, output.gainPolicy, container.audioSessionId, output.preferHighResPref)
 
     private val buttons by lazy { WidgetButtons(scope, foreground::holdForButton, foreground::releaseForButton,
         transport = { mediaSession?.player ?: player }, ownQueue = { remotePlayer == null }, savedQueue = ::resumeQueue, nothingToPlay = foreground::endService) }

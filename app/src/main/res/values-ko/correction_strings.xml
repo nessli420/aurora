@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"헤드폰 보정"</string>
+    <string name="correction_subtitle" formatted="false">"이 출력에 연결되어 내 이퀄라이저나 랙 앞에서 작동하며, 그 설정은 바꾸지 않습니다."</string>
+    <string name="correction_play" formatted="false">"보정 재생"</string>
+    <string name="correction_output">"출력: %1$s"</string>
+    <string name="correction_no_output" formatted="false">"이 출력은 다시 알아볼 수 없어 보정을 저장할 수 없습니다."</string>
+    <string name="correction_none" formatted="false">"이 출력에는 보정이 없습니다."</string>
+    <string name="correction_bypassed" formatted="false">"이 출력은 Aurora의 처리 없이 재생되므로 지금은 보정이 들리지 않습니다."</string>
+    <string name="correction_note" formatted="false">"보정은 부스트가 들어갈 여유를 위해 레벨을 낮추므로 음악이 더 작게 들립니다."</string>
+    <string name="correction_without" formatted="false">"비트 퍼펙트 출력, 다이렉트 USB, 네트워크 기기로 보내는 원본 파일은 보정 없이 재생됩니다."</string>
+    <string name="correction_from_equalizer">"이퀄라이저의 %1$s 프로필을 이 출력의 보정으로 바꾸기"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"두 번 적용되지 않도록 밴드가 이퀄라이저에서 빠집니다."</string>
+    <string name="correction_into" formatted="false">"프리셋 사용 방법"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"이퀄라이저의 파라메트릭 밴드와 프리앰프를 바꿉니다."</string>
+    <string name="correction_import" formatted="false">"보정 가져오기"</string>
+    <string name="correction_name" formatted="false">"보정 이름"</string>
+    <string name="correction_use" formatted="false">"보정으로 사용"</string>
+    <string name="correction_set">"이제 %1$s 프로필이 %2$s 출력을 보정합니다."</string>
+    <string name="correction_saved" formatted="false">"이 출력에 보정을 설정했습니다."</string>
+    <string name="correction_failed" formatted="false">"보정을 저장하지 못했습니다."</string>
+    <string name="correction_setting" formatted="false">"보정 설정 중"</string>
+    <string name="correction_others" formatted="false">"다른 출력"</string>
+    <string name="correction_from_devices" formatted="false">"이 기기 EQ들을 보정으로 바꾸기"</string>
+    <string name="correction_from_devices_note" formatted="false">"각각 해당 출력에 남고 더 이상 이퀄라이저에 불러오지 않습니다. 이미 보정이 있는 출력은 기기 EQ를 그대로 유지합니다."</string>
+    <string name="correction_from_tuning" formatted="false">"헤드폰 보정으로 사용"</string>
+    <string name="correction_from_tuning_note" formatted="false">"사용 중인 출력에, 랙 앞에서 적용됩니다. 트림과 딜레이는 빠집니다."</string>
+    <string name="eq_filters_preamp">"필터: %1$s · 프리앰프: %2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"Equalizer APO, AutoEQ, REW, Poweramp의 필터와 Aurora EQ JSON을 엽니다."</string>
+    <string name="eq_import_empty" formatted="false">"이 파일에는 쓸 수 있는 것이 없습니다."</string>
+    <string name="eq_import_graphic">"그래픽 곡선을 필터로 바꿨습니다. 원래 곡선과 최대 %1$s dB 차이가 납니다."</string>
+    <string name="eq_import_close">"Aurora의 가장 비슷한 종류로 바꾼 필터: %1$s"</string>
+    <string name="eq_import_skipped">"제외됨: %1$s"</string>
+    <string name="eq_import_failed" formatted="false">"필터를 사용하지 못했습니다."</string>
+    <string name="eq_export_note" formatted="false">"프리앰프가 부스트를 최대 레벨 아래로 유지합니다. 그래픽 슬라이더는 피크 필터로 기록됩니다. 라우팅과 다른 효과는 파일에 들어가지 않습니다."</string>
+    <string name="eq_skip_command" formatted="false">"Aurora에 없는 설정"</string>
+    <string name="eq_skip_type" formatted="false">"알 수 없는 필터 종류"</string>
+    <string name="eq_skip_values" formatted="false">"값이 없거나 읽을 수 없음"</string>
+    <string name="eq_skip_range" formatted="false">"값이 Aurora의 지원 범위를 벗어남"</string>
+    <string name="eq_skip_channel" formatted="false">"여기서 선택할 수 없는 채널 전용"</string>
+    <string name="eq_skip_limit" formatted="false">"필터가 64개를 넘음"</string>
+    <string name="eq_skip_rate" formatted="false">"한 가지 샘플레이트 전용"</string>
+    <string name="eq_skip_preset" formatted="false">"같은 파일의 다른 프리셋"</string>
+</resources>

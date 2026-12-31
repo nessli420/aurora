@@ -28,10 +28,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -44,7 +42,6 @@ import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.SurroundSound
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -64,43 +61,31 @@ import androidx.compose.material3.SliderDefaults
 import com.aurora.music.ui.theme.Switch
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
-import com.aurora.music.ui.theme.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.AuroraApplication
-import com.aurora.music.data.AppContainer
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.PlaybackPrefs
 import com.aurora.music.data.ProcessingRack
-import com.aurora.music.data.DEFAULT_SQUIG_BASE
-import com.aurora.music.data.DEFAULT_SQUIG_TARGET
 import com.aurora.music.data.DspMode
-import com.aurora.music.data.SQUIG_INSTANCES
-import com.aurora.music.data.SQUIG_TARGETS
-import com.aurora.music.data.EqBinding
-import com.aurora.music.data.EqProfile
-import com.aurora.music.data.EqDeviceKind
-import com.aurora.music.data.description
-import com.aurora.music.data.label
-import com.aurora.music.data.EqProvider
+import com.aurora.music.data.HeadphoneCorrections
+import com.aurora.music.data.routes.ProcessingRoute
+import com.aurora.music.ui.correction.CorrectionPanel
 import com.aurora.music.data.ParamBand
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.SignalPath
@@ -114,7 +99,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -140,6 +124,9 @@ fun EqualizerScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLou
 
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     val activeEq by store.activeEqProfile.collectAsStateWithLifecycle(initialValue = "")
+    val corrections by store.headphoneCorrections.collectAsStateWithLifecycle(initialValue = HeadphoneCorrections())
+    val heard by store.processingRoutes.heard.collectAsStateWithLifecycle(initialValue = ProcessingRoute())
+    fun toast(message: String) = android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
 
     Column(Modifier.fillMaxWidth()) {
         SettingsTopBar(appString(R.string.text_equalizer_effects_e6ad57), onBack)
@@ -181,11 +168,12 @@ fun EqualizerScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLou
                 }
             }
 
+            item { SettingsSectionTitle(appString(R.string.text_correction_7f2640)) }
+            collapsible("autoeq", appString(R.string.correction_title), Icons.Filled.Headset,
+                corrections.of(heard)?.correction?.name ?: activeEq.ifBlank { appString(R.string.text_headphones_earbuds_speakers_675d43) }, expanded) {
+                CorrectionPanel(store, container.autoEq, container.squigEq, rack.enabled, appString(R.string.correction_without), ::toast)
+            }
             if (!rack.enabled) {
-                item { SettingsSectionTitle(appString(R.string.text_correction_7f2640)) }
-                collapsible("autoeq", appString(R.string.text_device_presets_ca72d3), Icons.Filled.Headset, activeEq.ifBlank { appString(R.string.text_headphones_earbuds_speakers_675d43) }, expanded) {
-                    AutoEqPanel(container, prefs, store, scope)
-                }
                 collapsible("conv", appString(R.string.text_convolution_ir_d15d63), Icons.Filled.GraphicEq, if (prefs.dspConvEnabled && prefs.dspConvIrName.isNotBlank()) prefs.dspConvIrName else appString(R.string.text_off_e3de5a), expanded) {
                     ConvolutionPanel(prefs, store, scope, onOpenImpulses)
                 }
@@ -338,216 +326,6 @@ private fun ConvolutionPanel(prefs: AudioPrefs, store: SettingsStore, scope: Cor
     }
 }
 
-@Composable
-private fun PillSelector(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp).paperClip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEachIndexed { i, opt ->
-            val active = i == selected
-            val fill by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f), Motion.state(), label = "pillFill")
-            val ink by animateColorAsState(if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "pillInk")
-            Box(
-                Modifier.weight(1f).paperClip(RoundedCornerShape(50))
-                    .background(fill)
-                    .clickable { onSelect(i) }.padding(horizontal = 8.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    opt, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                    color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AutoEqPanel(container: AppContainer, prefs: AudioPrefs, store: SettingsStore, scope: CoroutineScope) {
-    val active by store.activeEqProfile.collectAsStateWithLifecycle(initialValue = "")
-    val autoSwitch by store.autoEqAutoSwitch.collectAsStateWithLifecycle(initialValue = false)
-    val bindings by store.eqBindings.collectAsStateWithLifecycle(initialValue = emptyList())
-    var query by rememberSaveable { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<EqProfile>>(emptyList()) }
-    var working by remember { mutableStateOf(false) }
-    var searching by remember { mutableStateOf(false) }
-    var searchFailed by remember { mutableStateOf(false) }
-    var visibleCount by remember { mutableStateOf(20) }
-    var source by rememberSaveable { mutableStateOf(0) }   // 0 measured device library, 1 live squig.link
-    var categoryName by rememberSaveable { mutableStateOf(EqDeviceKind.ALL.name) }
-    val category = EqDeviceKind.entries.firstOrNull { it.name == categoryName } ?: EqDeviceKind.ALL
-    val squigBase by store.squigBaseUrl.collectAsStateWithLifecycle(initialValue = DEFAULT_SQUIG_BASE)
-    val squigTargetName by store.squigTarget.collectAsStateWithLifecycle(initialValue = DEFAULT_SQUIG_TARGET)
-    val observedOutput by store.processingRoutes.observations.collectAsStateWithLifecycle()
-    val outLabel = observedOutput.route.label
-    val ctx = LocalContext.current
-    fun toast(msg: String) = android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
-
-    LaunchedEffect(query, source, category, squigBase, squigTargetName) {
-        results = emptyList()
-        visibleCount = 20
-        searchFailed = false
-        searching = true
-        try {
-            if (query.isNotBlank()) delay(220)
-            results = if (source == 0) container.autoEq.search(query, category)
-                else if (query.trim().length >= 2) container.squigEq.search(query) else emptyList()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            ensureActive() // the search for a longer word has taken over
-            searchFailed = true
-        }
-        searching = false
-    }
-
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        PillSelector(listOf(appString(R.string.text_device_library_887a24), appString(R.string.text_live_squig_link_308ef5)), source) { source = it }
-        if (source == 0) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
-                items(EqDeviceKind.entries.size) { i ->
-                    val kind = EqDeviceKind.entries[i]
-                    PresetChip(kind.label, selected = kind == category) { categoryName = kind.name }
-                }
-            }
-            Text(category.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 6.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
-                items(category.examples.size) { i ->
-                    val example = category.examples[i]
-                    PresetChip(example, selected = query == example) { query = example }
-                }
-            }
-        }
-        if (source == 1) {
-            val instIdx = SQUIG_INSTANCES.indexOfFirst { it.second == squigBase }.coerceAtLeast(0)
-            PillSelector(SQUIG_INSTANCES.map { it.first }, instIdx) { i -> scope.launch { store.setSquigBaseUrl(SQUIG_INSTANCES[i].second) } }
-            val tgtIdx = SQUIG_TARGETS.indexOfFirst { it.second == squigTargetName }.coerceAtLeast(0)
-            PillSelector(SQUIG_TARGETS.map { it.first }, tgtIdx) { i -> scope.launch { store.setSquigTarget(SQUIG_TARGETS[i].second) } }
-            Text(
-                appString(R.string.text_corrections_are_generated_on_device_from_live_squig_link_measurem_eb5940, (SQUIG_TARGETS.getOrNull(tgtIdx)?.first ?: "Harman")),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 4.dp),
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-        if (active.isNotBlank()) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                Icon(Icons.Filled.Headset, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.width(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(appString(R.string.text_applied_60aafc, (active)), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Text(appString(R.string.text_clear_719ea3), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.paperClip(RoundedCornerShape(50)).clickable {
-                        scope.launch { store.setDspParametric(emptyList()); store.setDspPreamp(0f); store.setActiveEqProfile("") }
-                    }.padding(horizontal = 8.dp, vertical = 4.dp))
-            }
-        }
-        TextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(if (source == 0) appString(R.string.text_search_brand_or_model_673f49) else appString(R.string.text_search_live_iem_measurements_24a92f)) },
-            leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
-            trailingIcon = { if (query.isNotEmpty()) Icon(Icons.Filled.Close, appString(R.string.text_clear_719ea3), modifier = Modifier.paperClip(RoundedCornerShape(50)).clickable { query = "" }.padding(8.dp)) },
-            singleLine = true,
-            shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(14.dp)),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                cursorColor = MaterialTheme.colorScheme.primary,
-            ),
-        )
-        if (working || searching) {
-            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                com.aurora.music.ui.components.LottieLoader(modifier = Modifier.width(36.dp).height(36.dp))
-            }
-        }
-        if (!searching) {
-            Text(
-                when {
-                    searchFailed -> appString(R.string.text_could_not_load_presets_try_another_search_8452dd)
-                    source == 1 && query.trim().length < 2 -> appString(R.string.text_enter_at_least_two_characters_to_search_squig_link_ca1a71)
-                    results.isEmpty() -> appString(R.string.text_no_measured_presets_found_try_another_model_name_or_device_catego_06b64c)
-                    else -> appString(R.string.text_presets_showing_72ab09, (results.size), (minOf(visibleCount, results.size)))
-                },
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
-        }
-        results.take(visibleCount).forEach { p ->
-            Row(
-                Modifier.fillMaxWidth().paperClip(RoundedCornerShape(10.dp)).clickable(enabled = !working) {
-                    scope.launch {
-                        working = true
-                        val eq = if (p.provider == EqProvider.SQUIG) container.squigEq.generate(p) else container.autoEq.fetch(p)
-                        com.aurora.music.util.AppLog.d("AutoEQ", "apply ${p.name}: ${if (eq == null) "FETCH FAILED" else "preamp=${eq.preampDb} bands=${eq.bands.size}"}")
-                        if (eq != null && eq.bands.isNotEmpty()) {
-                            store.applyLegacyEqProfile(p.name, eq).onSuccess {
-                                query = ""
-                                toast(appString(R.string.text_applied_bands_db_preamp_cf3937, (p.name), (eq.bands.size), ("%.1f".format(eq.preampDb))))
-                            }.onFailure { toast(it.message ?: appString(R.string.text_couldn_t_load_a_supported_correction_check_your_connection_or_try_ee72f6)) }
-                        } else {
-                            toast(appString(R.string.text_couldn_t_load_a_supported_correction_check_your_connection_or_try_ee72f6))
-                        }
-                        working = false
-                    }
-                }.padding(horizontal = 4.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(p.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${p.source} · ${p.kind.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Icon(Icons.Filled.Add, appString(R.string.text_apply_cfea41), tint = MaterialTheme.colorScheme.primary)
-            }
-        }
-        if (results.size > visibleCount) {
-            TextLink(appString(R.string.text_show_20_more_3b05ec)) { visibleCount += 20 }
-        }
-
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(appString(R.string.text_auto_switch_per_output_66f8bf), style = MaterialTheme.typography.bodyLarge)
-                Text(appString(R.string.text_apply_profiles_to_confirmed_playback_outputs_038123), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Switch(checked = autoSwitch, onCheckedChange = { v -> scope.launch { store.setAutoEqAutoSwitch(v) } })
-        }
-        if (active.isNotBlank() && observedOutput.route.switchesDeviceEq && !observedOutput.route.bindsDeviceEq) {
-            Text(appString(R.string.text_direct_usb_bypasses_aurora_s_processing_switch_to_processed_mode_4a9301),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 6.dp))
-        } else if (active.isNotBlank() && observedOutput.route.key != null) {
-            Box(
-                Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable {
-                        scope.launch {
-                            store.bindEqToCurrentOutput(active, prefs.dspPreampDb, prefs.dspParametric)
-                                .onFailure { toast(it.message ?: appString(R.string.text_could_not_bind_this_output_15b372)) }
-                        }
-                    }.padding(horizontal = 12.dp, vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(appString(R.string.text_bind_to_75e438, (active), (outLabel)), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
-        }
-        bindings.forEach { b ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(b.deviceLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(b.profileName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Icon(Icons.Filled.Close, appString(R.string.text_unbind_e40303), tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.paperClip(RoundedCornerShape(50)).clickable { scope.launch { store.removeEqBinding(b.deviceKey) } }.padding(4.dp))
-            }
-        }
-    }
-}
-
 private fun LazyListScope.systemEqSection(
     prefs: AudioPrefs,
     fx: com.aurora.music.data.AudioEffectsController,
@@ -694,14 +472,6 @@ private fun LazyListScope.customDspSection(
             FloatSliderRow(appString(R.string.text_ratio_794f65), prefs.dspCompRatio, 1f..10f, valueText = { "%.1f:1".format(it) }) { v -> store.setDspCompRatio(v) }
         }
     }
-}
-
-@Composable
-private fun TextLink(text: String, onClick: () -> Unit) {
-    Text(
-        text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).paperClip(RoundedCornerShape(50)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
-    )
 }
 
 @Composable

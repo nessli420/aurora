@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Android 비트 퍼펙트 출력"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"곡을 변경하지 않고 파일의 샘플레이트와 비트 심도 그대로 DAC로 보냅니다. 이퀄라이저, 효과, ReplayGain, 크로스페이드, 속도, 플레이어 음량은 적용되지 않습니다. 음량 버튼이 동작하지 않을 수 있으니 먼저 DAC의 음량을 낮추세요. 이 출력이 지원하지 않는 파일은 일반 경로로 재생됩니다. 독점 USB 출력을 켜면 그쪽이 우선합니다."</string>
+</resources>
