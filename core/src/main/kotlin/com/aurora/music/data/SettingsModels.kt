@@ -342,6 +342,8 @@ data class UiPrefs(
     val tabletPlayerSplit: Float = TabletSetting.PLAYER_SPLIT.default,
     val navLayout: String = "",
     val lyricsSync: Int = LyricsSync.WORD,
+    val lyricsAlign: Int = LyricsAlign.AUTO,
+    val lyricsFont: String = LyricsFont.APP,
     val lyricsTranslate: Boolean = false,
 )
 
