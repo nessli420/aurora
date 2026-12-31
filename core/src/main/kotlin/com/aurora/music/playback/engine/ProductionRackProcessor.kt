@@ -1,5 +1,6 @@
 package com.aurora.music.playback.engine
 
+import com.aurora.music.data.HeadphoneCorrection
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.playback.ConvolutionPreparationState
 import com.aurora.music.playback.DspParams
@@ -79,7 +80,8 @@ private class RackOutputDelay(private val format: AudioStreamFormat) {
 // - align crossfade output by source frame
 class ProductionRackProcessor {
     private data class Request(val rate: Int, val rack: ProcessingRack?, val legacy: DspParams,
-        val effects: Boolean, val convolution: Boolean, val makeupDb: Float, val impulse: ImpulseResponse?, val legacyKey: List<Any>, val impulseMap: Map<String, ImpulseResponse>)
+        val effects: Boolean, val convolution: Boolean, val makeupDb: Float, val impulse: ImpulseResponse?, val legacyKey: List<Any>, val impulseMap: Map<String, ImpulseResponse>,
+        val correction: HeadphoneCorrection?)
     private data class Prepared(val request: Request, val graph: ProductionSerialRack?, val failure: String?, val replaces: Boolean = true,
         val mixOutput: AudioBlock? = graph?.let { AudioBlock(it.format, ProductionSerialRack.OUTPUT_FRAMES) },
         val input: AudioBlock? = graph?.let { AudioBlock(it.format, ProductionSerialRack.INPUT_FRAMES) },
@@ -95,6 +97,7 @@ class ProductionRackProcessor {
     private var makeupDb = 0f
     private var impulse: ImpulseResponse? = null
     private var impulseMap: Map<String, ImpulseResponse> = emptyMap()
+    private var desiredCorrection: HeadphoneCorrection? = null
     @Volatile private var requested: Request? = null
     @Volatile private var completed: Prepared? = null
     private var workerRunning = false
@@ -140,6 +143,8 @@ class ProductionRackProcessor {
     @Volatile var rackActive = false; private set
     @Volatile var description = "Preparing processing rack"; private set
     @Volatile var convolutionUnavailableReason: String? = null; private set
+    /** the correction that plays in front, null without one. */
+    @Volatile var correction: String? = null; private set
     val convolutionActive: Boolean get() = active?.graph?.convolutionActive == true
     val preparationState: ConvolutionPreparationState get() {
         val request = requested ?: return ConvolutionPreparationState.IDLE
@@ -153,11 +158,13 @@ class ProductionRackProcessor {
         ended && (active?.let { !fullyEnded(it) } == true || fadingPrepared?.let { !fullyEnded(it) } == true)
     val isEnded: Boolean get() = ended && !hasPendingData
 
-    fun update(rack: ProcessingRack?, params: DspParams, enabled: Boolean, conv: Boolean, makeup: Float, ir: ImpulseResponse?, impulseMap: Map<String, ImpulseResponse> = emptyMap()) {
+    fun update(rack: ProcessingRack?, params: DspParams, enabled: Boolean, conv: Boolean, makeup: Float, ir: ImpulseResponse?, impulseMap: Map<String, ImpulseResponse> = emptyMap(),
+        correction: HeadphoneCorrection? = null) {
         synchronized(lock) {
             desiredRack = rack?.takeIf { it.enabled }
             legacy = params
             effects = enabled; convolution = conv; makeupDb = makeup; impulse = ir; this.impulseMap = impulseMap.toMap()
+            desiredCorrection = correction
             requestLocked()
         }
     }
@@ -334,6 +341,7 @@ class ProductionRackProcessor {
         rackActive = candidate.graph.explicitRack
         description = candidate.graph.description
         convolutionUnavailableReason = candidate.graph.convolutionUnavailableReason
+        correction = candidate.graph.correction
         if (old != null) {
             fadingPrepared = oldPrepared
             fading = old; blendPosition = 0; blendFrames = (candidate.graph.format.sampleRate / 50).coerceAtLeast(1).toLong()
@@ -391,7 +399,7 @@ class ProductionRackProcessor {
     }
     fun reset() {
         flush(); active = null; output = null; input = null; inputSlice = null; rackActive = false
-        convolutionUnavailableReason = null
+        convolutionUnavailableReason = null; correction = null
         synchronized(lock) { rate = 0; requested = null; completed = null; direct = null; bridge = null }
     }
 
@@ -404,8 +412,9 @@ class ProductionRackProcessor {
             p.compEnabled, p.compThreshDb, p.compRatio, effects, convolution, makeupDb)
         val previous = requested
         if (previous != null && previous.rate == rate && previous.rack == desiredRack && previous.impulse === impulse && previous.impulseMap == impulseMap &&
+            previous.correction == desiredCorrection &&
             (desiredRack != null || previous.legacyKey == key)) return
-        requested = Request(rate, desiredRack, legacy, effects, convolution, makeupDb, impulse, key, impulseMap)
+        requested = Request(rate, desiredRack, legacy, effects, convolution, makeupDb, impulse, key, impulseMap, desiredCorrection)
         completed = null
         if (!workerRunning) { workerRunning = true; PREPARATION.execute { prepare() } }
     }
@@ -419,17 +428,17 @@ class ProductionRackProcessor {
                 synchronized(lock) { if (direct === it && rate == request.rate) { bridge = first; direct = null } }
             }
             val result = try {
-                Prepared(request, if (request.rack != null) ProductionSerialRack.compile(request.rack, request.rate, request.impulse, request.impulseMap)
+                Prepared(request, if (request.rack != null) ProductionSerialRack.compile(request.rack, request.rate, request.impulse, request.impulseMap, correction = request.correction)
                     else ProductionSerialRack.compileLegacy(request.rate, request.legacy, request.effects, request.convolution,
-                        request.makeupDb, request.impulse), null)
+                        request.makeupDb, request.impulse, request.correction), null)
             } catch (failure: Exception) {
                 // - use dry convolution for the impulse whose preparation fails
                 var replaces = request.rack == null
                 val fallback = runCatching {
-                    if (request.rack == null) ProductionSerialRack.compileLegacy(request.rate, request.legacy, request.effects, false, 0f, null)
-                    else runCatching { ProductionSerialRack.compile(request.rack, request.rate, null, request.impulseMap) }
-                        .recoverCatching { ProductionSerialRack.compile(request.rack, request.rate, request.impulse) }
-                        .recoverCatching { ProductionSerialRack.compile(request.rack, request.rate, null) }.getOrThrow()
+                    if (request.rack == null) ProductionSerialRack.compileLegacy(request.rate, request.legacy, request.effects, false, 0f, null, request.correction)
+                    else runCatching { ProductionSerialRack.compile(request.rack, request.rate, null, request.impulseMap, correction = request.correction) }
+                        .recoverCatching { ProductionSerialRack.compile(request.rack, request.rate, request.impulse, correction = request.correction) }
+                        .recoverCatching { ProductionSerialRack.compile(request.rack, request.rate, null, correction = request.correction) }.getOrThrow()
                 }.getOrElse {
                     replaces = false
                     ProductionSerialRack.compileLegacy(request.rate, DspParams(limiterEnabled = false), false, false, 0f, null)

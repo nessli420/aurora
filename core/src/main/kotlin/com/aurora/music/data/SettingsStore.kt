@@ -146,6 +146,7 @@ class SettingsStore private constructor(
             ImpulseLibraryCodec.decodeLibrary(replacement[Keys.IMPULSE_LIBRARY]).getOrThrow()
             ImpulseLibraryCodec.decodeLibrary(replacement[Keys.ACTIVE_RACK_IMPULSES]).getOrThrow()
             ProcessingRouteCodec.decode(replacement[Keys.PROCESSING_ROUTES]).getOrThrow()
+            HeadphoneCorrectionCodec.decode(replacement[Keys.HEADPHONE_CORRECTIONS]).getOrThrow()
             PresetRuleCodec.decode(replacement[Keys.PRESET_RULES]).getOrThrow()
             PresetRuleSessionCodec.decode(replacement[Keys.PRESET_RULE_SESSION]).getOrThrow()
             OutputRatePolicyCodec.decode(replacement[Keys.OUTPUT_RATE_POLICY]).getOrThrow()

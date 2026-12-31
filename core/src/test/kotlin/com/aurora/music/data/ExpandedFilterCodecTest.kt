@@ -48,19 +48,21 @@ class ExpandedFilterCodecTest {
         val extended = ParsedEq(-6f, all)
         val encoded = RackEqTextCodec.encode(extended)
         assertTrue(encoded.contains("aurora.parametric.v1"))
-        assertEquals(extended, RackEqTextCodec.parse(encoded).getOrThrow())
+        assertEquals(extended, RackEqTextCodec.read(encoded).getOrThrow().eq)
         val apo = extended.copy(bands = all.filter { it.type < FilterType.TILT.code })
-        assertEquals(apo, RackEqTextCodec.parse(RackEqTextCodec.encode(apo)).getOrThrow())
+        assertEquals(apo, RackEqTextCodec.read(RackEqTextCodec.encode(apo)).getOrThrow().eq)
     }
 
-    @Test fun autoEqPeqDictionaryUsesDocumentedFilterNamesAndRejectsUnknownActiveData() {
+    @Test fun autoEqPeqDictionaryUsesDocumentedFilterNamesAndListsUnknownActiveData() {
         val source = """{"fs":48000,"filters":[{"type":"LOW_SHELF","fc":105.0,"q":0.71,"gain":-3.5},{"type":"PEAKING","fc":1000,"q":2,"gain":1}]}"""
-        val parsed = RackEqTextCodec.parse(source).getOrThrow()
-        assertEquals(listOf(ParamBand(105f, -3.5f, .71f, 1), ParamBand(1000f, 1f, 2f)), parsed.bands)
-        assertEquals(0f, parsed.preampDb, 0f)
-        assertTrue(RackEqTextCodec.parse(source.replace("LOW_SHELF", "SHELF_UNKNOWN")).isFailure)
-        assertTrue(RackEqTextCodec.parse(source.replace("\"fc\":105.0", "\"fc\":105.0,\"pan\":1")).isFailure)
-        assertTrue(RackEqTextCodec.parse(source.replace("\"fs\":48000", "\"fs\":48000,\"preamp\":-6")).isFailure)
+        fun read(text: String) = RackEqTextCodec.read(text).getOrThrow()
+        assertEquals(EqImport(ParsedEq(0f, listOf(ParamBand(105f, -3.5f, .71f, 1), ParamBand(1000f, 1f, 2f)))), read(source))
+        for ((text, reason) in listOf(source.replace("LOW_SHELF", "SHELF_UNKNOWN") to EqSkipReason.FILTER_TYPE,
+            source.replace("\"fc\":105.0", "\"fc\":105.0,\"pan\":1") to EqSkipReason.COMMAND)) {
+            assertEquals(listOf(ParamBand(1000f, 1f, 2f)), read(text).eq.bands)
+            assertEquals(listOf(1 to reason), read(text).skipped.map { it.line to it.reason })
+        }
+        assertEquals(-6f, read(source.replace("\"fs\":48000", "\"fs\":48000,\"preamp\":-6")).eq.preampDb, 0f)
     }
 
     @Test fun invalidStableIdsOrdersGainAndPartialMetadataAreRejected() {
@@ -101,6 +103,6 @@ class ExpandedFilterCodecTest {
         }
         assertTrue(runCatching { ParamBandCodec.validate(band(FilterType.PEAK).copy(coefficients = custom.coefficients)) }.isFailure)
         val encoded = RackEqTextCodec.encode(ParsedEq(0f, listOf(custom)))
-        assertEquals(custom, RackEqTextCodec.parse(encoded).getOrThrow().bands.single())
+        assertEquals(custom, RackEqTextCodec.read(encoded).getOrThrow().eq.bands.single())
     }
 }

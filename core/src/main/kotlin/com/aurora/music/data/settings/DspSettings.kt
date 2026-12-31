@@ -1,6 +1,7 @@
 package com.aurora.music.data.settings
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.aurora.music.data.*
@@ -14,6 +15,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
@@ -42,6 +44,16 @@ interface DspSettings {
     suspend fun upsertEqBinding(binding: EqBinding): Preferences
     suspend fun bindEqToCurrentOutput(profile: String, preampDb: Float, bands: List<ParamBand>): Result<Unit>
     suspend fun removeEqBinding(deviceKey: String): Preferences
+    val headphoneCorrections: Flow<HeadphoneCorrections>
+    /** What is pinned to the output in use. */
+    val pinnedCorrection: Flow<PinnedCorrection>
+    suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection): Result<Unit>
+    suspend fun removeHeadphoneCorrection(deviceKey: String): Result<Unit>
+    suspend fun setHeadphoneCorrectionsEnabled(v: Boolean): Result<Unit>
+    /** Device EQs become corrections, and leave the equalizer if one of them is in it. Outputs that have a correction keep theirs. */
+    suspend fun useEqBindingsAsCorrections(): Result<Unit>
+    /** The profile loaded into the equalizer becomes the correction of the output in use and leaves the equalizer. */
+    suspend fun useActiveEqAsCorrection(): Result<Unit>
     suspend fun setEqEnabled(v: Boolean): Preferences
     suspend fun setEqPreset(v: Int): Preferences
     suspend fun setEqBands(v: List<Int>): Preferences
@@ -266,6 +278,63 @@ internal class DspSettingsStore(
     override suspend fun removeEqBinding(deviceKey: String) = dataStore.edit { p ->
         p[Keys.EQ_BINDINGS] = gson.toJson(editor.parseBindings(p[Keys.EQ_BINDINGS]).filterNot { it.deviceKey == deviceKey })
     }
+
+    override val headphoneCorrections: Flow<HeadphoneCorrections> = dataStore.data.map { it[Keys.HEADPHONE_CORRECTIONS] }.distinctUntilChanged()
+        .map { HeadphoneCorrectionCodec.decode(it).getOrDefault(HeadphoneCorrections()) }.flowOn(Dispatchers.Default)
+
+    override val pinnedCorrection: Flow<PinnedCorrection> = combine(headphoneCorrections, editor.processingRoutes.heard) { all, route -> all.on(route) }
+        .distinctUntilChanged()
+
+    // not a manual change of the equalizer, so rules and presets go on as before
+    private suspend fun editCorrections(change: (MutablePreferences, HeadphoneCorrections) -> HeadphoneCorrections): Result<Unit> = impulseResult {
+        strict.edit { p ->
+            val current = HeadphoneCorrectionCodec.decode(p[Keys.HEADPHONE_CORRECTIONS]).getOrThrow()
+            p[Keys.HEADPHONE_CORRECTIONS] = HeadphoneCorrectionCodec.encode(change(p, current))
+        }
+        Unit
+    }
+
+    private suspend fun outputInUse(): ProcessingRoute = editor.processingRoutes.heard.first()
+        .also { requireNotNull(it.correctionKey) { "Output identity is unavailable." } }
+
+    private fun HeadphoneCorrections.pinned(route: ProcessingRoute, correction: HeadphoneCorrection) = copy(devices =
+        devices.filterNot { it.deviceKey == route.correctionKey || it.deviceKey == route.legacyKey } +
+            DeviceCorrection(checkNotNull(route.correctionKey), route.label, HeadphoneCorrectionCodec.validate(correction)))
+
+    // the engine never plays a lower q
+    private fun playable(bands: List<ParamBand>) = bands.map { if (it.q < .1f) it.copy(q = .1f) else it }
+
+    private fun clearEqualizer(p: MutablePreferences) {
+        p[Keys.DSP_PARAMETRIC] = ""; p[Keys.DSP_PREAMP] = 0f; p[Keys.AUTOEQ_PROFILE] = ""
+    }
+
+    override suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection): Result<Unit> = impulseResult { outputInUse() }
+        .fold({ route -> editCorrections { _, all -> all.pinned(route, correction).copy(enabled = true) } }, { Result.failure(it) })
+
+    override suspend fun removeHeadphoneCorrection(deviceKey: String): Result<Unit> =
+        editCorrections { _, all -> all.copy(devices = all.devices.filterNot { it.deviceKey == deviceKey }) }
+
+    override suspend fun setHeadphoneCorrectionsEnabled(v: Boolean): Result<Unit> = editCorrections { _, all -> all.copy(enabled = v) }
+
+    override suspend fun useEqBindingsAsCorrections(): Result<Unit> = editCorrections { p, all ->
+        val (moved, kept) = editor.parseBindings(p[Keys.EQ_BINDINGS]).partition { binding ->
+            binding.deviceKey.isNotBlank() && (binding.preampDb != 0f || binding.bands.isNotEmpty()) && all.devices.none { it.deviceKey == binding.deviceKey }
+        }
+        if (moved.any { it.preampDb == (p[Keys.DSP_PREAMP] ?: 0f) && ParamBandCodec.encodePreference(it.bands) == p[Keys.DSP_PARAMETRIC].orEmpty() }) clearEqualizer(p)
+        p[Keys.EQ_BINDINGS] = gson.toJson(kept)
+        all.copy(enabled = all.enabled || moved.isNotEmpty(), devices = all.devices + moved.map {
+            DeviceCorrection(it.deviceKey, it.deviceLabel, HeadphoneCorrectionCodec.validate(HeadphoneCorrection(
+                it.profileName.ifBlank { it.deviceLabel }.ifBlank { "EQ" }, ParsedEq(it.preampDb, playable(it.bands)))))
+        })
+    }
+
+    override suspend fun useActiveEqAsCorrection(): Result<Unit> = impulseResult { outputInUse() }.fold({ route -> editCorrections { p, all ->
+        val correction = HeadphoneCorrection(p[Keys.AUTOEQ_PROFILE].orEmpty(),
+            ParsedEq(p[Keys.DSP_PREAMP] ?: 0f, playable(ParamBandCodec.decodePreference(p[Keys.DSP_PARAMETRIC]))))
+        clearEqualizer(p)
+        p[Keys.EQ_BINDINGS] = gson.toJson(editor.parseBindings(p[Keys.EQ_BINDINGS]).filterNot { it.deviceKey == route.key || it.deviceKey == route.legacyKey })
+        all.pinned(route, correction).copy(enabled = true)
+    } }, { Result.failure(it) })
 
     override suspend fun setEqEnabled(v: Boolean) = editor.editManualProcessing { it[Keys.EQ_ENABLED] = v }
     override suspend fun setEqPreset(v: Int) = editor.editManualProcessing { it[Keys.EQ_PRESET] = v }

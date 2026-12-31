@@ -59,7 +59,7 @@ class SettingsSearchIndexTest {
     private companion object {
         const val ANDROID = "app/src/main/java/com/aurora/music/ui/screens/settings"
         const val DESKTOP = "desktop/src/main/kotlin/com/aurora/music/ui/screens/settings"
-        val SHARED = listOf("app/src/main/java/com/aurora/music/ui/diagnostics", "app/src/main/java/com/aurora/music/ui/rating")
+        val SHARED = listOf("app/src/main/java/com/aurora/music/ui/diagnostics", "app/src/main/java/com/aurora/music/ui/rating", "app/src/main/java/com/aurora/music/ui/correction")
         val ENTRY = Regex("""\be\(R\.string\.(\w+),""")
         val PAGE_SWITCH = Regex("""SettingsSwitchRow\(.*, (\w+)\) \{ \1 = it \}""")
         val SKIPPED = setOf("SettingsComponents.kt", "SettingsDestinations.kt", "SettingsSearchIndex.kt")

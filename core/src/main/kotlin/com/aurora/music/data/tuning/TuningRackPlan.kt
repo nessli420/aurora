@@ -1,6 +1,8 @@
 package com.aurora.music.data.tuning
 
 import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.HeadphoneCorrection
+import com.aurora.music.data.ParsedEq
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackCodec
 import com.aurora.music.data.ProcessingRackNode
@@ -11,10 +13,25 @@ import java.util.UUID
 
 // storage applies this plan atomically against the current rack.
 object TuningRackPlan {
-    fun append(rack: ProcessingRack, project: TuningProject): ProcessingRack {
-        val validated = TuningProjectCodec.validate(project)
+    private fun fit(validated: TuningProject): TuningFitResult {
         val fit = requireNotNull(validated.generatedFit) { "Generate a correction before applying this project." }
         require(fit.inputFingerprint == TuningProjectCodec.inputFingerprint(validated)) { "Inputs changed. Generate a new correction first." }
+        return fit
+    }
+
+    /** The filters alone; trim and delay belong to a rack. */
+    fun correction(project: TuningProject): HeadphoneCorrection {
+        val validated = TuningProjectCodec.validate(project)
+        val fit = fit(validated)
+        fun bands(channel: TuningFitChannel) = fit.channels.filter { it.channel == channel }.flatMap { it.bands }
+        val eq = ParsedEq(fit.preampDb, bands(TuningFitChannel.LINKED_AVERAGE), bands(TuningFitChannel.LEFT), bands(TuningFitChannel.RIGHT))
+        require(eq.filterCount > 0) { "This fit has no correction filters to apply." }
+        return HeadphoneCorrection(validated.name, eq)
+    }
+
+    fun append(rack: ProcessingRack, project: TuningProject): ProcessingRack {
+        val validated = TuningProjectCodec.validate(project)
+        val fit = fit(validated)
         val corrections = fit.channels.filter { it.bands.isNotEmpty() }
         require(corrections.isNotEmpty() || validated.config.hasChannelAlignment) { "This fit has no correction filters to apply." }
         val config = validated.config

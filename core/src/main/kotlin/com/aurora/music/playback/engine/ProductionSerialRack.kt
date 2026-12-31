@@ -21,6 +21,7 @@ class ProductionSerialRack private constructor(
     val convolutionUnavailableReason: String? = null,
     val headroom: RackHeadroom? = null,
     private val graph: ParallelSchedule? = null,
+    private val front: CorrectionStage? = null,
 ) {
     private val stage = AudioBlock(format, INPUT_FRAMES)
     private val output = AudioBlock(format, OUTPUT_FRAMES)
@@ -38,8 +39,10 @@ class ProductionSerialRack private constructor(
     val tailFrames: Int get() = graph?.tailFrames ?: convolution?.tailFrames ?: 0
     val supportsInputTailHandover: Boolean get() = graph?.supportsInputTailHandover ?:
         nodes.all { it.bypass || it.wet == 0.0 || it.supportsInputTailHandover }
-    val processingChangesSamples: Boolean get() = graph?.processingChangesSamples ?:
+    val processingChangesSamples: Boolean get() = front != null || graph?.processingChangesSamples ?:
         (nodes.any { !it.bypass && it.wet > 0.0 } || convolution != null || (headroom?.gain ?: 1.0) != 1.0)
+    /** what the correction in front does, null without one. */
+    val correction: String? get() = front?.description
     fun meterSnapshot(): List<RackNodeMeter> = nodes.map { it.meter() }
     val convolutionActive: Boolean get() = graph?.convolutionActive ?: (convolution != null)
     val canAcceptInput: Boolean get() = graph?.canAcceptInput ?: (!ended && !outputReady && stagePosition == stageCount &&
@@ -50,17 +53,27 @@ class ProductionSerialRack private constructor(
     val isEnded: Boolean get() = graph?.isEnded ?: (ended && !hasPendingData)
 
     fun queueInput(input: AudioBlock): Boolean {
-        graph?.let { return it.queueInput(input) }
+        graph?.let {
+            if (front == null) return it.queueInput(input)
+            if (!it.canAcceptInput) return false
+            corrected(input)
+            return it.queueInput(stage)
+        }
         require(input.format == format && input.frameCount <= INPUT_FRAMES)
         if (ended || outputReady || stagePosition < stageCount || (convolution?.availableOutputFrames ?: 0) > 0) return false
-        stage.begin(input.frameCount, input.presentationTimeUs, input.firstFramePosition)
-        System.arraycopy(input.samples, 0, stage.samples, 0, input.sampleCount)
+        corrected(input)
         val attenuation = headroom?.gain ?: 1.0
         if (attenuation != 1.0) for (i in 0 until stage.sampleCount) stage.samples[i] *= attenuation
         processNodes(stage, 0, if (convolution == null) nodes.size else convolutionIndex)
         stagePosition = 0; stageCount = input.frameCount
         feedStage()
         return true
+    }
+
+    private fun corrected(input: AudioBlock) {
+        stage.begin(input.frameCount, input.presentationTimeUs, input.firstFramePosition)
+        System.arraycopy(input.samples, 0, stage.samples, 0, input.sampleCount)
+        front?.process(stage)
     }
 
     fun getOutput(): AudioBlock? {
@@ -139,6 +152,7 @@ class ProductionSerialRack private constructor(
 
     fun queueEndOfStream(drainTail: Boolean = true) { ended = true; graph?.queueEndOfStream(drainTail) }
     fun reset() {
+        front?.reset()
         graph?.reset()
         nodes.forEach { it.reset() }
         convolution?.reset(); dry.reset()
@@ -149,6 +163,7 @@ class ProductionSerialRack private constructor(
     // - preserve small effect histories by node id and kind
     fun copyNodeHistoriesFrom(previous: ProductionSerialRack) {
         require(previous.format == format)
+        if (front != null && previous.front != null) front.copyStateFrom(previous.front)
         if (graph != null && previous.graph != null) graph.copyDelaysFrom(previous.graph)
         var i = 0
         while (i < nodes.size) {
@@ -181,7 +196,8 @@ class ProductionSerialRack private constructor(
 
         // - prepare on the worker thread
         fun compile(rack: ProcessingRack, sampleRate: Int, impulse: ImpulseResponse?,
-            impulseMap: Map<String, ImpulseResponse> = emptyMap(), relativeVolume: Double = 1.0): ProductionSerialRack {
+            impulseMap: Map<String, ImpulseResponse> = emptyMap(), relativeVolume: Double = 1.0,
+            correction: HeadphoneCorrection? = null): ProductionSerialRack {
             ProcessingRackCodec.validate(rack)
             val playable = RackAtRate(rack, sampleRate, impulse, impulseMap)
             val stages = playable.rack.nodes
@@ -215,7 +231,8 @@ class ProductionSerialRack private constructor(
             val index = stages.indexOfFirst { it.kind == RackNodeKind.CONVOLUTION && it.runs }
             val spec = stages.getOrNull(index)
             val convolver = if (!routed && spec != null && spec.impulseId == null && impulse != null) convolver(impulse, sampleRate) else null
-            val headroom = if (rack.autoHeadroom) RackHeadroomAnalyzer.analyze(playable.rack, sampleRate, impulse, impulseMap) else null
+            val front = correction?.let { CorrectionStage(it, sampleRate) }
+            val headroom = if (rack.autoHeadroom) RackHeadroomAnalyzer.analyze(playable.rack, sampleRate, impulse, impulseMap, front?.nodes.orEmpty()) else null
             return ProductionSerialRack(format, (headroom?.description()?.plus(" → ") ?: "") +
                 (if (rack.usesGraph()) "Routed graph · " else "") + stages.joinToString(if (rack.usesGraph()) " · " else " → ") {
                 it.kind.name.replace('_', ' ') + (if (it.eqChannel == RackEqChannel.BOTH) "" else " [${it.eqChannel.name.lowercase().replaceFirstChar { c -> c.uppercase() }}]") + playable.note(it)
@@ -226,11 +243,12 @@ class ProductionSerialRack private constructor(
                     playable.impulseSkipped -> "An impulse response is too long at this sample rate; its stage is bypassed"
                     else -> null
                 }, headroom,
-                if (routed) ParallelSchedule(playable.rack, format, nodes, headroom?.gain ?: 1.0) else null).also { it.relativeVolume = relativeVolume }
+                if (routed) ParallelSchedule(playable.rack, format, nodes, headroom?.gain ?: 1.0) else null, front).also { it.relativeVolume = relativeVolume }
         }
 
         fun compileLegacy(sampleRate: Int, params: DspParams, enabled: Boolean,
-            convolutionEnabled: Boolean, makeupDb: Float, impulse: ImpulseResponse?): ProductionSerialRack {
+            convolutionEnabled: Boolean, makeupDb: Float, impulse: ImpulseResponse?,
+            correction: HeadphoneCorrection? = null): ProductionSerialRack {
             val format = AudioStreamFormat(sampleRate, ChannelLayout.STEREO)
             // a channel delay never made the tracks of the standard chain longer
             val effect = EffectsNode(STANDARD_DSP, RackNodeKind.LEGACY_DSP, !enabled, 1.0, format, params.copy(limiterEnabled = false), keepsLength = true)
@@ -245,8 +263,10 @@ class ProductionSerialRack private constructor(
                 nodes += LimiterNode(STANDARD_LIMITER, false, 1.0, sampleRate, params.limiterCeilingDb.toDouble())
             }
             val all = nodes.toTypedArray()
-            return ProductionSerialRack(format, "Legacy processing", false, all, all.size, null, 1.0, 1.0,
-                graph = if (all.size > 1) ParallelSchedule(ProcessingRack(nodes = specs), format, all, 1.0) else null)
+            val description = if (correction != null && !enabled && all.size == 1) "No equalizer or rack" else "Legacy processing"
+            return ProductionSerialRack(format, description, false, all, all.size, null, 1.0, 1.0,
+                graph = if (all.size > 1) ParallelSchedule(ProcessingRack(nodes = specs), format, all, 1.0) else null,
+                front = correction?.let { CorrectionStage(it, sampleRate) })
         }
 
         internal fun params(kind: RackNodeKind, a: AudioPrefs): DspParams {

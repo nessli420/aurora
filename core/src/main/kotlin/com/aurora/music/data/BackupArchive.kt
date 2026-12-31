@@ -248,6 +248,7 @@ object BackupArchive {
         ImpulseLibraryCodec.decodeLibrary(result.prefs.strings[ACTIVE_RACK_IR_KEY]).getOrThrow()
         com.aurora.music.data.routes.ProcessingRouteCodec.decode(
             result.prefs.strings[com.aurora.music.data.routes.ProcessingRouteCodec.PREFERENCE_KEY]).getOrThrow()
+        HeadphoneCorrectionCodec.decode(result.prefs.strings[HeadphoneCorrectionCodec.PREFERENCE_KEY]).getOrThrow()
         OutputRatePolicyCodec.decode(result.prefs.strings[OutputRatePolicyCodec.PREFERENCE_KEY]).getOrThrow()
         RackSubchainCodec.decode(result.prefs.strings[RackSubchainCodec.PREFERENCE_KEY]).getOrThrow()
         PresetRuleCodec.decode(result.prefs.strings[PresetRuleCodec.PREFERENCE_KEY]).getOrThrow()

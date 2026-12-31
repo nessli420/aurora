@@ -5,7 +5,6 @@ import org.junit.Test
 
 /** Evidence boundary regressions. These make no claim to test a physical DAC or Android's mixer. */
 class SignalPathTest {
-    private val pcm16 = SignalFormat(44100, 16, 2, "integer PCM")
     private val pcm24 = SignalFormat(96000, 24, 2, "integer PCM")
     private val float32 = SignalFormat(96000, 32, 2, "float PCM")
     private val local = SignalPathFacts(
@@ -14,12 +13,20 @@ class SignalPathTest {
         decoderName = "Native libFLAC", androidTrackFormat = float32,
     )
 
-    @Test fun pcm16DoesNotBypassProcessorsWhenFloatPreferenceIsEnabled() {
-        assertFalse(usesFloatPcmPath(true, pcm16))
-        assertTrue(usesFloatPcmPath(true, pcm24))
-        assertTrue(usesFloatPcmPath(true, float32))
-        assertFalse(usesFloatPcmPath(false, pcm24))
-        assertFalse(usesFloatPcmPath(true, null))
+    @Test fun integerSamplesAFloatDecoderCarriedAreNotCalledReduced() {
+        val exact = local.copy(decodedFormat = float32, androidTrackFormat = pcm24, carriedBits = 24,
+            mixerGrant = true, mixerGrantMatchesFormat = true)
+        val path = buildSignalPath(exact)
+        assertEquals("android's part stays unobserved", Preservation.UNKNOWN, path.preservation)
+        assertFalse(path.reasons.any { it.contains("sample precision") })
+        for (reduced in listOf(exact.copy(carriedBits = null), exact.copy(androidTrackFormat = pcm24.copy(bitDepth = 16))))
+            assertTrue(buildSignalPath(reduced).reasons.any { it.contains("sample precision") })
+    }
+
+    @Test fun aMixNamesNo16BitStageBetweenItsProcessors() {
+        val evidence = buildSignalPath(local.copy(kind = PlaybackPathKind.MIX)).processing.evidence
+        assertTrue(evidence, evidence.contains("float32 between them"))
+        assertFalse(evidence, evidence.contains("PCM16"))
     }
 
     @Test fun configuredButBypassedDspDoesNotClaimToModifyAudio() {
@@ -160,6 +167,15 @@ class SignalPathTest {
         assertEquals(Preservation.UNKNOWN, path.preservation)
         assertTrue(path.reasons.any { it.contains("does not match") })
         assertFalse(path.bitPerfect)
+    }
+
+    @Test fun aReportNamesTheCorrectionButNotTheHeadphones() {
+        val text = "Headphone correction: Anna's HD 600 (-6.0 dB)"
+        val path = buildSignalPath(local.copy(processorPath = "Processing: $text")).copy(correction = text)
+        assertTrue(path.processing.toString().contains("HD 600"))
+        val report = path.toDiagnosticReport()
+        assertFalse(report, report.contains("HD 600"))
+        assertTrue(report, report.contains("Headphone correction"))
     }
 
     @Test fun diagnosticsNameEvidenceBoundariesAndKeepUnknowns() {

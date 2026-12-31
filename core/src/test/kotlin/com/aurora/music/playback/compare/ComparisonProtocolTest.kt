@@ -28,6 +28,24 @@ class ComparisonProtocolTest {
         assertArrayEquals(result.a, result.b, 1e-7f)
     }
 
+    @Test fun presetsAreMatchedByHowLoudTheySoundNotByTheirPower() {
+        val rate = 48000
+        fun tone(hz: Double) = DoubleArray(rate * 6) { i -> .1 * sin(2 * PI * hz * (i / 2) / rate) }
+        val result = ComparisonMatching.match(rate, tone(40.0), tone(3000.0))
+        assertEquals(ComparisonMethod.LOUDNESS, result.levels.method)
+        assertEquals(0.0, result.levels.residualDb, .02)
+        // the ear hears far less of 40 hz, so the 3 khz tone is turned down by much more than its equal power asks for
+        assertEquals(1.0, result.levels.gainA, 1e-9)
+        assertTrue(20 * kotlin.math.log10(result.levels.gainB) < -5)
+    }
+
+    @Test fun aSelectionTooQuietForTheLoudnessGateFallsBackToRms() {
+        val quiet = DoubleArray(16000) { i -> 1e-5 * sin(2 * PI * 500 * (i / 2) / 8000) }
+        val result = ComparisonMatching.match(8000, quiet, DoubleArray(quiet.size) { quiet[it] * 2 })
+        assertEquals(ComparisonMethod.RMS, result.levels.method)
+        assertEquals(.5, result.levels.gainB, 1e-9)
+    }
+
     @Test fun silenceAndNonfiniteOutputCannotProduceAnApparentlyValidMatch() {
         assertThrows(IllegalArgumentException::class.java) { ComparisonMatching.match(8000, DoubleArray(16000), DoubleArray(16000)) }
         assertThrows(IllegalArgumentException::class.java) {

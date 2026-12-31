@@ -2,6 +2,8 @@ package com.aurora.music.playback
 
 import com.aurora.music.data.ConcertPrefs
 import com.aurora.music.data.ConcertVenue
+import com.aurora.music.data.HeadphoneCorrection
+import com.aurora.music.data.ParsedEq
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.RackNodeKind
@@ -52,6 +54,34 @@ class PrecisionBlockProcessorTest {
             assertEquals(expected * gain, output[i], 2e-21)
         }
         assertTrue(output.any { it != 0.0 })
+        assertTrue(processor.processingActive)
+        processor.reset()
+    }
+
+    @Test fun aCorrectionPlaysWithEverythingElseOffAndLeavesExactSamplesWhenItGoes() {
+        val processor = PrecisionBlockProcessor().apply { correction = HeadphoneCorrection("HD 600", ParsedEq(-6f, emptyList())); configure(48_000); awaitPrepared(this) }
+        val input = DoubleArray(6_000) { ((it % 17) - 8) * 2.0.pow(-9) }
+        val output = stream(processor, input, 227)
+        // the first 20 ms may still blend
+        for (i in 3_000 until input.size) assertEquals(input[i] * 10.0.pow(-6.0 / 20), output[i], 1e-12)
+        assertTrue(processor.processingActive)
+        assertEquals("Headphone correction: HD 600 (-6.0 dB)", processor.correctionDescription)
+        processor.correction = null; processor.configure(48_000); awaitPrepared(processor)
+        assertArrayEquals(input.copyOfRange(3_000, 6_000), stream(processor, input, 227).copyOfRange(3_000, 6_000), 0.0)
+        assertFalse(processor.processingActive)
+        assertNull(processor.correctionDescription)
+        processor.reset()
+    }
+
+    @Test fun aCorrectionGoesOnAndOffWithoutAClick() {
+        val processor = PrecisionBlockProcessor().apply { update(neutral); configure(48_000) }
+        val listener = Listener(processor)
+        listener.play(20)
+        for (on in listOf(true, false, true)) {
+            processor.correction = HeadphoneCorrection("HD 600", ParsedEq(-3f, emptyList())).takeIf { on }
+            awaitPrepared(processor); listener.play(40)
+        }
+        listener.assertSmooth(30_000)
         assertTrue(processor.processingActive)
         processor.reset()
     }

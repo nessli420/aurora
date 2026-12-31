@@ -2,6 +2,7 @@ package com.aurora.music.playback.chain
 
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
+import com.aurora.music.data.HeadphoneCorrection
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.playback.DspBand
 import com.aurora.music.playback.DspCoeffBuilder
@@ -14,6 +15,7 @@ data class DspChainSettings(
     val mono: Boolean = false,
     val rack: ProcessingRack? = null,
     val level: GainPolicy = GainPolicy(audio.replayGain),
+    val correction: HeadphoneCorrection? = null,
 )
 
 fun AudioPrefs.dspParams(mono: Boolean): DspParams {
@@ -54,4 +56,5 @@ fun PrecisionBlockProcessor.applySettings(settings: DspChainSettings, params: Ds
     val mode = settings.audio.dspMode
     applyDsp(params, mode, settings.mono, settings.audio.dspConvEnabled, settings.audio.dspConvMakeupDb)
     updateRack(settings.rack.activeFor(mode))
+    correction = settings.correction
 }
