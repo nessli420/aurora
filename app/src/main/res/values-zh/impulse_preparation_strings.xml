@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"电平"</string>
+    <string name="impulse_level_keep">"保持不变"</string>
+    <string name="impulse_level_tone">"最响的音 0 dB"</string>
+    <string name="impulse_level_keep_about">"保持文件的电平。响应较强时，音乐可能削波。"</string>
+    <string name="impulse_level_peak_about">"将最高的采样设为 −1 dB。这很难说明音乐会有多响，某些频率仍可能被大幅提升。"</string>
+    <string name="impulse_level_tone_about">"将提升最多的频率设为 0 dB，因此持续的音不会变响。音乐中的短暂峰值仍可能略高。"</string>
+    <string name="impulse_edges_about">"响应被裁剪的地方会加上短淡化，开头最长 1 ms，结尾最长 10 ms。"</string>
+    <string name="impulse_paths_timing_about">"分别转换每条路径，并保留路径之间的延迟，精确到最近的采样。"</string>
+</resources>

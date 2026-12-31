@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Форма фильтра"</string>
+    <string name="eq_curve_matched">"Согласованная"</string>
+    <string name="eq_curve_classic">"Классическая"</string>
+    <string name="eq_curve_matched_about">"Полосы у верхней границы диапазона сохраняют форму аналогового фильтра. Нагрузка на процессор при воспроизведении не растёт."</string>
+    <string name="eq_curve_classic_about">"Обычная цифровая формула, которая сужается у верхней границы диапазона. Профили AutoEq и Equalizer APO рассчитаны на неё."</string>
+    <string name="eq_phase_minimum">"Минимальная"</string>
+    <string name="eq_phase_mixed">"Смешанная"</string>
+    <string name="eq_phase_linear">"Линейная"</string>
+    <string name="eq_phase_minimum_about">"Без дополнительной задержки. Каждая полоса также сдвигает фазу вокруг себя, как аналоговый эквалайзер."</string>
+    <string name="eq_phase_mixed_about">"Добавляет задержку %1$d мс и сильнее нагружает процессор. Выше 600 Гц фаза не меняется, а в басах она минимальная, поэтому басовые полосы не слышны раньше времени."</string>
+    <string name="eq_phase_linear_about">"Добавляет задержку %1$d мс и сильнее нагружает процессор. Фаза нигде не меняется, но сильные узкие басовые полосы могут быть тихо слышны раньше самого звука."</string>
+    <string name="eq_phase_all_pass">"Всепропускающие фильтры меняют только фазу, поэтому не действуют там, где она не меняется."</string>
+    <string name="eq_response_delay">"Постоянная задержка %1$d мс не учтена в фазе и групповой задержке."</string>
+</resources>

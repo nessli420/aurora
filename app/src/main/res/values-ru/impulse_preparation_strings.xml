@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"Уровень"</string>
+    <string name="impulse_level_keep">"Без изменений"</string>
+    <string name="impulse_level_tone">"Самый громкий тон 0 дБ"</string>
+    <string name="impulse_level_keep_about">"Сохраняет уровень файла. Громкая характеристика может вызвать клиппинг музыки."</string>
+    <string name="impulse_level_peak_about">"Ставит самый высокий отсчёт на −1 дБ. Это мало говорит о громкости музыки: некоторые частоты могут остаться сильно поднятыми."</string>
+    <string name="impulse_level_tone_about">"Ставит самую поднятую частоту на 0 дБ, поэтому ни один постоянный тон не станет громче. Короткие пики музыки всё же могут быть немного выше."</string>
+    <string name="impulse_edges_about">"Там, где характеристика обрезана, добавляется короткое затухание: до 1 мс в начале и до 10 мс в конце."</string>
+    <string name="impulse_paths_timing_about">"Преобразует каждый путь отдельно и сохраняет задержку между путями с точностью до отсчёта."</string>
+</resources>

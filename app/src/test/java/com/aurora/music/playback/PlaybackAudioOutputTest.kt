@@ -2,15 +2,19 @@ package com.aurora.music.playback
 
 import android.media.AudioDeviceInfo
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.audio.AudioProcessingPipeline
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import com.aurora.music.data.SignalFormat
 import com.aurora.music.data.UsbFallbackPolicy
+import com.aurora.music.playback.engine.DitherChoice
+import com.aurora.music.playback.engine.OutputRatePolicy
 import com.google.common.collect.ImmutableList
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,6 +28,19 @@ class PlaybackAudioOutputTest {
             PlaybackAudioOutput.pcmFormat(0, C.ENCODING_PCM_24BIT, 0))
         assertEquals(SignalFormat(rateHz = 48_000, bitDepth = null, channels = 2, encoding = null),
             PlaybackAudioOutput.pcmFormat(48_000, C.ENCODING_AC3, 2))
+    }
+
+    @Test fun onlyDitherThatIsAddedIsNamed() {
+        fun raw(encoding: Int, channels: Int = 2) = Format.Builder().setSampleRate(48_000).setChannelCount(channels).setPcmEncoding(encoding).build()
+        val policy = OutputRatePolicy()
+        for (encoding in listOf(C.ENCODING_PCM_8BIT, C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT_BIG_ENDIAN)) {
+            assertNull(PlaybackAudioOutput.pcm16Dither(policy, raw(encoding), changed = false))
+            assertEquals("TPDF dither", PlaybackAudioOutput.pcm16Dither(policy, raw(encoding), changed = true))
+        }
+        assertEquals("TPDF dither", PlaybackAudioOutput.pcm16Dither(policy, raw(C.ENCODING_PCM_24BIT), changed = false))
+        val shaped = OutputRatePolicy(dither = DitherChoice.NOISE_SHAPED)
+        assertEquals("9th-order noise-shaped dither (hearing-weighted)", PlaybackAudioOutput.pcm16Dither(shaped, raw(C.ENCODING_PCM_24BIT), changed = false))
+        assertEquals("TPDF dither", PlaybackAudioOutput.pcm16Dither(shaped, raw(C.ENCODING_PCM_24BIT, channels = 6), changed = false))
     }
 
     @Test fun monoFilesGoThroughTheChainLikeStereoOnes() {

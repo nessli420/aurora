@@ -33,7 +33,6 @@
     <string name="text_2f_gb_56759f" formatted="false">"%.2f GB"</string>
     <string name="text_2f_khz_720dba" formatted="false">"%.2f kHz"</string>
     <string name="text_2f_width_52a8cc" formatted="false">"宽度 %.2f×"</string>
-    <string name="text_2u00d7_oversampling_tape_and_tube_are_tone_effects_7297b7" formatted="false">"2× 过采样。磁带和电子管属于音色效果。"</string>
     <string name="text_30_min_d3ddf7" formatted="false">"30 分钟"</string>
     <string name="text_30_to_30_db_54c909" formatted="false">"-30 至 +30 dB"</string>
     <string name="text_32_bit_float_a68053" formatted="false">"32 位浮点"</string>
@@ -423,7 +422,6 @@
     <string name="text_continue_with_a_saved_account_a6bc3a">"使用已保存的账号继续 (%1$s)"</string>
     <string name="text_controls_af1fce">"%1$s · %2$s 个控件"</string>
     <string name="text_controls_bee75c" formatted="false">"控件"</string>
-    <string name="text_converts_each_matrix_path_independently_be282e" formatted="false">"独立转换矩阵中的每条路径。"</string>
     <string name="text_convolution_1c746e" formatted="false">"卷积"</string>
     <string name="text_convolution_206000">"卷积：%1$s"</string>
     <string name="text_convolution_ir_d15d63" formatted="false">"卷积 (IR)"</string>
@@ -776,7 +774,6 @@
     <string name="text_finish_signing_in_and_wait_for_your_youtube_music_library_then_tr_c7f0dd" formatted="false">"请完成登录并等待 YouTube Music 音乐库加载，然后重试。"</string>
     <string name="text_fire_the_wake_to_music_alarm_at_the_precise_time_bbac52" formatted="false">"在精确时间触发音乐闹钟"</string>
     <string name="text_first_match_3faa83">"首个匹配：%1$s"</string>
-    <string name="text_first_order_shaping_uses_tpdf_below_44_1_khz_459cb0" formatted="false">"一阶整形。低于 44.1 kHz 时使用 TPDF。"</string>
     <string name="text_fit_correction_7446db" formatted="false">"拟合校正"</string>
     <string name="text_fit_details_generated_filters_e9ff9a" formatted="false">"拟合详情与生成的滤波器"</string>
     <string name="text_fit_limits_ec1134" formatted="false">"拟合限制"</string>
@@ -1279,7 +1276,6 @@
     <string name="text_noise_shaped_c7a434" formatted="false">"噪声整形"</string>
     <string name="text_none_6eef66" formatted="false">"无"</string>
     <string name="text_normalization_off_3e378d" formatted="false">"归一化已关闭"</string>
-    <string name="text_normalize_peak_to_1_db_06fc92" formatted="false">"将峰值归一化到 −1 dB"</string>
     <string name="text_normalized_coefficients_a0_1_values_stay_fixed_when_the_sample_ra_d8bac7" formatted="false">"归一化系数；a0 = 1。采样率改变时数值保持不变。"</string>
     <string name="text_normalized_coefficients_eb7bc6" formatted="false">"归一化系数"</string>
     <string name="text_not_connected_8b02f3" formatted="false">"未连接"</string>
@@ -1552,7 +1548,6 @@
     <string name="text_reflect_the_spectrum_612298" formatted="false">"镜像频谱"</string>
     <string name="text_refresh_56e3ba" formatted="false">"刷新"</string>
     <string name="text_related_settings_661f04" formatted="false">"相关设置"</string>
-    <string name="text_relative_to_media_volume_this_is_not_an_spl_estimate_8959bd" formatted="false">"相对于媒体音量。这不是声压级估算值。"</string>
     <string name="text_relative_volume_compensation_119ef9" formatted="false">"相对音量补偿"</string>
     <string name="text_release_d41f56" formatted="false">"释放时间"</string>
     <string name="text_release_notes_cd5af7" formatted="false">"版本说明"</string>
@@ -2004,7 +1999,6 @@
     <string name="text_trim_and_delay_d38388" formatted="false">"微调和延迟"</string>
     <string name="text_trim_l_r_d8c438">"微调：L %1$s，R %2$s"</string>
     <string name="text_trim_range_in_source_frames_d2159a" formatted="false">"裁剪范围（按源帧计）"</string>
-    <string name="text_trim_this_response_before_selecting_it_c65802" formatted="false">"选择前请先裁剪此响应。"</string>
     <string name="text_true_black_surfaces_saves_power_on_oled_screens_2481a8" formatted="false">"纯黑表面，在 OLED 屏幕上更省电。"</string>
     <string name="text_true_crime_7a3f06" formatted="false">"真实罪案"</string>
     <string name="text_try_again_042c86" formatted="false">"重试"</string>

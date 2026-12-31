@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"レベル"</string>
+    <string name="impulse_level_keep">"変更しない"</string>
+    <string name="impulse_level_tone">"最大の音を 0 dB に"</string>
+    <string name="impulse_level_keep_about">"ファイルのレベルを保ちます。大きな応答では音楽がクリップすることがあります。"</string>
+    <string name="impulse_level_peak_about">"最も高いサンプルを −1 dB にします。音楽がどれだけ大きくなるかはあまり分からず、一部の周波数が大きく持ち上がったままのことがあります。"</string>
+    <string name="impulse_level_tone_about">"最も持ち上がる周波数を 0 dB にするので、持続する音が元より大きくなることはありません。音楽の短いピークは少し高くなることがあります。"</string>
+    <string name="impulse_edges_about">"応答を切った箇所には短いフェードが付きます。先頭は最大 1 ms、末尾は最大 10 ms です。"</string>
+    <string name="impulse_paths_timing_about">"各経路を個別に変換し、経路間の遅れをサンプル単位で保ちます。"</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"Nível"</string>
+    <string name="impulse_level_keep">"Sem alteração"</string>
+    <string name="impulse_level_tone">"Tom mais alto a 0 dB"</string>
+    <string name="impulse_level_keep_about">"Mantém o nível do arquivo. Uma resposta alta pode fazer a música saturar."</string>
+    <string name="impulse_level_peak_about">"Coloca a amostra mais alta em −1 dB. Isso diz pouco sobre o volume da música, algumas frequências ainda podem ficar muito reforçadas."</string>
+    <string name="impulse_level_tone_about">"Coloca a frequência mais reforçada em 0 dB, então nenhum tom contínuo fica mais alto. Picos curtos da música ainda podem ficar um pouco maiores."</string>
+    <string name="impulse_edges_about">"Onde a resposta é cortada, ela recebe um fade curto, de até 1 ms no início e 10 ms no fim."</string>
+    <string name="impulse_paths_timing_about">"Converte cada caminho separadamente e mantém o atraso entre eles, até a amostra mais próxima."</string>
+</resources>

@@ -33,7 +33,6 @@
     <string name="text_2f_gb_56759f" formatted="false">"%.2f ГБ"</string>
     <string name="text_2f_khz_720dba" formatted="false">"%.2f кГц"</string>
     <string name="text_2f_width_52a8cc" formatted="false">"Ширина %.2f×"</string>
-    <string name="text_2u00d7_oversampling_tape_and_tube_are_tone_effects_7297b7" formatted="false">"Оверсемплинг 2×. Лента и лампа добавляют тембровую окраску."</string>
     <string name="text_30_min_d3ddf7" formatted="false">"30 мин"</string>
     <string name="text_30_to_30_db_54c909" formatted="false">"От −30 до +30 дБ"</string>
     <string name="text_32_bit_float_a68053" formatted="false">"32-бит float"</string>
@@ -423,7 +422,6 @@
     <string name="text_continue_with_a_saved_account_a6bc3a">"Выбрать сохранённый аккаунт (%1$s)"</string>
     <string name="text_controls_af1fce">"%1$s · Регуляторов: %2$s"</string>
     <string name="text_controls_bee75c" formatted="false">"Регуляторы"</string>
-    <string name="text_converts_each_matrix_path_independently_be282e" formatted="false">"Каждый путь матрицы преобразуется отдельно."</string>
     <string name="text_convolution_1c746e" formatted="false">"Свёртка"</string>
     <string name="text_convolution_206000">"Свёртка: %1$s"</string>
     <string name="text_convolution_ir_d15d63" formatted="false">"Свёртка (IR)"</string>
@@ -776,7 +774,6 @@
     <string name="text_finish_signing_in_and_wait_for_your_youtube_music_library_then_tr_c7f0dd" formatted="false">"Завершите вход, дождитесь открытия медиатеки YouTube Music и попробуйте ещё раз."</string>
     <string name="text_fire_the_wake_to_music_alarm_at_the_precise_time_bbac52" formatted="false">"Музыкальный будильник сработает в заданное время"</string>
     <string name="text_first_match_3faa83">"Первое совпадение: %1$s"</string>
-    <string name="text_first_order_shaping_uses_tpdf_below_44_1_khz_459cb0" formatted="false">"Формирование шума первого порядка. Ниже 44,1 кГц используется TPDF."</string>
     <string name="text_fit_correction_7446db" formatted="false">"Рассчитать коррекцию"</string>
     <string name="text_fit_details_generated_filters_e9ff9a" formatted="false">"Подробности расчёта и фильтры"</string>
     <string name="text_fit_limits_ec1134" formatted="false">"Пределы коррекции"</string>
@@ -1279,7 +1276,6 @@
     <string name="text_noise_shaped_c7a434" formatted="false">"С формированием шума"</string>
     <string name="text_none_6eef66" formatted="false">"Нет"</string>
     <string name="text_normalization_off_3e378d" formatted="false">"Нормализация выключена"</string>
-    <string name="text_normalize_peak_to_1_db_06fc92" formatted="false">"Нормализовать пик до −1 дБ"</string>
     <string name="text_normalized_coefficients_a0_1_values_stay_fixed_when_the_sample_ra_d8bac7" formatted="false">"Нормализованные коэффициенты; a0 = 1. Значения не меняются при смене частоты дискретизации."</string>
     <string name="text_normalized_coefficients_eb7bc6" formatted="false">"Нормализованные коэффициенты"</string>
     <string name="text_not_connected_8b02f3" formatted="false">"Не подключено"</string>
@@ -1552,7 +1548,6 @@
     <string name="text_reflect_the_spectrum_612298" formatted="false">"Зеркальное отражение спектра"</string>
     <string name="text_refresh_56e3ba" formatted="false">"Обновить"</string>
     <string name="text_related_settings_661f04" formatted="false">"Связанные настройки"</string>
-    <string name="text_relative_to_media_volume_this_is_not_an_spl_estimate_8959bd" formatted="false">"Относительно громкости мультимедиа. Это не оценка звукового давления."</string>
     <string name="text_relative_volume_compensation_119ef9" formatted="false">"Компенсация при изменении громкости"</string>
     <string name="text_release_d41f56" formatted="false">"Восстановление"</string>
     <string name="text_release_notes_cd5af7" formatted="false">"Что нового"</string>
@@ -2004,7 +1999,6 @@
     <string name="text_trim_and_delay_d38388" formatted="false">"Уровни и задержки"</string>
     <string name="text_trim_l_r_d8c438">"Уровни: Л %1$s, П %2$s"</string>
     <string name="text_trim_range_in_source_frames_d2159a" formatted="false">"Диапазон обрезки в кадрах исходного файла"</string>
-    <string name="text_trim_this_response_before_selecting_it_c65802" formatted="false">"Обрежьте эту характеристику перед выбором."</string>
     <string name="text_true_black_surfaces_saves_power_on_oled_screens_2481a8" formatted="false">"Чёрный фон экономит заряд на OLED-экранах."</string>
     <string name="text_true_crime_7a3f06" formatted="false">"Реальные преступления"</string>
     <string name="text_try_again_042c86" formatted="false">"Повторить"</string>

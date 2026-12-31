@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"स्तर"</string>
+    <string name="impulse_level_keep">"बिना बदलाव"</string>
+    <string name="impulse_level_tone">"सबसे तेज़ टोन 0 dB"</string>
+    <string name="impulse_level_keep_about">"फ़ाइल का स्तर वैसा ही रखता है। तेज़ रिस्पॉन्स से संगीत क्लिप हो सकता है।"</string>
+    <string name="impulse_level_peak_about">"सबसे ऊँचे सैंपल को −1 dB पर रखता है। इससे संगीत कितना तेज़ होगा, यह कम ही पता चलता है, कुछ फ़्रीक्वेंसी फिर भी काफ़ी बढ़ी रह सकती हैं।"</string>
+    <string name="impulse_level_tone_about">"सबसे ज़्यादा बढ़ी फ़्रीक्वेंसी को 0 dB पर रखता है, इसलिए कोई स्थिर टोन तेज़ नहीं होती। संगीत के छोटे पीक फिर भी थोड़े ऊँचे हो सकते हैं।"</string>
+    <string name="impulse_edges_about">"जहाँ रिस्पॉन्स काटा जाता है वहाँ छोटा फ़ेड लगता है, शुरुआत में 1 ms तक और अंत में 10 ms तक।"</string>
+    <string name="impulse_paths_timing_about">"हर पाथ को अलग से बदलता है और उनके बीच की देरी को निकटतम सैंपल तक बनाए रखता है।"</string>
+</resources>

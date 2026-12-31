@@ -103,16 +103,23 @@ internal class PlaybackProcessing(
         pushMix()
     }
 
-    fun setRelativeVolume(volume: Double) {
-        (precisionChains + compatibilityChains).forEach { it.relativeVolume = volume }
+    /** the gain of the volume, and how far it is up as step / maximum. */
+    fun setRelativeVolume(volume: Double, fraction: Double) {
+        (precisionChains + compatibilityChains).forEach { it.relativeVolume = volume; it.volumeFraction = fraction }
     }
 
-    fun mixAudioConfig(volume: Double, replayGain: com.aurora.music.playback.loudness.GainPolicy, audioSessionId: Int, floatOutput: Boolean = true) = com.aurora.music.mix.MixAudioConfig(
+    fun setFullScaleDb(db: Double) {
+        (precisionChains + compatibilityChains).forEach { it.fullScaleDb = db }
+    }
+
+    fun mixAudioConfig(volume: Double, replayGain: com.aurora.music.playback.loudness.GainPolicy, audioSessionId: Int, floatOutput: Boolean = true,
+        volumeFraction: Double = Double.NaN, fullScaleDb: Double = Double.NaN) = com.aurora.music.mix.MixAudioConfig(
         params = currentDspParams, mode = lastAudioPrefs?.dspMode ?: DspMode.OFF,
         mono = monoAudioPref, impulse = currentImpulse, convolution = lastAudioPrefs?.dspConvEnabled == true,
         convolutionGain = lastAudioPrefs?.dspConvMakeupDb ?: 0f, audioSessionId = audioSessionId,
         replayGain = replayGain, rack = lastRack?.takeIf { it.enabled && lastAudioPrefs?.dspMode == DspMode.CUSTOM },
-        rackImpulses = rackImpulses, tpdfDither = outputRatePolicy.tpdfDither, relativeVolume = volume,
-        noiseShaping = outputRatePolicy.noiseShaping == true, reverb = reverbPrefs, floatOutput = floatOutput,
+        rackImpulses = rackImpulses, dither = outputRatePolicy.dither, relativeVolume = volume,
+        volumeFraction = volumeFraction, fullScaleDb = fullScaleDb,
+        reverb = reverbPrefs, floatOutput = floatOutput,
         correction = correction.playing)
 }

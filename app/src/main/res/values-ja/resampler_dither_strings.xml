@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"サンプルレート変換"</string>
+    <string name="resampler_standard" formatted="false">"標準"</string>
+    <string name="resampler_high" formatted="false">"高品質"</string>
+    <string name="resampler_minimum" formatted="false">"高品質（最小位相）"</string>
+    <string name="resampler_about_standard" formatted="false">"プロセッサの使用が最も少なく、遅延は 1 ms 未満です。44.1 kHz の音楽は 20 kHz で約 1 dB 下がります。"</string>
+    <string name="resampler_about_high" formatted="false">"44.1 kHz の音楽を 20 kHz まで平坦に保ちます。標準よりプロセッサ時間を使い、約 2.5 ms の遅延が加わります。"</string>
+    <string name="resampler_about_minimum" formatted="false">"帯域は高品質と同じで、音の前のリンギングがほとんどありません。その代わり音の後のリンギングが長くなり、最も高い音の時間がわずかにずれます。遅延は 0.5 ms 未満です。"</string>
+    <string name="dither_automatic" formatted="false">"自動"</string>
+    <string name="dither_about_automatic" formatted="false">"変更された音声を 16 ビットで出力するときに TPDF ディザを加えます。それより高いビット深度には加えません。"</string>
+    <string name="dither_about_off" formatted="false">"変更された音声をノイズなしで丸めます。16 ビットでは、ごく小さな音が歪むことがあります。"</string>
+    <string name="dither_about_tpdf" formatted="false">"丸めによる歪みが残らないように、均一なノイズを少し加えます。"</string>
+    <string name="dither_about_shaped" formatted="false">"ノイズを聴覚が最も鈍い帯域へ、88.2 kHz 以上の出力では 20 kHz より上へ移します。ノイズの総量は増えます。44.1 kHz 未満では通常の TPDF です。"</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"Преобразователь частоты дискретизации"</string>
+    <string name="resampler_standard" formatted="false">"Стандартное"</string>
+    <string name="resampler_high" formatted="false">"Высокое качество"</string>
+    <string name="resampler_minimum" formatted="false">"Высокое качество, минимальная фаза"</string>
+    <string name="resampler_about_standard" formatted="false">"Наименьшая нагрузка на процессор, задержка менее 1 мс. Музыка 44,1 кГц теряет около 1 дБ на 20 кГц."</string>
+    <string name="resampler_about_high" formatted="false">"Сохраняет ровную характеристику музыки 44,1 кГц до 20 кГц. Нагружает процессор сильнее стандартного и добавляет около 2,5 мс задержки."</string>
+    <string name="resampler_about_minimum" formatted="false">"Тот же диапазон, что у высокого качества, почти без звона перед звуком. После звука звон длится дольше, а самые высокие ноты немного сдвигаются во времени. Задержка менее 0,5 мс."</string>
+    <string name="dither_automatic" formatted="false">"Автоматически"</string>
+    <string name="dither_about_automatic" formatted="false">"Добавляет дизеринг TPDF, когда изменённый звук выводится в 16 битах. При большей разрядности его нет."</string>
+    <string name="dither_about_off" formatted="false">"Изменённый звук округляется без шума. При 16 битах это может искажать очень тихие звуки."</string>
+    <string name="dither_about_tpdf" formatted="false">"Добавляет немного равномерного шума, чтобы округление не оставляло искажений."</string>
+    <string name="dither_about_shaped" formatted="false">"Переносит шум туда, где слух наименее чувствителен, а при выводе от 88,2 кГц — выше 20 кГц. В сумме шума больше. Ниже 44,1 кГц это обычный TPDF."</string>
+</resources>

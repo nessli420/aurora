@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Filtervorm"</string>
+    <string name="eq_curve_matched">"Aangepast"</string>
+    <string name="eq_curve_classic">"Klassiek"</string>
+    <string name="eq_curve_matched_about">"Banden bij de bovenkant van het bereik houden de vorm van een analoog filter. Het afspelen kost niet meer processorkracht."</string>
+    <string name="eq_curve_classic_about">"De gebruikelijke digitale formule, die smaller wordt bij de bovenkant van het bereik. Profielen van AutoEq en Equalizer APO zijn hiervoor gemaakt."</string>
+    <string name="eq_phase_minimum">"Minimaal"</string>
+    <string name="eq_phase_mixed">"Gemengd"</string>
+    <string name="eq_phase_linear">"Lineair"</string>
+    <string name="eq_phase_minimum_about">"Geen extra vertraging. Elke band verschuift ook de fase eromheen, net als een analoge equalizer."</string>
+    <string name="eq_phase_mixed_about">"Voegt %1$d ms vertraging toe en gebruikt meer processorkracht. Boven 600 Hz verandert de fase niet en in de bas is ze minimaal, zodat basbanden niet te vroeg klinken."</string>
+    <string name="eq_phase_linear_about">"Voegt %1$d ms vertraging toe en gebruikt meer processorkracht. De fase verandert nergens, maar sterke, smalle basbanden kunnen zacht hoorbaar zijn vóór het geluid zelf."</string>
+    <string name="eq_phase_all_pass">"Alldoorlaatfilters veranderen alleen de fase en doen dus niets waar die gelijk blijft."</string>
+    <string name="eq_response_delay">"De constante vertraging van %1$d ms is niet meegerekend in fase en groepsvertraging."</string>
+</resources>

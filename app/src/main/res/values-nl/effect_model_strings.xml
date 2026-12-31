@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"Soort crossfeed"</string>
+    <string name="crossfeed_model_standard">"Standaard"</string>
+    <string name="crossfeed_model_chu_moy">"Zoals Chu Moy"</string>
+    <string name="crossfeed_model_meier">"Zoals Jan Meier"</string>
+    <string name="crossfeed_model_classic">"Klassiek"</string>
+    <string name="crossfeed_model_about">"Op volle sterkte bereikt geluid onder ongeveer %1$d Hz ook het andere oor, %2$s dB zachter en iets later. Geluid in het midden verandert niet."</string>
+    <string name="crossfeed_model_classic_about">"De eerdere crossfeed. Op volle sterkte verhoogt deze de bas van geluid in het midden met hoogstens 3,5 dB en verlaagt deze het rond 1 kHz met ongeveer 2,5 dB."</string>
+    <string name="loudness_curve_title">"Curve"</string>
+    <string name="loudness_curve_shelves">"Twee shelf-filters"</string>
+    <string name="loudness_curve_iso_about">"Bij een laag volume hoort het oor minder bas en hoge tonen. Deze curve voegt binnen de limieten toe wat er volgens de isofonen van ISO 226:2003 ontbreekt. Met een bevestigde kalibratie van deze uitgang wordt het luisterniveau in dB SPL gebruikt, anders hoe ver het volume onder het referentievolume ligt."</string>
+    <string name="loudness_curve_shelves_about">"Verhoogt de bas en de hoge tonen met elk één eenvoudig filter, meer naarmate het volume verder onder het referentievolume ligt."</string>
+    <string name="tone_oversampling_about">"Hogere standen laten minder valse tonen van de vervorming over en gebruiken meer processorkracht. De vertraging is ongeveer 2 ms bij 44,1 kHz. Tape en buis zijn klankeffecten."</string>
+</resources>

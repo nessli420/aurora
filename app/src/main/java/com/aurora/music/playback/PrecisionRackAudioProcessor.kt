@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
+import com.aurora.music.playback.engine.OutputDitherMode
 import com.aurora.music.playback.engine.PcmBoundary
 import com.aurora.music.playback.engine.PcmEncoding
 import java.nio.ByteBuffer
@@ -15,8 +16,7 @@ import java.nio.ByteOrder
 /** PCM16 compatibility boundary around the same binary64 global engine used by float output. */
 @UnstableApi
 class PrecisionRackAudioProcessor(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) : AudioProcessor {
-    @Volatile var tpdfDither: Boolean = false
-    @Volatile var noiseShaping: Boolean = false
+    @Volatile var ditherMode = OutputDitherMode.OFF
     // the sink sets it where the music really ends or goes on in another format
     @Volatile var ending = false
     private val dither = com.aurora.music.playback.engine.OutputDither()
@@ -53,13 +53,8 @@ class PrecisionRackAudioProcessor(val engine: PrecisionBlockProcessor = Precisio
         if (pcm.hasRemaining()) return false
         val ready = engine.getOutput() ?: return false
         pcm.clear()
-        val mode = when {
-            !tpdfDither || !engine.processingChangesSamples -> com.aurora.music.playback.engine.OutputDitherMode.OFF
-            noiseShaping -> com.aurora.music.playback.engine.OutputDitherMode.NOISE_SHAPED
-            else -> com.aurora.music.playback.engine.OutputDitherMode.TPDF
-        }
         PcmBoundary.encode(ready, PcmEncoding.SIGNED_16_LE, pcm,
-            dither.select(mode))
+            dither.select(if (engine.processingChangesSamples) ditherMode else OutputDitherMode.OFF))
         pcm.flip()
         output = pcm
         return true

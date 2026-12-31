@@ -37,7 +37,7 @@ data class ComparisonUiState(val preparing: Boolean = false, val active: Boolean
     val levels: ComparisonLevels? = null, val rate: Int = 0, val selectionFrames: Int = 0, val error: String? = null)
 
 class ComparisonViewModel internal constructor(app: Application,
-    private val prepareAudio: suspend (Application, Uri, Int, ProcessingPreset, ProcessingPreset, Double, HeadphoneCorrection?) -> ComparisonAudio,
+    private val prepareAudio: suspend (Application, Uri, Int, ProcessingPreset, ProcessingPreset, Double, HeadphoneCorrection?, Double, Double) -> ComparisonAudio,
 ) : AndroidViewModel(app) {
     constructor(app: Application) : this(app, ComparisonRenderer::prepare)
     private val container = (app as AuroraApplication).container
@@ -87,7 +87,10 @@ class ComparisonViewModel internal constructor(app: Application,
                 restorePlaying = player.playWhenReady
                 player.pause()
                 val volume = manager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                val relativeVolume = volume.toDouble() / manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                val maximum = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                val relativeVolume = com.aurora.music.playback.StreamVolume(manager).gain(AudioManager.STREAM_MUSIC, volume,
+                    maximum, expectedDeviceId)
+                val fullScaleDb = container.listeningLevels.fullScaleDb() ?: Double.NaN
                 fun checkContext() {
                     if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) != volume || player.currentMediaItem?.mediaId != originalId ||
                         player.playWhenReady || container.preferredAudioDeviceId.value != preferredDeviceId) {
@@ -98,7 +101,7 @@ class ComparisonViewModel internal constructor(app: Application,
                 val audio = withTimeoutOrNull(120_000) {
                     val source = withContext(Dispatchers.IO) { Uri.parse(container.serverMedia.signed(uri.toString())) }
                     prepareAudio(getApplication(), source, startSeconds, a, b, relativeVolume,
-                        store.pinnedCorrection.first().playing)
+                        store.pinnedCorrection.first().playing, fullScaleDb, volume.toDouble() / maximum.coerceAtLeast(1))
                 } ?: error(appString(R.string.text_preparing_the_comparison_timed_out_fe2312))
                 checkContext()
                 measuredLevels = audio.levels

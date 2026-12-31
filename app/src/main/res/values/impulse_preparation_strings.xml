@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"Level"</string>
+    <string name="impulse_level_keep">"Unchanged"</string>
+    <string name="impulse_level_tone">"Loudest tone 0 dB"</string>
+    <string name="impulse_level_keep_about">"Keeps the level of the file. A loud response can make music clip."</string>
+    <string name="impulse_level_peak_about">"Sets the highest sample to −1 dB. This says little about how loud music becomes, some frequencies can still be raised a lot."</string>
+    <string name="impulse_level_tone_about">"Sets the frequency that is raised most to 0 dB, so no steady tone gets louder. Short peaks in music can still end up a little higher."</string>
+    <string name="impulse_edges_about">"Where the response is cut it gets a short fade, up to 1 ms at the start and 10 ms at the end."</string>
+    <string name="impulse_paths_timing_about">"Converts each path on its own and keeps the delay between the paths, to the nearest sample."</string>
+</resources>

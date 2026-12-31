@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"Tipo de crossfeed"</string>
+    <string name="crossfeed_model_standard">"Estándar"</string>
+    <string name="crossfeed_model_chu_moy">"Estilo Chu Moy"</string>
+    <string name="crossfeed_model_meier">"Estilo Jan Meier"</string>
+    <string name="crossfeed_model_classic">"Clásico"</string>
+    <string name="crossfeed_model_about">"Con la intensidad al máximo, el sonido por debajo de unos %1$d Hz llega también al otro oído, %2$s dB más bajo y un poco más tarde. El sonido del centro no cambia."</string>
+    <string name="crossfeed_model_classic_about">"El crossfeed anterior. Con la intensidad al máximo sube hasta 3,5 dB los graves del sonido del centro y lo baja unos 2,5 dB alrededor de 1 kHz."</string>
+    <string name="loudness_curve_title">"Curva"</string>
+    <string name="loudness_curve_shelves">"Dos filtros shelving"</string>
+    <string name="loudness_curve_iso_about">"A volumen bajo, el oído percibe menos graves y agudos. Esta curva añade, dentro de los límites, lo que falta según las curvas isofónicas de ISO 226:2003. Con una calibración confirmada de esta salida usa el nivel de escucha en dB SPL; si no, cuánto está el volumen por debajo del volumen de referencia."</string>
+    <string name="loudness_curve_shelves_about">"Sube los graves y los agudos con un filtro sencillo para cada uno, más cuanto más por debajo del volumen de referencia esté el volumen."</string>
+    <string name="tone_oversampling_about">"Los ajustes más altos dejan menos tonos falsos de la distorsión y usan más el procesador. El retardo es de unos 2 ms a 44,1 kHz. Cinta y válvula son efectos de tono."</string>
+</resources>

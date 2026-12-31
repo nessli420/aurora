@@ -108,6 +108,8 @@ internal fun RackEqResponseCard(node: ProcessingRackNode, decoderRate: Int?, rac
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (view != 0) Text(appString(R.string.text_gaps_mark_undefined_values_below_db_eb6309, (eqNumber(data.phaseUndefinedBelowDb))),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (view != 0 && data.latencyFrames > 0) Text(appString(R.string.eq_response_delay, (data.latencyFrames * 1000.0 / data.sampleRate).roundToInt()),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(data.scope, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

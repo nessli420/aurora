@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"\u2067کراس فیڈ کی قسم\u2069"</string>
+    <string name="crossfeed_model_standard">"\u2067معیاری\u2069"</string>
+    <string name="crossfeed_model_chu_moy">"\u2067Chu Moy انداز\u2069"</string>
+    <string name="crossfeed_model_meier">"\u2067Jan Meier انداز\u2069"</string>
+    <string name="crossfeed_model_classic">"\u2067کلاسک\u2069"</string>
+    <string name="crossfeed_model_about">"\u2067پوری شدت پر تقریباً %1$d Hz سے نیچے کی آواز دوسرے کان تک بھی پہنچتی ہے، %2$s dB دھیمی اور ذرا دیر سے۔ درمیان کی آواز نہیں بدلتی۔\u2069"</string>
+    <string name="crossfeed_model_classic_about">"\u2067پہلے والا کراس فیڈ۔ پوری شدت پر یہ درمیان کی آواز کا باس 3.5 dB تک بڑھاتا ہے اور 1 kHz کے آس پاس اسے تقریباً 2.5 dB گھٹاتا ہے۔\u2069"</string>
+    <string name="loudness_curve_title">"\u2067کرو\u2069"</string>
+    <string name="loudness_curve_shelves">"\u2067دو شیلف فلٹر\u2069"</string>
+    <string name="loudness_curve_iso_about">"\u2067کم والیوم پر کان کو باس اور ٹریبل کم سنائی دیتے ہیں۔ ISO 226:2003 کے مساوی بلند آہنگی کے کرو کے مطابق جو کمی رہتی ہے، یہ اسے مقررہ حدوں کے اندر پورا کرتا ہے۔ اگر اس آؤٹ پٹ کی کیلیبریشن کی تصدیق ہو چکی ہو تو dB SPL میں سننے کی سطح استعمال ہوتی ہے، ورنہ یہ کہ والیوم حوالہ والیوم سے کتنا نیچے ہے۔\u2069"</string>
+    <string name="loudness_curve_shelves_about">"\u2067باس اور ٹریبل کو ایک ایک سادہ فلٹر سے بڑھاتا ہے۔ والیوم حوالہ والیوم سے جتنا نیچے ہو، اضافہ اتنا زیادہ ہوتا ہے۔\u2069"</string>
+    <string name="tone_oversampling_about">"\u2067اونچی ترتیب میں ڈسٹارشن کے جعلی سُر کم رہتے ہیں اور پروسیسر زیادہ استعمال ہوتا ہے۔ 44.1 kHz پر تاخیر تقریباً 2 ملی سیکنڈ ہے۔ ٹیپ اور ٹیوب ٹون ایفیکٹ ہیں۔\u2069"</string>
+</resources>

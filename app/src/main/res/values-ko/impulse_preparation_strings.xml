@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"레벨"</string>
+    <string name="impulse_level_keep">"변경 안 함"</string>
+    <string name="impulse_level_tone">"가장 큰 음 0 dB"</string>
+    <string name="impulse_level_keep_about">"파일의 레벨을 유지합니다. 큰 응답은 음악을 클리핑시킬 수 있습니다."</string>
+    <string name="impulse_level_peak_about">"가장 높은 샘플을 −1 dB로 맞춥니다. 음악이 얼마나 커질지는 거의 알 수 없으며, 일부 주파수는 여전히 크게 올라가 있을 수 있습니다."</string>
+    <string name="impulse_level_tone_about">"가장 많이 올라가는 주파수를 0 dB로 맞추므로 지속되는 음은 더 커지지 않습니다. 음악의 짧은 피크는 조금 더 높아질 수 있습니다."</string>
+    <string name="impulse_edges_about">"응답이 잘린 곳에는 짧은 페이드가 적용됩니다. 시작은 최대 1 ms, 끝은 최대 10 ms입니다."</string>
+    <string name="impulse_paths_timing_about">"각 경로를 따로 변환하고 경로 사이의 지연을 가장 가까운 샘플까지 유지합니다."</string>
+</resources>

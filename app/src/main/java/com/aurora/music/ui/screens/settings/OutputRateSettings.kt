@@ -12,9 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.OutputRatePolicyCodec
+import com.aurora.music.playback.engine.DitherChoice
 import com.aurora.music.playback.engine.OutputRateMode
 import com.aurora.music.playback.engine.OutputRatePolicy
-import com.aurora.music.playback.engine.OutputDitherMode
+import com.aurora.music.playback.engine.ResamplerQuality
 
 @Composable
 fun OutputRateSettings(policy: OutputRatePolicy, onChange: ((OutputRatePolicy) -> OutputRatePolicy) -> Unit) {
@@ -41,20 +42,39 @@ fun OutputRateSettings(policy: OutputRatePolicy, onChange: ((OutputRatePolicy) -
                         Text(appString(R.string.text_keep_44_1_48_khz_family_aa509c), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         SettingsToggle(policy.preserveFamily) { value -> onChange { it.copy(preserveFamily = value) } }
                     }
-                    Text(appString(R.string.text_precision_android_and_processed_usb_applies_when_output_reopens_bf3f55), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            val ditherOptions = listOf(appString(R.string.text_off_e3de5a), "TPDF", appString(R.string.text_noise_shaped_c7a434))
+            val filters = listOf(appString(R.string.resampler_standard), appString(R.string.resampler_high), appString(R.string.resampler_minimum))
+            val ditherOptions = listOf(appString(R.string.dither_automatic), appString(R.string.text_off_e3de5a), "TPDF", appString(R.string.text_noise_shaped_c7a434))
             Spacer(Modifier.height(8.dp))
-            OutputRateMenu(appString(R.string.text_integer_dither_bca696), ditherOptions[policy.ditherMode.ordinal], ditherOptions) { index ->
-                onChange { it.copy(tpdfDither = index != 0, noiseShaping = index == 2) }
+            OutputRateMenu(appString(R.string.resampler_title), filters[policy.resampler.ordinal], filters) { index ->
+                onChange { it.copy(resampler = ResamplerQuality.entries[index]) }
             }
-            SettingsReveal(policy.ditherMode == OutputDitherMode.NOISE_SHAPED) {
-                Text(appString(R.string.text_first_order_shaping_uses_tpdf_below_44_1_khz_459cb0), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
+            Text(filterNote(policy.resampler), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
+            Text(appString(R.string.text_precision_android_and_processed_usb_applies_when_output_reopens_bf3f55), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            OutputRateMenu(appString(R.string.text_integer_dither_bca696), ditherOptions[policy.dither.ordinal], ditherOptions) { index ->
+                onChange { it.copy(dither = DitherChoice.entries[index]) }
             }
+            Text(ditherNote(policy.dither), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
+
+@Composable
+private fun filterNote(quality: ResamplerQuality): String = appString(when (quality) {
+    ResamplerQuality.STANDARD -> R.string.resampler_about_standard
+    ResamplerQuality.HIGH -> R.string.resampler_about_high
+    ResamplerQuality.MINIMUM_PHASE -> R.string.resampler_about_minimum
+})
+
+@Composable
+private fun ditherNote(choice: DitherChoice): String = appString(when (choice) {
+    DitherChoice.AUTOMATIC -> R.string.dither_about_automatic
+    DitherChoice.OFF -> R.string.dither_about_off
+    DitherChoice.TPDF -> R.string.dither_about_tpdf
+    DitherChoice.NOISE_SHAPED -> R.string.dither_about_shaped
+})
 
 @Composable
 private fun OutputRateMenu(label: String, value: String, options: List<String>, select: (Int) -> Unit) {

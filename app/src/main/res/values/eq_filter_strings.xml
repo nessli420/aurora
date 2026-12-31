@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Filter shape"</string>
+    <string name="eq_curve_matched">"Matched"</string>
+    <string name="eq_curve_classic">"Classic"</string>
+    <string name="eq_curve_matched_about">"Bands near the top of the range keep the shape an analog filter has. It uses no more processor while playing."</string>
+    <string name="eq_curve_classic_about">"The usual digital formula, which gets narrower near the top of the range. Profiles from AutoEq and Equalizer APO are made for it."</string>
+    <string name="eq_phase_minimum">"Minimum"</string>
+    <string name="eq_phase_mixed">"Mixed"</string>
+    <string name="eq_phase_linear">"Linear"</string>
+    <string name="eq_phase_minimum_about">"No added delay. Every band also shifts the phase around it, as an analog equalizer does."</string>
+    <string name="eq_phase_mixed_about">"Adds %1$d ms of delay and uses more processor. The phase stays unchanged above 600 Hz and is minimum phase in the bass, so bass bands do not sound early."</string>
+    <string name="eq_phase_linear_about">"Adds %1$d ms of delay and uses more processor. The phase stays unchanged everywhere, but strong, narrow bass bands may be heard faintly before the sound itself."</string>
+    <string name="eq_phase_all_pass">"All-pass filters only change the phase, so they do nothing where it stays unchanged."</string>
+    <string name="eq_response_delay">"The constant delay of %1$d ms is left out of phase and group delay."</string>
+</resources>

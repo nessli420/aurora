@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"Sample-rate converter"</string>
+    <string name="resampler_standard" formatted="false">"Standard"</string>
+    <string name="resampler_high" formatted="false">"High quality"</string>
+    <string name="resampler_minimum" formatted="false">"High quality, minimum phase"</string>
+    <string name="resampler_about_standard" formatted="false">"Least processor time, under 1 ms of delay. Music at 44.1 kHz loses about 1 dB at 20 kHz."</string>
+    <string name="resampler_about_high" formatted="false">"Keeps 44.1 kHz music flat up to 20 kHz. Takes more processor time than Standard and adds about 2.5 ms of delay."</string>
+    <string name="resampler_about_minimum" formatted="false">"Same range as High quality, with almost no ringing ahead of a sound. It rings longer afterwards and shifts the highest notes slightly in time. Under 0.5 ms of delay."</string>
+    <string name="dither_automatic" formatted="false">"Automatic"</string>
+    <string name="dither_about_automatic" formatted="false">"Adds TPDF dither when changed audio goes out in 16 bits. Higher bit depths get none."</string>
+    <string name="dither_about_off" formatted="false">"Changed audio is rounded without noise. At 16 bits this can distort very quiet sounds."</string>
+    <string name="dither_about_tpdf" formatted="false">"Adds a little even noise, so that rounding leaves no distortion."</string>
+    <string name="dither_about_shaped" formatted="false">"Moves the noise to where hearing is least sensitive, and above 20 kHz at output rates from 88.2 kHz. There is more noise in total. Below 44.1 kHz it is plain TPDF."</string>
+</resources>

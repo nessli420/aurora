@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Filtre biçimi"</string>
+    <string name="eq_curve_matched">"Eşleştirilmiş"</string>
+    <string name="eq_curve_classic">"Klasik"</string>
+    <string name="eq_curve_matched_about">"Aralığın üst ucuna yakın bantlar analog filtrenin biçimini korur. Çalma sırasında işlemci kullanımı artmaz."</string>
+    <string name="eq_curve_classic_about">"Aralığın üst ucuna yakın yerde daralan, alışılmış dijital formül. AutoEq ve Equalizer APO profilleri buna göre hazırlanır."</string>
+    <string name="eq_phase_minimum">"Minimum"</string>
+    <string name="eq_phase_mixed">"Karma"</string>
+    <string name="eq_phase_linear">"Doğrusal"</string>
+    <string name="eq_phase_minimum_about">"Ek gecikme yok. Her bant, analog ekolayzerde olduğu gibi çevresindeki fazı da kaydırır."</string>
+    <string name="eq_phase_mixed_about">"%1$d ms gecikme ekler ve işlemciyi daha çok kullanır. Faz 600 Hz üzerinde değişmez, baslarda ise minimumdur; böylece bas bantları erken duyulmaz."</string>
+    <string name="eq_phase_linear_about">"%1$d ms gecikme ekler ve işlemciyi daha çok kullanır. Faz hiçbir yerde değişmez, ancak güçlü ve dar bas bantları sesin kendisinden önce hafifçe duyulabilir."</string>
+    <string name="eq_phase_all_pass">"Tüm geçiren filtreler yalnızca fazı değiştirir, bu yüzden fazın değişmediği yerde etkileri olmaz."</string>
+    <string name="eq_response_delay">"%1$d ms sabit gecikme, faza ve grup gecikmesine dahil değildir."</string>
+</resources>

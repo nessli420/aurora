@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Forme du filtre"</string>
+    <string name="eq_curve_matched">"Ajustée"</string>
+    <string name="eq_curve_classic">"Classique"</string>
+    <string name="eq_curve_matched_about">"Les bandes proches du haut de la plage gardent la forme d’un filtre analogique. La lecture ne sollicite pas davantage le processeur."</string>
+    <string name="eq_curve_classic_about">"La formule numérique habituelle, qui se resserre vers le haut de la plage. Les profils AutoEq et Equalizer APO sont conçus pour elle."</string>
+    <string name="eq_phase_minimum">"Minimale"</string>
+    <string name="eq_phase_mixed">"Mixte"</string>
+    <string name="eq_phase_linear">"Linéaire"</string>
+    <string name="eq_phase_minimum_about">"Aucun retard ajouté. Chaque bande décale aussi la phase autour d’elle, comme un égaliseur analogique."</string>
+    <string name="eq_phase_mixed_about">"Ajoute %1$d ms de retard et sollicite davantage le processeur. La phase reste inchangée au-dessus de 600 Hz et elle est minimale dans les graves, pour que les bandes graves ne s’entendent pas en avance."</string>
+    <string name="eq_phase_linear_about">"Ajoute %1$d ms de retard et sollicite davantage le processeur. La phase reste inchangée partout, mais des bandes graves fortes et étroites peuvent s’entendre faiblement avant le son lui-même."</string>
+    <string name="eq_phase_all_pass">"Les filtres passe-tout ne changent que la phase, ils n’ont donc aucun effet là où elle reste inchangée."</string>
+    <string name="eq_response_delay">"Le retard constant de %1$d ms n’est pas compté dans la phase ni dans le retard de groupe."</string>
+</resources>

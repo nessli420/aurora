@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"Crossfeed type"</string>
+    <string name="crossfeed_model_standard">"Standard"</string>
+    <string name="crossfeed_model_chu_moy">"Chu Moy style"</string>
+    <string name="crossfeed_model_meier">"Jan Meier style"</string>
+    <string name="crossfeed_model_classic">"Classic"</string>
+    <string name="crossfeed_model_about">"At full strength, sound below about %1$d Hz also reaches the other ear, %2$s dB quieter and slightly later. Sound in the centre does not change."</string>
+    <string name="crossfeed_model_classic_about">"The earlier crossfeed. At full strength it raises the bass of sound in the centre by up to 3.5 dB and lowers it by about 2.5 dB around 1 kHz."</string>
+    <string name="loudness_curve_title">"Curve"</string>
+    <string name="loudness_curve_shelves">"Two shelves"</string>
+    <string name="loudness_curve_iso_about">"At low volume the ear hears less bass and treble. This adds what the equal-loudness contours of ISO 226:2003 say is missing, up to the limits. With a confirmed calibration of this output it uses the listening level in dB SPL, otherwise how far the volume is below the reference volume."</string>
+    <string name="loudness_curve_shelves_about">"Raises the bass and the treble with one simple filter each, the further the volume is below the reference volume."</string>
+    <string name="tone_oversampling_about">"Higher settings leave fewer false tones from the distortion and use more processor. The delay is about 2 ms at 44.1 kHz. Tape and tube are tone effects."</string>
+</resources>

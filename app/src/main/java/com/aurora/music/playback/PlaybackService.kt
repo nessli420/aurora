@@ -660,6 +660,11 @@ class PlaybackService : MediaLibraryService() {
         container.settingsStore.presetRuleContext.publish(context)
     }
 
+    private val streamVolume by lazy { StreamVolume(getSystemService(AUDIO_SERVICE) as android.media.AudioManager) }
+    private var volumeGain = 1.0
+    private var volumeFraction = 1.0
+    private val calibratedDb: Double get() = if (soundsAsAlarm) Double.NaN else container.listeningLevels.fullScaleDb() ?: Double.NaN
+
     private fun updateSignalPath() {
         refreshEngaged()
         val audio = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
@@ -686,15 +691,21 @@ class PlaybackService : MediaLibraryService() {
             postDsp = measurements?.after, downstreamGain = if (normal) output.downstreamGain() else null,
             volumeIndex = volumeStep, volumeMuted = muted, pathSupported = supported,
             allowHistory = listeningHistory.allowed, volumeMaximum = maximum))
+        processing.setFullScaleDb(if (normal) calibratedDb else Double.NaN)
+        // after the calibration was asked about the volume of now
+        mixPlayer?.applyAudioConfig(mixAudioConfig())
     }
 
     private fun updateSignalPathSnapshot(volumeStep: Result<Int>, maximum: Result<Int>) {
         if (!::player.isInitialized) return
         val active = mediaSession?.player ?: player
         publishPresetRuleContext(active)
-        val volume = volumeStep.getOrThrow().toDouble() / maximum.getOrThrow().coerceAtLeast(1)
-        processing.setRelativeVolume(volume)
-        mixPlayer?.applyAudioConfig(mixAudioConfig(volume))
+        volumeGain = streamVolume.gain(if (soundsAsAlarm) android.media.AudioManager.STREAM_ALARM else android.media.AudioManager.STREAM_MUSIC,
+            volumeStep.getOrThrow(), maximum.getOrThrow(), container.settingsStore.processingRoutes.current.route.androidDeviceId)
+        volumeFraction = volumeStep.getOrThrow().toDouble() / maximum.getOrThrow().coerceAtLeast(1)
+        // the processed usb output turns the samples down itself, a mix never plays there
+        val usb = output.usbVolume()
+        processing.setRelativeVolume(usb ?: volumeGain, usb ?: volumeFraction)
         if (mixPlayer != null && active === mixPlayer) {
             val route = mixPlayer!!.confirmedOutput
             container.settingsStore.processingRoutes.publish(route)
@@ -1211,7 +1222,8 @@ class PlaybackService : MediaLibraryService() {
         publishNowPlaying()
     }
 
-    private fun mixAudioConfig(volume: Double = 1.0): com.aurora.music.mix.MixAudioConfig = processing.mixAudioConfig(volume, output.gainPolicy, container.audioSessionId, output.preferHighResPref)
+    private fun mixAudioConfig(): com.aurora.music.mix.MixAudioConfig = processing.mixAudioConfig(volumeGain, output.gainPolicy, container.audioSessionId, output.preferHighResPref,
+        volumeFraction, calibratedDb)
 
     private val buttons by lazy { WidgetButtons(scope, foreground::holdForButton, foreground::releaseForButton,
         transport = { mediaSession?.player ?: player }, ownQueue = { remotePlayer == null }, savedQueue = ::resumeQueue, nothingToPlay = foreground::endService) }

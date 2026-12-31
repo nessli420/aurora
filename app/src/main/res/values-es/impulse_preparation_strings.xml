@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"Nivel"</string>
+    <string name="impulse_level_keep">"Sin cambios"</string>
+    <string name="impulse_level_tone">"Tono más fuerte a 0 dB"</string>
+    <string name="impulse_level_keep_about">"Mantiene el nivel del archivo. Una respuesta fuerte puede hacer que la música sature."</string>
+    <string name="impulse_level_peak_about">"Pone la muestra más alta en −1 dB. Dice poco sobre lo fuerte que sonará la música, algunas frecuencias pueden seguir muy realzadas."</string>
+    <string name="impulse_level_tone_about">"Pone en 0 dB la frecuencia más realzada, así ningún tono continuo suena más fuerte. Los picos breves de la música aún pueden quedar algo más altos."</string>
+    <string name="impulse_edges_about">"Donde se corta la respuesta se aplica un fundido corto, de hasta 1 ms al inicio y 10 ms al final."</string>
+    <string name="impulse_paths_timing_about">"Convierte cada ruta por separado y conserva el retardo entre ellas, a la muestra más cercana."</string>
+</resources>

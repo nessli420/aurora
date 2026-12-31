@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"Konwerter częstotliwości próbkowania"</string>
+    <string name="resampler_standard" formatted="false">"Standardowa"</string>
+    <string name="resampler_high" formatted="false">"Wysoka jakość"</string>
+    <string name="resampler_minimum" formatted="false">"Wysoka jakość, minimalna faza"</string>
+    <string name="resampler_about_standard" formatted="false">"Najmniejsze użycie procesora, opóźnienie poniżej 1 ms. Muzyka 44,1 kHz traci około 1 dB przy 20 kHz."</string>
+    <string name="resampler_about_high" formatted="false">"Zachowuje równą charakterystykę muzyki 44,1 kHz do 20 kHz. Zużywa więcej czasu procesora niż opcja standardowa i dodaje około 2,5 ms opóźnienia."</string>
+    <string name="resampler_about_minimum" formatted="false">"Ten sam zakres co Wysoka jakość, prawie bez dzwonienia przed dźwiękiem. Po dźwięku dzwoni dłużej, a najwyższe tony lekko przesuwają się w czasie. Opóźnienie poniżej 0,5 ms."</string>
+    <string name="dither_automatic" formatted="false">"Automatycznie"</string>
+    <string name="dither_about_automatic" formatted="false">"Dodaje dither TPDF, gdy zmieniony dźwięk wychodzi w 16 bitach. Przy większej głębi bitowej go nie ma."</string>
+    <string name="dither_about_off" formatted="false">"Zmieniony dźwięk jest zaokrąglany bez szumu. Przy 16 bitach może to zniekształcać bardzo ciche dźwięki."</string>
+    <string name="dither_about_tpdf" formatted="false">"Dodaje odrobinę równomiernego szumu, aby zaokrąglanie nie zostawiało zniekształceń."</string>
+    <string name="dither_about_shaped" formatted="false">"Przesuwa szum tam, gdzie słuch jest najmniej czuły, a przy wyjściu od 88,2 kHz powyżej 20 kHz. Łącznie szumu jest więcej. Poniżej 44,1 kHz to zwykły TPDF."</string>
+</resources>

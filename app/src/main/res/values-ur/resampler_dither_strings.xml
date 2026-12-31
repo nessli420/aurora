@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"\u2067سیمپل ریٹ کنورٹر\u2069"</string>
+    <string name="resampler_standard" formatted="false">"\u2067معیاری\u2069"</string>
+    <string name="resampler_high" formatted="false">"\u2067اعلیٰ معیار\u2069"</string>
+    <string name="resampler_minimum" formatted="false">"\u2067اعلیٰ معیار، کم از کم فیز\u2069"</string>
+    <string name="resampler_about_standard" formatted="false">"\u2067سب سے کم پروسیسر وقت، 1 ms سے کم تاخیر۔ 44.1 kHz کی موسیقی 20 kHz پر تقریباً 1 dB کھوتی ہے۔\u2069"</string>
+    <string name="resampler_about_high" formatted="false">"\u206744.1 kHz کی موسیقی کو 20 kHz تک ہموار رکھتا ہے۔ معیاری سے زیادہ پروسیسر وقت لیتا ہے اور تقریباً 2.5 ms تاخیر بڑھاتا ہے۔\u2069"</string>
+    <string name="resampler_about_minimum" formatted="false">"\u2067رینج اعلیٰ معیار جتنی، آواز سے پہلے تقریباً کوئی گونج نہیں۔ آواز کے بعد گونج لمبی ہوتی ہے اور سب سے اونچے سُر وقت میں ذرا سے کھسکتے ہیں۔ 0.5 ms سے کم تاخیر۔\u2069"</string>
+    <string name="dither_automatic" formatted="false">"\u2067خودکار\u2069"</string>
+    <string name="dither_about_automatic" formatted="false">"\u2067جب تبدیل شدہ آڈیو 16 بٹ میں نکلے تو TPDF ڈِدر شامل کرتا ہے۔ زیادہ بٹ ڈیپتھ پر شامل نہیں ہوتا۔\u2069"</string>
+    <string name="dither_about_off" formatted="false">"\u2067تبدیل شدہ آڈیو شور کے بغیر راؤنڈ کی جاتی ہے۔ 16 بٹ پر اس سے بہت دھیمی آوازیں بگڑ سکتی ہیں۔\u2069"</string>
+    <string name="dither_about_tpdf" formatted="false">"\u2067تھوڑا سا یکساں شور شامل کرتا ہے تاکہ راؤنڈنگ سے بگاڑ نہ رہے۔\u2069"</string>
+    <string name="dither_about_shaped" formatted="false">"\u2067شور کو وہاں لے جاتا ہے جہاں سماعت سب سے کم حساس ہے، اور 88.2 kHz یا اس سے اوپر کی آؤٹ پٹ پر 20 kHz سے اوپر۔ کل شور بڑھ جاتا ہے۔ 44.1 kHz سے نیچے یہ سادہ TPDF ہے۔\u2069"</string>
+</resources>

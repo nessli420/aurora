@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"Konverter laju sampel"</string>
+    <string name="resampler_standard" formatted="false">"Standar"</string>
+    <string name="resampler_high" formatted="false">"Kualitas tinggi"</string>
+    <string name="resampler_minimum" formatted="false">"Kualitas tinggi, fase minimum"</string>
+    <string name="resampler_about_standard" formatted="false">"Waktu prosesor paling sedikit, tunda di bawah 1 ms. Musik 44,1 kHz kehilangan sekitar 1 dB pada 20 kHz."</string>
+    <string name="resampler_about_high" formatted="false">"Menjaga musik 44,1 kHz tetap rata hingga 20 kHz. Memakai lebih banyak waktu prosesor daripada Standar dan menambah tunda sekitar 2,5 ms."</string>
+    <string name="resampler_about_minimum" formatted="false">"Rentang sama dengan Kualitas tinggi, hampir tanpa dering sebelum suara. Sesudahnya berdering lebih lama dan nada tertinggi sedikit bergeser dalam waktu. Tunda di bawah 0,5 ms."</string>
+    <string name="dither_automatic" formatted="false">"Otomatis"</string>
+    <string name="dither_about_automatic" formatted="false">"Menambahkan dither TPDF saat audio yang diubah keluar dalam 16 bit. Kedalaman bit yang lebih tinggi tidak diberi dither."</string>
+    <string name="dither_about_off" formatted="false">"Audio yang diubah dibulatkan tanpa derau. Pada 16 bit hal ini dapat mendistorsi suara yang sangat pelan."</string>
+    <string name="dither_about_tpdf" formatted="false">"Menambahkan sedikit derau merata agar pembulatan tidak meninggalkan distorsi."</string>
+    <string name="dither_about_shaped" formatted="false">"Memindahkan derau ke tempat pendengaran paling tidak peka, dan ke atas 20 kHz pada keluaran mulai 88,2 kHz. Jumlah derau keseluruhan bertambah. Di bawah 44,1 kHz hanya TPDF biasa."</string>
+</resources>

@@ -5,7 +5,14 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
+import com.aurora.music.data.ProcessingRack
+import com.aurora.music.data.ProcessingRackNode
+import com.aurora.music.data.RackNodeKind
+import com.aurora.music.data.RackUtility
 import com.aurora.music.data.ReverbPrefs
+import com.aurora.music.playback.engine.AudioBlock
+import com.aurora.music.playback.engine.AudioStreamFormat
+import com.aurora.music.playback.engine.ChannelLayout
 import com.aurora.music.playback.engine.OutputRateMode
 import com.aurora.music.playback.engine.OutputRatePolicy
 import java.io.ByteArrayOutputStream
@@ -88,9 +95,46 @@ class PrecisionAudioSinkTest {
         sink.reset()
     }
 
+    @Test fun aDelayThatComesInDuringASongHoldsThePositionUntilTheSoundIsThere() {
+        val late = ProcessingRack(enabled = true, nodes = listOf(ProcessingRackNode(java.util.UUID(0, 1).toString(), "Delay",
+            RackNodeKind.ALIGNMENT_DELAY, utility = RackUtility(delayMs = 100.0))))
+        for (floats in listOf(true, false)) {
+            val output = Output()
+            val precise = PrecisionBlockProcessor(); val compatible = PrecisionBlockProcessor()
+            val sink = PrecisionAudioSink(output.sink, precise, PcmLevelMeter(), floatOutput = floats, compatibility = compatible)
+            sink.configure(format(2), 0, null)
+            // the delegate runs this one itself
+            if (!floats) compatible.configure(48_000)
+            fun play() {
+                feed(sink, IntArray(9_600))
+                val block = AudioBlock(AudioStreamFormat(48_000, ChannelLayout.STEREO), 256).apply { begin(256) }
+                if (!floats) repeat(20) { while (!compatible.queueInput(block)) compatible.getOutput(); while (compatible.getOutput() != null) Unit }
+            }
+            fun at(us: Long): Long { output.positionUs = us; return sink.getCurrentPositionUs(false) }
+            assertEquals(AudioSink.CURRENT_POSITION_NOT_SET, at(AudioSink.CURRENT_POSITION_NOT_SET))
+            play()
+            assertEquals(1_000_000L, at(1_000_000))
+            val engine = if (floats) precise else compatible
+            engine.updateRack(late)
+            val until = System.nanoTime() + 10_000_000_000L
+            while (engine.preparationState == ConvolutionPreparationState.PREPARING) { check(System.nanoTime() < until); Thread.sleep(1) }
+            play()
+            assertEquals(4_800, engine.outputDelayFrames)
+            assertEquals(1_000_000L, at(1_000_000))
+            assertEquals(1_000_000L, at(1_060_000))
+            assertEquals(1_000_000L, at(1_100_000))
+            assertEquals(1_050_000L, at(1_150_000))
+            sink.flush()
+            // the delegate flushes its own engine
+            compatible.flush()
+            assertEquals("a graph that starts with the song adds nothing", 2_000_000L, at(2_000_000))
+            sink.reset(); compatible.reset()
+        }
+    }
+
     @Test fun theChosen16BitPathIsDitheredWhereSamplesAreShortened() {
         val output = Output()
-        val policy = OutputRatePolicy(tpdfDither = true)
+        val policy = OutputRatePolicy()
         val sink = PrecisionAudioSink(output.sink, PrecisionBlockProcessor(), PcmLevelMeter(), { policy }, floatOutput = false)
         // half way between two steps of 16 bits
         play(sink, format(2), IntArray(8_000) { 1_000 * 256 + 128 })
@@ -178,6 +222,7 @@ class PrecisionAudioSinkTest {
         var framesBefore = 0
         var refuseFloat = false
         var refused = 0
+        var positionUs = 0L
         private val bytes = ByteArrayOutputStream()
         private var ended = false
 
@@ -198,6 +243,7 @@ class PrecisionAudioSinkTest {
                 }
                 "playToEndOfStream" -> { ended = true; null }
                 "isEnded" -> ended
+                "getCurrentPositionUs" -> positionUs
                 "hasPendingData", "getSkipSilenceEnabled" -> false
                 else -> null
             }

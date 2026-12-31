@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"फ़िल्टर का आकार"</string>
+    <string name="eq_curve_matched">"मिलान किया हुआ"</string>
+    <string name="eq_curve_classic">"क्लासिक"</string>
+    <string name="eq_curve_matched_about">"सीमा के ऊपरी सिरे के पास के बैंड एनालॉग फ़िल्टर जैसा आकार बनाए रखते हैं। चलाते समय प्रोसेसर का उपयोग नहीं बढ़ता।"</string>
+    <string name="eq_curve_classic_about">"सामान्य डिजिटल सूत्र, जो सीमा के ऊपरी सिरे के पास संकरा हो जाता है। AutoEq और Equalizer APO की प्रोफ़ाइलें इसी के लिए बनी हैं।"</string>
+    <string name="eq_phase_minimum">"न्यूनतम"</string>
+    <string name="eq_phase_mixed">"मिश्रित"</string>
+    <string name="eq_phase_linear">"रैखिक"</string>
+    <string name="eq_phase_minimum_about">"कोई अतिरिक्त विलंब नहीं। हर बैंड अपने आसपास का फ़ेज़ भी बदलता है, जैसे एनालॉग इक्वलाइज़र करता है।"</string>
+    <string name="eq_phase_mixed_about">"%1$d ms का विलंब जोड़ता है और प्रोसेसर का अधिक उपयोग करता है। 600 Hz से ऊपर फ़ेज़ नहीं बदलता और बेस में न्यूनतम फ़ेज़ रहता है, ताकि बेस बैंड समय से पहले न सुनाई दें।"</string>
+    <string name="eq_phase_linear_about">"%1$d ms का विलंब जोड़ता है और प्रोसेसर का अधिक उपयोग करता है। फ़ेज़ कहीं नहीं बदलता, लेकिन तेज़ और संकरे बेस बैंड असली ध्वनि से पहले हल्के सुनाई दे सकते हैं।"</string>
+    <string name="eq_phase_all_pass">"ऑल-पास फ़िल्टर केवल फ़ेज़ बदलते हैं, इसलिए जहाँ फ़ेज़ नहीं बदलता वहाँ वे कुछ नहीं करते।"</string>
+    <string name="eq_response_delay">"%1$d ms का स्थिर विलंब फ़ेज़ और ग्रुप विलंब में शामिल नहीं है।"</string>
+</resources>

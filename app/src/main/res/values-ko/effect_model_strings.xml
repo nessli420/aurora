@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"크로스피드 종류"</string>
+    <string name="crossfeed_model_standard">"표준"</string>
+    <string name="crossfeed_model_chu_moy">"Chu Moy 방식"</string>
+    <string name="crossfeed_model_meier">"Jan Meier 방식"</string>
+    <string name="crossfeed_model_classic">"기존"</string>
+    <string name="crossfeed_model_about">"강도가 최대일 때 약 %1$d Hz보다 낮은 소리가 반대쪽 귀에도 %2$s dB 작게, 조금 늦게 들립니다. 가운데 소리는 바뀌지 않습니다."</string>
+    <string name="crossfeed_model_classic_about">"이전의 크로스피드입니다. 강도가 최대일 때 가운데 소리의 저음을 최대 3.5 dB 높이고 1 kHz 부근을 약 2.5 dB 낮춥니다."</string>
+    <string name="loudness_curve_title">"곡선"</string>
+    <string name="loudness_curve_shelves">"셸프 필터 2개"</string>
+    <string name="loudness_curve_iso_about">"볼륨이 작으면 귀에 저음과 고음이 덜 들립니다. ISO 226:2003의 등청감 곡선으로 볼 때 부족한 만큼을 한도 안에서 더합니다. 이 출력의 보정이 확인되어 있으면 dB SPL로 나타낸 청취 레벨을 쓰고, 아니면 볼륨이 기준 볼륨보다 얼마나 낮은지를 씁니다."</string>
+    <string name="loudness_curve_shelves_about">"볼륨이 기준 볼륨보다 낮을수록 저음과 고음을 각각 간단한 필터 하나로 더 높입니다."</string>
+    <string name="tone_oversampling_about">"설정이 높을수록 왜곡에서 생기는 가짜 음이 줄고 프로세서를 더 많이 씁니다. 지연은 44.1 kHz에서 약 2 ms입니다. 테이프와 튜브는 음색 효과입니다."</string>
+</resources>

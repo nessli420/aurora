@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"Type de crossfeed"</string>
+    <string name="crossfeed_model_standard">"Standard"</string>
+    <string name="crossfeed_model_chu_moy">"Façon Chu Moy"</string>
+    <string name="crossfeed_model_meier">"Façon Jan Meier"</string>
+    <string name="crossfeed_model_classic">"Classique"</string>
+    <string name="crossfeed_model_about">"À pleine intensité, le son sous environ %1$d Hz atteint aussi l’autre oreille, %2$s dB plus bas et un peu plus tard. Le son au centre ne change pas."</string>
+    <string name="crossfeed_model_classic_about">"Le crossfeed précédent. À pleine intensité, il augmente les graves du son au centre de 3,5 dB au plus et le baisse d’environ 2,5 dB autour de 1 kHz."</string>
+    <string name="loudness_curve_title">"Courbe"</string>
+    <string name="loudness_curve_shelves">"Deux filtres en plateau"</string>
+    <string name="loudness_curve_iso_about">"À faible volume, l’oreille entend moins les graves et les aigus. Cette courbe ajoute, dans les limites réglées, ce qui manque selon les courbes isosoniques de l’ISO 226:2003. Avec un étalonnage confirmé de cette sortie, elle utilise le niveau d’écoute en dB SPL, sinon l’écart entre le volume et le volume de référence."</string>
+    <string name="loudness_curve_shelves_about">"Augmente les graves et les aigus avec un filtre simple pour chacun, d’autant plus que le volume est sous le volume de référence."</string>
+    <string name="tone_oversampling_about">"Les réglages plus élevés laissent moins de faux sons dus à la distorsion et sollicitent davantage le processeur. Le retard est d’environ 2 ms à 44,1 kHz. Bande et lampe sont des effets de timbre."</string>
+</resources>

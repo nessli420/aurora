@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resampler_title" formatted="false">"Abtastratenwandler"</string>
+    <string name="resampler_standard" formatted="false">"Standard"</string>
+    <string name="resampler_high" formatted="false">"Hohe Qualität"</string>
+    <string name="resampler_minimum" formatted="false">"Hohe Qualität, minimalphasig"</string>
+    <string name="resampler_about_standard" formatted="false">"Geringste Prozessorlast, unter 1 ms Verzögerung. Musik mit 44,1 kHz verliert bei 20 kHz etwa 1 dB."</string>
+    <string name="resampler_about_high" formatted="false">"Hält Musik mit 44,1 kHz bis 20 kHz linear. Braucht mehr Prozessorzeit als Standard und verzögert um etwa 2,5 ms."</string>
+    <string name="resampler_about_minimum" formatted="false">"Gleicher Bereich wie Hohe Qualität, fast ohne Vorschwingen vor einem Klang. Dafür schwingt es länger nach und verschiebt die höchsten Töne zeitlich ein wenig. Unter 0,5 ms Verzögerung."</string>
+    <string name="dither_automatic" formatted="false">"Automatisch"</string>
+    <string name="dither_about_automatic" formatted="false">"Fügt TPDF-Dither hinzu, wenn veränderter Ton mit 16 Bit ausgegeben wird. Höhere Bittiefen bekommen keinen."</string>
+    <string name="dither_about_off" formatted="false">"Veränderter Ton wird ohne Rauschen gerundet. Bei 16 Bit kann das sehr leise Klänge verzerren."</string>
+    <string name="dither_about_tpdf" formatted="false">"Fügt ein wenig gleichmäßiges Rauschen hinzu, damit das Runden keine Verzerrung hinterlässt."</string>
+    <string name="dither_about_shaped" formatted="false">"Verschiebt das Rauschen dorthin, wo das Gehör am unempfindlichsten ist, bei Ausgaberaten ab 88,2 kHz über 20 kHz. Insgesamt rauscht es mehr. Unter 44,1 kHz ist es einfaches TPDF."</string>
+</resources>

@@ -8,6 +8,7 @@ import com.aurora.music.playback.DspParams
 import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.PrecisionBlockProcessor
 import com.aurora.music.playback.engine.BandlimitedResampler
+import com.aurora.music.playback.engine.DitherChoice
 import com.aurora.music.playback.engine.OutputRateMode
 import com.aurora.music.playback.engine.OutputRatePolicy
 import org.junit.Assert.*
@@ -20,7 +21,7 @@ import kotlin.math.pow
 
 class UsbGraphProcessorDeviceTest {
     @Test fun noiseShapingReachesFinalUsbConversionResetsAndPreservesUnchangedPcm() {
-        var policy = OutputRatePolicy(tpdfDither = true, noiseShaping = true)
+        var policy = OutputRatePolicy(dither = DitherChoice.NOISE_SHAPED)
         val processor = UsbGraphProcessor(PrecisionBlockProcessor(), { policy })
         val sourceFormat = format().buildUpon().setPcmEncoding(C.ENCODING_PCM_32BIT).build()
         processor.configure(sourceFormat, intArrayOf(48000), 24)
@@ -34,18 +35,17 @@ class UsbGraphProcessorDeviceTest {
                     ((first[index * 3 + 1].toInt() and 255) shl 8) or (first[index * 3 + 2].toInt() shl 16)
                 (value shl 8) shr 8
             }
-            assertEquals(.5, samples.average(), .0002)
-            assertTrue(samples.all { it in -2..3 })
-            val covariance = (2 until samples.size).sumOf { (samples[it] - .5) * (samples[it - 2] - .5) } / (samples.size - 2)
-            assertTrue("shaped error covariance $covariance", covariance in -.29..-.21)
+            assertEquals(.5, samples.average(), .001)
+            assertTrue(samples.all { it in -16..16 })
+            assertEquals("shaped noise", 4.05, samples.sumOf { (it - .5) * (it - .5) } / samples.size, .3)
             processor.flush()
             assertArrayEquals(first, run(processor, source(), 0))
-            policy = policy.copy(tpdfDither = false)
+            policy = policy.copy(dither = DitherChoice.OFF)
             processor.flush()
             val undithered = run(processor, source(), 0)
             undithered.indices.forEach { assertEquals(if (it % 3 == 0) 1 else 0, undithered[it].toInt()) }
         } finally { processor.reset() }
-        val unchanged = UsbGraphProcessor(PrecisionBlockProcessor(), { OutputRatePolicy(tpdfDither = true, noiseShaping = true) })
+        val unchanged = UsbGraphProcessor(PrecisionBlockProcessor(), { OutputRatePolicy(dither = DitherChoice.NOISE_SHAPED) })
         unchanged.configure(format(), intArrayOf(48000), 24)
         try {
             val samples = IntArray(4096) { it * 7919 - 8000000 }
@@ -57,7 +57,7 @@ class UsbGraphProcessorDeviceTest {
 
     @Test fun enabledDitherAppliesToIntegerPrecisionReductionEvenWithoutGraphEffects() {
         val inputFormat = format().buildUpon().setPcmEncoding(C.ENCODING_PCM_32BIT).build()
-        val processor = UsbGraphProcessor(PrecisionBlockProcessor(), { OutputRatePolicy(tpdfDither = true) })
+        val processor = UsbGraphProcessor(PrecisionBlockProcessor(), { OutputRatePolicy(dither = DitherChoice.TPDF) })
         processor.configure(inputFormat, intArrayOf(48000), 24)
         val input = ByteBuffer.allocate(4096 * 8).order(ByteOrder.LITTLE_ENDIAN)
         repeat(8192) { input.putInt(128) }; input.flip()

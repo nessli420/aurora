@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"Crossfeed-Art"</string>
+    <string name="crossfeed_model_standard">"Standard"</string>
+    <string name="crossfeed_model_chu_moy">"Nach Chu Moy"</string>
+    <string name="crossfeed_model_meier">"Nach Jan Meier"</string>
+    <string name="crossfeed_model_classic">"Klassisch"</string>
+    <string name="crossfeed_model_about">"Bei voller Stärke erreicht Klang unter etwa %1$d Hz auch das andere Ohr, %2$s dB leiser und etwas später. Klang in der Mitte ändert sich nicht."</string>
+    <string name="crossfeed_model_classic_about">"Das frühere Crossfeed. Bei voller Stärke hebt es den Bass von Klang in der Mitte um bis zu 3,5 dB an und senkt ihn um 1 kHz um etwa 2,5 dB ab."</string>
+    <string name="loudness_curve_title">"Kurve"</string>
+    <string name="loudness_curve_shelves">"Zwei Shelf-Filter"</string>
+    <string name="loudness_curve_iso_about">"Bei geringer Lautstärke hört das Ohr weniger Bass und Höhen. Diese Kurve ergänzt innerhalb der Grenzen, was laut den Kurven gleicher Lautstärke aus ISO 226:2003 fehlt. Mit einer bestätigten Kalibrierung dieses Ausgangs gilt der Hörpegel in dB SPL, sonst der Abstand zur Referenzlautstärke."</string>
+    <string name="loudness_curve_shelves_about">"Hebt Bass und Höhen mit je einem einfachen Filter an, je weiter die Lautstärke unter der Referenzlautstärke liegt."</string>
+    <string name="tone_oversampling_about">"Höhere Stufen lassen weniger Störtöne der Verzerrung übrig und belasten den Prozessor stärker. Die Verzögerung beträgt etwa 2 ms bei 44,1 kHz. Band und Röhre sind Klangeffekte."</string>
+</resources>

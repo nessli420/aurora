@@ -33,7 +33,6 @@
     <string name="text_2f_gb_56759f" formatted="false">"%.2f GB"</string>
     <string name="text_2f_khz_720dba" formatted="false">"%.2f kHz"</string>
     <string name="text_2f_width_52a8cc" formatted="false">"Largura %.2f×"</string>
-    <string name="text_2u00d7_oversampling_tape_and_tube_are_tone_effects_7297b7" formatted="false">"Sobreamostragem 2×. Fita e válvula são efeitos de timbre."</string>
     <string name="text_30_min_d3ddf7" formatted="false">"30 min"</string>
     <string name="text_30_to_30_db_54c909" formatted="false">"-30 a +30 dB"</string>
     <string name="text_32_bit_float_a68053" formatted="false">"Ponto flutuante de 32 bits"</string>
@@ -423,7 +422,6 @@
     <string name="text_continue_with_a_saved_account_a6bc3a">"Continuar com uma conta salva (%1$s)"</string>
     <string name="text_controls_af1fce">"%1$s · %2$s controles"</string>
     <string name="text_controls_bee75c" formatted="false">"Controles"</string>
-    <string name="text_converts_each_matrix_path_independently_be282e" formatted="false">"Converte cada caminho da matriz de forma independente."</string>
     <string name="text_convolution_1c746e" formatted="false">"Convolução"</string>
     <string name="text_convolution_206000">"Convolução: %1$s"</string>
     <string name="text_convolution_ir_d15d63" formatted="false">"Convolução (IR)"</string>
@@ -776,7 +774,6 @@
     <string name="text_finish_signing_in_and_wait_for_your_youtube_music_library_then_tr_c7f0dd" formatted="false">"Termine de fazer login e aguarde sua biblioteca do YouTube Music; depois tente de novo."</string>
     <string name="text_fire_the_wake_to_music_alarm_at_the_precise_time_bbac52" formatted="false">"Dispara o alarme musical no horário exato"</string>
     <string name="text_first_match_3faa83">"Primeira correspondência: %1$s"</string>
-    <string name="text_first_order_shaping_uses_tpdf_below_44_1_khz_459cb0" formatted="false">"Modelagem de primeira ordem. Usa TPDF abaixo de 44,1 kHz."</string>
     <string name="text_fit_correction_7446db" formatted="false">"Ajustar correção"</string>
     <string name="text_fit_details_generated_filters_e9ff9a" formatted="false">"Detalhes do ajuste e filtros gerados"</string>
     <string name="text_fit_limits_ec1134" formatted="false">"Limites do ajuste"</string>
@@ -1279,7 +1276,6 @@
     <string name="text_noise_shaped_c7a434" formatted="false">"Com modelagem de ruído"</string>
     <string name="text_none_6eef66" formatted="false">"Nenhum"</string>
     <string name="text_normalization_off_3e378d" formatted="false">"Normalização desativada"</string>
-    <string name="text_normalize_peak_to_1_db_06fc92" formatted="false">"Normalizar o pico para −1 dB"</string>
     <string name="text_normalized_coefficients_a0_1_values_stay_fixed_when_the_sample_ra_d8bac7" formatted="false">"Coeficientes normalizados; a0 = 1. Os valores ficam fixos quando a taxa de amostragem muda."</string>
     <string name="text_normalized_coefficients_eb7bc6" formatted="false">"Coeficientes normalizados"</string>
     <string name="text_not_connected_8b02f3" formatted="false">"Não conectado"</string>
@@ -1552,7 +1548,6 @@
     <string name="text_reflect_the_spectrum_612298" formatted="false">"Espelhar o espectro"</string>
     <string name="text_refresh_56e3ba" formatted="false">"Atualizar"</string>
     <string name="text_related_settings_661f04" formatted="false">"Ajustes relacionados"</string>
-    <string name="text_relative_to_media_volume_this_is_not_an_spl_estimate_8959bd" formatted="false">"Relativo ao volume de mídia. Não é uma estimativa de SPL."</string>
     <string name="text_relative_volume_compensation_119ef9" formatted="false">"Compensação de volume relativa"</string>
     <string name="text_release_d41f56" formatted="false">"Liberação"</string>
     <string name="text_release_notes_cd5af7" formatted="false">"Notas da versão"</string>
@@ -2004,7 +1999,6 @@
     <string name="text_trim_and_delay_d38388" formatted="false">"Trim e atraso"</string>
     <string name="text_trim_l_r_d8c438">"Trim: L %1$s, R %2$s"</string>
     <string name="text_trim_range_in_source_frames_d2159a" formatted="false">"Intervalo de corte em quadros de origem"</string>
-    <string name="text_trim_this_response_before_selecting_it_c65802" formatted="false">"Corte esta resposta antes de selecioná-la."</string>
     <string name="text_true_black_surfaces_saves_power_on_oled_screens_2481a8" formatted="false">"Superfícies em preto puro — economiza energia em telas OLED."</string>
     <string name="text_true_crime_7a3f06" formatted="false">"Crimes reais"</string>
     <string name="text_try_again_042c86" formatted="false">"Tentar de novo"</string>

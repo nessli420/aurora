@@ -33,7 +33,6 @@
     <string name="text_2f_gb_56759f" formatted="false">"%.2f GB"</string>
     <string name="text_2f_khz_720dba" formatted="false">"%.2f kHz"</string>
     <string name="text_2f_width_52a8cc" formatted="false">"Szerokość %.2f×"</string>
-    <string name="text_2u00d7_oversampling_tape_and_tube_are_tone_effects_7297b7" formatted="false">"Nadpróbkowanie 2×. Taśma i lampa to efekty barwy."</string>
     <string name="text_30_min_d3ddf7" formatted="false">"30 min"</string>
     <string name="text_30_to_30_db_54c909" formatted="false">"Od -30 do +30 dB"</string>
     <string name="text_32_bit_float_a68053" formatted="false">"32-bitowy zmiennoprzecinkowy"</string>
@@ -423,7 +422,6 @@
     <string name="text_continue_with_a_saved_account_a6bc3a">"Kontynuuj z zapisanym kontem (%1$s)"</string>
     <string name="text_controls_af1fce">"%1$s · elementy sterujące: %2$s"</string>
     <string name="text_controls_bee75c" formatted="false">"Sterowanie"</string>
-    <string name="text_converts_each_matrix_path_independently_be282e" formatted="false">"Przekształca każdą ścieżkę macierzy niezależnie."</string>
     <string name="text_convolution_1c746e" formatted="false">"Splot"</string>
     <string name="text_convolution_206000">"Splot: %1$s"</string>
     <string name="text_convolution_ir_d15d63" formatted="false">"Splot (IR)"</string>
@@ -776,7 +774,6 @@
     <string name="text_finish_signing_in_and_wait_for_your_youtube_music_library_then_tr_c7f0dd" formatted="false">"Dokończ logowanie i poczekaj na bibliotekę YouTube Music, a potem spróbuj ponownie."</string>
     <string name="text_fire_the_wake_to_music_alarm_at_the_precise_time_bbac52" formatted="false">"Uruchamiaj muzyczny alarm o dokładnej godzinie"</string>
     <string name="text_first_match_3faa83">"Pierwsze dopasowanie: %1$s"</string>
-    <string name="text_first_order_shaping_uses_tpdf_below_44_1_khz_459cb0" formatted="false">"Kształtowanie pierwszego rzędu. Poniżej 44,1 kHz używa TPDF."</string>
     <string name="text_fit_correction_7446db" formatted="false">"Dopasuj korekcję"</string>
     <string name="text_fit_details_generated_filters_e9ff9a" formatted="false">"Szczegóły dopasowania i wygenerowane filtry"</string>
     <string name="text_fit_limits_ec1134" formatted="false">"Limity dopasowania"</string>
@@ -1279,7 +1276,6 @@
     <string name="text_noise_shaped_c7a434" formatted="false">"Z kształtowaniem szumu"</string>
     <string name="text_none_6eef66" formatted="false">"Brak"</string>
     <string name="text_normalization_off_3e378d" formatted="false">"Normalizacja wyłączona"</string>
-    <string name="text_normalize_peak_to_1_db_06fc92" formatted="false">"Normalizuj szczyt do −1 dB"</string>
     <string name="text_normalized_coefficients_a0_1_values_stay_fixed_when_the_sample_ra_d8bac7" formatted="false">"Znormalizowane współczynniki; a0 = 1. Wartości pozostają stałe przy zmianie częstotliwości próbkowania."</string>
     <string name="text_normalized_coefficients_eb7bc6" formatted="false">"Znormalizowane współczynniki"</string>
     <string name="text_not_connected_8b02f3" formatted="false">"Nie połączono"</string>
@@ -1552,7 +1548,6 @@
     <string name="text_reflect_the_spectrum_612298" formatted="false">"Odbij widmo"</string>
     <string name="text_refresh_56e3ba" formatted="false">"Odśwież"</string>
     <string name="text_related_settings_661f04" formatted="false">"Powiązane ustawienia"</string>
-    <string name="text_relative_to_media_volume_this_is_not_an_spl_estimate_8959bd" formatted="false">"Względem głośności multimediów. To nie jest szacunek SPL."</string>
     <string name="text_relative_volume_compensation_119ef9" formatted="false">"Względna kompensacja głośności"</string>
     <string name="text_release_d41f56" formatted="false">"Zwolnienie"</string>
     <string name="text_release_notes_cd5af7" formatted="false">"Informacje o wydaniu"</string>
@@ -2004,7 +1999,6 @@
     <string name="text_trim_and_delay_d38388" formatted="false">"Korekta poziomu i opóźnienie"</string>
     <string name="text_trim_l_r_d8c438">"Korekta poziomu: L %1$s, P %2$s"</string>
     <string name="text_trim_range_in_source_frames_d2159a" formatted="false">"Zakres przycięcia w ramkach źródła"</string>
-    <string name="text_trim_this_response_before_selecting_it_c65802" formatted="false">"Przytnij tę odpowiedź przed jej wybraniem."</string>
     <string name="text_true_black_surfaces_saves_power_on_oled_screens_2481a8" formatted="false">"Głęboka czerń — oszczędza energię na ekranach OLED."</string>
     <string name="text_true_crime_7a3f06" formatted="false">"Kryminalne historie"</string>
     <string name="text_try_again_042c86" formatted="false">"Spróbuj ponownie"</string>

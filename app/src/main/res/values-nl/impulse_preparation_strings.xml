@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="impulse_level_title">"Niveau"</string>
+    <string name="impulse_level_keep">"Ongewijzigd"</string>
+    <string name="impulse_level_tone">"Luidste toon 0 dB"</string>
+    <string name="impulse_level_keep_about">"Houdt het niveau van het bestand. Een luide respons kan muziek laten clippen."</string>
+    <string name="impulse_level_peak_about">"Zet de hoogste sample op −1 dB. Dat zegt weinig over hoe luid muziek wordt, sommige frequenties kunnen nog steeds flink versterkt zijn."</string>
+    <string name="impulse_level_tone_about">"Zet de frequentie die het meest versterkt wordt op 0 dB, zodat geen aanhoudende toon luider wordt. Korte pieken in muziek kunnen nog iets hoger uitkomen."</string>
+    <string name="impulse_edges_about">"Waar de respons is afgesneden krijgt hij een korte fade, tot 1 ms aan het begin en 10 ms aan het eind."</string>
+    <string name="impulse_paths_timing_about">"Zet elk pad apart om en behoudt de vertraging tussen de paden, op de dichtstbijzijnde sample."</string>
+</resources>

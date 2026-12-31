@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crossfeed_model_title">"Tipo di crossfeed"</string>
+    <string name="crossfeed_model_standard">"Standard"</string>
+    <string name="crossfeed_model_chu_moy">"Stile Chu Moy"</string>
+    <string name="crossfeed_model_meier">"Stile Jan Meier"</string>
+    <string name="crossfeed_model_classic">"Classico"</string>
+    <string name="crossfeed_model_about">"Alla massima intensità, il suono sotto circa %1$d Hz raggiunge anche l’altro orecchio, %2$s dB più basso e un po’ in ritardo. Il suono al centro non cambia."</string>
+    <string name="crossfeed_model_classic_about">"Il crossfeed precedente. Alla massima intensità alza fino a 3,5 dB i bassi del suono al centro e lo abbassa di circa 2,5 dB intorno a 1 kHz."</string>
+    <string name="loudness_curve_title">"Curva"</string>
+    <string name="loudness_curve_shelves">"Due filtri shelving"</string>
+    <string name="loudness_curve_iso_about">"A basso volume l’orecchio sente meno bassi e alti. Questa curva aggiunge, entro i limiti, ciò che manca secondo le curve isofoniche della ISO 226:2003. Con una calibrazione confermata di questa uscita usa il livello di ascolto in dB SPL, altrimenti quanto il volume è sotto il volume di riferimento."</string>
+    <string name="loudness_curve_shelves_about">"Alza i bassi e gli alti con un filtro semplice ciascuno, tanto più quanto il volume è sotto il volume di riferimento."</string>
+    <string name="tone_oversampling_about">"Le impostazioni più alte lasciano meno toni falsi dovuti alla distorsione e usano di più il processore. Il ritardo è di circa 2 ms a 44,1 kHz. Nastro e valvola sono effetti timbrici."</string>
+</resources>

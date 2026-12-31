@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_curve_title">"Forma del filtro"</string>
+    <string name="eq_curve_matched">"Adattata"</string>
+    <string name="eq_curve_classic">"Classica"</string>
+    <string name="eq_curve_matched_about">"Le bande vicine all’estremo superiore mantengono la forma di un filtro analogico. Durante la riproduzione non usa più processore."</string>
+    <string name="eq_curve_classic_about">"La consueta formula digitale, che si restringe vicino all’estremo superiore. I profili di AutoEq ed Equalizer APO sono fatti per questa."</string>
+    <string name="eq_phase_minimum">"Minima"</string>
+    <string name="eq_phase_mixed">"Mista"</string>
+    <string name="eq_phase_linear">"Lineare"</string>
+    <string name="eq_phase_minimum_about">"Nessun ritardo aggiunto. Ogni banda sposta anche la fase intorno a sé, come un equalizzatore analogico."</string>
+    <string name="eq_phase_mixed_about">"Aggiunge %1$d ms di ritardo e usa più processore. La fase resta invariata sopra i 600 Hz ed è minima nei bassi, così le bande basse non si sentono in anticipo."</string>
+    <string name="eq_phase_linear_about">"Aggiunge %1$d ms di ritardo e usa più processore. La fase resta invariata ovunque, ma bande basse forti e strette possono sentirsi debolmente prima del suono stesso."</string>
+    <string name="eq_phase_all_pass">"I filtri passa-tutto cambiano solo la fase, quindi non fanno nulla dove questa resta invariata."</string>
+    <string name="eq_response_delay">"Il ritardo costante di %1$d ms non è incluso nella fase e nel ritardo di gruppo."</string>
+</resources>
