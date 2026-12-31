@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"Проверить мои настройки"</string>
+    <string name="sound_test_intro" formatted="false">"Aurora пропускает тестовые звуки через ваши настройки звука и измеряет, что получается. Вы ничего не слышите, а музыка продолжает играть."</string>
+    <string name="sound_test_start" formatted="false">"Начать проверку"</string>
+    <string name="sound_test_again" formatted="false">"Проверить ещё раз"</string>
+    <string name="sound_test_running" formatted="false">"Идёт проверка…"</string>
+    <string name="sound_test_failed">"Не удалось выполнить проверку. %1$s"</string>
+    <string name="sound_test_formats">"Проверено: из %1$s в %2$s"</string>
+    <string name="sound_test_assumed" formatted="false">"Ничего не играло, поэтому взят обычный формат. Включите песню и повторите проверку, чтобы использовать её формат."</string>
+    <string name="sound_test_unknown" formatted="false">"Формат того, что сейчас играет, неизвестен, поэтому взят обычный формат."</string>
+    <string name="sound_test_bypassed" formatted="false">"Текущий выход играет песни без этих настроек звука. Проверка показывает, что они делают на других выходах."</string>
+    <string name="sound_test_scope" formatted="false">"Это касается части Aurora до выхода, а не драйвера, ЦАП или наушников. ReplayGain, скорость и плавные переходы не учитываются."</string>
+    <string name="sound_test_exact_yes" formatted="false">"Каждый тестовый отсчёт вышел без изменений, бит в бит"</string>
+    <string name="sound_test_exact_no" formatted="false">"Отсчёты меняются по пути"</string>
+    <string name="sound_test_change_rate" formatted="false">"Меняется частота дискретизации"</string>
+    <string name="sound_test_change_effects" formatted="false">"Включены звуковые эффекты"</string>
+    <string name="sound_test_change_volume" formatted="false">"Громкость убавлена"</string>
+    <string name="sound_test_change_depth" formatted="false">"Отсчёты округляются для выхода"</string>
+    <string name="sound_test_flat">"Ровно в пределах %1$s"</string>
+    <string name="sound_test_shaped">"Звук меняется, от %1$s до %2$s"</string>
+    <string name="sound_test_peak_fits" formatted="false">"Нет перегрузки даже с громким тестовым звуком"</string>
+    <string name="sound_test_peak_now" formatted="false">"На этой громкости нет перегрузки даже с громким тестовым звуком"</string>
+    <string name="sound_test_peak_over">"Громкие песни могут перегружаться, пики превышают полную шкалу на %1$s"</string>
+    <string name="sound_test_peak_full">"На этой громкости нет перегрузки, но на полной громкости пики превышают полную шкалу на %1$s"</string>
+    <string name="sound_test_tone_far">"Искажения %1$s, намного ниже слышимых"</string>
+    <string name="sound_test_tone_low">"Искажения %1$s, очень малы"</string>
+    <string name="sound_test_tone_heard">"Искажения %1$s, их можно услышать"</string>
+    <string name="sound_test_tone_none" formatted="false">"Искажений выше шума нет"</string>
+    <string name="sound_test_noise_none" formatted="false">"В тишине совсем нет шума"</string>
+    <string name="sound_test_noise_low">"Шум %1$s, слишком тихий, чтобы его услышать"</string>
+    <string name="sound_test_noise_heard">"Шум %1$s, может быть слышен в тишине на большой громкости"</string>
+    <string name="sound_test_fast">"Достаточно быстро для этого устройства, занимает %1$s времени звучания"</string>
+    <string name="sound_test_slow">"Близко к пределу этого устройства, занимает %1$s времени звучания, звук может прерываться"</string>
+    <string name="sound_test_numbers" formatted="false">"Точные значения"</string>
+    <string name="sound_test_against" formatted="false">"По сравнению с 1 кГц"</string>
+    <string name="sound_test_gain" formatted="false">"Усиление на 1 кГц"</string>
+    <string name="sound_test_tone">"Искажения и шум, тон %1$s"</string>
+    <string name="sound_test_noise" formatted="false">"Шум в тишине"</string>
+    <string name="sound_test_noise_ear" formatted="false">"Шум так, как его слышит ухо"</string>
+    <string name="sound_test_peak" formatted="false">"Самый высокий пик громкого тестового звука"</string>
+    <string name="sound_test_rate_down">"Что остаётся от тонов выше %1$s"</string>
+    <string name="sound_test_rate_up">"Зеркальные отражения выше %1$s"</string>
+    <string name="sound_test_rate" formatted="false">"Смена частоты дискретизации"</string>
+    <string name="sound_test_exact" formatted="false">"Бит в бит"</string>
+    <string name="sound_test_time" formatted="false">"Время обработки"</string>
+    <string name="sound_test_time_value">"%1$s времени звучания"</string>
+    <string name="sound_test_sides">"Слева %1$s, справа %2$s"</string>
+    <string name="sound_test_why_system" formatted="false">"Включён системный эквалайзер, Aurora не может его измерить"</string>
+    <string name="sound_test_why_level" formatted="false">"Эффект меняет громкость вместе со звуком, одно число вводило бы в заблуждение"</string>
+    <string name="sound_test_why_adds" formatted="false">"Эффект намеренно добавляет звук"</string>
+    <string name="sound_test_why_moves" formatted="false">"Эффект постоянно меняет звук"</string>
+    <string name="sound_test_why_rings" formatted="false">"Реверберация или эхо продолжает звучать, одно число вводило бы в заблуждение"</string>
+    <string name="sound_test_why_volume" formatted="false">"Тонкомпенсация следует за громкостью, число подошло бы только для одной громкости"</string>
+    <string name="sound_test_why_mixes" formatted="false">"Левый и правый каналы смешиваются"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"ReplayGain задаёт каждой песне свой уровень"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"Частота дискретизации не меняется"</string>
+    <string name="sound_test_why_silent" formatted="false">"Звук не проходит"</string>
+    <string name="sound_test_why_time" formatted="false">"Устройство не успело это измерить"</string>
+    <string name="sound_test_copy" formatted="false">"Скопировать результаты"</string>
+    <string name="sound_test_copied" formatted="false">"Результаты скопированы"</string>
+    <string name="sound_test_float" formatted="false">"32 бита с плавающей точкой"</string>
+</resources>

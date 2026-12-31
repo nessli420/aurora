@@ -88,6 +88,13 @@ class ProcessedUsbAudioSink(
         changed()
     }
 
+    /** False when Android's output plays and has to be told that a song starts. */
+    fun songStarts(): Boolean {
+        if (pending == null && queue == null) return false
+        processor.songStarts(withFormat = pending != null)
+        return true
+    }
+
     override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
         if (pending != null) {
             if (inputSeen && queue != null) {

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"Test my settings"</string>
+    <string name="sound_test_intro" formatted="false">"Aurora sends test sounds through your sound settings and measures what comes out. You hear nothing, and your music keeps playing."</string>
+    <string name="sound_test_start" formatted="false">"Start test"</string>
+    <string name="sound_test_again" formatted="false">"Test again"</string>
+    <string name="sound_test_running" formatted="false">"Testing…"</string>
+    <string name="sound_test_failed">"The test could not run. %1$s"</string>
+    <string name="sound_test_formats">"Tested from %1$s to %2$s"</string>
+    <string name="sound_test_assumed" formatted="false">"Nothing was playing, so a common format was used. Play a song and test again to use its format."</string>
+    <string name="sound_test_unknown" formatted="false">"The format of what plays now is not known, so a common format was used."</string>
+    <string name="sound_test_bypassed" formatted="false">"The output in use plays songs without these sound settings. The test shows what they do on other outputs."</string>
+    <string name="sound_test_scope" formatted="false">"This covers Aurora\'s part up to the output, not the driver, the DAC or your headphones. ReplayGain, playback speed and fades are left out."</string>
+    <string name="sound_test_exact_yes" formatted="false">"Every test sample came out unchanged, bit for bit"</string>
+    <string name="sound_test_exact_no" formatted="false">"The samples are changed on the way"</string>
+    <string name="sound_test_change_rate" formatted="false">"The sample rate changes"</string>
+    <string name="sound_test_change_effects" formatted="false">"Sound effects are on"</string>
+    <string name="sound_test_change_volume" formatted="false">"The volume is turned down"</string>
+    <string name="sound_test_change_depth" formatted="false">"The samples are rounded for the output"</string>
+    <string name="sound_test_flat">"Flat within %1$s"</string>
+    <string name="sound_test_shaped">"The sound is shaped, from %1$s to %2$s"</string>
+    <string name="sound_test_peak_fits" formatted="false">"No clipping, even with a loud test sound"</string>
+    <string name="sound_test_peak_now" formatted="false">"No clipping at this volume, even with a loud test sound"</string>
+    <string name="sound_test_peak_over">"Loud songs can clip, peaks go %1$s over full scale"</string>
+    <string name="sound_test_peak_full">"No clipping at this volume, but at full volume peaks go %1$s over full scale"</string>
+    <string name="sound_test_tone_far">"Distortion %1$s, far below what you can hear"</string>
+    <string name="sound_test_tone_low">"Distortion %1$s, very low"</string>
+    <string name="sound_test_tone_heard">"Distortion %1$s, you may hear it"</string>
+    <string name="sound_test_tone_none" formatted="false">"No distortion above the noise"</string>
+    <string name="sound_test_noise_none" formatted="false">"No noise at all in silence"</string>
+    <string name="sound_test_noise_low">"Noise %1$s, too quiet to hear"</string>
+    <string name="sound_test_noise_heard">"Noise %1$s, you may hear it in silence at high volume"</string>
+    <string name="sound_test_fast">"Fast enough for this device, takes %1$s of the playing time"</string>
+    <string name="sound_test_slow">"Close to the limit of this device, takes %1$s of the playing time, so the sound may stutter"</string>
+    <string name="sound_test_numbers" formatted="false">"Exact numbers"</string>
+    <string name="sound_test_against" formatted="false">"Compared with 1 kHz"</string>
+    <string name="sound_test_gain" formatted="false">"Gain at 1 kHz"</string>
+    <string name="sound_test_tone">"Distortion and noise, tone at %1$s"</string>
+    <string name="sound_test_noise" formatted="false">"Noise in silence"</string>
+    <string name="sound_test_noise_ear" formatted="false">"Noise as the ear hears it"</string>
+    <string name="sound_test_peak" formatted="false">"Highest peak of a loud test sound"</string>
+    <string name="sound_test_rate_down">"What is left of tones above %1$s"</string>
+    <string name="sound_test_rate_up">"Mirror images above %1$s"</string>
+    <string name="sound_test_rate" formatted="false">"Sample rate change"</string>
+    <string name="sound_test_exact" formatted="false">"Bit for bit"</string>
+    <string name="sound_test_time" formatted="false">"Processing time"</string>
+    <string name="sound_test_time_value">"%1$s of the playing time"</string>
+    <string name="sound_test_sides">"Left %1$s, right %2$s"</string>
+    <string name="sound_test_why_system" formatted="false">"The system equalizer is on, and Aurora can\'t measure it"</string>
+    <string name="sound_test_why_level" formatted="false">"An effect turns the volume up and down with the sound, so one number would mislead"</string>
+    <string name="sound_test_why_adds" formatted="false">"An effect adds sound on purpose"</string>
+    <string name="sound_test_why_moves" formatted="false">"An effect keeps changing the sound"</string>
+    <string name="sound_test_why_rings" formatted="false">"Reverb or echo rings on, so one number would mislead"</string>
+    <string name="sound_test_why_volume" formatted="false">"Loudness follows the volume, so a number would only hold for one volume"</string>
+    <string name="sound_test_why_mixes" formatted="false">"Left and right are mixed"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"ReplayGain gives every song its own level"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"The sample rate stays the same"</string>
+    <string name="sound_test_why_silent" formatted="false">"No sound comes through"</string>
+    <string name="sound_test_why_time" formatted="false">"This device was too slow to measure it in time"</string>
+    <string name="sound_test_copy" formatted="false">"Copy results"</string>
+    <string name="sound_test_copied" formatted="false">"Results copied"</string>
+    <string name="sound_test_float" formatted="false">"32-bit float"</string>
+</resources>

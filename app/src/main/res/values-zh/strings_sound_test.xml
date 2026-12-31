@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"测试我的设置"</string>
+    <string name="sound_test_intro" formatted="false">"Aurora 会让测试音经过你的声音设置，并测量输出的结果。你听不到任何声音，音乐也会继续播放。"</string>
+    <string name="sound_test_start" formatted="false">"开始测试"</string>
+    <string name="sound_test_again" formatted="false">"再次测试"</string>
+    <string name="sound_test_running" formatted="false">"正在测试…"</string>
+    <string name="sound_test_failed">"无法进行测试。%1$s"</string>
+    <string name="sound_test_formats">"测试格式：从 %1$s 到 %2$s"</string>
+    <string name="sound_test_assumed" formatted="false">"当时没有播放内容，因此使用了常见格式。播放一首歌再测试，即可使用它的格式。"</string>
+    <string name="sound_test_unknown" formatted="false">"当前播放内容的格式未知，因此使用了常见格式。"</string>
+    <string name="sound_test_bypassed" formatted="false">"当前输出播放歌曲时不经过这些声音设置。测试显示它们在其他输出上的作用。"</string>
+    <string name="sound_test_scope" formatted="false">"这里只涵盖到输出为止的 Aurora 部分，不包括驱动、DAC 或耳机。ReplayGain、播放速度和淡入淡出不计入。"</string>
+    <string name="sound_test_exact_yes" formatted="false">"每个测试采样都原样输出，逐位一致"</string>
+    <string name="sound_test_exact_no" formatted="false">"采样在途中被改变"</string>
+    <string name="sound_test_change_rate" formatted="false">"采样率改变"</string>
+    <string name="sound_test_change_effects" formatted="false">"声音效果已开启"</string>
+    <string name="sound_test_change_volume" formatted="false">"音量被调低"</string>
+    <string name="sound_test_change_depth" formatted="false">"采样会为输出而取整"</string>
+    <string name="sound_test_flat">"平直，偏差在 %1$s 以内"</string>
+    <string name="sound_test_shaped">"声音被调整，从 %1$s 到 %2$s"</string>
+    <string name="sound_test_peak_fits" formatted="false">"即使是很响的测试音也没有削波"</string>
+    <string name="sound_test_peak_now" formatted="false">"在此音量下，即使是很响的测试音也没有削波"</string>
+    <string name="sound_test_peak_over">"响亮的歌曲可能削波，峰值超出满刻度 %1$s"</string>
+    <string name="sound_test_peak_full">"在此音量下没有削波，但在最大音量下峰值会超出满刻度 %1$s"</string>
+    <string name="sound_test_tone_far">"失真 %1$s，远低于可听范围"</string>
+    <string name="sound_test_tone_low">"失真 %1$s，非常低"</string>
+    <string name="sound_test_tone_heard">"失真 %1$s，可能听得到"</string>
+    <string name="sound_test_tone_none" formatted="false">"没有高于噪声的失真"</string>
+    <string name="sound_test_noise_none" formatted="false">"静音时完全没有噪声"</string>
+    <string name="sound_test_noise_low">"噪声 %1$s，轻到听不见"</string>
+    <string name="sound_test_noise_heard">"噪声 %1$s，大音量时在安静处可能听得到"</string>
+    <string name="sound_test_fast">"对此设备来说足够快，占播放时间的 %1$s"</string>
+    <string name="sound_test_slow">"接近此设备的极限，占播放时间的 %1$s，声音可能卡顿"</string>
+    <string name="sound_test_numbers" formatted="false">"精确数值"</string>
+    <string name="sound_test_against" formatted="false">"与 1 kHz 相比"</string>
+    <string name="sound_test_gain" formatted="false">"1 kHz 处的增益"</string>
+    <string name="sound_test_tone">"失真和噪声，%1$s 的单音"</string>
+    <string name="sound_test_noise" formatted="false">"静音时的噪声"</string>
+    <string name="sound_test_noise_ear" formatted="false">"人耳听到的噪声"</string>
+    <string name="sound_test_peak" formatted="false">"响亮测试音的最高峰值"</string>
+    <string name="sound_test_rate_down">"高于 %1$s 的单音残留"</string>
+    <string name="sound_test_rate_up">"高于 %1$s 的镜像"</string>
+    <string name="sound_test_rate" formatted="false">"采样率转换"</string>
+    <string name="sound_test_exact" formatted="false">"逐位一致"</string>
+    <string name="sound_test_time" formatted="false">"处理时间"</string>
+    <string name="sound_test_time_value">"播放时间的 %1$s"</string>
+    <string name="sound_test_sides">"左 %1$s，右 %2$s"</string>
+    <string name="sound_test_why_system" formatted="false">"系统均衡器已开启，Aurora 无法测量它"</string>
+    <string name="sound_test_why_level" formatted="false">"有效果会随声音改变音量，单个数字会误导"</string>
+    <string name="sound_test_why_adds" formatted="false">"有效果会有意加入声音"</string>
+    <string name="sound_test_why_moves" formatted="false">"有效果在不断改变声音"</string>
+    <string name="sound_test_why_rings" formatted="false">"混响或回声仍在延续，单个数字会误导"</string>
+    <string name="sound_test_why_volume" formatted="false">"响度补偿随音量变化，数字只对一个音量成立"</string>
+    <string name="sound_test_why_mixes" formatted="false">"左右声道被混合"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"ReplayGain 会给每首歌不同的电平"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"采样率保持不变"</string>
+    <string name="sound_test_why_silent" formatted="false">"没有声音通过"</string>
+    <string name="sound_test_why_time" formatted="false">"此设备太慢，未能及时测量"</string>
+    <string name="sound_test_copy" formatted="false">"复制结果"</string>
+    <string name="sound_test_copied" formatted="false">"已复制结果"</string>
+    <string name="sound_test_float" formatted="false">"32 位浮点"</string>
+</resources>

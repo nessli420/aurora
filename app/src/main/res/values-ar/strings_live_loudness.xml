@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"\u2067آخر 3 ثوانٍ\u2069"</string>
+    <string name="live_loudness_song">"\u2067هذه الأغنية، تم قياس \u2066%1$s\u2069\u2069"</string>
+    <string name="live_loudness_watch">"\u2067منذ فتح هذه الصفحة، تم قياس \u2066%1$s\u2069\u2069"</string>
+    <string name="live_loudness_hand">"\u2067منذ البدء من جديد، تم قياس \u2066%1$s\u2069\u2069"</string>
+    <string name="live_loudness_with_volume" formatted="false">"\u2067القياس بعد المعالجة ومستوى الصوت.\u2069"</string>
+    <string name="live_loudness_before_volume" formatted="false">"\u2067القياس بعد المعالجة وقبل مستوى الصوت.\u2069"</string>
+    <string name="live_loudness_untouched" formatted="false">"\u2067إخراج مطابق للبتات: القياس كما هو في الملف.\u2069"</string>
+    <string name="live_loudness_idle" formatted="false">"\u2067لا شيء يعمل على هذا الجهاز الآن، لذلك لا توجد جهارة لقياسها.\u2069"</string>
+    <string name="live_loudness_unavailable" formatted="false">"\u2067لا يمكن قياس الجهارة هنا. لا ترى Aurora العينات مع USB المباشر أو DSD أو البث إلى جهاز آخر أو المزج أو أكثر من قناتين.\u2069"</string>
+    <string name="live_loudness_restart" formatted="false">"\u2067البدء من جديد\u2069"</string>
+    <string name="live_loudness_explain" formatted="false">"\u2067شرح القيم\u2069"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"\u2067إخفاء الشرح\u2069"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"\u2067وحدة LUFS هي الجهارة كما يسمعها الناس. كلما اقتربت من 0 كان الصوت أعلى.\u2069"</string>
+    <string name="live_loudness_now" formatted="false">"\u2067الآن\u2069"</string>
+    <string name="live_loudness_now_about" formatted="false">"\u2067آخر \u20660.4\u2069 ثانية.\u2069"</string>
+    <string name="live_loudness_average" formatted="false">"\u2067المتوسط\u2069"</string>
+    <string name="live_loudness_average_about" formatted="false">"\u2067كل ما تم قياسه حتى الآن. لا يُحسب الصمت ولا المقاطع الخافتة جدًا.\u2069"</string>
+    <string name="live_loudness_source" formatted="false">"\u2067المتوسط قبل المعالجة\u2069"</string>
+    <string name="live_loudness_source_about" formatted="false">"\u2067القيمة نفسها للأغنية كما فُك ترميزها، قبل ضبط المستوى والتأثيرات.\u2069"</string>
+    <string name="live_loudness_range" formatted="false">"\u2067مدى الجهارة\u2069"</string>
+    <string name="live_loudness_range_about" formatted="false">"\u2067مقدار التباعد بين المقاطع الخافتة والعالية. يحتاج إلى نحو دقيقة حتى يستقر.\u2069"</string>
+    <string name="live_loudness_peak" formatted="false">"\u2067الذروة الحقيقية\u2069"</string>
+    <string name="live_loudness_peak_about" formatted="false">"\u2067أعلى نقطة في الموجة حتى الآن، حتى بين عينتين. فوق \u20660\u00a0dBTP\u2069 قد يتشوه الصوت.\u2069"</string>
+    <string name="live_loudness_ratio" formatted="false">"\u2067الذروة مقابل الجهارة\u2069"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"\u2067مقدار ارتفاع أعلى ذروة عن المتوسط. الرقم الصغير يعني موسيقى مضغوطة بشدة.\u2069"</string>
+    <string name="live_loudness_correlation" formatted="false">"\u2067ارتباط الستيريو\u2069"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"\u2067\u2066+1\u2069: اليسار واليمين متطابقان. \u20660\u2069: لا شيء مشترك بينهما. أقل من \u20660\u2069: تضيع أجزاء من الصوت في الأحادي.\u2069"</string>
+    <string name="live_loudness_system_effects" formatted="false">"\u2067مؤثرات النظام مفعّلة. يطبّقها Android بعد هذه النقطة، لذلك لا تشملها هذه القيم.\u2069"</string>
+    <string name="live_loudness_mix" formatted="false">"\u2067لا يمكن قياس جهارة المزج.\u2069"</string>
+</resources>

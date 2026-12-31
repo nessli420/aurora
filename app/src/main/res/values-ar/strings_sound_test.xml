@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"\u2067اختبار إعداداتي\u2069"</string>
+    <string name="sound_test_intro" formatted="false">"\u2067يمرر Aurora أصواتًا اختبارية عبر إعدادات الصوت لديك ويقيس ما يخرج منها. لن تسمع شيئًا، وتستمر موسيقاك في التشغيل.\u2069"</string>
+    <string name="sound_test_start" formatted="false">"\u2067بدء الاختبار\u2069"</string>
+    <string name="sound_test_again" formatted="false">"\u2067الاختبار مجددًا\u2069"</string>
+    <string name="sound_test_running" formatted="false">"\u2067جارٍ الاختبار…\u2069"</string>
+    <string name="sound_test_failed">"\u2067تعذّر إجراء الاختبار. \u2068%1$s\u2069\u2069"</string>
+    <string name="sound_test_formats">"\u2067تم الاختبار من \u2068%1$s\u2069 إلى \u2068%2$s\u2069\u2069"</string>
+    <string name="sound_test_assumed" formatted="false">"\u2067لم يكن هناك شيء قيد التشغيل، لذا استُخدم تنسيق شائع. شغّل أغنية ثم أعد الاختبار لاستخدام تنسيقها.\u2069"</string>
+    <string name="sound_test_unknown" formatted="false">"\u2067تنسيق ما يُشغَّل الآن غير معروف، لذا استُخدم تنسيق شائع.\u2069"</string>
+    <string name="sound_test_bypassed" formatted="false">"\u2067يشغّل المخرج المستخدم الأغاني من دون إعدادات الصوت هذه. يوضح الاختبار ما تفعله على المخارج الأخرى.\u2069"</string>
+    <string name="sound_test_scope" formatted="false">"\u2067يشمل هذا جزء Aurora حتى المخرج، لا برنامج التشغيل ولا DAC ولا سماعاتك. لا يشمل ReplayGain وسرعة التشغيل والتلاشي.\u2069"</string>
+    <string name="sound_test_exact_yes" formatted="false">"\u2067خرجت كل عينة اختبار من دون تغيير، بتًا ببت\u2069"</string>
+    <string name="sound_test_exact_no" formatted="false">"\u2067تتغير العينات في الطريق\u2069"</string>
+    <string name="sound_test_change_rate" formatted="false">"\u2067يتغير معدل العينات\u2069"</string>
+    <string name="sound_test_change_effects" formatted="false">"\u2067المؤثرات الصوتية مفعّلة\u2069"</string>
+    <string name="sound_test_change_volume" formatted="false">"\u2067مستوى الصوت مخفَّض\u2069"</string>
+    <string name="sound_test_change_depth" formatted="false">"\u2067تُقرَّب العينات لتناسب المخرج\u2069"</string>
+    <string name="sound_test_flat">"\u2067مستوٍ ضمن \u2068%1$s\u2069\u2069"</string>
+    <string name="sound_test_shaped">"\u2067يُشكَّل الصوت، من \u2068%1$s\u2069 إلى \u2068%2$s\u2069\u2069"</string>
+    <string name="sound_test_peak_fits" formatted="false">"\u2067لا تشبّع، حتى مع صوت اختباري عالٍ\u2069"</string>
+    <string name="sound_test_peak_now" formatted="false">"\u2067لا تشبّع عند مستوى الصوت هذا، حتى مع صوت اختباري عالٍ\u2069"</string>
+    <string name="sound_test_peak_over">"\u2067قد تتشبّع الأغاني العالية، إذ تتجاوز الذروات النطاق الكامل بمقدار \u2068%1$s\u2069\u2069"</string>
+    <string name="sound_test_peak_full">"\u2067لا تشبّع عند مستوى الصوت هذا، لكن عند أقصى مستوى تتجاوز الذروات النطاق الكامل بمقدار \u2068%1$s\u2069\u2069"</string>
+    <string name="sound_test_tone_far">"\u2067التشويه \u2068%1$s\u2069، أقل بكثير مما يمكنك سماعه\u2069"</string>
+    <string name="sound_test_tone_low">"\u2067التشويه \u2068%1$s\u2069، منخفض جدًا\u2069"</string>
+    <string name="sound_test_tone_heard">"\u2067التشويه \u2068%1$s\u2069، قد تسمعه\u2069"</string>
+    <string name="sound_test_tone_none" formatted="false">"\u2067لا تشويه أعلى من الضوضاء\u2069"</string>
+    <string name="sound_test_noise_none" formatted="false">"\u2067لا ضوضاء إطلاقًا أثناء الصمت\u2069"</string>
+    <string name="sound_test_noise_low">"\u2067الضوضاء \u2068%1$s\u2069، أخفت من أن تُسمع\u2069"</string>
+    <string name="sound_test_noise_heard">"\u2067الضوضاء \u2068%1$s\u2069، قد تسمعها أثناء الصمت عند مستوى صوت مرتفع\u2069"</string>
+    <string name="sound_test_fast">"\u2067سريع بما يكفي لهذا الجهاز، يستغرق \u2068%1$s\u2069 من وقت التشغيل\u2069"</string>
+    <string name="sound_test_slow">"\u2067قريب من حدود هذا الجهاز، يستغرق \u2068%1$s\u2069 من وقت التشغيل، لذا قد يتقطع الصوت\u2069"</string>
+    <string name="sound_test_numbers" formatted="false">"\u2067الأرقام الدقيقة\u2069"</string>
+    <string name="sound_test_against" formatted="false">"\u2067مقارنةً بـ 1 kHz\u2069"</string>
+    <string name="sound_test_gain" formatted="false">"\u2067الكسب عند 1 kHz\u2069"</string>
+    <string name="sound_test_tone">"\u2067التشويه والضوضاء، نغمة عند \u2068%1$s\u2069\u2069"</string>
+    <string name="sound_test_noise" formatted="false">"\u2067الضوضاء أثناء الصمت\u2069"</string>
+    <string name="sound_test_noise_ear" formatted="false">"\u2067الضوضاء كما تسمعها الأذن\u2069"</string>
+    <string name="sound_test_peak" formatted="false">"\u2067أعلى ذروة لصوت اختباري عالٍ\u2069"</string>
+    <string name="sound_test_rate_down">"\u2067ما يتبقى من النغمات فوق \u2068%1$s\u2069\u2069"</string>
+    <string name="sound_test_rate_up">"\u2067الصور المعكوسة فوق \u2068%1$s\u2069\u2069"</string>
+    <string name="sound_test_rate" formatted="false">"\u2067تغيير معدل العينات\u2069"</string>
+    <string name="sound_test_exact" formatted="false">"\u2067بتًا ببت\u2069"</string>
+    <string name="sound_test_time" formatted="false">"\u2067وقت المعالجة\u2069"</string>
+    <string name="sound_test_time_value">"\u2067\u2068%1$s\u2069 من وقت التشغيل\u2069"</string>
+    <string name="sound_test_sides">"\u2067اليسار \u2068%1$s\u2069، اليمين \u2068%2$s\u2069\u2069"</string>
+    <string name="sound_test_why_system" formatted="false">"\u2067معادل النظام مفعّل، ولا يستطيع Aurora قياسه\u2069"</string>
+    <string name="sound_test_why_level" formatted="false">"\u2067يغيّر أحد المؤثرات مستوى الصوت تبعًا للصوت نفسه، لذا سيكون رقم واحد مضللًا\u2069"</string>
+    <string name="sound_test_why_adds" formatted="false">"\u2067يضيف أحد المؤثرات صوتًا عن قصد\u2069"</string>
+    <string name="sound_test_why_moves" formatted="false">"\u2067يغيّر أحد المؤثرات الصوت باستمرار\u2069"</string>
+    <string name="sound_test_why_rings" formatted="false">"\u2067يستمر الصدى في الرنين، لذا سيكون رقم واحد مضللًا\u2069"</string>
+    <string name="sound_test_why_volume" formatted="false">"\u2067يتبع تعويض الجهارة مستوى الصوت، لذا لن يصح الرقم إلا لمستوى واحد\u2069"</string>
+    <string name="sound_test_why_mixes" formatted="false">"\u2067يُمزج اليسار واليمين\u2069"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"\u2067يمنح ReplayGain كل أغنية مستواها الخاص\u2069"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"\u2067يبقى معدل العينات كما هو\u2069"</string>
+    <string name="sound_test_why_silent" formatted="false">"\u2067لا يمر أي صوت\u2069"</string>
+    <string name="sound_test_why_time" formatted="false">"\u2067كان هذا الجهاز أبطأ من أن يقيسه في الوقت المحدد\u2069"</string>
+    <string name="sound_test_copy" formatted="false">"\u2067نسخ النتائج\u2069"</string>
+    <string name="sound_test_copied" formatted="false">"\u2067تم نسخ النتائج\u2069"</string>
+    <string name="sound_test_float" formatted="false">"\u206732 بت بفاصلة عائمة\u2069"</string>
+</resources>

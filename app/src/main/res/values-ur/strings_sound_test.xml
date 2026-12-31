@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"\u2067میری ترتیبات جانچیں\u2069"</string>
+    <string name="sound_test_intro" formatted="false">"\u2067Aurora آزمائشی آوازیں آپ کی آواز کی ترتیبات سے گزارتا ہے اور ناپتا ہے کہ کیا نکلتا ہے۔ آپ کو کچھ سنائی نہیں دیتا اور آپ کی موسیقی چلتی رہتی ہے۔\u2069"</string>
+    <string name="sound_test_start" formatted="false">"\u2067جانچ شروع کریں\u2069"</string>
+    <string name="sound_test_again" formatted="false">"\u2067دوبارہ جانچیں\u2069"</string>
+    <string name="sound_test_running" formatted="false">"\u2067جانچ جاری ہے…\u2069"</string>
+    <string name="sound_test_failed">"\u2067جانچ نہیں ہو سکی۔ \u2068%1$s\u2069\u2069"</string>
+    <string name="sound_test_formats">"\u2067\u2068%1$s\u2069 سے \u2068%2$s\u2069 تک جانچا گیا\u2069"</string>
+    <string name="sound_test_assumed" formatted="false">"\u2067کچھ نہیں چل رہا تھا، اس لیے ایک عام فارمیٹ لیا گیا۔ کوئی گانا چلائیں اور اس کا فارمیٹ لینے کے لیے دوبارہ جانچیں۔\u2069"</string>
+    <string name="sound_test_unknown" formatted="false">"\u2067ابھی جو چل رہا ہے اس کا فارمیٹ معلوم نہیں، اس لیے ایک عام فارمیٹ لیا گیا۔\u2069"</string>
+    <string name="sound_test_bypassed" formatted="false">"\u2067استعمال میں موجود آؤٹ پٹ گانے ان ترتیبات کے بغیر چلاتا ہے۔ جانچ دکھاتی ہے کہ دوسرے آؤٹ پٹ پر یہ کیا کرتی ہیں۔\u2069"</string>
+    <string name="sound_test_scope" formatted="false">"\u2067اس میں آؤٹ پٹ تک Aurora کا حصہ شامل ہے، ڈرائیور، DAC یا آپ کے ہیڈفون نہیں۔ ReplayGain، رفتار اور فیڈ شامل نہیں۔\u2069"</string>
+    <string name="sound_test_exact_yes" formatted="false">"\u2067ہر آزمائشی سیمپل بغیر تبدیلی کے نکلا، بٹ بہ بٹ\u2069"</string>
+    <string name="sound_test_exact_no" formatted="false">"\u2067سیمپلز راستے میں بدلتے ہیں\u2069"</string>
+    <string name="sound_test_change_rate" formatted="false">"\u2067سیمپل ریٹ بدلتا ہے\u2069"</string>
+    <string name="sound_test_change_effects" formatted="false">"\u2067آواز کے اثرات آن ہیں\u2069"</string>
+    <string name="sound_test_change_volume" formatted="false">"\u2067والیوم کم کیا ہوا ہے\u2069"</string>
+    <string name="sound_test_change_depth" formatted="false">"\u2067سیمپلز آؤٹ پٹ کے لیے راؤنڈ کیے جاتے ہیں\u2069"</string>
+    <string name="sound_test_flat">"\u2067\u2068%1$s\u2069 کے اندر ہموار\u2069"</string>
+    <string name="sound_test_shaped">"\u2067آواز کو شکل دی جاتی ہے، \u2068%1$s\u2069 سے \u2068%2$s\u2069 تک\u2069"</string>
+    <string name="sound_test_peak_fits" formatted="false">"\u2067اونچی آزمائشی آواز پر بھی کوئی کلپنگ نہیں\u2069"</string>
+    <string name="sound_test_peak_now" formatted="false">"\u2067اس والیوم پر کوئی کلپنگ نہیں، اونچی آزمائشی آواز پر بھی نہیں\u2069"</string>
+    <string name="sound_test_peak_over">"\u2067اونچے گانے کلپ ہو سکتے ہیں، پیک فل اسکیل سے \u2068%1$s\u2069 اوپر جاتے ہیں\u2069"</string>
+    <string name="sound_test_peak_full">"\u2067اس والیوم پر کوئی کلپنگ نہیں، لیکن پورے والیوم پر پیک فل اسکیل سے \u2068%1$s\u2069 اوپر جاتے ہیں\u2069"</string>
+    <string name="sound_test_tone_far">"\u2067بگاڑ \u2068%1$s\u2069، سنائی دینے کی حد سے بہت نیچے\u2069"</string>
+    <string name="sound_test_tone_low">"\u2067بگاڑ \u2068%1$s\u2069، بہت کم\u2069"</string>
+    <string name="sound_test_tone_heard">"\u2067بگاڑ \u2068%1$s\u2069، شاید سنائی دے\u2069"</string>
+    <string name="sound_test_tone_none" formatted="false">"\u2067شور سے اوپر کوئی بگاڑ نہیں\u2069"</string>
+    <string name="sound_test_noise_none" formatted="false">"\u2067خاموشی میں بالکل شور نہیں\u2069"</string>
+    <string name="sound_test_noise_low">"\u2067شور \u2068%1$s\u2069، سنائی دینے کے لیے بہت دھیما\u2069"</string>
+    <string name="sound_test_noise_heard">"\u2067شور \u2068%1$s\u2069، اونچے والیوم پر خاموشی میں شاید سنائی دے\u2069"</string>
+    <string name="sound_test_fast">"\u2067اس ڈیوائس کے لیے کافی تیز، چلنے کے وقت کا \u2068%1$s\u2069 لیتا ہے\u2069"</string>
+    <string name="sound_test_slow">"\u2067اس ڈیوائس کی حد کے قریب، چلنے کے وقت کا \u2068%1$s\u2069 لیتا ہے، آواز اٹک سکتی ہے\u2069"</string>
+    <string name="sound_test_numbers" formatted="false">"\u2067درست اعداد\u2069"</string>
+    <string name="sound_test_against" formatted="false">"\u20671 kHz کے مقابلے میں\u2069"</string>
+    <string name="sound_test_gain" formatted="false">"\u20671 kHz پر گین\u2069"</string>
+    <string name="sound_test_tone">"\u2067بگاڑ اور شور، \u2068%1$s\u2069 کی ٹون\u2069"</string>
+    <string name="sound_test_noise" formatted="false">"\u2067خاموشی میں شور\u2069"</string>
+    <string name="sound_test_noise_ear" formatted="false">"\u2067شور جیسا کان سنتا ہے\u2069"</string>
+    <string name="sound_test_peak" formatted="false">"\u2067اونچی آزمائشی آواز کا بلند ترین پیک\u2069"</string>
+    <string name="sound_test_rate_down">"\u2067\u2068%1$s\u2069 سے اوپر کی ٹونز میں سے جو بچتا ہے\u2069"</string>
+    <string name="sound_test_rate_up">"\u2067\u2068%1$s\u2069 سے اوپر کے عکس\u2069"</string>
+    <string name="sound_test_rate" formatted="false">"\u2067سیمپل ریٹ کی تبدیلی\u2069"</string>
+    <string name="sound_test_exact" formatted="false">"\u2067بٹ بہ بٹ\u2069"</string>
+    <string name="sound_test_time" formatted="false">"\u2067پروسیسنگ کا وقت\u2069"</string>
+    <string name="sound_test_time_value">"\u2067چلنے کے وقت کا \u2068%1$s\u2069\u2069"</string>
+    <string name="sound_test_sides">"\u2067بایاں \u2068%1$s\u2069، دایاں \u2068%2$s\u2069\u2069"</string>
+    <string name="sound_test_why_system" formatted="false">"\u2067سسٹم ایکولائزر آن ہے، اور Aurora اسے ناپ نہیں سکتا\u2069"</string>
+    <string name="sound_test_why_level" formatted="false">"\u2067ایک اثر آواز کے ساتھ والیوم گھٹاتا بڑھاتا ہے، ایک ہی عدد گمراہ کرے گا\u2069"</string>
+    <string name="sound_test_why_adds" formatted="false">"\u2067ایک اثر جان بوجھ کر آواز شامل کرتا ہے\u2069"</string>
+    <string name="sound_test_why_moves" formatted="false">"\u2067ایک اثر آواز کو مسلسل بدلتا رہتا ہے\u2069"</string>
+    <string name="sound_test_why_rings" formatted="false">"\u2067ریورب یا گونج جاری رہتی ہے، ایک ہی عدد گمراہ کرے گا\u2069"</string>
+    <string name="sound_test_why_volume" formatted="false">"\u2067لاؤڈنیس والیوم کے ساتھ چلتی ہے، عدد صرف ایک والیوم کے لیے درست ہوگا\u2069"</string>
+    <string name="sound_test_why_mixes" formatted="false">"\u2067بایاں اور دایاں ملائے جاتے ہیں\u2069"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"\u2067ReplayGain ہر گانے کو اس کا اپنا لیول دیتا ہے\u2069"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"\u2067سیمپل ریٹ وہی رہتا ہے\u2069"</string>
+    <string name="sound_test_why_silent" formatted="false">"\u2067کوئی آواز نہیں گزرتی\u2069"</string>
+    <string name="sound_test_why_time" formatted="false">"\u2067یہ ڈیوائس اسے وقت پر ناپنے کے لیے بہت سست تھی\u2069"</string>
+    <string name="sound_test_copy" formatted="false">"\u2067نتائج کاپی کریں\u2069"</string>
+    <string name="sound_test_copied" formatted="false">"\u2067نتائج کاپی ہو گئے\u2069"</string>
+    <string name="sound_test_float" formatted="false">"\u206732 بٹ فلوٹ\u2069"</string>
+</resources>

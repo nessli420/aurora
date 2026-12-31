@@ -20,21 +20,34 @@ internal val MediaItem.gainTags: GainTags? get() = mediaMetadata.extras?.let {
 
 /** Which song the audio of a deck belongs to, by the time it is rendered at. Lives on the playback thread. */
 class StreamLevels(private val policy: () -> GainPolicy) {
-    private class Stream(val startUs: Long, val tags: () -> GainTags?)
+    private class Stream(val startUs: Long, val song: Long?, val tags: () -> GainTags?)
     private val streams = ArrayDeque<Stream>()
     private var cached: Triple<GainPolicy, GainTags?, Double>? = null
 
-    fun start(startUs: Long, tags: () -> GainTags?) { streams.clear(); add(startUs, tags) }
-    fun add(startUs: Long, tags: () -> GainTags?) {
-        streams.addLast(Stream(startUs, tags))
+    /** One number for each time a song comes up in the queue, which a seek within it keeps. Of what [at] found last. */
+    var song: Long? = null
+        private set
+
+    /** The song whose sound went out last, as the sink says. */
+    var heard: Long? = null
+    /** Another song than [heard] was skipped to, and its sound may take a while. */
+    var onSkip: () -> Unit = {}
+
+    fun start(startUs: Long, song: Long? = null, tags: () -> GainTags?) {
+        if (song != heard) onSkip()
+        streams.clear(); add(startUs, song, tags)
+    }
+    fun add(startUs: Long, song: Long? = null, tags: () -> GainTags?) {
+        streams.addLast(Stream(startUs, song, tags))
         while (streams.size > MAX_STREAMS) streams.removeFirst()
     }
 
     /** null when nobody announced a song there. */
     fun at(timeUs: Long): GainTags? {
-        if (timeUs == C.TIME_UNSET) return streams.lastOrNull()?.tags?.invoke()
-        while (streams.size > 1 && streams[1].startUs <= timeUs + SLACK_US) streams.removeFirst()
-        return streams.firstOrNull()?.tags?.invoke()
+        if (timeUs != C.TIME_UNSET) while (streams.size > 1 && streams[1].startUs <= timeUs + SLACK_US) streams.removeFirst()
+        val stream = if (timeUs == C.TIME_UNSET) streams.lastOrNull() else streams.firstOrNull()
+        song = stream?.song
+        return stream?.tags?.invoke()
     }
 
     fun gain(tags: GainTags?): Double {
@@ -64,11 +77,11 @@ class LevelRenderer(private val renderer: Renderer, private val levels: StreamLe
 
     override fun enable(configuration: RendererConfiguration, formats: Array<Format>, stream: SampleStream, positionUs: Long, joining: Boolean,
         mayRenderStartOfStream: Boolean, startPositionUs: Long, offsetUs: Long, mediaPeriodId: MediaSource.MediaPeriodId) {
-        levels.start(startPositionUs, tags(mediaPeriodId))
+        levels.start(startPositionUs, mediaPeriodId.windowSequenceNumber, tags(mediaPeriodId))
         renderer.enable(configuration, formats, stream, positionUs, joining, mayRenderStartOfStream, startPositionUs, offsetUs, mediaPeriodId)
     }
     override fun replaceStream(formats: Array<Format>, stream: SampleStream, startPositionUs: Long, offsetUs: Long, mediaPeriodId: MediaSource.MediaPeriodId) {
-        levels.add(startPositionUs, tags(mediaPeriodId))
+        levels.add(startPositionUs, mediaPeriodId.windowSequenceNumber, tags(mediaPeriodId))
         renderer.replaceStream(formats, stream, startPositionUs, offsetUs, mediaPeriodId)
     }
     override fun setTimeline(timeline: Timeline) { this.timeline = timeline; renderer.setTimeline(timeline) }

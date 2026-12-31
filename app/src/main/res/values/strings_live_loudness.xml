@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"The last 3 seconds"</string>
+    <string name="live_loudness_song">"This song, %1$s measured"</string>
+    <string name="live_loudness_watch">"Since you opened this, %1$s measured"</string>
+    <string name="live_loudness_hand">"Since you started over, %1$s measured"</string>
+    <string name="live_loudness_with_volume" formatted="false">"Measured after processing and volume."</string>
+    <string name="live_loudness_before_volume" formatted="false">"Measured after processing, before the volume."</string>
+    <string name="live_loudness_untouched" formatted="false">"Bit-perfect output: measured as the file has it."</string>
+    <string name="live_loudness_idle" formatted="false">"Nothing plays on this device right now, so there is no loudness to measure."</string>
+    <string name="live_loudness_unavailable" formatted="false">"Loudness can\'t be measured here. Aurora doesn\'t see the samples with direct USB, DSD, casting, a mix or more than two channels."</string>
+    <string name="live_loudness_restart" formatted="false">"Start over"</string>
+    <string name="live_loudness_explain" formatted="false">"Explain the values"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"Hide explanations"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"LUFS is loudness the way people hear it. The closer to 0, the louder."</string>
+    <string name="live_loudness_now" formatted="false">"Right now"</string>
+    <string name="live_loudness_now_about" formatted="false">"The last 0.4 seconds."</string>
+    <string name="live_loudness_average" formatted="false">"Average"</string>
+    <string name="live_loudness_average_about" formatted="false">"Everything measured so far. Silence and very quiet parts don\'t count."</string>
+    <string name="live_loudness_source" formatted="false">"Average before processing"</string>
+    <string name="live_loudness_source_about" formatted="false">"The same for the song as it was decoded, before levelling and effects."</string>
+    <string name="live_loudness_range" formatted="false">"Loudness range"</string>
+    <string name="live_loudness_range_about" formatted="false">"How far apart the quiet and the loud parts are. It needs about a minute to settle."</string>
+    <string name="live_loudness_peak" formatted="false">"True peak"</string>
+    <string name="live_loudness_peak_about" formatted="false">"The highest point of the wave so far, also between two samples. Above 0\u00a0dBTP the sound can distort."</string>
+    <string name="live_loudness_ratio" formatted="false">"Peak to loudness"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"How far the highest peak is above the average. A small number means heavily compressed music."</string>
+    <string name="live_loudness_correlation" formatted="false">"Stereo correlation"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"+1: left and right are the same. 0: they have nothing in common. Below 0: parts get lost in mono."</string>
+    <string name="live_loudness_system_effects" formatted="false">"System effects are on. Android applies them after this point, so they aren\'t in these values."</string>
+    <string name="live_loudness_mix" formatted="false">"The loudness of a mix can\'t be measured."</string>
+</resources>

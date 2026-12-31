@@ -126,6 +126,13 @@ class PrecisionAudioSink(
     /** The output changed, or the policy for its rate did: the next buffer looks whether the stream still has the right rate. */
     fun renegotiate() { recheck = true }
 
+    /** A song starts with the next buffer, and is metered from where it comes out of the processing. */
+    fun songStarts() {
+        val rate = active?.format?.sampleRate ?: 0
+        val delay = (processor.outputDelayFrames + resamplingLatencyFrames).toLong()
+        afterMeter.songStarts(if (rate > 0) delay * configuredOutputSampleRate / rate else 0, withFormat = pending != null)
+    }
+
     private fun rateFor(format: Format): OutputRateDecision {
         val policy = outputRatePolicy()
         return OutputRateNegotiator.choose(format.sampleRate, policy,

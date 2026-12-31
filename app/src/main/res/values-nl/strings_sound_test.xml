@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"Mijn instellingen testen"</string>
+    <string name="sound_test_intro" formatted="false">"Aurora stuurt testgeluiden door je geluidsinstellingen en meet wat eruit komt. Je hoort niets en je muziek speelt door."</string>
+    <string name="sound_test_start" formatted="false">"Test starten"</string>
+    <string name="sound_test_again" formatted="false">"Opnieuw testen"</string>
+    <string name="sound_test_running" formatted="false">"Bezig met testen…"</string>
+    <string name="sound_test_failed">"De test kon niet worden uitgevoerd. %1$s"</string>
+    <string name="sound_test_formats">"Getest van %1$s naar %2$s"</string>
+    <string name="sound_test_assumed" formatted="false">"Er speelde niets, dus is een gangbaar formaat gebruikt. Speel een nummer af en test opnieuw om het formaat daarvan te gebruiken."</string>
+    <string name="sound_test_unknown" formatted="false">"Het formaat van wat nu speelt is niet bekend, dus is een gangbaar formaat gebruikt."</string>
+    <string name="sound_test_bypassed" formatted="false">"De uitgang in gebruik speelt nummers zonder deze geluidsinstellingen. De test laat zien wat ze op andere uitgangen doen."</string>
+    <string name="sound_test_scope" formatted="false">"Dit gaat over Aurora\'s deel tot aan de uitgang, niet over het stuurprogramma, de DAC of je koptelefoon. ReplayGain, afspeelsnelheid en fades blijven buiten beschouwing."</string>
+    <string name="sound_test_exact_yes" formatted="false">"Elke testsample kwam er ongewijzigd uit, bit voor bit"</string>
+    <string name="sound_test_exact_no" formatted="false">"De samples veranderen onderweg"</string>
+    <string name="sound_test_change_rate" formatted="false">"De samplefrequentie verandert"</string>
+    <string name="sound_test_change_effects" formatted="false">"Er staan geluidseffecten aan"</string>
+    <string name="sound_test_change_volume" formatted="false">"Het volume staat lager"</string>
+    <string name="sound_test_change_depth" formatted="false">"De samples worden afgerond voor de uitgang"</string>
+    <string name="sound_test_flat">"Vlak binnen %1$s"</string>
+    <string name="sound_test_shaped">"Het geluid wordt gevormd, van %1$s tot %2$s"</string>
+    <string name="sound_test_peak_fits" formatted="false">"Geen clipping, ook niet met een hard testgeluid"</string>
+    <string name="sound_test_peak_now" formatted="false">"Geen clipping op dit volume, ook niet met een hard testgeluid"</string>
+    <string name="sound_test_peak_over">"Harde nummers kunnen clippen, pieken komen %1$s boven volle schaal"</string>
+    <string name="sound_test_peak_full">"Geen clipping op dit volume, maar op vol volume komen pieken %1$s boven volle schaal"</string>
+    <string name="sound_test_tone_far">"Vervorming %1$s, ver onder wat je kunt horen"</string>
+    <string name="sound_test_tone_low">"Vervorming %1$s, heel laag"</string>
+    <string name="sound_test_tone_heard">"Vervorming %1$s, misschien hoorbaar"</string>
+    <string name="sound_test_tone_none" formatted="false">"Geen vervorming boven de ruis"</string>
+    <string name="sound_test_noise_none" formatted="false">"Helemaal geen ruis bij stilte"</string>
+    <string name="sound_test_noise_low">"Ruis %1$s, te zacht om te horen"</string>
+    <string name="sound_test_noise_heard">"Ruis %1$s, misschien hoorbaar bij stilte en hoog volume"</string>
+    <string name="sound_test_fast">"Snel genoeg voor dit apparaat, kost %1$s van de speeltijd"</string>
+    <string name="sound_test_slow">"Dicht bij de grens van dit apparaat, kost %1$s van de speeltijd, dus het geluid kan haperen"</string>
+    <string name="sound_test_numbers" formatted="false">"Exacte waarden"</string>
+    <string name="sound_test_against" formatted="false">"Vergeleken met 1 kHz"</string>
+    <string name="sound_test_gain" formatted="false">"Versterking bij 1 kHz"</string>
+    <string name="sound_test_tone">"Vervorming en ruis, toon op %1$s"</string>
+    <string name="sound_test_noise" formatted="false">"Ruis bij stilte"</string>
+    <string name="sound_test_noise_ear" formatted="false">"Ruis zoals het oor die hoort"</string>
+    <string name="sound_test_peak" formatted="false">"Hoogste piek van een hard testgeluid"</string>
+    <string name="sound_test_rate_down">"Wat overblijft van tonen boven %1$s"</string>
+    <string name="sound_test_rate_up">"Spiegelbeelden boven %1$s"</string>
+    <string name="sound_test_rate" formatted="false">"Verandering van samplefrequentie"</string>
+    <string name="sound_test_exact" formatted="false">"Bit voor bit"</string>
+    <string name="sound_test_time" formatted="false">"Rekentijd"</string>
+    <string name="sound_test_time_value">"%1$s van de speeltijd"</string>
+    <string name="sound_test_sides">"Links %1$s, rechts %2$s"</string>
+    <string name="sound_test_why_system" formatted="false">"De systeemequalizer staat aan en die kan Aurora niet meten"</string>
+    <string name="sound_test_why_level" formatted="false">"Een effect past het volume aan het geluid aan, één getal zou misleiden"</string>
+    <string name="sound_test_why_adds" formatted="false">"Een effect voegt bewust geluid toe"</string>
+    <string name="sound_test_why_moves" formatted="false">"Een effect verandert het geluid steeds"</string>
+    <string name="sound_test_why_rings" formatted="false">"Galm of echo klinkt na, één getal zou misleiden"</string>
+    <string name="sound_test_why_volume" formatted="false">"Loudness volgt het volume, een getal zou maar voor één volume gelden"</string>
+    <string name="sound_test_why_mixes" formatted="false">"Links en rechts worden gemengd"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"ReplayGain geeft elk nummer zijn eigen niveau"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"De samplefrequentie blijft gelijk"</string>
+    <string name="sound_test_why_silent" formatted="false">"Er komt geen geluid door"</string>
+    <string name="sound_test_why_time" formatted="false">"Dit apparaat was te traag om het op tijd te meten"</string>
+    <string name="sound_test_copy" formatted="false">"Resultaten kopiëren"</string>
+    <string name="sound_test_copied" formatted="false">"Resultaten gekopieerd"</string>
+    <string name="sound_test_float" formatted="false">"32-bits drijvende komma"</string>
+</resources>

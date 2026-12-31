@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"Последние 3 секунды"</string>
+    <string name="live_loudness_song">"Эта песня, измерено %1$s"</string>
+    <string name="live_loudness_watch">"С момента открытия, измерено %1$s"</string>
+    <string name="live_loudness_hand">"С начала нового отсчёта, измерено %1$s"</string>
+    <string name="live_loudness_with_volume" formatted="false">"Измерено после обработки и громкости."</string>
+    <string name="live_loudness_before_volume" formatted="false">"Измерено после обработки, до регулировки громкости."</string>
+    <string name="live_loudness_untouched" formatted="false">"Побитово точный вывод: измерено так, как записано в файле."</string>
+    <string name="live_loudness_idle" formatted="false">"Сейчас на этом устройстве ничего не играет, поэтому измерять нечего."</string>
+    <string name="live_loudness_unavailable" formatted="false">"Здесь громкость измерить нельзя. Aurora не видит отсчёты при прямом USB, DSD, трансляции, миксе или более чем двух каналах."</string>
+    <string name="live_loudness_restart" formatted="false">"Начать заново"</string>
+    <string name="live_loudness_explain" formatted="false">"Объяснить значения"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"Скрыть объяснения"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"LUFS показывает громкость так, как её слышат люди. Чем ближе к 0, тем громче."</string>
+    <string name="live_loudness_now" formatted="false">"Прямо сейчас"</string>
+    <string name="live_loudness_now_about" formatted="false">"Последние 0,4 секунды."</string>
+    <string name="live_loudness_average" formatted="false">"В среднем"</string>
+    <string name="live_loudness_average_about" formatted="false">"Всё измеренное до сих пор. Тишина и очень тихие места не учитываются."</string>
+    <string name="live_loudness_source" formatted="false">"В среднем до обработки"</string>
+    <string name="live_loudness_source_about" formatted="false">"То же для песни после декодирования, до выравнивания уровня и эффектов."</string>
+    <string name="live_loudness_range" formatted="false">"Диапазон громкости"</string>
+    <string name="live_loudness_range_about" formatted="false">"Насколько тихие места отличаются от громких. Значение устанавливается примерно за минуту."</string>
+    <string name="live_loudness_peak" formatted="false">"Истинный пик"</string>
+    <string name="live_loudness_peak_about" formatted="false">"Самая высокая точка волны до сих пор, в том числе между двумя отсчётами. Выше 0\u00a0dBTP звук может искажаться."</string>
+    <string name="live_loudness_ratio" formatted="false">"Пик относительно громкости"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"Насколько самый высокий пик выше среднего. Маленькое число означает сильно сжатую музыку."</string>
+    <string name="live_loudness_correlation" formatted="false">"Корреляция стерео"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"+1: левый и правый каналы одинаковы. 0: между ними нет ничего общего. Ниже 0: в моно часть звука теряется."</string>
+    <string name="live_loudness_system_effects" formatted="false">"Системные эффекты включены. Android применяет их уже после этого, поэтому в этих значениях их нет."</string>
+    <string name="live_loudness_mix" formatted="false">"Громкость микса измерить нельзя."</string>
+</resources>

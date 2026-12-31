@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"내 설정 테스트"</string>
+    <string name="sound_test_intro" formatted="false">"Aurora가 테스트 음을 사운드 설정에 통과시켜 나오는 소리를 측정합니다. 아무 소리도 들리지 않고 음악은 계속 재생됩니다."</string>
+    <string name="sound_test_start" formatted="false">"테스트 시작"</string>
+    <string name="sound_test_again" formatted="false">"다시 테스트"</string>
+    <string name="sound_test_running" formatted="false">"테스트 중…"</string>
+    <string name="sound_test_failed">"테스트를 실행할 수 없습니다. %1$s"</string>
+    <string name="sound_test_formats">"%1$s에서 %2$s로 테스트함"</string>
+    <string name="sound_test_assumed" formatted="false">"재생 중인 음악이 없어 일반적인 형식을 사용했습니다. 노래를 재생하고 다시 테스트하면 그 형식을 사용합니다."</string>
+    <string name="sound_test_unknown" formatted="false">"지금 재생 중인 소리의 형식을 알 수 없어 일반적인 형식을 사용했습니다."</string>
+    <string name="sound_test_bypassed" formatted="false">"사용 중인 출력은 이 사운드 설정 없이 노래를 재생합니다. 테스트는 다른 출력에서의 동작을 보여 줍니다."</string>
+    <string name="sound_test_scope" formatted="false">"출력까지 Aurora가 처리하는 부분만 다루며 드라이버, DAC, 헤드폰은 포함하지 않습니다. ReplayGain, 재생 속도, 페이드도 제외됩니다."</string>
+    <string name="sound_test_exact_yes" formatted="false">"모든 테스트 샘플이 비트 단위로 그대로 나왔습니다"</string>
+    <string name="sound_test_exact_no" formatted="false">"샘플이 중간에 바뀝니다"</string>
+    <string name="sound_test_change_rate" formatted="false">"샘플 레이트가 바뀝니다"</string>
+    <string name="sound_test_change_effects" formatted="false">"사운드 효과가 켜져 있습니다"</string>
+    <string name="sound_test_change_volume" formatted="false">"볼륨이 낮춰져 있습니다"</string>
+    <string name="sound_test_change_depth" formatted="false">"샘플이 출력에 맞게 반올림됩니다"</string>
+    <string name="sound_test_flat">"%1$s 이내로 평탄함"</string>
+    <string name="sound_test_shaped">"소리가 조정됩니다(%1$s ~ %2$s)"</string>
+    <string name="sound_test_peak_fits" formatted="false">"큰 테스트 음에서도 클리핑 없음"</string>
+    <string name="sound_test_peak_now" formatted="false">"이 볼륨에서는 큰 테스트 음에서도 클리핑 없음"</string>
+    <string name="sound_test_peak_over">"소리가 큰 노래는 클리핑될 수 있습니다. 피크가 풀스케일을 %1$s 넘습니다"</string>
+    <string name="sound_test_peak_full">"이 볼륨에서는 클리핑이 없지만, 최대 볼륨에서는 피크가 풀스케일을 %1$s 넘습니다"</string>
+    <string name="sound_test_tone_far">"왜곡 %1$s, 들을 수 있는 수준보다 훨씬 낮음"</string>
+    <string name="sound_test_tone_low">"왜곡 %1$s, 매우 낮음"</string>
+    <string name="sound_test_tone_heard">"왜곡 %1$s, 들릴 수 있음"</string>
+    <string name="sound_test_tone_none" formatted="false">"노이즈보다 큰 왜곡 없음"</string>
+    <string name="sound_test_noise_none" formatted="false">"무음일 때 노이즈가 전혀 없음"</string>
+    <string name="sound_test_noise_low">"노이즈 %1$s, 너무 작아 들리지 않음"</string>
+    <string name="sound_test_noise_heard">"노이즈 %1$s, 큰 볼륨의 무음 구간에서 들릴 수 있음"</string>
+    <string name="sound_test_fast">"이 기기에서 충분히 빠르며 재생 시간의 %1$s를 사용합니다"</string>
+    <string name="sound_test_slow">"이 기기의 한계에 가까우며 재생 시간의 %1$s를 사용해 소리가 끊길 수 있습니다"</string>
+    <string name="sound_test_numbers" formatted="false">"정확한 수치"</string>
+    <string name="sound_test_against" formatted="false">"1 kHz 기준"</string>
+    <string name="sound_test_gain" formatted="false">"1 kHz에서의 게인"</string>
+    <string name="sound_test_tone">"왜곡과 노이즈, %1$s 음"</string>
+    <string name="sound_test_noise" formatted="false">"무음일 때 노이즈"</string>
+    <string name="sound_test_noise_ear" formatted="false">"귀에 들리는 노이즈"</string>
+    <string name="sound_test_peak" formatted="false">"큰 테스트 음의 최대 피크"</string>
+    <string name="sound_test_rate_down">"%1$s 위의 음에서 남은 양"</string>
+    <string name="sound_test_rate_up">"%1$s 위의 거울상"</string>
+    <string name="sound_test_rate" formatted="false">"샘플 레이트 변환"</string>
+    <string name="sound_test_exact" formatted="false">"비트 단위 일치"</string>
+    <string name="sound_test_time" formatted="false">"처리 시간"</string>
+    <string name="sound_test_time_value">"재생 시간의 %1$s"</string>
+    <string name="sound_test_sides">"왼쪽 %1$s, 오른쪽 %2$s"</string>
+    <string name="sound_test_why_system" formatted="false">"시스템 이퀄라이저가 켜져 있어 Aurora가 측정할 수 없습니다"</string>
+    <string name="sound_test_why_level" formatted="false">"소리에 따라 볼륨을 바꾸는 효과가 있어 숫자 하나로는 오해를 줄 수 있습니다"</string>
+    <string name="sound_test_why_adds" formatted="false">"일부러 소리를 더하는 효과가 있습니다"</string>
+    <string name="sound_test_why_moves" formatted="false">"소리를 계속 바꾸는 효과가 있습니다"</string>
+    <string name="sound_test_why_rings" formatted="false">"리버브나 에코가 계속 울려 숫자 하나로는 오해를 줄 수 있습니다"</string>
+    <string name="sound_test_why_volume" formatted="false">"라우드니스는 볼륨을 따라가므로 숫자는 한 볼륨에서만 맞습니다"</string>
+    <string name="sound_test_why_mixes" formatted="false">"왼쪽과 오른쪽이 섞입니다"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"ReplayGain이 노래마다 다른 레벨을 적용합니다"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"샘플 레이트가 그대로입니다"</string>
+    <string name="sound_test_why_silent" formatted="false">"소리가 나오지 않습니다"</string>
+    <string name="sound_test_why_time" formatted="false">"이 기기가 느려 제시간에 측정하지 못했습니다"</string>
+    <string name="sound_test_copy" formatted="false">"결과 복사"</string>
+    <string name="sound_test_copied" formatted="false">"결과를 복사했습니다"</string>
+    <string name="sound_test_float" formatted="false">"32비트 부동 소수점"</string>
+</resources>

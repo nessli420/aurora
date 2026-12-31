@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"3 detik terakhir"</string>
+    <string name="live_loudness_song">"Lagu ini, %1$s terukur"</string>
+    <string name="live_loudness_watch">"Sejak kamu membuka ini, %1$s terukur"</string>
+    <string name="live_loudness_hand">"Sejak kamu mulai ulang, %1$s terukur"</string>
+    <string name="live_loudness_with_volume" formatted="false">"Diukur setelah pemrosesan dan volume."</string>
+    <string name="live_loudness_before_volume" formatted="false">"Diukur setelah pemrosesan, sebelum volume."</string>
+    <string name="live_loudness_untouched" formatted="false">"Keluaran bit-perfect: diukur sesuai isi file."</string>
+    <string name="live_loudness_idle" formatted="false">"Tidak ada yang diputar di perangkat ini sekarang, jadi tidak ada kenyaringan untuk diukur."</string>
+    <string name="live_loudness_unavailable" formatted="false">"Kenyaringan tidak dapat diukur di sini. Aurora tidak melihat sampel pada USB langsung, DSD, transmisi, mix, atau lebih dari dua kanal."</string>
+    <string name="live_loudness_restart" formatted="false">"Mulai ulang"</string>
+    <string name="live_loudness_explain" formatted="false">"Jelaskan nilainya"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"Sembunyikan penjelasan"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"LUFS adalah kenyaringan seperti yang didengar manusia. Makin dekat ke 0, makin nyaring."</string>
+    <string name="live_loudness_now" formatted="false">"Saat ini"</string>
+    <string name="live_loudness_now_about" formatted="false">"0,4 detik terakhir."</string>
+    <string name="live_loudness_average" formatted="false">"Rata-rata"</string>
+    <string name="live_loudness_average_about" formatted="false">"Semua yang terukur sejauh ini. Hening dan bagian yang sangat pelan tidak dihitung."</string>
+    <string name="live_loudness_source" formatted="false">"Rata-rata sebelum pemrosesan"</string>
+    <string name="live_loudness_source_about" formatted="false">"Nilai yang sama untuk lagu setelah didekode, sebelum penyesuaian level dan efek."</string>
+    <string name="live_loudness_range" formatted="false">"Rentang kenyaringan"</string>
+    <string name="live_loudness_range_about" formatted="false">"Seberapa jauh jarak bagian pelan dan bagian nyaring. Perlu sekitar satu menit sampai stabil."</string>
+    <string name="live_loudness_peak" formatted="false">"Puncak sebenarnya"</string>
+    <string name="live_loudness_peak_about" formatted="false">"Titik tertinggi gelombang sejauh ini, juga di antara dua sampel. Di atas 0\u00a0dBTP suara bisa terdistorsi."</string>
+    <string name="live_loudness_ratio" formatted="false">"Puncak terhadap kenyaringan"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"Seberapa jauh puncak tertinggi berada di atas rata-rata. Angka kecil berarti musik sangat terkompresi."</string>
+    <string name="live_loudness_correlation" formatted="false">"Korelasi stereo"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"+1: kiri dan kanan sama. 0: tidak ada kesamaan. Di bawah 0: sebagian suara hilang dalam mono."</string>
+    <string name="live_loudness_system_effects" formatted="false">"Efek sistem aktif. Android menerapkannya setelah titik ini, jadi efek itu tidak termasuk dalam nilai ini."</string>
+    <string name="live_loudness_mix" formatted="false">"Kenyaringan mix tidak dapat diukur."</string>
+</resources>

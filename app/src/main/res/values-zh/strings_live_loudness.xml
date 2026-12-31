@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_loudness_short" formatted="false">"最近 3 秒"</string>
+    <string name="live_loudness_song">"这首歌，已测量 %1$s"</string>
+    <string name="live_loudness_watch">"打开以来，已测量 %1$s"</string>
+    <string name="live_loudness_hand">"重新开始以来，已测量 %1$s"</string>
+    <string name="live_loudness_with_volume" formatted="false">"在处理和音量调节之后测量。"</string>
+    <string name="live_loudness_before_volume" formatted="false">"在处理之后、音量调节之前测量。"</string>
+    <string name="live_loudness_untouched" formatted="false">"比特完美输出：按文件原样测量。"</string>
+    <string name="live_loudness_idle" formatted="false">"此设备现在没有播放任何内容，因此没有响度可测量。"</string>
+    <string name="live_loudness_unavailable" formatted="false">"此处无法测量响度。使用直接 USB、DSD、投放、混音或超过两个声道时，Aurora 看不到采样。"</string>
+    <string name="live_loudness_restart" formatted="false">"重新开始"</string>
+    <string name="live_loudness_explain" formatted="false">"解释这些数值"</string>
+    <string name="live_loudness_explain_hide" formatted="false">"隐藏解释"</string>
+    <string name="live_loudness_lufs_about" formatted="false">"LUFS 是按人耳感受计算的响度。越接近 0 越响。"</string>
+    <string name="live_loudness_now" formatted="false">"此刻"</string>
+    <string name="live_loudness_now_about" formatted="false">"最近 0.4 秒。"</string>
+    <string name="live_loudness_average" formatted="false">"平均"</string>
+    <string name="live_loudness_average_about" formatted="false">"到目前为止测量的全部内容。静音和非常轻的部分不计入。"</string>
+    <string name="live_loudness_source" formatted="false">"处理前的平均"</string>
+    <string name="live_loudness_source_about" formatted="false">"对刚解码的歌曲测得的同一数值，在电平调整和效果之前。"</string>
+    <string name="live_loudness_range" formatted="false">"响度范围"</string>
+    <string name="live_loudness_range_about" formatted="false">"轻的部分与响的部分相差多少。大约一分钟后才会稳定。"</string>
+    <string name="live_loudness_peak" formatted="false">"真峰值"</string>
+    <string name="live_loudness_peak_about" formatted="false">"到目前为止波形的最高点，包括两个采样之间。超过 0\u00a0dBTP 时声音可能失真。"</string>
+    <string name="live_loudness_ratio" formatted="false">"峰值与响度之差"</string>
+    <string name="live_loudness_ratio_about" formatted="false">"最高峰值比平均高出多少。数字小表示音乐压缩得很厉害。"</string>
+    <string name="live_loudness_correlation" formatted="false">"立体声相关性"</string>
+    <string name="live_loudness_correlation_about" formatted="false">"+1：左右相同。0：毫无共同之处。低于 0：在单声道中会丢失部分声音。"</string>
+    <string name="live_loudness_system_effects" formatted="false">"系统效果已开启。Android 在此之后才应用它们，因此这些数值不包含系统效果。"</string>
+    <string name="live_loudness_mix" formatted="false">"无法测量混音的响度。"</string>
+</resources>

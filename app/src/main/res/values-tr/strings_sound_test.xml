@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_test_title" formatted="false">"Ayarlarımı test et"</string>
+    <string name="sound_test_intro" formatted="false">"Aurora test seslerini ses ayarlarından geçirir ve ne çıktığını ölçer. Hiçbir şey duymazsın, müziğin çalmaya devam eder."</string>
+    <string name="sound_test_start" formatted="false">"Testi başlat"</string>
+    <string name="sound_test_again" formatted="false">"Yeniden test et"</string>
+    <string name="sound_test_running" formatted="false">"Test ediliyor…"</string>
+    <string name="sound_test_failed">"Test yapılamadı. %1$s"</string>
+    <string name="sound_test_formats">"Test edilen biçim: %1$s girişten %2$s çıkışa"</string>
+    <string name="sound_test_assumed" formatted="false">"Hiçbir şey çalmıyordu, bu yüzden yaygın bir biçim kullanıldı. Bir şarkı çal ve onun biçimini kullanmak için yeniden test et."</string>
+    <string name="sound_test_unknown" formatted="false">"Şu anda çalanın biçimi bilinmiyor, bu yüzden yaygın bir biçim kullanıldı."</string>
+    <string name="sound_test_bypassed" formatted="false">"Kullanılan çıkış şarkıları bu ses ayarları olmadan çalar. Test, diğer çıkışlarda ne yaptıklarını gösterir."</string>
+    <string name="sound_test_scope" formatted="false">"Bu, Aurora\'nın çıkışa kadar olan kısmını kapsar; sürücüyü, DAC\'ı veya kulaklığını kapsamaz. ReplayGain, çalma hızı ve geçişler dahil değildir."</string>
+    <string name="sound_test_exact_yes" formatted="false">"Her test örneği bit bit aynı çıktı"</string>
+    <string name="sound_test_exact_no" formatted="false">"Örnekler yolda değişiyor"</string>
+    <string name="sound_test_change_rate" formatted="false">"Örnekleme hızı değişiyor"</string>
+    <string name="sound_test_change_effects" formatted="false">"Ses efektleri açık"</string>
+    <string name="sound_test_change_volume" formatted="false">"Ses kısılmış"</string>
+    <string name="sound_test_change_depth" formatted="false">"Örnekler çıkış için yuvarlanıyor"</string>
+    <string name="sound_test_flat">"%1$s içinde düz"</string>
+    <string name="sound_test_shaped">"Ses şekillendiriliyor, %1$s ile %2$s arası"</string>
+    <string name="sound_test_peak_fits" formatted="false">"Yüksek test sesinde bile kırpılma yok"</string>
+    <string name="sound_test_peak_now" formatted="false">"Bu ses seviyesinde yüksek test sesinde bile kırpılma yok"</string>
+    <string name="sound_test_peak_over">"Yüksek sesli şarkılar kırpılabilir, tepeler tam ölçeği %1$s aşıyor"</string>
+    <string name="sound_test_peak_full">"Bu ses seviyesinde kırpılma yok, ama tam ses seviyesinde tepeler tam ölçeği %1$s aşıyor"</string>
+    <string name="sound_test_tone_far">"Bozulma %1$s, duyabileceğinin çok altında"</string>
+    <string name="sound_test_tone_low">"Bozulma %1$s, çok düşük"</string>
+    <string name="sound_test_tone_heard">"Bozulma %1$s, duyabilirsin"</string>
+    <string name="sound_test_tone_none" formatted="false">"Gürültünün üzerinde bozulma yok"</string>
+    <string name="sound_test_noise_none" formatted="false">"Sessizlikte hiç gürültü yok"</string>
+    <string name="sound_test_noise_low">"Gürültü %1$s, duyulamayacak kadar az"</string>
+    <string name="sound_test_noise_heard">"Gürültü %1$s, sessizlikte yüksek seste duyulabilir"</string>
+    <string name="sound_test_fast">"Bu cihaz için yeterince hızlı, çalma süresine oranı %1$s"</string>
+    <string name="sound_test_slow">"Bu cihazın sınırına yakın, çalma süresine oranı %1$s, ses takılabilir"</string>
+    <string name="sound_test_numbers" formatted="false">"Kesin değerler"</string>
+    <string name="sound_test_against" formatted="false">"1 kHz ile karşılaştırma"</string>
+    <string name="sound_test_gain" formatted="false">"1 kHz\'de kazanç"</string>
+    <string name="sound_test_tone">"Bozulma ve gürültü, %1$s ton"</string>
+    <string name="sound_test_noise" formatted="false">"Sessizlikte gürültü"</string>
+    <string name="sound_test_noise_ear" formatted="false">"Kulağın duyduğu haliyle gürültü"</string>
+    <string name="sound_test_peak" formatted="false">"Yüksek test sesinin en yüksek tepesi"</string>
+    <string name="sound_test_rate_down">"%1$s üzerindeki tonlardan kalan"</string>
+    <string name="sound_test_rate_up">"%1$s üzerindeki ayna görüntüleri"</string>
+    <string name="sound_test_rate" formatted="false">"Örnekleme hızı değişimi"</string>
+    <string name="sound_test_exact" formatted="false">"Bit bit aynı"</string>
+    <string name="sound_test_time" formatted="false">"İşlem süresi"</string>
+    <string name="sound_test_time_value">"Çalma süresine oranı %1$s"</string>
+    <string name="sound_test_sides">"Sol %1$s, sağ %2$s"</string>
+    <string name="sound_test_why_system" formatted="false">"Sistem ekolayzeri açık ve Aurora onu ölçemiyor"</string>
+    <string name="sound_test_why_level" formatted="false">"Bir efekt sesin seviyesini sesle birlikte değiştiriyor, tek bir sayı yanıltırdı"</string>
+    <string name="sound_test_why_adds" formatted="false">"Bir efekt bilerek ses ekliyor"</string>
+    <string name="sound_test_why_moves" formatted="false">"Bir efekt sesi sürekli değiştiriyor"</string>
+    <string name="sound_test_why_rings" formatted="false">"Yankı sürüyor, tek bir sayı yanıltırdı"</string>
+    <string name="sound_test_why_volume" formatted="false">"Loudness ses düzeyini izliyor, bir sayı yalnızca tek bir düzey için geçerli olurdu"</string>
+    <string name="sound_test_why_mixes" formatted="false">"Sol ve sağ karıştırılıyor"</string>
+    <string name="sound_test_why_replaygain" formatted="false">"ReplayGain her şarkıya kendi seviyesini verir"</string>
+    <string name="sound_test_why_same_rate" formatted="false">"Örnekleme hızı aynı kalıyor"</string>
+    <string name="sound_test_why_silent" formatted="false">"Hiç ses geçmiyor"</string>
+    <string name="sound_test_why_time" formatted="false">"Bu cihaz bunu zamanında ölçemeyecek kadar yavaştı"</string>
+    <string name="sound_test_copy" formatted="false">"Sonuçları kopyala"</string>
+    <string name="sound_test_copied" formatted="false">"Sonuçlar kopyalandı"</string>
+    <string name="sound_test_float" formatted="false">"32 bit kayan nokta"</string>
+</resources>
