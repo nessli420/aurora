@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"Fondu enchaîné de %1$s s"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"Crête d\'échantillon et RMS, avant le volume de sortie et les effets Android. Les fenêtres de niveau sont indépendantes ; les spectres appariés correspondent aux horodatages PCM. Les compteurs pleine échelle sont remis à zéro lors d\'un déplacement ou d\'un changement de format. Il ne s\'agit pas de mesures true-peak, de loudness ou acoustiques."</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"Contrôle de la crête d\'échantillon avec attaque et relâchement"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"Garde chaque crête sous le plafond, même entre les échantillons"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"Préservation des échantillons inconnue"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"Fréquence d\'échantillonnage"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"Échantillons modifiés"</string>

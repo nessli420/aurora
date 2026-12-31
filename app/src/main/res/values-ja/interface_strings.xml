@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"%1$s 秒のクロスフェード"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"出力音量と Android エフェクトの前のサンプルピークと RMS です。レベル区間はそれぞれ独立しており、ペアのスペクトラムは PCM のタイムスタンプと一致します。フルスケールのカウントはシークや形式の変更でリセットされます。これらはトゥルーピーク、ラウドネス、音響の測定値ではありません。"</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"アタックとリリースによるサンプルピーク制御"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"サンプル間も含め、すべてのピークを上限以下に抑えます"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"サンプル保持は不明"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"サンプルレート"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"サンプル変更あり"</string>

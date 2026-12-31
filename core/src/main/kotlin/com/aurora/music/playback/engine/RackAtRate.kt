@@ -67,7 +67,7 @@ internal class RackAtRate(saved: ProcessingRack, private val rate: Int, private 
 
     private fun delaySamples(node: ProcessingRackNode): Long = if (!node.runs) 0L else when (node.kind) {
         RackNodeKind.SPACE -> (node.space ?: RackSpace()).let {
-            (it.timeMs / 1000 * rate * 2 + rate * .35).toLong() + if (it.mode == RackSpaceMode.REVERB) ReverbKernel.storageSamples(rate) else 0L
+            if (it.mode == RackSpaceMode.REVERB) ReverbKernel.storageSamples(rate) else (it.timeMs / 1000 * rate * 2).toLong()
         }
         RackNodeKind.MODULATION -> (rate * .12).toLong()
         else -> 0L

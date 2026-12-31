@@ -174,7 +174,7 @@ fun ProcessingRackScreen(contentPadding: PaddingValues, signalPath: StateFlow<Si
                     decoderRate = path.decoder.format?.rateHz?.takeIf { path.active && it in 8_000..768_000 },
                     onExportEq = { exportEq = edited },
                     onRouting = { routingTarget = edited.id }, impulseLibrary = (impulseLibrary + rackAssets).distinctBy { it.id },
-                    nodeMeter = path.nodeMeters.firstOrNull { it.id == edited.id },
+                    nodeMeter = path.liveMeter(edited.id).takeIf { current.enabled },
                     onSplitEq = if (edited.kind != RackNodeKind.LEGACY_DSP) null else ({
                         val stage = splitEqStage(edited, RackNodeKind.EQ.label())
                         change { rack -> rack.copy(nodes = rack.nodes.flatMap { node ->
@@ -485,6 +485,7 @@ private fun RackNodeEditor(node: ProcessingRackNode, totalBands: Int, rackEnable
                 SettingsGroup {
                     if (legacy) SettingsSwitchRow(title = appString(R.string.text_limiter_20fee6), checked = audio.dspLimiterEnabled,
                         onCheckedChange = { value -> changeAudio { it.copy(dspLimiterEnabled = value) } })
+                    if (!legacy || audio.dspLimiterEnabled) DynamicGainMeter(nodeMeter?.changeDb, appString(R.string.text_gain_reduction_692931))
                     RackDbSlider(appString(R.string.text_limiter_ceiling_b7d8bd), audio.dspLimiterCeilingDb, -6f..0f) { value -> changeAudio { it.copy(dspLimiterCeilingDb = value) } }
                     RackDescription(appString(R.string.text_place_a_limiter_last_to_protect_the_final_output_b017dd))
                 }

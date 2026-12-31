@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"%1$s s Überblendung"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"Sample-Spitze und RMS, vor der Ausgabelautstärke und den Android-Effekten. Pegelfenster sind unabhängig; gepaarte Spektren passen zu den PCM-Zeitstempeln. Zähler für Vollaussteuerung werden beim Spulen oder Formatwechsel zurückgesetzt. Dies sind keine True-Peak-, Lautheits- oder akustischen Messungen."</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"Sample-Spitzenkontrolle mit Attack und Release"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"Hält jede Spitze unter der Obergrenze, auch zwischen den Samples"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"Sample-Erhaltung unbekannt"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"Abtastrate"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"Samples verändert"</string>

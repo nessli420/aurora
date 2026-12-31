@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"Dissolvenza incrociata di %1$s s"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"Picco dei campioni e RMS, prima del volume di uscita e degli effetti Android. Le finestre di livello sono indipendenti; gli spettri accoppiati corrispondono ai timestamp PCM. I conteggi a fondo scala si azzerano con un salto o un cambio di formato. Non sono misure di true-peak, loudness o acustiche."</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"Controllo del picco dei campioni con attacco e rilascio"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"Tiene ogni picco sotto il tetto, anche tra i campioni"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"Conservazione dei campioni sconosciuta"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"Frequenza di campionamento"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"Campioni modificati"</string>

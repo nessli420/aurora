@@ -158,7 +158,7 @@ class ProcessedUsbAudioSink(
         if (firstTimeUs == C.TIME_UNSET) return AudioSink.CURRENT_POSITION_NOT_SET
         val output = checkNotNull(evidence.output)
         val completed = transport?.status()?.completedFrames ?: 0L
-        val latencyUs = processor.engine.rackLatencyFrames * 1_000_000L / checkNotNull(current).format.sampleRate
+        val latencyUs = processor.engine.outputDelayFrames * 1_000_000L / checkNotNull(current).format.sampleRate
         val elapsed = (completed * 1_000_000L / output.sampleRate - latencyUs).coerceIn(0, processor.inputDurationUs)
         val position = firstTimeUs + elapsed
         lastPositionUs = maxOf(lastPositionUs, position)

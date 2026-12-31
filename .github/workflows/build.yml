@@ -79,7 +79,7 @@ jobs:
           cache: gradle
 
       - name: Test
-        run: bash ./gradlew --no-daemon --continue :app:testDebugUnitTest
+        run: bash ./gradlew --no-daemon --continue :app:testDebugUnitTest :decent-usb-audio-driver:testDebugUnitTest
 
       - name: Build APK
         if: ${{ !cancelled() }}
@@ -95,7 +95,9 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: android-test-reports
-          path: app/build/reports/tests
+          path: |
+            app/build/reports/tests
+            decent/decent-usb-audio-driver/build/reports/tests
 
   # signed apk, for version tags and manual runs
   android-release:

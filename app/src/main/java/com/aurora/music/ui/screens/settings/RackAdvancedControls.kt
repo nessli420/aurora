@@ -149,7 +149,7 @@ internal fun RackAdvancedControls(node: ProcessingRackNode, onEdit: ((Processing
 }
 
 @Composable
-private fun DynamicGainMeter(change: Double?, title: String) {
+internal fun DynamicGainMeter(change: Double?, title: String) {
     Column(Modifier.padding(horizontal = settingsSide(), vertical = 8.dp)) {
         Text(if (change == null) appString(R.string.text_no_active_audio_3c1032, (title)) else appString(R.string.text_1f_db_22efd4, (title)).format(change), style = MaterialTheme.typography.labelMedium)
         if (change != null) LinearProgressIndicator(progress = { (kotlin.math.abs(change) / 24).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))

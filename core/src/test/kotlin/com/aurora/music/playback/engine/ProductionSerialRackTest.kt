@@ -114,11 +114,13 @@ class ProductionSerialRackTest {
         val convolution = node("ir", RackNodeKind.CONVOLUTION)
         val limiter = node("limiter", RackNodeKind.LIMITER, AudioPrefs(dspLimiterCeilingDb = -6f))
         val impulse = ImpulseResponse(floatArrayOf(4f), floatArrayOf(4f), 48_000)
-        val source = DoubleArray(12_000 * 2) { 1.0 }
+        val source = DoubleArray(96_000 * 2) { 1.0 }
         val final = stream(ProductionSerialRack.compile(rack(convolution, limiter), 48_000, impulse), source)
         val before = stream(ProductionSerialRack.compile(rack(limiter, convolution), 48_000, impulse), source)
-        assertEquals(10.0.pow(-6.0 / 20.0), final.last(), 1e-9)
-        assertEquals(4 * 10.0.pow(-6.0 / 20.0), before.last(), 1e-9)
+        val ceiling = 10.0.pow(-6.0 / 20.0)
+        assertTrue(final.all { it <= ceiling })
+        assertEquals(ceiling, final[final.size / 2], .004)
+        assertEquals(4 * ceiling, before[before.size / 2], .016)
     }
 
     @Test fun missingImpulseIsReportedWithoutDisablingOtherRackNodes() {
@@ -331,26 +333,27 @@ class ProductionSerialRackTest {
         processor.reset()
     }
 
-    @Test fun firstLiveRackEnableDrainsLegacyPartialConvolutionWithoutCallingTrackEos() {
+    @Test fun aRackTakesOverFromTheStandardConvolutionWithoutLosingAFrame() {
         val processor = PrecisionBlockProcessor().apply { convolutionEnabled = true }
         processor.setImpulse(ImpulseResponse(floatArrayOf(1f), floatArrayOf(1f), 48_000), 0f)
         processor.configure(48_000)
         await { processor.preparationState == ConvolutionPreparationState.READY }
-        assertTrue(processor.queueInput(block(DoubleArray(97 * 2) { .25 }, 0)))
-        assertNull(processor.getOutput())
+        val levels = ArrayList<Double>()
+        fun drain() { while (true) { val b = processor.getOutput() ?: break; repeat(b.frameCount) { levels += b.samples[it * 2] } } }
+        fun play(first: Int, blocks: Int) = repeat(blocks) { index ->
+            await { drain(); processor.queueInput(block(DoubleArray(97 * 2) { .25 }, (first + index) * 97L)) }
+        }
+        play(0, 1); drain()
+        assertEquals("a part of a block waits", 0, levels.size)
         processor.updateRack(rack(node("gain", RackNodeKind.GAIN, AudioPrefs(dspPreampDb = -6f))))
         await { processor.preparationState == ConvolutionPreparationState.READY }
-        val next = block(DoubleArray(128 * 2) { .25 }, 97)
-        assertFalse(processor.queueInput(next))
-        val oldOutput = requireNotNull(processor.getOutput())
-        assertEquals(97, oldOutput.frameCount)
-        repeat(oldOutput.sampleCount) { assertEquals(.25, oldOutput.samples[it], 1e-12) }
-        assertTrue(processor.queueInput(next))
-        val newOutput = requireNotNull(processor.getOutput())
-        assertEquals(128, newOutput.frameCount)
-        assertEquals(.25 * 10.0.pow(-6.0 / 20.0), newOutput.samples[0], 1e-12)
+        play(1, 60)
         processor.queueEndOfStream()
-        await { processor.getOutput(); processor.isEnded }
+        await { drain(); processor.isEnded }
+        assertEquals(61 * 97, levels.size)
+        assertEquals(.25, levels.first(), 1e-12)
+        assertEquals(.25 * 10.0.pow(-6.0 / 20.0), levels.last(), 1e-12)
+        for (i in 1 until levels.size) assertTrue(levels[i] <= levels[i - 1] + 1e-12)
         processor.reset()
     }
 

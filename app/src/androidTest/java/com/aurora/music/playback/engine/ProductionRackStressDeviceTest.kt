@@ -81,7 +81,9 @@ class ProductionRackStressDeviceTest {
         waveform.copyInto(block.samples, endIndex = block.sampleCount)
         submit(engine, block, observed); submitted += 97
         finish(engine, observed)
-        val expectedTailFrames = engine.rackTailFrames
+        // what a graph gives before the first real frame is left out
+        val lead = engine.rackLatencyFrames
+        val expectedTailFrames = engine.rackTailFrames - lead
         assertEquals("Accepted input plus the exact convolution tail", submitted + expectedTailFrames, observed.frames)
         assertTrue(engine.rackActive)
         assertTrue(engine.convolutionProcessingActive)
@@ -95,13 +97,13 @@ class ProductionRackStressDeviceTest {
         block.begin(97, 0, 0); block.samples.fill(0.0)
         submit(engine, block, afterSeek); finish(engine, afterSeek)
         assertEquals(97L + expectedTailFrames, afterSeek.frames)
-        assertArrayEquals(freshSilence(graph, impulse, rate, 97), afterSeek.captured, 0.0)
+        assertArrayEquals(freshSilence(graph, impulse, rate, 97).drop(lead * 2).toDoubleArray(), afterSeek.captured, 0.0)
         engine.reset(); engine.configure(rate); awaitReady(engine)
         val afterReset = Observed(17 + expectedTailFrames)
         block.begin(17, 0, 0); block.samples.fill(0.0)
         submit(engine, block, afterReset); finish(engine, afterReset)
         assertEquals(17L + expectedTailFrames, afterReset.frames)
-        assertArrayEquals(freshSilence(graph, impulse, rate, 17), afterReset.captured, 0.0)
+        assertArrayEquals(freshSilence(graph, impulse, rate, 17).drop(lead * 2).toDoubleArray(), afterReset.captured, 0.0)
         engine.reset()
 
         val sorted = timings.copyOf(measurements).apply { sort() }

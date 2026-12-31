@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"%1$s सेकंड क्रॉसफ़ेड"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"सैंपल पीक और RMS, आउटपुट वॉल्यूम और Android इफ़ेक्ट से पहले। लेवल विंडो स्वतंत्र हैं; जोड़ीदार स्पेक्ट्रम PCM टाइमस्टैम्प से मेल खाते हैं। फ़ुल-स्केल काउंट सीक या फ़ॉर्मैट बदलने पर रीसेट होते हैं। ये ट्रू-पीक, लाउडनेस या ध्वनिक माप नहीं हैं।"</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"अटैक और रिलीज़ के साथ सैंपल पीक कंट्रोल"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"हर पीक को सीलिंग के नीचे रखता है, सैंपलों के बीच भी"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"सैंपल संरक्षण अज्ञात"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"सैंपल रेट"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"सैंपल बदले गए"</string>

@@ -69,6 +69,25 @@ class PrecisionAudioSinkTest {
         assertTrue(framesBefore(format(1)) > 4_800 + 48_000)
     }
 
+    @Test fun theLimiterLeavesNoGapBetweenTracks() {
+        val output = Output()
+        val sink = sink(output, limited())
+        fun tone(from: Int) = IntArray(5_001 * 2) { (4_000_000 * kotlin.math.sin((from + it / 2) * .02)).toInt() }
+        sink.configure(format(2), 0, null)
+        feed(sink, tone(0))
+        sink.configure(format(2), 0, null)
+        feed(sink, tone(5_001))
+        val until = System.nanoTime() + 60_000_000_000L
+        while (!sink.isEnded) { sink.playToEndOfStream(); assertTrue(System.nanoTime() < until) }
+        assertEquals("the first track keeps its length", 5_001, output.framesBefore)
+        val second = output.floats()
+        assertEquals(5_001 * 2, second.size)
+        tone(5_001).forEachIndexed { i, value -> assertEquals("$i", value / 8_388_608f, second[i], 1e-6f) }
+        sink.reset()
+    }
+
+    private fun limited() = PrecisionBlockProcessor().apply { update(DspParams(limiterEnabled = true, limiterCeilingDb = -1f)); enabled = true }
+
     private fun sink(output: Output, processor: PrecisionBlockProcessor) = PrecisionAudioSink(output.sink, processor, PcmLevelMeter())
 
     private fun format(channels: Int) = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW).setSampleRate(48_000)
@@ -86,8 +105,8 @@ class PrecisionAudioSinkTest {
             values.forEach { put(it.toByte()); put((it shr 8).toByte()); put((it shr 16).toByte()) }
             flip()
         }
-        var calls = 0
-        while (!sink.handleBuffer(input, 0, 1)) assertTrue(calls++ < 1_000)
+        val until = System.nanoTime() + 60_000_000_000L
+        while (!sink.handleBuffer(input, 0, 1)) assertTrue(System.nanoTime() < until)
     }
 
     private class Output {

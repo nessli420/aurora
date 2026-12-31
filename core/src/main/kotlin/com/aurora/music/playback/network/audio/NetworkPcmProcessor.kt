@@ -28,6 +28,8 @@ class NetworkPcmProcessor(
     private var padding = encoderPadding
     private var passed = 0L
     private var ended = false
+    // what a graph gives while it still looks ahead is no part of the track
+    private var lead = graph.latencyFrames
     var sourceFrames: Long = 0; private set
     /** The rest of the source can't change the result any more. */
     val complete: Boolean get() = passed > clip.last && padding == 0
@@ -86,6 +88,15 @@ class NetworkPcmProcessor(
         while (true) {
             checkCancelled()
             val output = graph.getOutput() ?: break
+            progressed = true
+            if (lead > 0) {
+                val dropped = minOf(lead, output.frameCount)
+                lead -= dropped
+                val left = output.frameCount - dropped
+                if (left == 0) continue
+                System.arraycopy(output.samples, dropped * 2, output.samples, 0, left * 2)
+                output.begin(left)
+            }
             val converter = resampler
             if (converter == null) writer.write(output, outputGain)
             else {
@@ -98,7 +109,6 @@ class NetworkPcmProcessor(
                     check(accepted > 0 || emitted) { "Network resampling stalled." }
                 }
             }
-            progressed = true
         }
         return progressed
     }

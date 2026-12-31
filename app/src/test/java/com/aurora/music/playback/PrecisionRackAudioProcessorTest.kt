@@ -42,6 +42,26 @@ class PrecisionRackAudioProcessorTest {
         assertEquals(listOf("ending", "configure"), configure(48_000, C.ENCODING_PCM_24BIT))
     }
 
+    @Test fun theLimiterLeavesNoGapBetweenTracks() {
+        val processor = PrecisionRackAudioProcessor().apply {
+            engine.update(DspParams(limiterEnabled = true, limiterCeilingDb = -1f)); engine.enabled = true
+        }
+        val heard = ArrayList<Short>()
+        val expected = ArrayList<Short>()
+        val until = System.nanoTime() + 10_000_000_000L
+        fun drain() { val output = processor.output.order(ByteOrder.LITTLE_ENDIAN); while (output.hasRemaining()) heard += output.short }
+        repeat(3) { track ->
+            processor.configure(stereo); processor.flush()
+            val tone = ShortArray(3_001 * 2) { (16_000 * kotlin.math.sin((track * 3_001 + it / 2) * .02)).toInt().toShort() }
+            expected += tone.toList()
+            val input = ByteBuffer.allocateDirect(tone.size * 2).order(ByteOrder.LITTLE_ENDIAN).apply { tone.forEach(::putShort); flip() }
+            while (input.hasRemaining()) { processor.queueInput(input); drain(); assertTrue(System.nanoTime() < until) }
+            while (!processor.isEnded) { processor.queueEndOfStream(); drain(); assertTrue(System.nanoTime() < until) }
+        }
+        assertEquals(expected, heard)
+        processor.reset()
+    }
+
     private fun framesAfterTheEnd(seek: Boolean = false, before: PrecisionRackAudioProcessor.() -> Unit): Int {
         val processor = PrecisionRackAudioProcessor().apply {
             engine.reverbSettings = ReverbPrefs(enabled = true, mix = .5f, decaySec = 4f)

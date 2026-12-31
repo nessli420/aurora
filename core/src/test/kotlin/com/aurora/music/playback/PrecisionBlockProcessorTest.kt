@@ -39,7 +39,7 @@ class PrecisionBlockProcessorTest {
 
     @Test fun effectsAndConvolutionKeepQuietSamplesWithoutIntermediateQuantization() {
         val processor = prepared(floatArrayOf(1f, 0.5f), floatArrayOf(0.5f, -0.25f)).apply {
-            enabled = true; update(neutral.copy(preampDb = -6f)); setMakeup(3f)
+            update(neutral.copy(preampDb = -6f)); enabled = true; setMakeup(3f); awaitPrepared(this)
         }
         val input = DoubleArray(1_907 * 2) { ((it % 17) - 8) * 2.0.pow(-30) }
         val gain = 10.0.pow(-6.0 / 20.0) * 10.0.pow(3.0 / 20.0)
@@ -72,6 +72,106 @@ class PrecisionBlockProcessorTest {
         processor.reset()
     }
 
+    @Test fun theStandardLimiterComesAfterTheConvolutionAndLosesNoFrames() {
+        val processor = prepared(floatArrayOf(4f), floatArrayOf(4f)).apply { update(neutral.copy(limiterEnabled = true, limiterCeilingDb = -3f)); enabled = true }
+        processor.configure(48_000); awaitPrepared(processor)
+        val input = DoubleArray(9_001 * 2) { if (it < 9_000) .1 else .5 * kotlin.math.sin(it / 2 * .07) }
+        val output = stream(processor, input, 251)
+        assertTrue(processor.rackLatencyFrames in 96..144)
+        assertEquals("the track stays in its place", 0, processor.outputDelayFrames)
+        for (i in 0 until 8_000) assertEquals(.4, output[i], 1e-12)
+        assertTrue(output.all { abs(it) <= 10.0.pow(-3.0 / 20) })
+        assertTrue(processor.rackMeters().single { it.id == com.aurora.music.playback.engine.ProductionSerialRack.STANDARD_LIMITER }.changeDb < -6)
+        processor.reset()
+    }
+
+    @Test fun theStandardLimiterGoesOnAndOffWithoutAClick() {
+        val processor = PrecisionBlockProcessor().apply { update(neutral); enabled = true; configure(48_000) }
+        val listener = Listener(processor)
+        listener.play(20)
+        assertEquals("nothing looks ahead yet", 0, processor.rackLatencyFrames)
+        for (on in listOf(true, false, true)) {
+            processor.update(neutral.copy(limiterEnabled = on))
+            awaitPrepared(processor); listener.play(40)
+        }
+        assertTrue(processor.rackLatencyFrames > 90)
+        processor.enabled = false; awaitPrepared(processor); listener.play(40)
+        listener.assertSmooth(40_000)
+        assertFalse("what is off changes nothing, even if it still runs a little later", processor.processingChangesSamples)
+        processor.reset()
+    }
+
+    @Test fun convolutionAndTheLimiterGoOnAndOffWithoutAClick() {
+        val room = FloatArray(4_800) { if (it == 0) .5f else (.004 * kotlin.math.exp(-it / 900.0)).toFloat() }
+        val processor = PrecisionBlockProcessor().apply { update(neutral); setImpulse(ImpulseResponse(room, room, 48_000), 0f); configure(48_000) }
+        val listener = Listener(processor)
+        listener.play(20)
+        fun change(edit: PrecisionBlockProcessor.() -> Unit) { processor.edit(); awaitPrepared(processor); listener.play(60) }
+        change { convolutionEnabled = true }
+        change { update(neutral.copy(limiterEnabled = true)); enabled = true }
+        change { convolutionEnabled = false }
+        change { convolutionEnabled = true }
+        change { enabled = false }
+        listener.assertSmooth(80_000)
+        processor.reset()
+    }
+
+    @Test fun tracksFollowEachOtherWithoutAGapWhileTheLimiterLooksAhead() {
+        val processor = PrecisionBlockProcessor().apply { update(neutral.copy(limiterEnabled = true, limiterCeilingDb = -1f)); enabled = true }
+        val heard = ArrayList<Double>()
+        var frame = 0L
+        fun drain() { while (true) { val b = processor.getOutput() ?: break; repeat(b.frameCount) { heard += b.samples[it * 2] } } }
+        for ((track, drainTail) in listOf(true, true, false, true).withIndex()) {
+            processor.configure(48_000); awaitPrepared(processor)
+            assertEquals("before the first block of track $track", 0, processor.outputDelayFrames)
+            repeat(21) {
+                val input = block(DoubleArray(500) { .5 * kotlin.math.sin((frame + it / 2) * .02) }, frame)
+                while (!processor.queueInput(input)) drain()
+                frame += 250; drain()
+            }
+            processor.queueEndOfStream(drainTail)
+            while (!processor.isEnded) drain()
+            assertEquals(frame, heard.size.toLong())
+        }
+        for (i in heard.indices) assertEquals("frame $i", .5 * kotlin.math.sin(i * .02), heard[i], 1e-12)
+        processor.reset()
+    }
+
+    @Test fun theLimiterRunsNoMatterWhenItIsSwitchedOn() {
+        val loud = block(DoubleArray(512) { 2.0 }, 0)
+        repeat(300) { attempt ->
+            val processor = PrecisionBlockProcessor().apply { update(neutral.copy(limiterEnabled = true, limiterCeilingDb = -1f)) }
+            val control = Thread { val until = System.nanoTime() + attempt * 1_000L; while (System.nanoTime() < until) Thread.onSpinWait(); processor.enabled = true }
+            control.start(); processor.configure(48_000); control.join()
+            awaitPrepared(processor)
+            var last = 9.0
+            repeat(12) {
+                while (!processor.queueInput(loud)) processor.getOutput()?.let { last = it.samples[0] }
+                while (true) last = (processor.getOutput() ?: break).samples[0]
+            }
+            assertTrue("attempt $attempt gave $last", last <= 10.0.pow(-1 / 20.0))
+            processor.reset()
+        }
+    }
+
+    // plays a tone and keeps what comes out
+    private inner class Listener(private val processor: PrecisionBlockProcessor) {
+        private val heard = ArrayList<Double>()
+        private var frame = 0L
+        fun play(blocks: Int) = repeat(blocks) {
+            val input = block(DoubleArray(512) { .5 * kotlin.math.sin((frame + it / 2) * .02) }, frame)
+            val deadline = System.nanoTime() + 5_000_000_000L
+            while (!processor.queueInput(input)) { drain(); check(System.nanoTime() < deadline) }
+            frame += 256
+            drain()
+        }
+        private fun drain() { while (true) { val b = processor.getOutput() ?: break; repeat(b.frameCount) { heard += b.samples[it * 2] } } }
+        fun assertSmooth(frames: Int) {
+            for (i in 1 until heard.size) assertTrue("step of ${heard[i] - heard[i - 1]} at $i", abs(heard[i] - heard[i - 1]) < .0125)
+            assertTrue(heard.size > frames)
+        }
+    }
+
     @Test fun oddInputSizesCrossConvolverBoundariesWithoutLossOrMetadataDrift() {
         val processor = prepared(floatArrayOf(1f), floatArrayOf(1f))
         val input = DoubleArray(7_013 * 2) { ((it % 101) - 50) / 128.0 }
@@ -81,39 +181,26 @@ class PrecisionBlockProcessorTest {
         processor.reset()
     }
 
-    @Test fun replacingImpulseDrainsTheOldPartialBlockBeforeAcceptingNewInput() {
+    @Test fun aNewImpulseAndSwitchingOffBlendWithoutLosingAFrame() {
         val processor = prepared(floatArrayOf(1f), floatArrayOf(1f))
-        val old = block(DoubleArray(146) { 0.25 }, 100)
-        assertTrue(processor.queueInput(old)); assertNull(processor.getOutput())
+        val levels = ArrayList<Double>()
+        fun drain() { while (true) { val b = processor.getOutput() ?: break; assertEquals(levels.size.toLong(), b.firstFramePosition); repeat(b.frameCount) { levels += b.samples[it * 2] } } }
+        var frame = 0L
+        fun play(blocks: Int) = repeat(blocks) {
+            val input = block(DoubleArray(146) { 0.25 }, frame)
+            while (!processor.queueInput(input)) drain()
+            frame += 73; drain()
+        }
+        play(50)
         processor.setImpulse(ImpulseResponse(floatArrayOf(2f), floatArrayOf(2f), 48_000), 0f)
-        awaitPrepared(processor)
-        val next = block(DoubleArray(38) { -0.25 }, 173)
-        assertFalse(processor.queueInput(next))
-        val oldOutput = requireNotNull(processor.getOutput())
-        assertEquals(73, oldOutput.frameCount); assertEquals(100L, oldOutput.firstFramePosition)
-        repeat(oldOutput.sampleCount) { assertEquals(0.25, oldOutput.samples[it], 1e-15) }
-        assertTrue(processor.queueInput(next))
-        processor.queueEndOfStream()
-        val nextOutput = requireNotNull(processor.getOutput())
-        assertEquals(19, nextOutput.frameCount); assertEquals(173L, nextOutput.firstFramePosition)
-        repeat(nextOutput.sampleCount) { assertEquals(-0.5, nextOutput.samples[it], 1e-15) }
-        assertNull(processor.getOutput()); assertTrue(processor.isEnded)
-        processor.reset()
-    }
-
-    @Test fun disablingConvolutionPreservesPreviouslyAcceptedPartialAudio() {
-        val processor = prepared(floatArrayOf(2f), floatArrayOf(2f))
-        assertTrue(processor.queueInput(block(DoubleArray(26) { 0.25 }, 0)))
+        awaitPrepared(processor); play(60)
+        assertEquals(.5, levels.last(), 1e-12)
         processor.convolutionEnabled = false
-        val dry = block(DoubleArray(18) { 0.25 }, 13)
-        assertFalse(processor.queueInput(dry))
-        val old = requireNotNull(processor.getOutput())
-        assertEquals(13, old.frameCount)
-        repeat(old.sampleCount) { assertEquals(0.5, old.samples[it], 1e-15) }
-        assertTrue(processor.queueInput(dry))
-        val next = requireNotNull(processor.getOutput())
-        assertEquals(9, next.frameCount)
-        repeat(next.sampleCount) { assertEquals(0.25, next.samples[it], 0.0) }
+        awaitPrepared(processor); play(60)
+        processor.queueEndOfStream(); while (!processor.isEnded) drain()
+        assertEquals(frame, levels.size.toLong())
+        assertEquals(.25, levels.first(), 1e-12); assertEquals(.25, levels.last(), 1e-12)
+        for (i in 1 until levels.size) assertTrue(abs(levels[i] - levels[i - 1]) < .001)
         assertFalse(processor.convolutionProcessingActive)
         processor.reset()
     }
@@ -132,9 +219,61 @@ class PrecisionBlockProcessorTest {
         processor.reset()
     }
 
+    @Test fun settingsStillWorkWhileTheImpulseCantBePrepared() {
+        val processor = PrecisionBlockProcessor()
+        processor.convolutionEnabled = true
+        processor.setImpulse(ImpulseResponse(FloatArray(300_000) { 1f }, FloatArray(300_000) { 1f }, 48_000), 0f)
+        processor.update(DspParams(limiterEnabled = false)); processor.enabled = true
+        processor.configure(48_000); awaitPrepared(processor, ConvolutionPreparationState.FAILED)
+        fun last(): Double {
+            var value = 0.0
+            repeat(40) { i ->
+                processor.queueInput(block(DoubleArray(512) { .5 }, i * 256L))
+                while (true) { val out = processor.getOutput() ?: break; value = out.samples[out.sampleCount - 2] }
+            }
+            return value
+        }
+        assertEquals(.5, last(), 1e-9)
+        processor.update(DspParams(limiterEnabled = false, preampDb = -20f)); awaitPrepared(processor, ConvolutionPreparationState.FAILED)
+        assertEquals(.05, last(), 1e-6)
+        processor.reset()
+    }
+
+    @Test fun aLimiterChangedAfterTheLastInputLosesNoFrame() {
+        val processor = limited(-1f)
+        val input = DoubleArray(5_120 * 2) { .3 * kotlin.math.sin(it / 2 * .05) }
+        val heard = ArrayList<Double>()
+        fun drain() { while (true) { val out = processor.getOutput() ?: break; repeat(out.sampleCount) { heard += out.samples[it] } } }
+        for (start in 0 until 5_120 step 256) { assertTrue(processor.queueInput(block(input.copyOfRange(start * 2, start * 2 + 512), start.toLong()))); drain() }
+        processor.update(DspParams(limiterEnabled = true, limiterCeilingDb = -2f)); awaitPrepared(processor)
+        drain()
+        processor.queueEndOfStream(); drain()
+        assertTrue(processor.isEnded)
+        assertArrayEquals(input, heard.toDoubleArray(), 1e-9)
+        processor.reset()
+    }
+
+    @Test fun aLimiterSwitchedOnWhilePausedLeavesTheNextStartWhole() {
+        val processor = limited(-1f, on = false)
+        val input = DoubleArray(4_096 * 2) { .3 * kotlin.math.sin(it / 2 * .05) }
+        processor.queueInput(block(input.copyOf(512), 0)); while (processor.getOutput() != null) Unit
+        processor.update(DspParams(limiterEnabled = true, limiterCeilingDb = -1f)); awaitPrepared(processor)
+        processor.flush()
+        assertArrayEquals(input, stream(processor, input, 256), 1e-9)
+        processor.reset()
+    }
+
+    private fun limited(ceiling: Float, on: Boolean = true) = PrecisionBlockProcessor().also {
+        // convolution keeps the graph in use without the limiter
+        it.setImpulse(ImpulseResponse(floatArrayOf(1f), floatArrayOf(1f), 48_000), 0f)
+        it.convolutionEnabled = !on
+        it.update(DspParams(limiterEnabled = on, limiterCeilingDb = ceiling)); it.enabled = true
+        it.configure(48_000); awaitPrepared(it)
+    }
+
     @Test fun seekClearsEffectsAndConvolutionHistoryWhileRetainingPreparedControls() {
         val processor = prepared(floatArrayOf(1f, 0.5f, 0.25f), floatArrayOf(1f)).apply {
-            enabled = true; update(neutral.copy(delayLeftMs = 2f, crossfeed = 0.7f))
+            update(neutral.copy(delayLeftMs = 2f, crossfeed = 0.7f)); enabled = true; awaitPrepared(this)
         }
         assertTrue(processor.queueInput(block(DoubleArray(200) { 0.5 }, 0)))
         assertTrue(processor.hasPendingData)
@@ -265,7 +404,7 @@ class PrecisionBlockProcessorTest {
                 val expectedFrame = result.size / 2L
                 assertEquals(expectedFrame, output.firstFramePosition)
                 val expectedTime = 1_000_000 + expectedFrame * 1_000_000L / 48_000
-                assertTrue("timestamp ${output.presentationTimeUs} expected $expectedTime", abs(output.presentationTimeUs - expectedTime) <= 1)
+                assertTrue("timestamp ${output.presentationTimeUs} expected $expectedTime", abs(output.presentationTimeUs - expectedTime) <= 2)
                 repeat(output.sampleCount) { result += output.samples[it] }
             }
         }

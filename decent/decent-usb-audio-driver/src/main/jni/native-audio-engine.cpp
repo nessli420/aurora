@@ -742,13 +742,6 @@ static void *decodeThreadFunc(void *arg) {
 extern "C" {
 
 JNIEXPORT jlong JNICALL
-Java_com_decent_usbaudio_NativeAudioEngine_nativeCreate(
-        JNIEnv *, jobject, jstring jFilePath, jlong usbHandle) {
-    // Will be implemented after Kotlin wrapper is ready
-    return 0;
-}
-
-JNIEXPORT jlong JNICALL
 Java_com_decent_usbaudio_NativeAudioEngine_nativeCreateFromFd(
         JNIEnv *, jobject, jint fd, jlong usbHandle) {
     auto *usbCtx = reinterpret_cast<UsbAudioContext *>(usbHandle);

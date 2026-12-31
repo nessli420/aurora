@@ -1,6 +1,6 @@
 #!/bin/bash
 # Setup script for decent-media3-decoder-flac
-# Downloads the xiph/flac source code required to build libflacJNI.so
+# Downloads the xiph/flac source code the USB driver builds from
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 LIBFLAC_DIR="$SCRIPT_DIR/src/main/jni/libflac"
@@ -17,7 +17,6 @@ git clone https://github.com/xiph/flac.git --depth=1 --branch "$LIBFLAC_VERSION"
 
 if [ $? -eq 0 ]; then
     echo "Done! libflac is ready at $LIBFLAC_DIR"
-    echo "You can now build with: ./gradlew :decent-media3-decoder-flac:assembleDebug"
 else
     echo "ERROR: Failed to clone xiph/flac"
     exit 1

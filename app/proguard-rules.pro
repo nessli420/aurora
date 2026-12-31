@@ -22,6 +22,3 @@
 
 # ffmpeg renderer is only reached by DefaultRenderersFactory reflection and a miss falls back silently
 -keep class androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer { <init>(android.os.Handler, androidx.media3.exoplayer.audio.AudioRendererEventListener, androidx.media3.exoplayer.audio.AudioSink); }
-
-# jsch (decent sftp, unreachable) optional deps
--dontwarn com.sun.jna.**,org.apache.logging.log4j.**,org.slf4j.**,org.ietf.jgss.**,org.newsclub.net.unix.**,org.bouncycastle.**

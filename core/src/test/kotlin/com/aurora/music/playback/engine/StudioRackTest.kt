@@ -210,7 +210,7 @@ class StudioRackTest {
         assertEquals(0, skipped(ProductionSerialRack.compile(ProcessingRack(nodes = List(16) { node(RackNodeKind.TONE) }), 48000, null)))
         val delays = ProcessingRack(nodes = List(4) { node(RackNodeKind.SPACE).copy(space = RackSpace(timeMs = 750.0, feedback = .65)) })
         val echoes = ProductionSerialRack.compile(delays, 768000, null)
-        assertEquals(2, skipped(echoes))
+        assertEquals(1, skipped(echoes))
         assertTrue(echoes.tailFrames <= PrecisionConvolver.MAX_IR_FRAMES * 16)
         val stage = node(RackNodeKind.SPACE).copy(space = RackSpace(feedback = .5))
         assertTrue(RackHeadroomAnalyzer.analyze(ProcessingRack(nodes = listOf(stage)), rate, null).estimatedBoostDb >= 6.02)

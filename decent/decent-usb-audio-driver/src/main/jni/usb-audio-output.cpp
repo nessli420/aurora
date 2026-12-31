@@ -294,9 +294,6 @@ void padInt16ToInt32(const uint8_t *src, uint8_t *dst, int n) {
 void padInt24ToInt32(const uint8_t *src, uint8_t *dst, int n) {
     for (int i = 0; i < n; ++i) { dst[4*i] = 0; memcpy(dst + 4*i + 1, src + 3*i, 3); }
 }
-void shiftInt32From24(const uint8_t *src, uint8_t *dst, int n) {
-    for (int i = 0; i < n; ++i) { dst[4*i] = 0; memcpy(dst + 4*i + 1, src + 4*i, 3); }
-}
 void convertFloatPcm(const float *src, uint8_t *dst, int count, int validBits, int containerBits) {
     const double scale = std::ldexp(1.0, validBits - 1);
     const int bytes = containerBits / 8;
@@ -357,10 +354,6 @@ JNIEXPORT jboolean JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudi
     if (ioctl(ctx->fd, USBDEVFS_SETINTERFACE, &request) != 0) return false;
     if (alt > 0) ctx->alternateSetting = alt;
     return true;
-}
-JNIEXPORT jboolean JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioSetSampleRate(JNIEnv *, jobject, jlong h, jint rate, jint) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
-    return ctx && rate == ctx->sampleRate;
 }
 JNIEXPORT jboolean JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(JNIEnv *, jobject, jlong h) {
     auto *ctx = reinterpret_cast<UsbAudioContext *>(h); if (!ctx) return false;
@@ -459,9 +452,6 @@ JNIEXPORT jlongArray JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeGetTe
         ctx->feedbackPackets.load(), ctx->invalidFeedbackPackets.load(), ctx->lastError.load(),
         jlong(ctx->calibratedFpmf.load() * ctx->packetsPerSecond), ctx->urbsInFlight.load()};
     auto out = env->NewLongArray(12); if (out) env->SetLongArrayRegion(out, 0, 12, values); return out;
-}
-JNIEXPORT jint JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeUsbReset(JNIEnv *, jclass, jint fd) {
-    return ioctl(fd, USBDEVFS_RESET, nullptr) == 0 ? 0 : -errno;
 }
 JNIEXPORT void JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeConnectionClosed(JNIEnv *, jclass, jint fd) {
     std::lock_guard<std::mutex> guard(quarantineMutex);

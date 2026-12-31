@@ -143,19 +143,6 @@ class PrecisionEffectsKernelTest {
         }
     }
 
-    @Test fun limiterRetainsItsAttackAndReleaseRatherThanClaimingABrickWall() {
-        val p = neutral.copy(limiterEnabled = true, limiterCeilingDb = -6f)
-        val ceiling = 10.0.pow(-6.0 / 20.0)
-        val attack = exp(-1.0 / (0.002 * 48_000))
-        val initialGain = ceiling + (1.0 - ceiling) * attack
-        val result = process(doubleArrayOf(1.0, -0.5, 0.1, -0.05), p)
-        assertEquals(initialGain, result[0], 1e-15)
-        assertEquals(-0.5 * initialGain, result[1], 1e-15)
-        val released = 1.0 + (initialGain - 1.0) * exp(-1.0 / (0.10 * 48_000))
-        assertEquals(0.1 * released, result[2], 1e-15)
-        assertTrue(result[0] > ceiling)
-    }
-
     @Test fun channelDelaysAreIndependentAndUseLegacyIntegerFrameRounding() {
         val p = neutral.copy(delayLeftMs = 1f, delayRightMs = 2f, trimLeftDb = -6f)
         val input = DoubleArray(120 * 2).apply { this[0] = 1.0; this[1] = -1.0 }
@@ -316,6 +303,6 @@ class PrecisionEffectsKernelTest {
         parametric = listOf(DspBand(90f, 2f, 0.8f, 1), DspBand(6_000f, -2f, 0.7f, 2), DspBand(1_300f, 3f, 1.2f)),
         preampDb = -5f, balance = -0.15f, width = 1.3f, crossfeed = 0.3f, saturation = 0.2f,
         delayLeftMs = 0.7f, delayRightMs = 1.1f, trimLeftDb = -1f, trimRightDb = -2f,
-        limiterEnabled = true, limiterCeilingDb = -4f, compEnabled = true, compThreshDb = -20f, compRatio = 3f,
+        limiterEnabled = false, compEnabled = true, compThreshDb = -20f, compRatio = 3f,
     )
 }

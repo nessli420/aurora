@@ -292,7 +292,7 @@ Aurora is licensed under [Apache 2.0](LICENSE). Third-party code and models keep
 - [decent-player](https://github.com/Ma145/decent-player) provides the USB audio libraries ([notices](decent/NOTICE.md)).
 - [libFLAC](https://github.com/xiph/flac), [Chromaprint](https://github.com/acoustid/chromaprint) with KissFFT, [Jellyfin's FFmpeg decoder](https://github.com/jellyfin/jellyfin-androidx-media) and [JAudiotagger](https://github.com/Adonai/jaudiotagger) handle decoding, fingerprints and tags.
 - DST decoding derives from Peter Ross's FFmpeg decoder through DSD-Nexus ([notice](app/src/main/cpp/dst/NOTICE.md)).
-- [tonearm](https://github.com/nessli420/tonearm) finds songs, videos and comments on YouTube. You can switch to [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) in Settings. [JSch](https://github.com/mwiede/jsch) provides SFTP in the USB libraries.
+- [tonearm](https://github.com/nessli420/tonearm) finds songs, videos and comments on YouTube. You can switch to [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) in Settings.
 - [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org) provide metadata and artwork.
 - Vocal separation uses Ultimate Vocal Remover's model on ONNX Runtime ([attribution](docs/vocal-separation-attribution.md)).
 - AI features run on [llama.cpp](https://github.com/ggml-org/llama.cpp) with the optional Qwen3.5 0.8B model, [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with the optional Whisper base model, and the optional Supertonic 3 voice (OpenRAIL-M, use restrictions apply) on ONNX Runtime ([attribution](docs/ai-dj-attribution.md)).

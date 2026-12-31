@@ -66,18 +66,3 @@ data class NodeCapabilities(
         require(tailFrames == null || tailFrames >= 0)
     }
 }
-
-/** An output adapter must advertise its actual negotiated format, not a requested UI mode. */
-data class AudioOutputCapabilities(
-    val encoding: PcmEncoding,
-    val format: AudioStreamFormat,
-    val clockOwner: String,
-    val supportsUnchangedSampleBypass: Boolean,
-    val observed: Boolean
-) { init { require(clockOwner.isNotBlank()) } }
-
-interface AudioOutputAdapter {
-    val capabilities: AudioOutputCapabilities
-    /** Called by the output owner; encoding conversion belongs at this boundary only. */
-    fun write(block: AudioBlock): Int
-}

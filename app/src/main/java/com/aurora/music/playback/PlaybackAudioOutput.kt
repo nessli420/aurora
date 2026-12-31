@@ -574,9 +574,8 @@ internal class PlaybackAudioOutput(
                 ConvolutionPreparationState.PREPARING -> unknown += "Processing configuration is preparing; the previous ready configuration continues when available"
                 ConvolutionPreparationState.FAILED -> unknown += "The requested processing configuration could not be prepared; the previous configuration or dry convolution fallback remains active. " +
                     (engine?.preparationFailure ?: "Impulse response could not be prepared")
-                ConvolutionPreparationState.IDLE -> if (!rackActive && ap?.dspConvEnabled == true) unknown += processing.impulseLoadFailure
+                else -> if (!rackActive && ap?.dspConvEnabled == true && processing.currentImpulse == null) unknown += processing.impulseLoadFailure
                     ?: "Convolution was requested but no valid impulse response is loaded"
-                else -> Unit
             }
         }
         if (!usb) state?.precisionSink?.fallbackReason?.let { unknown += "High-resolution processing uses compatibility output: $it" }

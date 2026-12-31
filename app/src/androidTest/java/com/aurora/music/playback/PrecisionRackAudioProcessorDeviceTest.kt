@@ -247,8 +247,9 @@ class PrecisionRackAudioProcessorDeviceTest {
             val afterSeek = ByteArrayOutputStream()
             feed(adapter, pcm16(IntArray(2_105 * 2)), afterSeek)
             finish(adapter, afterSeek)
-            assertEquals((2_105 + adapter.engine.rackTailFrames) * 4, afterSeek.size())
-            assertArrayEquals("A seek cannot leak previous IR, EQ or channel-delay history", ByteArray((2_105 + adapter.engine.rackTailFrames) * 4), afterSeek.toByteArray())
+            val tail = adapter.engine.rackTailFrames - adapter.engine.rackLatencyFrames
+            assertEquals((2_105 + tail) * 4, afterSeek.size())
+            assertArrayEquals("A seek cannot leak previous IR, EQ or channel-delay history", ByteArray((2_105 + tail) * 4), afterSeek.toByteArray())
         } finally { adapter.reset() }
     }
 

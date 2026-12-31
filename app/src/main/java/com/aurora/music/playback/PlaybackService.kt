@@ -688,7 +688,8 @@ class PlaybackService : MediaLibraryService() {
                 active.playbackState == Player.STATE_ENDED) PlaybackPathKind.IDLE else PlaybackPathKind.MIX,
                 confirmedDevice = route.category))
             container.signalPath.value = if (path.active) path.copy(processing = com.aurora.music.data.SignalStage("Processing",
-                mixPlayer!!.processingDescription, "Active deck processing state; summed output and downstream hardware are not measured")) else path
+                mixPlayer!!.processingDescription, "Active deck processing state; summed output and downstream hardware are not measured"),
+                nodeMeters = mixPlayer!!.rackMeters()) else path
             return
         }
         remotePlayer?.takeIf { active === it }?.let { remote ->

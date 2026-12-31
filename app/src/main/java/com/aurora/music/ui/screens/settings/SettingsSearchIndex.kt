@@ -61,7 +61,7 @@ internal object SettingsSearchIndex {
         e(R.string.diag_app_log, R.string.diag_logs_summary, Routes.SETTINGS_DIAGNOSTIC_LOGS),
         e(R.string.text_compressor_b23f61, R.string.text_even_out_loud_quiet_passages_5f8fe4, Routes.SETTINGS_EQ),
         e(R.string.text_mono_audio_b977b4, R.string.text_combine_left_and_right_channels_where_the_active_path_supports_pr_3682b6, Routes.SETTINGS_EQ),
-        e(R.string.text_limiter_20fee6, R.string.text_sample_peak_control_with_attack_and_release_936da5, Routes.SETTINGS_EQ),
+        e(R.string.text_limiter_20fee6, R.string.text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859, Routes.SETTINGS_EQ),
         e(R.string.text_equalizer_3b64a9, null, Routes.SETTINGS_EQ),
         e(R.string.text_haptic_feedback_b0baa9, R.string.text_subtle_vibration_on_play_skip_navigation_d6940c, Routes.SETTINGS_GESTURES),
         e(R.string.music_haptics_title, R.string.music_haptics_summary, Routes.SETTINGS_GESTURES),

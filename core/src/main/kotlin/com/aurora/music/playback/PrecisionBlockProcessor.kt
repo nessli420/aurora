@@ -6,7 +6,6 @@ import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AUDIO_TIME_UNSET
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
-import com.aurora.music.playback.engine.PrecisionConvolver
 import com.aurora.music.playback.engine.PrecisionDspCoeffBuilder
 import com.aurora.music.playback.engine.PrecisionDspCoefficients
 import com.aurora.music.playback.engine.PrecisionEffectsKernel
@@ -14,19 +13,28 @@ import com.aurora.music.playback.engine.ProductionRackProcessor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
-import kotlin.math.pow
 
-/** binary64 pipeline; accepted input is copied, output is take-once, eos drains the fir and the reverb tail. */
+/** binary64 pipeline; accepted input is copied, output is take-once, eos drains the graph and the reverb tail. */
 class PrecisionBlockProcessor {
     @Volatile var enabled: Boolean = false
-        set(value) { field = value; notifyRack() }
+        set(value) {
+            val played = field
+            if (needsGraph(enabled = value)) takeOver(effectsControl.get(), played)
+            field = value
+            // a configure in the meantime may have missed it
+            if (needsGraph()) takeOver(effectsControl.get(), value)
+            notifyRack()
+        }
     @Volatile var convolutionEnabled: Boolean = false
-        set(value) { field = value; notifyRack() }
+        set(value) {
+            field = value
+            if (needsGraph()) takeOver(effectsControl.get(), enabled)
+            notifyRack()
+        }
     @Volatile var processingActive: Boolean = false
         private set
     @Volatile var convolutionProcessingActive: Boolean = false
         private set
-    @Volatile private var makeupLinear = 1.0
     @Volatile private var makeupDb = 0f
     @Volatile private var rackRequested: ProcessingRack? = null
     @Volatile private var rackEverRequested = false
@@ -47,6 +55,8 @@ class PrecisionBlockProcessor {
         get() = rackProcessor.relativeVolume
         set(value) { rackProcessor.relativeVolume = value.coerceIn(0.0, 1.0) }
     val rackLatencyFrames: Int get() = rackProcessor.latencyFrames
+    /** how much later than the input the output runs, what a graph gives before the first real frame is left out. */
+    val outputDelayFrames: Int get() = if (lead < 0 && !directPlayed) 0 else rackProcessor.latencyFrames - maxOf(lead, 0)
     val rackTailFrames: Int get() = rackProcessor.tailFrames + reverbTailFrames
     private val reverbTailFrames: Int get() = minOf(reverb.tailFrames, activeRate * MAX_RING_SECONDS)
     fun rackMeters() = rackProcessor.meterSnapshot()
@@ -74,7 +84,7 @@ class PrecisionBlockProcessor {
     }
     val rackActive: Boolean get() = rackManaged && processingActive && rackProcessor.rackActive
     val processingChangesSamples: Boolean get() = reverb.active || if (rackManaged) rackProcessor.processingChangesSamples
-        else processingActive || convolutionProcessingActive
+        else processingActive
     val rackDescription: String get() = if (rackManaged) rackProcessor.description else "Legacy processing"
     val convolutionUnavailableReason: String? get() = if (rackManaged) rackProcessor.convolutionUnavailableReason else null
 
@@ -85,16 +95,15 @@ class PrecisionBlockProcessor {
     private val effectsControl = AtomicReference(EffectsControl())
     private var effects: PrecisionEffectsKernel? = null
     private var format: AudioStreamFormat? = null
-    private var stage: AudioBlock? = null
     private var output: AudioBlock? = null
-    private var stagePosition = 0
-    private var stageCount = 0
-    private var stageEngine: PrecisionConvolver? = null
     private var outputReady = false
+    private var directPlayed = false
+    // the direct path keeps to what it played until the graph takes over
+    private class Played(val enabled: Boolean, val coefficients: PrecisionDspCoefficients?)
+    @Volatile private var played: Played? = null
+    @Volatile private var lead = -1 // not known before the graph gives something
+    private var dropped = 0
     private var endOfStream = false
-    private var drainTail = true
-    private var convolutionTimeUs = AUDIO_TIME_UNSET
-    private var convolutionFramePosition = AUDIO_TIME_UNSET
     private var ringOut = false
     private var ringFrames = 0
     private var ringLeft = -1 // not known before the last block has gone through the reverb
@@ -105,39 +114,31 @@ class PrecisionBlockProcessor {
     private val controlLock = Any()
     @Volatile private var rawImpulse: ImpulseResponse? = null
     @Volatile private var activeRate = 0
-    private var workerRunning = false
-    private data class Request(val impulse: ImpulseResponse, val rate: Int)
-    private data class Completion(val request: Request, val engine: PrecisionConvolver?, val failure: String?)
-    @Volatile private var requested: Request? = null
-    @Volatile private var completed: Completion? = null
-    private var active: Completion? = null
 
-    val preparationState: ConvolutionPreparationState get() {
-        if (rackEverRequested) return rackProcessor.preparationState
-        val request = requested ?: return ConvolutionPreparationState.IDLE
-        val result = completed
-        return if (result?.request !== request) ConvolutionPreparationState.PREPARING
-            else if (result.engine != null) ConvolutionPreparationState.READY else ConvolutionPreparationState.FAILED
-    }
-    val preparationFailure: String? get() {
-        if (rackEverRequested) return rackProcessor.preparationFailure
-        val request = requested
-        val result = completed
-        return if (result?.request === request) result?.failure else null
-    }
-    private val legacyHasPendingData: Boolean get() = outputReady || stageCount > stagePosition ||
-        (active?.engine?.bufferedInputFrames ?: 0) > 0 || (active?.engine?.availableOutputFrames ?: 0) > 0 ||
-        (endOfStream && active?.engine?.isEnded == false)
-    private val dryEnded: Boolean get() = if (rackManaged) rackProcessor.isEnded else endOfStream && !legacyHasPendingData
+    val preparationState: ConvolutionPreparationState get() =
+        if (rackEverRequested) rackProcessor.preparationState else ConvolutionPreparationState.IDLE
+    val preparationFailure: String? get() = if (rackEverRequested) rackProcessor.preparationFailure else null
+    private val dryEnded: Boolean get() = if (rackManaged) rackProcessor.isEnded else endOfStream && !outputReady
     private val ringing: Boolean get() = ringOut && if (ringLeft < 0) reverbTailFrames > 0 else ringLeft > 0
-    val hasPendingData: Boolean get() = ringing || if (rackManaged) rackProcessor.hasPendingData else legacyHasPendingData
+    val hasPendingData: Boolean get() = ringing || if (rackManaged) rackProcessor.hasPendingData else outputReady
     val isEnded: Boolean get() = dryEnded && !ringing
 
     /** Disabled/null racks return to the current legacy settings through the same graph transition. */
     fun updateRack(rack: ProcessingRack?) {
         rackRequested = rack?.takeIf { it.enabled }?.let(ProcessingRackCodec::validate)
-        if (rackRequested != null) rackEverRequested = true
+        if (needsGraph()) takeOver(effectsControl.get(), enabled)
         notifyRack()
+    }
+
+    // convolution and the limiter need the delay, the draining and the blending of the graph
+    private fun needsGraph(enabled: Boolean = this.enabled, limiter: Boolean = effectsControl.get().params.limiterEnabled) =
+        rackRequested != null || convolutionEnabled && rawImpulse != null || enabled && limiter
+
+    private fun takeOver(control: EffectsControl, playedEnabled: Boolean) = synchronized(controlLock) {
+        if (rackEverRequested || activeRate == 0) return@synchronized
+        played = Played(playedEnabled, control.coefficients)
+        rackProcessor.takeOverFrom(control.params, playedEnabled)
+        rackEverRequested = true
     }
 
     private fun notifyRack() {
@@ -148,15 +149,10 @@ class PrecisionBlockProcessor {
     }
 
     private fun manageRackAtBoundary() {
-        if (!rackManaged && rackEverRequested && !legacyHasPendingData) {
-            rackProcessor.preserveInitialLegacyHistory(effects)
-            rackManaged = true
-            processingActive = false; convolutionProcessingActive = false
-        } else if (!rackManaged && rackEverRequested) {
-            // First activation drains the old adapter's accepted partial block exactly once.
-            // All later graph edits use bounded raw input slicing and matched-input blending.
-            endOfStream = true
-        }
+        if (rackManaged || !rackEverRequested || outputReady || directPlayed && !rackProcessor.canTakeOver) return
+        rackProcessor.preserveInitialLegacyHistory(effects, directPlayed)
+        rackManaged = true
+        processingActive = false; convolutionProcessingActive = false
     }
 
     fun update(params: DspParams) {
@@ -165,7 +161,9 @@ class PrecisionBlockProcessor {
         while (true) {
             val previous = effectsControl.get()
             val coefficients = if (previous.rate > 0) PrecisionDspCoeffBuilder.build(snapshot, previous.rate) else null
+            if (needsGraph(limiter = snapshot.limiterEnabled)) takeOver(previous, enabled)
             if (effectsControl.compareAndSet(previous, EffectsControl(snapshot, previous.rate, coefficients))) {
+                if (needsGraph()) takeOver(previous, enabled)
                 notifyRack(); return
             }
         }
@@ -173,16 +171,13 @@ class PrecisionBlockProcessor {
 
     fun setMakeup(db: Float) {
         makeupDb = if (db.isFinite()) db else 0f
-        makeupLinear = 10.0.pow(makeupDb.toDouble() / 20.0)
         notifyRack()
     }
 
     fun setImpulse(impulse: ImpulseResponse?, makeupDb: Float) {
         setMakeup(makeupDb)
-        synchronized(controlLock) {
-            rawImpulse = impulse
-            if (!rackEverRequested) requestLocked(activeRate)
-        }
+        rawImpulse = impulse
+        if (needsGraph()) takeOver(effectsControl.get(), enabled)
         notifyRack()
     }
 
@@ -196,7 +191,6 @@ class PrecisionBlockProcessor {
         effects = PrecisionEffectsKernel(nextFormat)
         reverb.configure(sampleRate)
         requestMeasuredRoom()
-        stage = AudioBlock(nextFormat, INPUT_FRAMES)
         output = AudioBlock(nextFormat, OUTPUT_FRAMES)
         while (true) {
             val previous = effectsControl.get()
@@ -204,9 +198,8 @@ class PrecisionBlockProcessor {
             if (effectsControl.compareAndSet(previous, previous.copy(rate = sampleRate, coefficients = coefficients))) break
         }
         synchronized(controlLock) {
-            activeRate = sampleRate
-            if (!rackEverRequested) requestLocked(sampleRate)
-            else { requested = null; completed = null }
+            activeRate = sampleRate; played = null
+            if (needsGraph()) rackEverRequested = true
         }
         if (rackEverRequested) {
             notifyRack()
@@ -227,29 +220,15 @@ class PrecisionBlockProcessor {
             }
             return accepted
         }
-        if (endOfStream || outputReady || stageCount > stagePosition) return false
-        val current = active
-        val request = requested
-        // getOutput owns old-IR transition draining; never process an input twice during retries.
-        if (current != null && (!convolutionEnabled || current.request !== request)) return false
-        if ((current?.engine?.availableOutputFrames ?: 0) > 0) return false
-        val candidate = if (convolutionEnabled && request != null && current == null) completed else null
-        if (convolutionEnabled && request != null && current == null && candidate?.request !== request) return false
-
-        if (candidate?.engine != null) {
-            candidate.engine.reset()
-            active = candidate
-        }
-        val owned = checkNotNull(stage)
+        if (endOfStream || outputReady) return false
+        val owned = checkNotNull(output)
         owned.begin(block.frameCount, block.presentationTimeUs, block.firstFramePosition)
         System.arraycopy(block.samples, 0, owned.samples, 0, block.sampleCount)
-        val useEffects = enabled
-        if (useEffects) checkNotNull(effects).process(owned, checkNotNull(effectsControl.get().coefficients))
-        processingActive = useEffects
-        stagePosition = 0; stageCount = block.frameCount
-        stageEngine = if (convolutionEnabled) active?.engine else null
-        convolutionProcessingActive = stageEngine != null
-        feedStage()
+        val before = played
+        processingActive = before?.enabled ?: enabled
+        if (processingActive) checkNotNull(effects).process(owned, checkNotNull(before?.coefficients ?: effectsControl.get().coefficients))
+        directPlayed = true
+        outputReady = true
         return true
     }
 
@@ -285,72 +264,32 @@ class PrecisionBlockProcessor {
     }
 
     private fun takeOutput(): AudioBlock? {
-        if (rackManaged) return rackProcessor.getOutput()
-        if (rackEverRequested) endOfStream = true
-        if (!outputReady) {
-            // Already accepted input keeps its original convolver even if controls just changed.
-            val engine = active?.engine
-            if (engine != null && engine.availableOutputFrames > 0) emit(engine)
-            if (!outputReady && stageCount > stagePosition) feedStage()
-            if (!outputReady && stageCount == stagePosition) {
-                val current = active
-                if (current != null && (endOfStream || !convolutionEnabled || current.request !== requested)) {
-                    current.engine!!.queueEndOfInput(if (endOfStream && drainTail && !rackEverRequested)
-                        com.aurora.music.playback.engine.ConvolutionTailMode.FULL else com.aurora.music.playback.engine.ConvolutionTailMode.TRUNCATE_AT_INPUT)
-                    emit(current.engine)
-                    if (current.engine.isEnded) {
-                        active = null
-                        if (!endOfStream) convolutionProcessingActive = false
-                    }
-                }
-            }
-        }
+        if (rackManaged) return takeGraphOutput()
         if (!outputReady) return null
         outputReady = false
         return output
     }
 
-    /** Feed only already-owned input. A full convolver block may leave at most 255 staged frames. */
-    private fun feedStage() {
-        if (outputReady || stagePosition == stageCount) return
-        val owned = checkNotNull(stage)
-        val engine = stageEngine
-        if (engine == null) {
-            val target = checkNotNull(output)
-            val count = stageCount - stagePosition
-            target.begin(count, timeAt(owned.presentationTimeUs, stagePosition), frameAt(owned.firstFramePosition, stagePosition))
-            System.arraycopy(owned.samples, stagePosition * 2, target.samples, 0, count * 2)
-            stagePosition = stageCount
-            outputReady = true
-            return
+    // a graph that looks ahead gives silence first, without it the tracks stay in place and the seams between them closed
+    private fun takeGraphOutput(): AudioBlock? {
+        while (true) {
+            val block = rackProcessor.getOutput() ?: return null
+            if (lead < 0) lead = if (directPlayed) 0 else rackProcessor.latencyFrames
+            if (lead == 0) return block
+            val skipped = minOf(lead - dropped, block.frameCount)
+            dropped += skipped
+            val left = block.frameCount - skipped
+            if (left == 0) continue
+            if (skipped > 0) System.arraycopy(block.samples, skipped * 2, block.samples, 0, left * 2)
+            block.begin(left, timeAt(block.presentationTimeUs, skipped - dropped),
+                frameAt(block.firstFramePosition, skipped - dropped).let { if (it == AUDIO_TIME_UNSET) it else it.coerceAtLeast(0) })
+            return block
         }
-        if (engine.availableOutputFrames > 0) { emit(engine); return }
-        if (engine.bufferedInputFrames == 0) {
-            convolutionTimeUs = timeAt(owned.presentationTimeUs, stagePosition)
-            convolutionFramePosition = frameAt(owned.firstFramePosition, stagePosition)
-        }
-        stagePosition += engine.queueInput(owned.samples, stagePosition, stageCount - stagePosition)
-        emit(engine)
-    }
-
-    private fun emit(engine: PrecisionConvolver) {
-        if (outputReady) return
-        val target = checkNotNull(output)
-        val count = engine.readOutput(target.samples, 0, OUTPUT_FRAMES)
-        if (count == 0) return
-        target.begin(count, convolutionTimeUs, convolutionFramePosition)
-        val makeup = makeupLinear
-        var i = 0
-        while (i < count * 2) { target.samples[i] *= makeup; i++ }
-        outputReady = true
-        convolutionTimeUs = timeAt(convolutionTimeUs, count)
-        convolutionFramePosition = frameAt(convolutionFramePosition, count)
     }
 
     /** [ringOut] adds the room of the reverb, which only belongs where the music really stops. */
     fun queueEndOfStream(drainTail: Boolean = true, ringOut: Boolean = drainTail) {
         endOfStream = true
-        this.drainTail = drainTail
         if (ringOut) this.ringOut = true
         if (rackManaged) rackProcessor.queueEndOfStream(drainTail)
     }
@@ -358,13 +297,9 @@ class PrecisionBlockProcessor {
     /** Seek drops pending samples and histories but keeps the prepared format and controls. */
     fun flush() {
         effects?.reset()
-        active?.engine?.reset()
-        active = null
-        stagePosition = 0; stageCount = 0; stageEngine = null
+        directPlayed = false; lead = -1; dropped = 0
         outputReady = false; endOfStream = false
-        drainTail = true
         processingActive = false; convolutionProcessingActive = false
-        convolutionTimeUs = AUDIO_TIME_UNSET; convolutionFramePosition = AUDIO_TIME_UNSET
         ringOut = false; ringLeft = -1; quietFrames = 0
         ringTimeUs = AUDIO_TIME_UNSET; ringFramePosition = AUDIO_TIME_UNSET
         rackProcessor.flush()
@@ -373,50 +308,18 @@ class PrecisionBlockProcessor {
 
     fun reset() {
         flush()
-        format = null; effects = null; stage = null; output = null
+        format = null; effects = null; output = null
         while (true) {
             val previous = effectsControl.get()
             if (effectsControl.compareAndSet(previous, previous.copy(rate = 0, coefficients = null))) break
         }
-        synchronized(controlLock) { activeRate = 0; requested = null; completed = null }
+        synchronized(controlLock) { activeRate = 0; played = null }
         rackProcessor.reset(); rackManaged = false
     }
 
     private fun timeAt(timeUs: Long, offset: Int): Long =
         if (timeUs == AUDIO_TIME_UNSET) AUDIO_TIME_UNSET else timeUs + offset * 1_000_000L / checkNotNull(format).sampleRate
     private fun frameAt(frame: Long, offset: Int): Long = if (frame == AUDIO_TIME_UNSET) AUDIO_TIME_UNSET else frame + offset
-
-    private fun requestLocked(rate: Int) {
-        val impulse = rawImpulse
-        if (impulse == null || rate <= 0) { requested = null; completed = null; return }
-        val previous = requested
-        if (previous?.impulse === impulse && previous.rate == rate) return
-        requested = Request(impulse, rate)
-        completed = null
-        if (!workerRunning) {
-            workerRunning = true
-            PREPARATION.execute { prepareLatest() }
-        }
-    }
-
-    private fun prepareLatest() {
-        while (true) {
-            val request = synchronized(controlLock) {
-                requested ?: run { workerRunning = false; return }
-            }
-            val result = try {
-                val impulse = request.impulse
-                require(impulse.frameCount > 0) { "Impulse response is empty" }
-                require(impulse.sampleRate in 8_000..768_000) { "Unsupported impulse-response sample rate" }
-                Completion(request, impulse.createConvolver(request.rate, OUTPUT_FRAMES), null)
-            } catch (failure: Exception) {
-                Completion(request, null, failure.message ?: "Impulse response could not be prepared")
-            }
-            synchronized(controlLock) {
-                if (requested === request) { completed = result; workerRunning = false; return }
-            }
-        }
-    }
 
     companion object {
         const val INPUT_FRAMES = 256

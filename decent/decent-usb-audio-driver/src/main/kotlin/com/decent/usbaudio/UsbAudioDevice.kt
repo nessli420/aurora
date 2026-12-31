@@ -240,9 +240,6 @@ class UsbAudioDevice private constructor(private val context: Context) {
         if (conn.controlTransfer(0xa1, 1, 0x0200, format.clockSourceId shl 8 or format.controlInterfaceId, value, 1, 500) != 1) return false
         return value[0].toInt() == 1
     }
-    fun readClockValid(): Boolean = readClockValidity() == true
-    @Synchronized fun setSampleRate(sampleRateHz: Int): Boolean =
-        selectedFormat?.let { configureFormat(it, sampleRateHz).verified } == true
 
     // dac feature unit volume, null when the open device has no writable volume
     @Synchronized fun readHardwareVolume(): UsbHardwareVolume? {
@@ -299,10 +296,6 @@ class UsbAudioDevice private constructor(private val context: Context) {
     private fun setFeature(conn: UsbDeviceConnection, format: UsbAudioFormat, unit: Int, selector: Int, channel: Int, data: ByteArray): Boolean =
         conn.controlTransfer(0x21, 1, selector shl 8 or channel, unit shl 8 or format.controlInterfaceId, data, data.size, 500) == data.size
 
-    @Synchronized fun findAltSettingForBitDepth(targetBitDepth: Int): Pair<Int, Int> =
-        cachedDeviceInfo?.formats.orEmpty().filter { it.unsupportedReason == null && it.validBits >= targetBitDepth }
-            .minByOrNull { it.containerBytes }?.let { it.alternateSetting to it.containerBits } ?: (-1 to 0)
-
     @Synchronized fun closeDevice() {
         val conn = connection
         val fd = conn?.fileDescriptor
@@ -311,13 +304,5 @@ class UsbAudioDevice private constructor(private val context: Context) {
         volumeRanges.clear()
         conn?.close()
         if (fd != null) UsbAudioStream.nativeConnectionClosed(fd)
-    }
-
-    @Synchronized fun resetAndReopen() {
-        val device = currentDevice ?: return
-        val fd = connection?.fileDescriptor ?: return
-        UsbAudioStream.nativeUsbReset(fd)
-        closeDevice()
-        if (isAttached(device) && hasPermission(device)) openDevice(device)
     }
 }

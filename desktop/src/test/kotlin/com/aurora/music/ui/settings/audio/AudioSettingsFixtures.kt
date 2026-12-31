@@ -42,7 +42,7 @@ internal object AudioFixtures {
             spectrum = AudioSpectrum(48_000, 0, 0,
                 List(513) { bin -> (-30f - bin * 0.09f + 8f * sin(bin / 9f)).coerceAtLeast(-98f) },
                 List(513) { bin -> (-34f - bin * 0.08f + 6f * sin(bin / 11f)).coerceAtLeast(-98f) })),
-        nodeMeters = listOf(RackNodeMeter("eq", 0.62, -1.5, emptyList())),
+        nodeMeters = listOf(RackNodeMeter("eq", 0.62, -1.5, emptyList()), RackNodeMeter("standard-limiter", 0.97, -3.2, emptyList())),
     )
 
     fun impulseWav(frames: Int = 2_048, rate: Int = 48_000): ByteArray {

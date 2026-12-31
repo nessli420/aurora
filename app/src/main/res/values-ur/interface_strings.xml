@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"\u2067%1$s سیکنڈ کراس فیڈ\u2069"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"\u2067سیمپل پیک اور RMS، آؤٹ پٹ والیوم اور Android ایفیکٹس سے پہلے۔ لیول ونڈوز آزاد ہیں؛ جوڑے دار اسپیکٹرا PCM ٹائم اسٹیمپس سے مماثل ہیں۔ فل اسکیل شمار سیک یا فارمیٹ کی تبدیلی پر ری سیٹ ہوتے ہیں۔ یہ ٹرو پیک، لاؤڈنیس یا صوتی پیمائشیں نہیں ہیں۔\u2069"</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"\u2067اٹیک اور ریلیز کے ساتھ سیمپل پیک کنٹرول\u2069"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"\u2067ہر پیک کو سیلنگ کے نیچے رکھتا ہے، سیمپلز کے درمیان بھی\u2069"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"\u2067سیمپل کا تحفظ نامعلوم\u2069"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"\u2067سیمپل ریٹ\u2069"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"\u2067سیمپلز تبدیل ہوئے\u2069"</string>

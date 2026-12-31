@@ -54,6 +54,36 @@ class PrecisionFft(val size: Int) {
 
 enum class ConvolutionTailMode { TRUNCATE_AT_INPUT, FULL }
 
+/** an impulse in the frequency domain. Nothing changes it, so every convolver of the same impulse shares one. */
+class ConvolutionSpectra(impulseLeft: DoubleArray, impulseRight: DoubleArray, val blockSize: Int = 1024,
+    impulseLeftToRight: DoubleArray? = null, impulseRightToLeft: DoubleArray? = null) {
+    internal class Path(impulse: DoubleArray, block: Int) {
+        val fft = PrecisionFft(block * 2)
+        val partitions = (impulse.size + block - 1) / block
+        val real = Array(partitions) { DoubleArray(block * 2) }
+        val imaginary = Array(partitions) { DoubleArray(block * 2) }
+        init {
+            for (k in 0 until partitions) {
+                System.arraycopy(impulse, k * block, real[k], 0, minOf(block, impulse.size - k * block))
+                fft.transform(real[k], imaginary[k], false)
+            }
+        }
+        fun matches(other: Path): Boolean = this === other || partitions == other.partitions &&
+            (0 until partitions).all { real[it].contentEquals(other.real[it]) && imaginary[it].contentEquals(other.imaginary[it]) }
+    }
+    init {
+        require(blockSize in 16..4096 && blockSize and (blockSize - 1) == 0)
+        for (impulse in listOfNotNull(impulseLeft, impulseRight, impulseLeftToRight, impulseRightToLeft))
+            require(impulse.isNotEmpty() && impulse.size <= PrecisionConvolver.MAX_IR_FRAMES && impulse.all(Double::isFinite))
+    }
+    val tailFrames: Int = maxOf(impulseLeft.size, impulseRight.size,
+        impulseLeftToRight?.size ?: 0, impulseRightToLeft?.size ?: 0) - 1
+    internal val left = Path(impulseLeft, blockSize)
+    internal val right = if (impulseRight === impulseLeft) left else Path(impulseRight, blockSize)
+    internal val leftToRight = impulseLeftToRight?.let { Path(it, blockSize) }
+    internal val rightToLeft = impulseRightToLeft?.let { Path(it, blockSize) }
+}
+
 /**
  * Stereo partitioned overlap-save convolution. Preparation owns all allocations; processing has
  * one owner, no locks, no allocation and at most one block of pending output. [queueInput] may
@@ -62,28 +92,17 @@ enum class ConvolutionTailMode { TRUNCATE_AT_INPUT, FULL }
  * Truncated EOS returns exactly the input frame count. FULL returns input + max(IR lengths)-1
  * frames for nonempty input. Neither mode exposes zero-padding beyond that explicit contract.
  */
-class PrecisionConvolver(
-    impulseLeft: DoubleArray,
-    impulseRight: DoubleArray,
-    val blockSize: Int = 1024,
-    impulseLeftToRight: DoubleArray? = null,
-    impulseRightToLeft: DoubleArray? = null,
-) {
-    init {
-        require(blockSize in 16..4096 && blockSize and (blockSize - 1) == 0)
-        require(impulseLeft.isNotEmpty() && impulseRight.isNotEmpty())
-        require(impulseLeft.size <= MAX_IR_FRAMES && impulseRight.size <= MAX_IR_FRAMES)
-        require(impulseLeft.all { it.isFinite() } && impulseRight.all { it.isFinite() })
-        for (cross in listOfNotNull(impulseLeftToRight, impulseRightToLeft)) {
-            require(cross.isNotEmpty() && cross.size <= MAX_IR_FRAMES && cross.all(Double::isFinite))
-        }
-    }
-    val tailFrames: Int = maxOf(impulseLeft.size, impulseRight.size,
-        impulseLeftToRight?.size ?: 0, impulseRightToLeft?.size ?: 0) - 1
-    private val left = Channel(impulseLeft, blockSize)
-    private val right = Channel(impulseRight, blockSize)
-    private val leftToRight = impulseLeftToRight?.let { Channel(it, blockSize) }
-    private val rightToLeft = impulseRightToLeft?.let { Channel(it, blockSize) }
+class PrecisionConvolver(spectra: ConvolutionSpectra) {
+    constructor(impulseLeft: DoubleArray, impulseRight: DoubleArray, blockSize: Int = 1024,
+        impulseLeftToRight: DoubleArray? = null, impulseRightToLeft: DoubleArray? = null) :
+        this(ConvolutionSpectra(impulseLeft, impulseRight, blockSize, impulseLeftToRight, impulseRightToLeft))
+
+    val blockSize: Int = spectra.blockSize
+    val tailFrames: Int = spectra.tailFrames
+    private val left = Channel(spectra.left, blockSize)
+    private val right = Channel(spectra.right, blockSize)
+    private val leftToRight = spectra.leftToRight?.let { Channel(it, blockSize) }
+    private val rightToLeft = spectra.rightToLeft?.let { Channel(it, blockSize) }
     private val crossOutput = DoubleArray(blockSize)
     private val inputLeft = DoubleArray(blockSize)
     private val inputRight = DoubleArray(blockSize)
@@ -178,12 +197,12 @@ class PrecisionConvolver(
         producedFrames += validFrames
     }
 
-    private class Channel(impulse: DoubleArray, private val block: Int) {
+    private class Channel(private val path: ConvolutionSpectra.Path, private val block: Int) {
         private val size = block * 2
-        private val fft = PrecisionFft(size)
-        private val partitions = (impulse.size + block - 1) / block
-        private val hr = Array(partitions) { DoubleArray(size) }
-        private val hi = Array(partitions) { DoubleArray(size) }
+        private val fft = path.fft
+        private val partitions = path.partitions
+        private val hr = path.real
+        private val hi = path.imaginary
         private val historyReal = Array(partitions) { DoubleArray(size) }
         private val historyImaginary = Array(partitions) { DoubleArray(size) }
         private val historyEpoch = IntArray(partitions)
@@ -192,15 +211,6 @@ class PrecisionConvolver(
         private val xr = DoubleArray(size); private val xi = DoubleArray(size)
         private val yr = DoubleArray(size); private val yi = DoubleArray(size)
         private var position = 0
-        init {
-            var k = 0
-            while (k < partitions) {
-                val count = minOf(block, impulse.size - k * block)
-                System.arraycopy(impulse, k * block, hr[k], 0, count)
-                fft.transform(hr[k], hi[k], false)
-                k++
-            }
-        }
         fun process(input: DoubleArray, output: DoubleArray) {
             System.arraycopy(previous, 0, xr, 0, block)
             System.arraycopy(input, 0, xr, block, block)
@@ -236,11 +246,7 @@ class PrecisionConvolver(
             position = 0
         }
 
-        fun matches(other: Channel): Boolean {
-            if (block != other.block || partitions != other.partitions) return false
-            for (i in 0 until partitions) if (!hr[i].contentEquals(other.hr[i]) || !hi[i].contentEquals(other.hi[i])) return false
-            return true
-        }
+        fun matches(other: Channel) = block == other.block && path.matches(other.path)
 
         fun copyStateFrom(other: Channel) {
             for (i in 0 until partitions) if (other.historyEpoch[i] == other.epoch) {

@@ -137,18 +137,10 @@ internal class ToneKernel(private val settings: RackTone, rate: Int) : AdvancedR
 
 internal class SpaceKernel(private val settings: RackSpace, private val rate: Int) : AdvancedRackKernel {
     private val delayFrames = max(1, (settings.timeMs * rate / 1000).roundToInt())
-    private val delay = Array(2) { DoubleArray(delayFrames) }
+    private val delay = Array(2) { DoubleArray(if (settings.mode == RackSpaceMode.REVERB) 0 else delayFrames) }
     private var position = 0
     private val damp = exp(-2 * PI * min(settings.dampingHz, rate * .45) / rate)
-    private val damped = DoubleArray(8)
-    private val lengths = IntArray(8) { index ->
-        ((doubleArrayOf(.0297, .0371, .0411, .0437)[index / 2] + (index % 2) * .0013) * rate).roundToInt().coerceAtLeast(1)
-    }
-    private val comb = Array(8) { DoubleArray(lengths[it]) }
-    private val combPosition = IntArray(8)
-    private val feedback = DoubleArray(8) { .001.pow(lengths[it] / (settings.decaySeconds * rate)) }
-    private val diffuse = Array(4) { DoubleArray((rate * if (it / 2 == 0) .005 else .0017).toInt().coerceAtLeast(1)) }
-    private val diffusePosition = IntArray(4)
+    private val damped = DoubleArray(2)
     override val tailFrames = if (settings.mode == RackSpaceMode.REVERB)
         delayFrames + ceil((settings.decaySeconds * 2 + .1) * rate).toInt()
     else if (settings.feedback == 0.0) delayFrames
@@ -162,45 +154,21 @@ internal class SpaceKernel(private val settings: RackSpace, private val rate: In
         hall?.let { it.process(block); return }
         for (i in 0 until block.sampleCount step 2) {
             val left = delay[0][position]; val right = delay[1][position]
-            if (settings.mode == RackSpaceMode.REVERB) {
-                delay[0][position] = block.samples[i]; delay[1][position] = block.samples[i + 1]
-                for (ch in 0..1) {
-                    var sum = 0.0
-                    for (k in 0..3) {
-                        val index = k * 2 + ch; val pos = combPosition[index]
-                        val value = comb[index][pos]
-                        damped[index] = value + damp * (damped[index] - value)
-                        comb[index][pos] = (if (ch == 0) left else right) + feedback[index] * damped[index]
-                        combPosition[index] = (pos + 1) % lengths[index]; sum += value * .25
-                    }
-                    for (k in 0..1) {
-                        val index = k * 2 + ch; val pos = diffusePosition[index]; val value = diffuse[index][pos]
-                        val next = value - .5 * sum
-                        diffuse[index][pos] = sum + .5 * next; diffusePosition[index] = (pos + 1) % diffuse[index].size; sum = next
-                    }
-                    block.samples[i + ch] = sum
-                }
-            } else {
-                damped[0] = left + damp * (damped[0] - left); damped[1] = right + damp * (damped[1] - right)
-                delay[0][position] = block.samples[i] + settings.feedback * damped[if (settings.mode == RackSpaceMode.PING_PONG) 1 else 0]
-                delay[1][position] = block.samples[i + 1] + settings.feedback * damped[if (settings.mode == RackSpaceMode.PING_PONG) 0 else 1]
-                block.samples[i] = left; block.samples[i + 1] = right
-            }
+            damped[0] = left + damp * (damped[0] - left); damped[1] = right + damp * (damped[1] - right)
+            delay[0][position] = block.samples[i] + settings.feedback * damped[if (settings.mode == RackSpaceMode.PING_PONG) 1 else 0]
+            delay[1][position] = block.samples[i + 1] + settings.feedback * damped[if (settings.mode == RackSpaceMode.PING_PONG) 0 else 1]
+            block.samples[i] = left; block.samples[i + 1] = right
             position = (position + 1) % delayFrames
         }
     }
     override fun reset() {
-        delay.forEach { it.fill(0.0) }; comb.forEach { it.fill(0.0) }; diffuse.forEach { it.fill(0.0) }
-        position = 0; damped.fill(0.0); combPosition.fill(0); diffusePosition.fill(0); hall?.reset()
+        delay.forEach { it.fill(0.0) }; position = 0; damped.fill(0.0); hall?.reset()
     }
     override fun copyStateFrom(previous: AdvancedRackKernel) {
         if (previous is SpaceKernel && previous.settings == settings && previous.rate == rate) {
             previous.hall?.let { hall?.copyStateFrom(it) }
             for (i in delay.indices) previous.delay[i].copyInto(delay[i])
-            for (i in comb.indices) previous.comb[i].copyInto(comb[i])
-            for (i in diffuse.indices) previous.diffuse[i].copyInto(diffuse[i])
-            previous.damped.copyInto(damped); previous.combPosition.copyInto(combPosition); previous.diffusePosition.copyInto(diffusePosition)
-            position = previous.position
+            previous.damped.copyInto(damped); position = previous.position
         }
     }
 }

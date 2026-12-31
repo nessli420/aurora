@@ -1645,7 +1645,7 @@
     <string name="text_s_3eb314">"%1$ss"</string>
     <string name="text_s_crossfade_0fa271">"%1$s 秒淡入淡出"</string>
     <string name="text_sample_peak_and_rms_before_output_volume_and_android_effects_leve_08e2a4" formatted="false">"采样峰值和 RMS，取自输出音量和 Android 效果之前。电平窗口相互独立；成对的频谱与 PCM 时间戳对应。满刻度计数会在跳转或格式变化时重置。这些并非真峰值、响度或声学测量。"</string>
-    <string name="text_sample_peak_control_with_attack_and_release_936da5" formatted="false">"带启动和释放时间的采样峰值控制"</string>
+    <string name="text_keeps_every_peak_under_the_ceiling_also_between_samples_47c859" formatted="false">"将每个峰值保持在上限以下，包括采样点之间的峰值"</string>
     <string name="text_sample_preservation_unknown_7de2de" formatted="false">"采样保真情况未知"</string>
     <string name="text_sample_rate_7a0316" formatted="false">"采样率"</string>
     <string name="text_samples_modified_d04e9f" formatted="false">"采样已被修改"</string>
