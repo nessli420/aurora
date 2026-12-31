@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.home
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.HomeTop
+import com.aurora.music.ui.components.TallSky
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -162,9 +166,11 @@ internal fun HomeDrift(
         val width = maxWidth
         val wide = width >= 960.dp
         val cover = (if (tablet) 320.dp * ui.tabletHeroScale else 240.dp).coerceAtMost(width * 0.62f)
+        val list = rememberLazyListState()
         LazyColumn(
             Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(top = topInset + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
+            state = list,
+            contentPadding = PaddingValues(top = if (isLightsTheme()) 0.dp else topInset + 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(34.dp),
         ) {
             // wide pages set sections two to a row; a section waits here for its neighbour
@@ -189,7 +195,7 @@ internal fun HomeDrift(
             }
 
             item(key = "top", contentType = "top") {
-                DriftTop(state, username, avatarUrl, sourceLabel, heroes, tablet, width, cover, clock, onOpenDrawer, onOpenSettings, onOpenNotifications, onSelectFeed,
+                DriftTop(state, username, avatarUrl, sourceLabel, heroes, tablet, topInset, width, cover, clock, onOpenDrawer, onOpenSettings, onOpenNotifications, onSelectFeed,
                     onOpen = { onOpenDetail(it.kind, it.id) },
                     onPlay = { if (it.kind == "album") onPlayAlbum(it.id) else onPlayCollection(it.kind, it.id, false) })
             }
@@ -277,7 +283,7 @@ internal fun HomeDrift(
             }
             flush()
         }
-        StatusBarScrim(Modifier.align(Alignment.TopCenter))
+        LitTopScrim(list, Modifier.align(Alignment.TopCenter))
     }
 }
 
@@ -439,6 +445,7 @@ private fun DriftTop(
     sourceLabel: String,
     heroes: List<Hero>,
     tablet: Boolean,
+    topInset: Dp,
     width: Dp,
     cover: Dp,
     clock: Animatable<Float, AnimationVector1D>,
@@ -451,7 +458,8 @@ private fun DriftTop(
 ) {
     // a phone stacks the greeting on two lines, as the design draws it
     val hello = greeting().let { if (tablet) it else it.replaceFirst(' ', '\n') }
-    Column {
+    val lights = isLightsTheme()
+    val top: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().padding(horizontal = DriftGutter), verticalAlignment = Alignment.CenterVertically) {
             ConsoleLabel(listOf(state.feeds.firstOrNull { it.id == state.selectedFeed }?.label ?: sourceLabel, username).filter { it.isNotBlank() }.joinToString(" · "),
                 Modifier.weight(1f))
@@ -462,12 +470,15 @@ private fun DriftTop(
             Spacer(Modifier.width(8.dp))
             IconPill(Icons.Outlined.Settings, appString(R.string.text_settings_c7f73b), onClick = onOpenSettings)
         }
-        DriftTitle(hello, if (tablet) 1.6f else 1.2f, Modifier.padding(start = DriftGutter, end = DriftGutter, top = 10.dp), clock)
+        DriftTitle(hello, if (tablet) 1.6f else 1.2f, Modifier.padding(start = DriftGutter, end = DriftGutter, top = if (lights) TallSky else 10.dp), clock)
         if (state.feeds.size > 1) {
             Row(Modifier.padding(top = 14.dp).rise(clock, 2).horizontalScroll(rememberScrollState()).padding(horizontal = DriftGutter), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 state.feeds.forEach { feed -> DriftTab(feed.label, feed.id == state.selectedFeed, state.holdFor(feed.id, onSelectFeed)) { onSelectFeed(feed.id) } }
             }
         }
+    }
+    Column {
+        if (lights) HomeTop { Column(Modifier.padding(top = topInset + 8.dp, bottom = 40.dp)) { top() } } else top()
         if (heroes.isNotEmpty()) DriftCarousel(heroes, width, cover, if (tablet) 24.dp else 6.dp, clock, onOpen, onPlay)
     }
 }

@@ -2,6 +2,16 @@ package com.aurora.music.ui.screens.home
 
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import com.aurora.music.ui.components.lightsTitle
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.lights.LightsLine
+import com.aurora.music.ui.components.rememberLightsSky
+import com.aurora.music.ui.components.LightsTop
+import com.aurora.music.ui.components.LightsSky
+import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.asPlaylist
 import com.aurora.music.localization.mixRowsOf
@@ -168,6 +178,7 @@ fun HomeScreen(
     val nothingToShow = state.nothingToShow(data)
     val heroItems = if (HomeSection.HERO in hidden) emptyList() else data.newReleases.take(HeroCount)
     val listState = rememberLazyListState()
+    val sky = rememberLightsSky(listState, null, ui.lights.onHome)
     Box(Modifier.fillMaxSize()) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -176,7 +187,8 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(PageMetrics.SectionGap),
     ) {
         item(key = "header") {
-            PageHeader(greeting(), titleStyle = MaterialTheme.typography.displaySmall) {
+            if (sky != null) LightsGreeting(sky, username, onOpenNotifications)
+            else PageHeader(greeting(), titleStyle = MaterialTheme.typography.displaySmall) {
                 RecapInboxButton(onOpenNotifications)
             }
         }
@@ -237,7 +249,8 @@ fun HomeScreen(
             item(key = "recent") {
                 PageSection(appString(R.string.text_jump_back_in_1d9181)) {
                     AdaptiveShelf(data.recentlyPlayed, bleed = gutter) { album, width ->
-                        OverlayTile(album, width) { onOpenDetail("album", album.id) }
+                        if (sky != null) AlbumCard(album, onClick = { onOpenDetail("album", album.id) }, width = width, menuFor = album.asCollection())
+                        else OverlayTile(album, width) { onOpenDetail("album", album.id) }
                     }
                 }
             }
@@ -281,6 +294,22 @@ fun HomeScreen(
         albumShelf("new", appString(R.string.text_new_releases_3cdd02),
             data.newReleases.drop(heroItems.size).takeIf { HomeSection.NEW !in hidden }, gutter, onOpenDetail)
     }
+    }
+}
+
+// the greeting stands over the land with the curtain behind it
+@Composable
+private fun LightsGreeting(sky: LightsSky, username: String, onOpenNotifications: () -> Unit) {
+    // an untitled local library has no name to greet
+    val words = named(greeting(), username.takeIf { it != appString(R.string.text_local_library_1c67cd) }.orEmpty())
+    val window = LocalWindowLayout.current.heightDp.dp
+    val type = MaterialTheme.typography
+    LightsTop(sky, Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().heightIn(min = (window * 0.29f).coerceIn(172.dp, 268.dp)).padding(top = PageMetrics.HeaderTop, bottom = 52.dp)) {
+            Text(words, style = if (window < 700.dp) type.displayLarge else lightsTitle(words), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(end = 64.dp).semantics { heading() })
+            Box(Modifier.align(Alignment.TopEnd)) { RecapInboxButton(onOpenNotifications) }
+        }
     }
 }
 
@@ -386,7 +415,7 @@ private fun HeroPager(albums: List<Album>, scale: Float, onOpenDetail: (String, 
                 pageSpacing = spacing,
                 modifier = Modifier.fillMaxWidth(),
             ) { page ->
-                HeroCard(albums[page], height, onOpenDetail, onPlayAlbum)
+                if (isLightsTheme()) LightsHeroCard(albums[page], height, onOpenDetail, onPlayAlbum) else HeroCard(albums[page], height, onOpenDetail, onPlayAlbum)
             }
             if (stops > 1) {
                 Spacer(Modifier.height(12.dp))
@@ -438,6 +467,34 @@ internal fun HeroArrow(icon: ImageVector, label: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, label, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+    }
+}
+
+// the cover beside the words, lying on the snow without a box
+@Composable
+private fun LightsHeroCard(album: Album, height: Dp, onOpenDetail: (String, String) -> Unit, onPlayAlbum: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val side = height * 0.9f
+    Row(
+        Modifier.fillMaxWidth().height(side).paperClip(MaterialTheme.shapes.medium).collectionMenu(album.asCollection())
+            .pressClickable { onOpenDetail("album", album.id) }.pointerHoverIcon(PointerIcon.Hand).coverHover(album.artworkUrl),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Artwork(album.artworkUrl, accentFor(album.id), Modifier.size(side), corner = 20.dp)
+        Column(Modifier.weight(1f).padding(start = 18.dp, end = 8.dp)) {
+            Text(appString(R.string.text_new_release_f0ec22), style = type.labelLarge, color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(album.title, style = type.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            Text(album.artist, style = type.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                Modifier.padding(top = 10.dp).paperClip(CircleShape).background(colors.primary).pressClickable(role = Role.Button) { onPlayAlbum(album.id) }
+                    .pointerHoverIcon(PointerIcon.Hand).padding(start = 12.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.PlayArrow, null, tint = colors.onPrimary, modifier = Modifier.size(20.dp))
+                Text(appString(R.string.text_play_5d12bd), style = type.labelLarge, color = colors.onPrimary, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+            }
+        }
     }
 }
 
@@ -511,10 +568,11 @@ private fun Favourites(songs: List<Song>, scale: Float, onPlay: (Song) -> Unit) 
 @Composable
 private fun FavouriteCard(songs: List<Song>, scale: Float, modifier: Modifier, onPlay: (Song) -> Unit, wave: Dp = 40.dp) {
     val featured = songs.first()
+    val lights = isLightsTheme()
     BoxWithConstraints(
         modifier
-            .paperFrame(RoundedCornerShape(themedCorner(20.dp)), {
-                background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHigh, featured.accent.copy(alpha = 0.20f))))
+            .paperFrame(if (lights) MaterialTheme.shapes.large else RoundedCornerShape(themedCorner(20.dp)), {
+                if (lights) background(MaterialTheme.colorScheme.surfaceContainerLow) else background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceContainerHigh, featured.accent.copy(alpha = 0.20f))))
             })
             .pressClickable { onPlay(featured) }
             .pointerHoverIcon(PointerIcon.Hand)
@@ -526,7 +584,7 @@ private fun FavouriteCard(songs: List<Song>, scale: Float, modifier: Modifier, o
                 Artwork(featured.artworkUrl, featured.accent, Modifier.size(56.dp * scale), corner = 14.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Eyebrow(appString(R.string.text_starred_5f1f99), featured.accent)
+                    Eyebrow(appString(R.string.text_starred_5f1f99), if (lights) MaterialTheme.colorScheme.secondary else featured.accent)
                     Spacer(Modifier.height(2.dp))
                     Text(featured.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(featured.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -538,7 +596,8 @@ private fun FavouriteCard(songs: List<Song>, scale: Float, modifier: Modifier, o
             }
             Spacer(Modifier.height(14.dp * scale))
             Spacer(Modifier.weight(1f))
-            Waveform(progress = 0.0f, accent = featured.accent, onSeek = null, seed = featured.id.hashCode(),
+            if (lights) LightsLine(1f, seed = featured.id.hashCode(), height = wave * scale + 12.dp, inset = 0.dp, playing = false, rays = LocalUiPrefs.current.lights.onHome)
+            else Waveform(progress = 0.0f, accent = featured.accent, onSeek = null, seed = featured.id.hashCode(),
                 barCount = bars, height = wave * scale, barWidth = 3.dp)
             Spacer(Modifier.height(8.dp * scale))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -605,6 +664,14 @@ internal fun greetingRes(hour: Int): Int = when (hour) {
     in 12..17 -> R.string.greeting_afternoon
     else -> R.string.text_good_evening_47f6d5
 }
+
+// "good evening, alex" with the comma the language writes
+internal fun named(greeting: String, name: String): String = if (name.isBlank()) greeting else greeting + when (AppStrings.locale.language) {
+    "ar", "ur" -> "، "
+    "zh" -> "，"
+    "ja" -> "、"
+    else -> ", "
+} + name.trim()
 
 @Composable
 internal fun greeting(): String {

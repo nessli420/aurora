@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"Northern Lights"</string>
+    <string name="theme_lights_description">"A living aurora over your music"</string>
+    <string name="theme_lights_detail">"Pink lights with green and teal folds · night sky or polar morning · yours to colour"</string>
+    <string name="theme_classic_name">"Aurora Classic"</string>
+    <string name="theme_lights_customise">"Customise The Lights"</string>
+    <string name="theme_lights_customise_summary">"Colours, shape, movement and landscape"</string>
+    <string name="theme_lights_colours">"Colours"</string>
+    <string name="theme_lights_palette">"Palette"</string>
+    <string name="theme_lights_cover">"From The Cover"</string>
+    <string name="theme_lights_cover_hint">"Takes the colours of the playing song's cover. Without a cover you see your palette."</string>
+    <string name="theme_lights_borealis">"Borealis"</string>
+    <string name="theme_lights_ember">"Ember"</string>
+    <string name="theme_lights_ice">"Ice"</string>
+    <string name="theme_lights_gold">"Gold"</string>
+    <string name="theme_lights_main">"Main Lights"</string>
+    <string name="theme_lights_second">"Second Lights"</string>
+    <string name="theme_lights_shape">"Shape"</string>
+    <string name="theme_lights_folds">"Folds"</string>
+    <string name="theme_lights_veil">"Veil"</string>
+    <string name="theme_lights_pillars">"Pillars"</string>
+    <string name="theme_lights_height">"Height"</string>
+    <string name="theme_lights_movement">"Movement"</string>
+    <string name="theme_lights_still">"Still"</string>
+    <string name="theme_lights_music">"Move With The Music"</string>
+    <string name="theme_lights_music_summary">"Gentle swells while a song plays"</string>
+    <string name="theme_lights_landscape">"Landscape"</string>
+    <string name="theme_lights_mountains">"Mountains"</string>
+    <string name="theme_lights_sea">"Sea"</string>
+    <string name="theme_lights_stars">"Stars"</string>
+    <string name="theme_lights_stars_summary">"In the night sky only"</string>
+    <string name="theme_lights_where">"Where They Show"</string>
+    <string name="theme_lights_seek">"Lights"</string>
+    <string name="theme_lights_reset">"Back To The Defaults"</string>
+    <string name="whats_new_lights_body">"A new theme: pink northern lights with green and teal folds above your pages, as the seek bar in the player and over the miniplayer. It's already on if you never changed the app's look. Under Themes in Appearance you can pick it, change its colours, shape and movement, or go back to the look you know, Aurora Classic."</string>
+</resources>

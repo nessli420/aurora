@@ -1,6 +1,8 @@
 package com.aurora.music.ui.screens.settings
 
 import com.aurora.music.R
+import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.softTheme
 import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.platform.VolumeKeys
 import com.aurora.music.navigation.Routes
@@ -53,6 +55,23 @@ internal object SettingsSearchIndex {
         e(R.string.text_background_tint_a39a12, null, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_panel_frost_ada0d3, null, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_glass_edges_f462cd, null, Routes.SETTINGS_APPEARANCE_THEMES),
+        e(R.string.theme_lights_customise, R.string.theme_lights_customise_summary, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_colours, R.string.theme_lights_cover, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_palette, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_main, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_second, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_shape, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.text_brightness_e1a2b6, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_height, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_movement, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_music, R.string.theme_lights_music_summary, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_landscape, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_stars, R.string.theme_lights_stars_summary, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.text_home_70f8bb, R.string.theme_lights_where, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.text_miniplayer_4adff2, R.string.theme_lights_where, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.theme_lights_reset, null, Routes.SETTINGS_APPEARANCE_LIGHTS),
+        e(R.string.text_seek_bar_0030d0, null, Routes.SETTINGS_APPEARANCE_PLAYER),
+        e(R.string.text_corners_f1fb13, null, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_waveform_bars_c215c9, null, Routes.SETTINGS_APPEARANCE_PLAYER),
         e(R.string.tablet_dock_size, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
         e(R.string.tablet_panel_controls, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
@@ -197,12 +216,17 @@ internal object SettingsSearchIndex {
         e(R.string.text_copy_diagnostic_report_7c8feb, R.string.text_playback_formats_and_processing_no_account_credentials_9d08c4, Routes.SIGNAL_PATH),
     )
 
+    private val accentRows = setOf(R.string.text_follow_the_playing_cover_5d2e91, R.string.text_hue_7e58a6, R.string.text_saturation_20a32b, R.string.text_brightness_e1a2b6)
+
     // only what the settings show right now, a result for anything else would lead nowhere
     fun shown(
-        simpleMode: Boolean, replay: Boolean, tray: Boolean, mac: Boolean = HostPlatform.isMac, volumeKeys: Boolean = VolumeKeys.supported,
+        simpleMode: Boolean, replay: Boolean, tray: Boolean, mac: Boolean = HostPlatform.isMac, volumeKeys: Boolean = VolumeKeys.supported, style: Int = ThemeStyle.LIGHTS,
     ): List<SettingsSearchEntry> = rows.mapNotNull { row ->
         when {
             simpleMode && row.route in SettingsDestinations.hiddenInSimpleMode -> null
+            row.route == Routes.SETTINGS_APPEARANCE_LIGHTS -> row.takeIf { style == ThemeStyle.LIGHTS }
+            row.route == Routes.SETTINGS_APPEARANCE_THEMES && row.title in accentRows -> row.takeIf { style == ThemeStyle.AURORA || style == ThemeStyle.GLASS }
+            row.title == R.string.text_corners_f1fb13 -> row.takeIf { softTheme(style) }
             row.title == R.string.onboarding_replay_title -> row.takeIf { replay }
             row.title == R.string.text_close_to_tray_f91cc6 ->
                 (if (mac) e(R.string.text_close_to_menu_bar_mac, R.string.text_close_to_menu_bar_detail_mac, null) else row).takeIf { tray }

@@ -53,6 +53,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.aurora.music.ui.components.rememberLightsSky
+import com.aurora.music.ui.components.LightsHead
 import com.aurora.music.R
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeSection
@@ -135,15 +138,18 @@ internal fun HomeCover(
     val clock = rememberEntrance()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth - gutter * 2
+        val list = rememberLazyListState()
+        val sky = rememberLightsSky(list, null, ui.lights.onHome)
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = list,
             contentPadding = PaddingValues(bottom = pagePadding(contentPadding).calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(PageMetrics.SectionGap),
         ) {
             val inset = Modifier.padding(horizontal = gutter)
             item(key = "top") {
-                Column(Modifier.fillMaxWidth().coverWash(wash).padding(horizontal = gutter)) {
-                    PageHeader(greeting()) { RecapInboxButton(onOpenNotifications) }
+                Column(Modifier.fillMaxWidth().then(if (sky == null) Modifier.coverWash(wash) else Modifier).padding(horizontal = gutter)) {
+                    LightsHead(sky) { PageHeader(greeting()) { RecapInboxButton(onOpenNotifications) } }
                     if (onOpenSearch != null) HomeSearchBar(onOpenSearch, Modifier.padding(top = 8.dp))
                     if (state.feeds.size > 1) CoverTabs(Modifier.padding(top = 12.dp)) {
                         state.feeds.forEach { feed -> CoverTab(feed.label, feed.id == state.selectedFeed, state.holdFor(feed.id, onSelectFeed)) { onSelectFeed(feed.id) } }

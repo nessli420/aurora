@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -70,7 +71,9 @@ import com.aurora.music.model.accent
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.playing.SeekSlider
 import com.aurora.music.ui.playing.rememberSeekThumb
+import com.aurora.music.ui.components.nightSkyTop
 import com.aurora.music.ui.theme.LocalUiPrefs
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.util.MotionTokens
@@ -135,6 +138,8 @@ private fun Backdrop(song: Song) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Artwork(song.artworkUrl, song.accent, Modifier.fillMaxSize().blur(140.dp, BlurredEdgeTreatment.Rectangle), corner = 0.dp)
         Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = shade) })
+        // the night sky of the title bar runs on into the cover
+        if (isLightsTheme()) Box(Modifier.fillMaxWidth().height(160.dp).background(Brush.verticalGradient(nightSkyTop().let { listOf(it, it.copy(alpha = 0f)) })))
     }
 }
 

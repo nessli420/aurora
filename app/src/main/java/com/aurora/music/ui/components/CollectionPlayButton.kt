@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.data.PageLayout
 import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.isCoverLook
@@ -67,7 +68,8 @@ fun CollectionPlayButton(
     // the other layouts play from an inverse button; cover keeps the accent
     val inverse = !isClassicLook() && !isCoverLook() && !isPaperTheme() && !iconOnly
     val fill = if (inverse) MaterialTheme.colorScheme.inverseSurface else accent
-    val ink = if (inverse) MaterialTheme.colorScheme.inverseOnSurface else onAccent(accent)
+    val flat = !isClassicLook() || isLightsTheme()
+    val ink = if (inverse) MaterialTheme.colorScheme.inverseOnSurface else if (accent == MaterialTheme.colorScheme.primary && isLightsTheme()) MaterialTheme.colorScheme.onPrimary else onAccent(accent)
     when {
         iconOnly -> Box(
             modifier.size(44.dp).paperClip(CircleShape).pressClickable(enabled, role = Role.Button, onClick = click)
@@ -86,7 +88,7 @@ fun CollectionPlayButton(
             modifier
                 .paperClip(if (inverse && look() == PageLayout.CONSOLE) MaterialTheme.shapes.small else RoundedCornerShape(50))
                 .pressClickable(enabled, onClickLabel = pause, role = Role.Button, onClick = click)
-                .background(Brush.horizontalGradient(listOf(fill, if (isClassicLook()) accent.copy(alpha = 0.78f) else fill)))
+                .background(Brush.horizontalGradient(listOf(fill, if (flat) fill else accent.copy(alpha = 0.78f))))
                 .padding(horizontal = 24.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

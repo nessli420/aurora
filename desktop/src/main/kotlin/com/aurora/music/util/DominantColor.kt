@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import com.aurora.music.lights.coverTones
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
@@ -148,13 +149,14 @@ private class ColorBox(private val colors: IntArray, private val histogram: IntA
     }
 }
 
-suspend fun artworkPalette(context: PlatformContext, url: String): ArtworkPalette? {
-    val request = ImageRequest.Builder(context).data(url).size(160).build()
+suspend fun artworkPalette(context: PlatformContext, url: String): ArtworkPalette? = artworkPixels(context, url, 160)?.let { ArtworkPalette.from(it) }
+
+private suspend fun artworkPixels(context: PlatformContext, url: String, size: Int): IntArray? {
+    val request = ImageRequest.Builder(context).data(url).size(size).build()
     val bitmap = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap() ?: return null
     val info = ImageInfo(bitmap.width, bitmap.height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)
     val bytes = bitmap.readPixels(info, bitmap.width * 4, 0, 0) ?: return null
-    val pixels = IntArray(bytes.size / 4).also { ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(it) }
-    return ArtworkPalette.from(pixels)
+    return IntArray(bytes.size / 4).also { ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(it) }
 }
 
 @Composable
@@ -190,6 +192,22 @@ fun rememberDominantTarget(url: String, fallback: Color): State<Color> {
         resolved.value = color ?: fallback
     }
     return resolved
+}
+
+private val toneCache = object : LinkedHashMap<String, IntArray>(16, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, IntArray>) = size > 128
+}
+
+// up to eight tones of a cover for the northern lights; the last cover's stay until the next is read
+@Composable
+fun rememberCoverTones(url: String): State<IntArray> {
+    val context = LocalPlatformContext.current
+    val tones = remember { mutableStateOf(url.takeIf { it.isNotBlank() }?.let { toneCache[it] } ?: IntArray(0)) }
+    LaunchedEffect(url) {
+        if (url.isBlank()) return@LaunchedEffect
+        tones.value = toneCache[url] ?: withContext(Dispatchers.IO) { runCatching { artworkPixels(context, url, 96)?.let { coverTones(it) } }.getOrNull() }?.also { toneCache[url] = it } ?: IntArray(0)
+    }
+    return tones
 }
 
 // six steps, so a fade recomposes the scheme readers six times rather than every frame

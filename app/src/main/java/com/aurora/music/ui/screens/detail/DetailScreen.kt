@@ -1,5 +1,11 @@
 package com.aurora.music.ui.screens.detail
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.components.LitTop
+import com.aurora.music.ui.components.OpenSky
+import com.aurora.music.lights.LightsSong
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.shadow
 import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.isCoverLook
 import com.aurora.music.ui.theme.pageSide
@@ -170,6 +176,9 @@ fun DetailScreen(
 ) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val glass = isGlassTheme()
+    val lights = isLightsTheme()
+    // every page has folds of its own
+    val seed = remember(collectionKey) { LightsSong.seed(collectionKey.orEmpty()) }
     val ambient = LocalGlassAmbient.current
     val sortStore = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.aurora.music.AuroraApplication).container.settingsStore
     val sorts by sortStore.trackSorts.collectAsStateWithLifecycle(initialValue = null)
@@ -188,6 +197,7 @@ fun DetailScreen(
 
     if (data == null) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            if (lights) LitTop(seed = seed) {}
             Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp))
             }
@@ -213,15 +223,16 @@ fun DetailScreen(
     val effectiveArt = info.artUrl.ifBlank { artistInfo?.imageUrl.orEmpty() }
     val albumCover = if (itemKind == "album") CoverKey(info.title, info.subtitle, tracks.firstOrNull { it.path.isNotBlank() }?.path.orEmpty()) else null
     val baseScheme = MaterialTheme.colorScheme
-    val accentTarget = if (likedSongs) baseScheme.primary else com.aurora.music.util.rememberDominantTarget(effectiveArt, info.accent).value
+    // the northern lights keep their own accent, their colours can follow a cover by themselves
+    val accentTarget = if (likedSongs || lights) baseScheme.primary else com.aurora.music.util.rememberDominantTarget(effectiveArt, info.accent).value
     val anchors = remember(data.tracks, itemKind, info.isArtist, info.title) {
         if (itemKind == "album" || info.isArtist) com.aurora.music.ui.screens.player.sourcesAnchors(data.tracks, itemKind == "album", info.title) else emptyList()
     }
     // only the header and chips read the tween; the scheme and rows take the target once
     val accent by androidx.compose.animation.animateColorAsState(accentTarget, Motion.state(MotionTokens.SLOW), label = "dominant")
-    val accentInk = com.aurora.music.ui.theme.readableAccent(accentTarget, baseScheme.background.luminance() < 0.5f)
+    val accentInk = if (lights) baseScheme.primary else com.aurora.music.ui.theme.readableAccent(accentTarget, baseScheme.background.luminance() < 0.5f)
     com.aurora.music.ui.theme.ProvideContextAccent(accentInk)
-    val albumScheme = if (likedSongs) baseScheme else remember(baseScheme, accentInk) {
+    val albumScheme = if (likedSongs || lights) baseScheme else remember(baseScheme, accentInk) {
         baseScheme.copy(primary = accentInk, onPrimary = com.aurora.music.ui.theme.onAccent(accentInk))
     }
     val headerArtwork: @Composable (Modifier, Dp) -> Unit = { modifier, corner ->
@@ -359,7 +370,8 @@ fun DetailScreen(
     // an album's rows count the tracks, its artwork is right above them
     val numbered = itemKind == "album" && com.aurora.music.ui.theme.songLook() != com.aurora.music.data.PageLayout.CLASSIC && tracks.none { it.spokenPart != null }
 
-    val songSide = com.aurora.music.ui.components.songEdge()
+    val side = pageSide(if (lights) 20.dp else 16.dp)
+    val songSide = com.aurora.music.ui.components.songEdge(side)
     MaterialTheme(colorScheme = albumScheme) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val compactHeader = tablet && maxWidth >= 480.dp
@@ -386,13 +398,62 @@ fun DetailScreen(
                 if (!info.isArtist && (tracks.size > 5 || searchOpen)) com.aurora.music.ui.components.CoverIcon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
                     appString(if (searchOpen) R.string.text_close_search_0906f9 else R.string.text_search_tracks_8bc43d), MaterialTheme.colorScheme.onSurfaceVariant, toggleSearch)
             }
-            if (isCoverLook()) DetailCoverHeader(detail, wide = wide, topInset = topInset, onBack = onBack, artwork = headerArtwork, menu = menu, title = title) { centered ->
+            if (isCoverLook()) DetailCoverHeader(detail, wide = wide, topInset = topInset, onBack = onBack, artwork = headerArtwork, menu = menu, title = title, seed = seed) { centered ->
                 DetailCoverActions(playback, tracks.isNotEmpty(), centered, onMix, followed, shared)
             } else DetailLookHeader(DetailHead(detail, kind, collectionMeta.split(" · ").filter { it.isNotBlank() }, stack = isSongMix,
                 tint = if (likedSongs) com.aurora.music.ui.theme.leadTint() else com.aurora.music.ui.screens.home.spotlightTint(effectiveArt, info.accent),
-                enabled = tracks.isNotEmpty(), playback = playback, onBack = onBack, onMix = onMix, artwork = headerArtwork, menu = menu, title = title, follow = followed, tools = shared), wide, topInset)
+                enabled = tracks.isNotEmpty(), playback = playback, onBack = onBack, onMix = onMix, artwork = headerArtwork, menu = menu, title = title, follow = followed, tools = shared, seed = seed), wide, topInset)
         }
-        if (compactHeader && !look) item {
+        if (lights && !look) item {
+            val top: @Composable () -> Unit = {
+                Row(Modifier.fillMaxWidth().padding(top = topInset, start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onBack).padding(12.dp))
+                    Spacer(Modifier.weight(1f))
+                    menuButton(MaterialTheme.colorScheme.onSurface, null)
+                }
+            }
+            val words: @Composable () -> Unit = {
+                Eyebrow(info.typeLabel.localizedMediaType(), MaterialTheme.colorScheme.secondary)
+                com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
+                    Text(info.title, style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = it.padding(vertical = 2.dp))
+                }
+                if (info.subtitle.isNotBlank()) Text(info.subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (collectionMeta.isNotBlank()) Text(collectionMeta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (info.description.isNotBlank()) Text(info.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            }
+            val art = if (compactHeader) headerArt else 148.dp
+            val picture: @Composable (Modifier) -> Unit = { place ->
+                headerArtwork(place.size(art).shadow(14.dp, if (info.isArtist) CircleShape else RoundedCornerShape(com.aurora.music.ui.theme.cornerDp(com.aurora.music.ui.theme.LocalUiPrefs.current.cornerStyle, 8.dp)),
+                    ambientColor = Color.Black.copy(alpha = .4f), spotColor = Color.Black.copy(alpha = .4f)), if (info.isArtist) art / 2 else 20.dp)
+            }
+            // the cover stands on the snow, with the folds over it
+            if (compactHeader) LitTop(seed = seed) {
+                Column(Modifier.padding(bottom = 16.dp)) {
+                    top()
+                    Spacer(Modifier.height(OpenSky + 8.dp))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = gutter), verticalAlignment = Alignment.Bottom) {
+                        picture(Modifier)
+                        Spacer(Modifier.width(24.dp))
+                        Column(Modifier.weight(1f)) {
+                            words()
+                            stars?.invoke(false)
+                            Spacer(Modifier.height(if (stars == null) 16.dp else 4.dp))
+                            actionsRow(Modifier.fillMaxWidth(), true)
+                        }
+                    }
+                }
+            } else Column {
+                Box {
+                    LitTop(least = maxOf(276.dp, topInset + 48.dp + OpenSky + art - 28.dp), seed = seed) { top() }
+                    picture(Modifier.align(Alignment.BottomStart).padding(start = gutter).offset(y = 28.dp))
+                }
+                Column(Modifier.fillMaxWidth().padding(start = gutter, end = gutter, top = 44.dp)) { words() }
+            }
+        }
+        if (compactHeader && !look && !lights) item {
             Column(
                 Modifier.fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(accent.copy(alpha = .22f), MaterialTheme.colorScheme.background)))
@@ -432,7 +493,7 @@ fun DetailScreen(
                 }
             }
         }
-        if (!compactHeader && !look) item {
+        if (!compactHeader && !look && !lights) item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val wideHeader = maxWidth >= 700.dp
                 val headerForeground = if (wideHeader) MaterialTheme.colorScheme.onSurface else Color.White
@@ -522,7 +583,7 @@ fun DetailScreen(
                 item {
                     SectionHeader(appString(R.string.text_albums_4c45e7), Modifier.padding(horizontal = pageSide(20.dp), vertical = 8.dp))
                     Spacer(Modifier.height(6.dp))
-                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = pageSide(16.dp) - 8.dp)) {
+                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = side - 8.dp)) {
                         items(full.size) { i ->
                             com.aurora.music.ui.components.AlbumCard(full[i], onClick = { onOpenDetail("album", full[i].id) })
                         }
@@ -534,7 +595,7 @@ fun DetailScreen(
                 item {
                     SectionHeader(appString(R.string.text_eps_singles_f6feb2), Modifier.padding(horizontal = pageSide(20.dp), vertical = 8.dp))
                     Spacer(Modifier.height(6.dp))
-                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = pageSide(16.dp) - 8.dp)) {
+                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = side - 8.dp)) {
                         items(short.size) { i ->
                             com.aurora.music.ui.components.AlbumCard(short[i], onClick = { onOpenDetail("album", short[i].id) })
                         }
@@ -576,7 +637,7 @@ fun DetailScreen(
                     TextField(
                         value = query,
                         onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = pageSide(16.dp), vertical = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = side, vertical = 4.dp)
                             .then(if (glass && !look) Modifier.glassCard(RoundedCornerShape(14.dp)) else Modifier).focusRequester(searchFocus),
                         placeholder = { Text(appString(R.string.search_collection)) },
                         leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
@@ -599,7 +660,7 @@ fun DetailScreen(
         if (genres.size > 1) {
             item {
                 androidx.compose.foundation.lazy.LazyRow(
-                    contentPadding = PaddingValues(horizontal = if (isCoverLook()) 16.dp else pageSide(16.dp), vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = if (isCoverLook()) 16.dp else side, vertical = 4.dp),
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(if (isCoverLook()) 0.dp else 8.dp),
                 ) {
                     items(genres.size + 1) { i ->
@@ -639,7 +700,7 @@ fun DetailScreen(
                 isLiked = likedIds.contains(s.id),
                 onClick = { playback.clickSong(shown, i) },
                 onToggleLike = { onToggleLike(s.id) },
-                modifier = Modifier.padding(horizontal = com.aurora.music.ui.components.songEdge()).then(if (i == highlighted && s.id == focus?.id)
+                modifier = Modifier.padding(horizontal = songSide).then(if (i == highlighted && s.id == focus?.id)
                     Modifier.background(accentInk.copy(alpha = 0.20f)) else Modifier),
                 onAddToQueue = { onAddToQueue(s) },
                 onPlayNext = { onPlayNext(s) },
@@ -675,6 +736,7 @@ fun DetailScreen(
         }
         if (suggestions != null && genreFilter == null && (query.isBlank() || !searchOpen) && !state.loadingMore && !state.canLoadMore) playlistSuggestions(suggestions, sideMargin = songSide)
     }
+    if (lights) com.aurora.music.ui.screens.home.LitTopScrim(listState, Modifier)
     }
     }
     }

@@ -118,6 +118,12 @@ import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.label
 import com.aurora.music.ui.components.glass.GlassToggle
 import com.aurora.music.ui.screens.settings.SettingsDestinations
+import androidx.compose.ui.graphics.luminance
+import com.aurora.music.lights.LightsColors
+import com.aurora.music.lights.LightsPalette
+import com.aurora.music.lights.LightsPrefs
+import com.aurora.music.ui.lights.LightsHeader
+import com.aurora.music.ui.lights.LightsTile
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.auroraBackdrop
 import com.aurora.music.ui.theme.auroraPanel
@@ -343,7 +349,9 @@ private fun SplashPage(
     val listed = features.take(MAX_LISTED)
     val steps = 6 + listed.size
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot(); box = it.size }) {
-        if (style != ThemeStyle.RETRO) Box(Modifier.align(Alignment.TopCenter).offset(y = (-240).dp).size(640.dp)
+        // the box is as tall as the header and its snow, a fading layer cuts off the rest
+        if (style == ThemeStyle.LIGHTS) Box(Modifier.height(372.dp).graphicsLayer { alpha = reveal.value }) { LightsHeader() }
+        else if (style != ThemeStyle.RETRO) Box(Modifier.align(Alignment.TopCenter).offset(y = (-240).dp).size(640.dp)
             .graphicsLayer { alpha = reveal.value }
             .background(Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.30f), colors.tertiary.copy(alpha = 0.08f), Color.Transparent))))
         TourColumn {
@@ -634,6 +642,13 @@ internal fun AutoplayPreview() {
             PreviewRow(AnnotatedString(title), AnnotatedString(artist)) {}
         }
     }
+}
+
+// the theme's own sky, whatever theme the tour is showing in
+@Composable
+internal fun LightsThemePreview() {
+    val dark = MaterialTheme.colorScheme.onBackground.luminance() > 0.5f
+    LightsTile(14, Modifier.fillMaxSize(), remember(dark) { LightsColors.palette(LightsPalette.AURORA, dark) }, remember { LightsPrefs() })
 }
 
 /** A small data-sheet page drawn in the paper theme itself, whatever theme the tour is showing in. */

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"\u2067الشفق القطبي\u2069"</string>
+    <string name="theme_lights_description">"\u2067شفق حي فوق موسيقاك\u2069"</string>
+    <string name="theme_lights_detail">"\u2067أضواء وردية بطيات خضراء وفيروزية · سماء ليلية أو صباح قطبي · لوّنها كما تشاء\u2069"</string>
+    <string name="theme_classic_name">"\u2067Aurora الكلاسيكي\u2069"</string>
+    <string name="theme_lights_customise">"\u2067تخصيص الأضواء\u2069"</string>
+    <string name="theme_lights_customise_summary">"\u2067الألوان والشكل والحركة والمنظر\u2069"</string>
+    <string name="theme_lights_colours">"\u2067الألوان\u2069"</string>
+    <string name="theme_lights_palette">"\u2067لوحة الألوان\u2069"</string>
+    <string name="theme_lights_cover">"\u2067من الغلاف\u2069"</string>
+    <string name="theme_lights_cover_hint">"\u2067يأخذ ألوان غلاف الأغنية الجارية. من دون غلاف تظهر لوحة ألوانك.\u2069"</string>
+    <string name="theme_lights_borealis">"\u2067بورياليس\u2069"</string>
+    <string name="theme_lights_ember">"\u2067جمر\u2069"</string>
+    <string name="theme_lights_ice">"\u2067جليد\u2069"</string>
+    <string name="theme_lights_gold">"\u2067ذهب\u2069"</string>
+    <string name="theme_lights_main">"\u2067الأضواء الرئيسية\u2069"</string>
+    <string name="theme_lights_second">"\u2067الأضواء الثانية\u2069"</string>
+    <string name="theme_lights_shape">"\u2067الشكل\u2069"</string>
+    <string name="theme_lights_folds">"\u2067طيات\u2069"</string>
+    <string name="theme_lights_veil">"\u2067وشاح\u2069"</string>
+    <string name="theme_lights_pillars">"\u2067أعمدة\u2069"</string>
+    <string name="theme_lights_height">"\u2067الارتفاع\u2069"</string>
+    <string name="theme_lights_movement">"\u2067الحركة\u2069"</string>
+    <string name="theme_lights_still">"\u2067ثابت\u2069"</string>
+    <string name="theme_lights_music">"\u2067التحرك مع الموسيقى\u2069"</string>
+    <string name="theme_lights_music_summary">"\u2067تموّج هادئ أثناء تشغيل أغنية\u2069"</string>
+    <string name="theme_lights_landscape">"\u2067المنظر\u2069"</string>
+    <string name="theme_lights_mountains">"\u2067جبال\u2069"</string>
+    <string name="theme_lights_sea">"\u2067بحر\u2069"</string>
+    <string name="theme_lights_stars">"\u2067النجوم\u2069"</string>
+    <string name="theme_lights_stars_summary">"\u2067في سماء الليل فقط\u2069"</string>
+    <string name="theme_lights_where">"\u2067أماكن الظهور\u2069"</string>
+    <string name="theme_lights_seek">"\u2067الأضواء\u2069"</string>
+    <string name="theme_lights_reset">"\u2067العودة إلى الإعدادات الافتراضية\u2069"</string>
+    <string name="whats_new_lights_body">"\u2067سمة جديدة: شفق قطبي وردي بطيات خضراء وفيروزية فوق صفحاتك، وكشريط التقدم في المشغّل، وفوق المشغّل المصغّر. إذا لم تغيّر مظهر التطبيق من قبل فهي مفعّلة بالفعل. من «السمات» في المظهر يمكنك اختيارها وتغيير ألوانها وشكلها وحركتها، أو العودة إلى المظهر الذي تعرفه باسم Aurora الكلاسيكي.\u2069"</string>
+</resources>

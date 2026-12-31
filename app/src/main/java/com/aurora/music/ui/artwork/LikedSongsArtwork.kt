@@ -15,13 +15,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.aurora.music.ui.components.coverCorner
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.ui.theme.paperClip
 
 @Composable
 internal fun LikedSongsArtwork(modifier: Modifier = Modifier, corner: Dp = 10.dp) {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier.testTag("liked-songs-artwork").paperClip(RoundedCornerShape(corner))
+        modifier.testTag("liked-songs-artwork").paperClip(RoundedCornerShape(if (isLightsTheme() && corner > 10.dp) coverCorner(corner) else corner))
             .background(Brush.linearGradient(listOf(colors.primary.copy(alpha = 0.85f), colors.tertiary.copy(alpha = 0.85f)))),
         contentAlignment = Alignment.Center,
     ) {

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.components.playKeyColors
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -280,7 +281,7 @@ private fun TintCard(row: LibRow, label: String, compact: Boolean, actions: LibA
     val soft = colors.onSurface.copy(alpha = 0.85f)
     val art by animateDpAsState(if (compact) 64.dp else 104.dp, label = "featuredCover")
     val shape = MaterialTheme.shapes.large
-    val ink = if (isPaperTheme()) PaperTokens.ink else colors.inverseOnSurface
+    val ink = if (isPaperTheme()) PaperTokens.ink else playKeyColors().second
     var contextAt by remember { mutableStateOf<Offset?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
@@ -305,7 +306,7 @@ private fun TintCard(row: LibRow, label: String, compact: Boolean, actions: LibA
                 if (isLiked) {
                     Spacer(Modifier.width(12.dp))
                     Box(
-                        Modifier.size(56.dp).paperFrame(CircleShape, { background(colors.inverseSurface) }, fill = PaperTokens.rose)
+                        Modifier.size(56.dp).paperFrame(CircleShape, { background(playKeyColors().first) }, fill = PaperTokens.rose)
                             .clickable(onClickLabel = appString(R.string.text_shuffle_5b772b)) { actions.onShuffle(row) }.pointerHoverIcon(PointerIcon.Hand),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Filled.Shuffle, appString(R.string.text_shuffle_5b772b), tint = ink, modifier = Modifier.size(24.dp)) }
@@ -324,10 +325,10 @@ private fun TintCard(row: LibRow, label: String, compact: Boolean, actions: LibA
                     RowMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
                 }
                 if (!isLiked) Box(
-                    Modifier.size(40.dp).paperClip(CircleShape).background(colors.inverseSurface)
+                    Modifier.size(40.dp).paperClip(CircleShape).background(playKeyColors().first)
                         .clickable(onClickLabel = appString(R.string.text_play_5d12bd)) { actions.onPlay(row) }.pointerHoverIcon(PointerIcon.Hand),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = colors.inverseOnSurface, modifier = Modifier.size(22.dp)) }
+                ) { Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = playKeyColors().second, modifier = Modifier.size(22.dp)) }
             }
         }
         contextAt?.let { at ->

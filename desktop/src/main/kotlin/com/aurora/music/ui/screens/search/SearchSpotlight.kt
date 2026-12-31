@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.search
 
+import com.aurora.music.ui.components.playKeyColors
+import com.aurora.music.ui.theme.isLightsTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -97,7 +99,7 @@ private val ListTableWidth = 560.dp
 internal fun SearchSpotlight(p: SearchParts) {
     val gutter = LocalPageGutter.current
     val hit = remember(p.held) { p.held?.let { topHit(it.state.query, it.state.results) } }
-    val tint by animateColorAsState(spotlightTint(hit?.art.orEmpty(), hit?.accent ?: Color.Unspecified), Motion.state(MotionTokens.STANDARD), label = "searchBand")
+    val tint by animateColorAsState(if (isLightsTheme()) Color.Transparent else spotlightTint(hit?.art.orEmpty(), hit?.accent ?: Color.Unspecified), Motion.state(MotionTokens.STANDARD), label = "searchBand")
     val clock = rememberEntrance()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth - gutter * 2
@@ -253,10 +255,10 @@ private fun Hero(hit: TopHit, pick: RowPick?, flat: Boolean, onOpen: () -> Unit,
     val button: @Composable () -> Unit = {
         if (pick != null) PickSpot(pick, Modifier.padding(start = 12.dp).size(58.dp))
         else if (onPlay != null) Box(
-            Modifier.padding(start = 12.dp).size(58.dp).paperFrame(CircleShape, { background(colors.inverseSurface) }, fill = PaperTokens.rose)
+            Modifier.padding(start = 12.dp).size(58.dp).paperFrame(CircleShape, { background(playKeyColors().first) }, fill = PaperTokens.rose)
                 .pressClickable(onClickLabel = play, role = Role.Button, onClick = onPlay).pointerHoverIcon(PointerIcon.Hand),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Filled.PlayArrow, play, tint = if (isPaperTheme()) PaperTokens.ink else colors.inverseOnSurface, modifier = Modifier.size(26.dp)) }
+        ) { Icon(Icons.Filled.PlayArrow, play, tint = if (isPaperTheme()) PaperTokens.ink else playKeyColors().second, modifier = Modifier.size(26.dp)) }
     }
     if (flat) Row(frame, verticalAlignment = Alignment.CenterVertically) {
         cover()

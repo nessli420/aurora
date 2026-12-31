@@ -1,5 +1,8 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.theme.cornerDp
+import com.aurora.music.ui.lights.WaveMark
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
@@ -62,6 +65,18 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.auroraBackdrop
 
+// Keep flush artwork and circular avatars intact; frame music covers to match the identity.
+@Composable
+internal fun coverCorner(corner: Dp): Dp = if (corner == 0.dp || corner >= 22.dp) corner else when (LocalUiPrefs.current.themeStyle) {
+    ThemeStyle.RETRO -> 2.dp
+    ThemeStyle.AERO -> 5.dp
+    ThemeStyle.GLASS -> corner.coerceIn(10.dp, 16.dp)
+    ThemeStyle.PAPER -> 0.dp
+    // covers are nearly square, the small ones more so
+    ThemeStyle.LIGHTS -> cornerDp(LocalUiPrefs.current.cornerStyle, if (corner <= 10.dp) 4.dp else 8.dp)
+    else -> corner
+}
+
 @Composable
 fun Artwork(
     url: String,
@@ -72,19 +87,13 @@ fun Artwork(
     animated: CoverKey? = null,
     decodeSize: Int = 0,
 ) {
-    // Keep flush artwork and circular avatars intact; frame music covers to match the identity.
-    val artCorner = if (corner == 0.dp || corner >= 22.dp) corner else when (LocalUiPrefs.current.themeStyle) {
-        ThemeStyle.RETRO -> 2.dp
-        ThemeStyle.AERO -> 5.dp
-        ThemeStyle.GLASS -> corner.coerceIn(10.dp, 16.dp)
-        ThemeStyle.PAPER -> 0.dp
-        else -> corner
-    }
+    val artCorner = coverCorner(corner)
     val placeholder = remember(accent) { Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.12f))) }
     val context = LocalContext.current
     val shape = RoundedCornerShape(artCorner)
     Box(
-        modifier = modifier.paperClip(shape).background(placeholder)
+        // the placeholder is see-through, so its shadow and the lights would show in it
+        modifier = modifier.paperClip(shape).then(if (isLightsTheme()) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier).background(placeholder)
             .then(if (artCorner > 0.dp && isGlassTheme()) Modifier.glassEdge(shape, glassIsDark()) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
@@ -112,12 +121,14 @@ fun SectionHeader(
     onAction: (() -> Unit)? = null,
 ) {
     if (look().let { it == PageLayout.CONSOLE || it == PageLayout.DRIFT || it == PageLayout.COVER }) return LookSectionHeader(title, modifier, action, onAction)
+    val lights = isLightsTheme()
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // paper keys a section with a flat rose block instead of the gradient bar; glass titles sit bare on their card
-        if (com.aurora.music.ui.theme.isPaperTheme()) Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary))
+        if (lights) WaveMark()
+        else if (com.aurora.music.ui.theme.isPaperTheme()) Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary))
         else if (!isGlassTheme()) Box(
             Modifier
                 .width(4.dp)
@@ -129,10 +140,10 @@ fun SectionHeader(
                     )
                 ),
         )
-        if (!isGlassTheme()) Spacer(Modifier.width(10.dp))
+        if (!isGlassTheme()) Spacer(Modifier.width(if (lights) 12.dp else 10.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = if (lights) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (action != null && onAction != null) {
@@ -164,10 +175,12 @@ fun SectionHeader(
 fun Eyebrow(text: String, color: Color, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) {
     // paper's eyebrows are the site's mono labels: regular weight, no extra tracking
     val paper = com.aurora.music.ui.theme.isPaperTheme()
-    val cover = isCoverLook()
+    // the northern lights say it in plain words as well, a little larger
+    val lights = isLightsTheme()
+    val cover = isCoverLook() || lights
     Text(
         text = text,
-        style = if (cover) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+        style = if (lights) MaterialTheme.typography.labelLarge else if (cover) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
         fontWeight = if (paper) FontWeight.Normal else if (cover) FontWeight.Medium else FontWeight.Black,
         color = color,
         letterSpacing = if (paper || cover) MaterialTheme.typography.labelSmall.letterSpacing else 1.5.sp,

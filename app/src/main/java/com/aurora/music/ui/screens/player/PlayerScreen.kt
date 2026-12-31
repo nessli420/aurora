@@ -1,5 +1,21 @@
 package com.aurora.music.ui.screens.player
 
+import com.aurora.music.data.softTheme
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.theme.cornerDp
+import com.aurora.music.ui.lights.LightsRoom
+import com.aurora.music.ui.lights.LightsSeek
+import com.aurora.music.ui.lights.LocalLightsShown
+import com.aurora.music.ui.components.LightsPlace
+import com.aurora.music.ui.components.curtainPlace
+import com.aurora.music.ui.components.bleed
+import com.aurora.music.ui.components.skyAccent
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.zIndex
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.aurora.music.ui.explore.ExploreButton
 import com.aurora.music.ui.playing.ChapterDialog
 import com.aurora.music.ui.playing.CommentField
@@ -255,6 +271,9 @@ fun PlayerScreen(
     val ui = LocalUiPrefs.current
     val classic = ui.themeStyle == ThemeStyle.AURORA
     val glassStyle = ui.themeStyle == ThemeStyle.GLASS
+    val lights = isLightsTheme()
+    // plain rows and round buttons instead of panels
+    val soft = softTheme(ui.themeStyle)
     val playerBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val windowLayout = com.aurora.music.ui.layout.LocalWindowLayout.current
     val tablet = windowLayout.useNavigationRail && paneContent != null
@@ -352,6 +371,14 @@ fun PlayerScreen(
             }
         }
     }
+    // where the ground of the lights' room begins: at the transport, wherever the layout puts it
+    var horizon by remember { mutableFloatStateOf(.822f) }
+    val room = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val onHorizon = if (!lights || onCover || windowLayout.useLandscapePlayer) Modifier else Modifier.onGloballyPositioned { row ->
+        val page = room[0]?.takeIf { it.isAttached && it.size.height > 0 } ?: return@onGloballyPositioned
+        val at = (page.localPositionOf(row, Offset.Zero).y / page.size.height).coerceIn(.4f, .95f)
+        if (kotlin.math.abs(at - horizon) > .004f) horizon = at
+    }
     val g = ui.playerGradient
     val playerBg = MaterialTheme.colorScheme.background
     // the scheme snaps per track; only this wash fades, read in draw so the player doesn't recompose per frame
@@ -368,10 +395,12 @@ fun PlayerScreen(
         }
     }
     val underOverlay = remember { Modifier.graphicsLayer { alpha = if (covered.value) 0f else 1f } }
+    val playerShown = LocalLightsShown.current
+    val lightsShown: () -> Boolean = remember(playerShown) { { playerShown() && !covered.value } }
 
     // player is outside the scaffold so LocalContentColor defaults to black provide it explicitly
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-        com.aurora.music.ui.theme.LocalGlassAmbient provides glassBackdrop) {
+        com.aurora.music.ui.theme.LocalGlassAmbient provides glassBackdrop, LocalLightsShown provides lightsShown) {
     DragToDismiss(onDismiss = onCollapse, enabled = gestures.swipeDownDismiss && !showLyrics && !showCover, shown = state.expanded, offsetState = surfaceOffset) {
     Box(
         Modifier
@@ -384,6 +413,7 @@ fun PlayerScreen(
                     onDrawBehind { drawRect(wash) }
                 }
                 else if (glassBackdrop != null) Modifier.background(MaterialTheme.colorScheme.background)
+                else if (lights) Modifier.background(playerBg).onPlaced { room[0] = it }
                 else Modifier.auroraBackdrop()
             )
             // consume taps so nothing leaks through to the app behind
@@ -392,6 +422,7 @@ fun PlayerScreen(
                 indication = null,
             ) {},
     ) {
+        if (lights && !onCover) LightsRoom(Modifier.matchParentSize(), horizon)
         if (glassBackdrop != null) GlassArtBackdrop(song, Modifier.matchParentSize().layerBackdrop(playerBackdrop))
         androidx.compose.animation.AnimatedVisibility(canvasShown, Modifier.matchParentSize(), fadeIn(tween(400)), fadeOut(tween(250))) {
             videoPlayer?.let { canvasPlayer ->
@@ -581,7 +612,23 @@ fun PlayerScreen(
                     contentDescription = null, tint = headerTint, modifier = Modifier.size(22.dp))
             }
         }
-        val header: @Composable () -> Unit = {
+        val lightsHeader: @Composable () -> Unit = {
+            Row(Modifier.bleed(12.dp).fillMaxWidth().padding(top = 8.dp, bottom = 12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.KeyboardArrowDown, appString(R.string.text_collapse_9cf188),
+                    modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onCollapse).padding(9.dp))
+                Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                    Text(appString(R.string.text_playing_from_5f4dc3), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    MarqueeTitle(song.album.ifBlank { appString(R.string.text_aurora_eeee9b) }, MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+                if (showVideoModeControl) videoToggle()
+                djControl?.invoke()
+                PlayerCastButton(Modifier.size(40.dp))
+                Icon(Icons.Filled.Speaker, appString(R.string.text_output_device_709178),
+                    modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onOpenOutput).padding(10.dp))
+                moreMenu()
+            }
+        }
+        val header: @Composable () -> Unit = if (lights) lightsHeader else ({
             Column(
                 Modifier
                     .fillMaxWidth(),
@@ -635,7 +682,7 @@ fun PlayerScreen(
 
             Spacer(Modifier.height(8.dp))
 
-        }
+        })
         val coverArt: @Composable (Modifier) -> Unit = { modifier ->
             BoxWithConstraints(
                 modifier
@@ -715,6 +762,9 @@ fun PlayerScreen(
                             Artwork(song.artworkUrl, song.accent, Modifier.fillMaxSize(), corner = 0.dp, animated = cover)
                         } else if (classic || artCorner != null) {
                             Artwork(song.artworkUrl, song.accent, artModifier, corner = artCorner ?: 20.dp, animated = cover)
+                        } else if (lights) {
+                            Artwork(song.artworkUrl, song.accent, artModifier.shadow(18.dp, RoundedCornerShape(cornerDp(ui.cornerStyle, 8.dp)),
+                                ambientColor = Color.Black.copy(alpha = .4f), spotColor = Color.Black.copy(alpha = .4f)), corner = 20.dp, animated = cover)
                         } else if (glassStyle) {
                             Artwork(song.artworkUrl, song.accent, artModifier.shadow(30.dp, RoundedCornerShape(16.dp),
                                 ambientColor = Color.Black.copy(alpha = .5f), spotColor = Color.Black.copy(alpha = .5f)), corner = 16.dp, animated = cover)
@@ -732,7 +782,7 @@ fun PlayerScreen(
         }
         val titleRow: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (state.isPlaying) {
+                if (state.isPlaying && !lights) {
                     com.aurora.music.ui.components.LottieEqualizer(
                         modifier = Modifier.size(28.dp)
                             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -745,7 +795,8 @@ fun PlayerScreen(
                     Spacer(Modifier.width(10.dp))
                 }
                 Column(Modifier.weight(1f)) {
-                    SongTitles(song, MaterialTheme.typography.headlineMedium, MaterialTheme.typography.titleMedium, openAlbum, openArtist,
+                    if (lights) SongTitles(song, MaterialTheme.typography.displaySmall, MaterialTheme.typography.bodyLarge, openAlbum, openArtist, titleWeight = FontWeight.SemiBold)
+                    else SongTitles(song, MaterialTheme.typography.headlineMedium, MaterialTheme.typography.titleMedium, openAlbum, openArtist,
                         titleWeight = if (classic) FontWeight.Bold else MaterialTheme.typography.headlineMedium.fontWeight, gap = 2.dp)
                     BpmLine(state)
                 }
@@ -778,7 +829,7 @@ fun PlayerScreen(
                 if (source != null) {
                     Box(
                         Modifier.then(
-                            if (classic) Modifier.paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
+                            if (soft) Modifier.paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
                             else if (glassStyle) Modifier.glassChip()
                             else Modifier.auroraPanel(MaterialTheme.shapes.extraSmall)
                         ).padding(horizontal = 10.dp, vertical = 3.dp),
@@ -787,13 +838,13 @@ fun PlayerScreen(
                 if (isLossless(song.suffix, played?.codec)) {
                     Box(
                         Modifier.then(if (glassStyle) Modifier.glassChip(selected = true)
-                            else Modifier.clip(if (classic) RoundedCornerShape(50) else MaterialTheme.shapes.extraSmall).background(playerAccent)).padding(horizontal = 8.dp, vertical = 3.dp),
+                            else Modifier.clip(if (soft) RoundedCornerShape(50) else MaterialTheme.shapes.extraSmall).background(playerAccent)).padding(horizontal = 8.dp, vertical = 3.dp),
                     ) { Text(appString(R.string.text_lossless_32e74a), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = onPlayerAccent) }
                 }
                 if (badge.isNotEmpty()) {
                     Box(
                         Modifier.then(
-                            if (classic) Modifier.paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
+                            if (soft) Modifier.paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
                             else if (glassStyle) Modifier.glassChip()
                             else Modifier.auroraPanel(MaterialTheme.shapes.extraSmall)
                         ).padding(horizontal = 10.dp, vertical = 3.dp),
@@ -801,6 +852,16 @@ fun PlayerScreen(
                 }
             }
         }
+        // the curtain gives way to the cover on a short screen, beside large type and with comments under it
+        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val place = { compact: Boolean ->
+            val least = if (compact) 78f else 92f
+            val most = when { compact -> 84f; style == PlayerStyle.CONSOLE -> 96f; styled -> 124f; !tablet -> 190f; windowLayout.useLandscapePlayer -> 120f; else -> 150f }
+            val short = (880 - windowLayout.heightDp).coerceAtLeast(0) * .6f + (fontScale - 1f).coerceAtLeast(0f) * 120f + if (state.comments.isEmpty()) 0f else 60f
+            LightsPlace((most - short).coerceAtLeast(least).dp, when { style == PlayerStyle.CONSOLE -> 14.dp; tablet -> 32.dp; else -> 24.dp },
+                soft = windowLayout.widthDp >= 600 && style != PlayerStyle.CONSOLE)
+        }
+        val signal: @Composable () -> Unit = { SignalLine(song, if (canvasShown) playerAccent else skyAccent(), onOpenSignalPath) }
         val seek: @Composable (Boolean, Color) -> Unit = { compact, accent ->
             SeekBar(
                 durationSec = state.durationSec,
@@ -812,14 +873,16 @@ fun PlayerScreen(
                 onSeek = onSeek,
                 track = if (styled) accent.copy(alpha = 0.24f) else Color.Unspecified,
                 glassTrack = glassStyle && !styled,
+                place = place(compact),
+                between = signal.takeIf { lights && !styled },
                 comments = if (compact) emptyList() else state.comments,
                 onOpenComment = { focusComment = it; showComments = true },
             )
         }
         val transport: @Composable (Modifier, Color, Color, Boolean) -> Unit = { play, playFill, playInk, framed ->
             Row(
-                Modifier.fillMaxWidth().then(
-                    if (classic || !framed) Modifier
+                onHorizon.fillMaxWidth().then(
+                    if (soft || !framed) Modifier
                     else if (glassStyle) Modifier.liquidGlass(glassBackdrop, com.kyant.shapes.Capsule(), refraction = 20.dp).padding(horizontal = 8.dp, vertical = 8.dp)
                     else Modifier.auroraPanel(MaterialTheme.shapes.extraLarge, emphasized = true)
                 ),
@@ -827,11 +890,12 @@ fun PlayerScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val shuffle = CollectionShuffle.from(state.shuffle, state.smartShuffle)
+                val rest = if (lights) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                 val repeat: @Composable () -> Unit = {
                     Icon(
                         imageVector = if (state.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
                         contentDescription = appString(R.string.text_repeat_659eba),
-                        tint = animateColorAsState(if (state.repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = animateColorAsState(if (state.repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else rest,
                             Motion.state(), label = "repeatTint").value,
                         modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable(onClick = onCycleRepeat).padding(8.dp),
                     )
@@ -845,7 +909,7 @@ fun PlayerScreen(
                 ) else if (djControl != null) Spacer(Modifier.size(44.dp)) else Icon(
                     if (state.isMix) Icons.Filled.GraphicEq else shuffle.icon,
                     appString(if (state.isMix) R.string.text_edit_mix_transitions_76ee01 else shuffle.labelRes),
-                    tint = animateColorAsState(if (state.shuffle || state.isMix) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = animateColorAsState(if (state.shuffle || state.isMix) MaterialTheme.colorScheme.primary else rest,
                         Motion.state(), label = "shuffleTint").value,
                     modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable(onClick = if (state.isMix) onOpenMix else onToggleShuffle).padding(8.dp),
                 )
@@ -917,12 +981,15 @@ fun PlayerScreen(
             titleRow()
             if (!song.isDjSpeech()) {
                 Spacer(Modifier.height(10.dp))
-                chips()
-                Spacer(Modifier.height(8.dp))
+                // the northern lights say the format between the two times
+                if (!lights) {
+                    chips()
+                    Spacer(Modifier.height(8.dp))
+                }
                 seek(false, playerAccent)
             }
-            Spacer(Modifier.height(8.dp))
-            transport(Modifier.size(72.dp).clip(if (classic) CircleShape else MaterialTheme.shapes.large), playerAccent, onPlayerAccent, true)
+            Spacer(Modifier.height(if (lights) 16.dp else 8.dp))
+            transport(Modifier.size(72.dp).clip(if (soft) CircleShape else MaterialTheme.shapes.large), playerAccent, onPlayerAccent, true)
             Spacer(Modifier.height(12.dp))
             utilities(tablet)
         }
@@ -1024,7 +1091,7 @@ fun PlayerScreen(
                         paneCard(portraitTab, Modifier.weight(1f).fillMaxWidth().then(paneSurface).padding(spacing))
                         Spacer(Modifier.height(16.dp))
                         CompactTransport(state, playerAccent, onPlayerAccent, onPrevious, onTogglePlay, onNext, onSeek,
-                            ui.playerSeekStyle, ui.playerWaveBars, openAlbum, openArtist)
+                            ui.playerSeekStyle, ui.playerWaveBars, place(true), openAlbum, openArtist)
                         Spacer(Modifier.height(20.dp))
                     }
                 }
@@ -1063,7 +1130,7 @@ fun PlayerScreen(
             Column(
                 Modifier.align(Alignment.TopCenter).then(underOverlay).widthIn(max = if (landscape) 1280.dp else 640.dp)
                     .fillMaxSize().windowInsetsPadding(WindowInsets.systemBarsIgnoringVisibility)
-                    .padding(horizontal = if (landscape) 32.dp else 20.dp),
+                    .padding(horizontal = if (landscape) 32.dp else if (lights) 24.dp else 20.dp),
             ) {
                 header()
                 if (landscape) {
@@ -1197,7 +1264,8 @@ private fun CoverOverlay(
                             }
                         }
                         Spacer(Modifier.height(16.dp))
-                        SeekBar(state.durationSec, state.isLive, Color.White, song.id.hashCode(), ui.playerSeekStyle, ui.playerWaveBars, onSeek)
+                        // the lights need their own sky, over a cover a plain bar is calmer
+                        SeekBar(state.durationSec, state.isLive, Color.White, song.id.hashCode(), if (ui.playerSeekStyle == SeekStyle.LIGHTS) SeekStyle.BAR else ui.playerSeekStyle, ui.playerWaveBars, onSeek)
                         Spacer(Modifier.height(12.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.SkipPrevious, appString(R.string.text_previous_50f942),
@@ -1284,6 +1352,7 @@ private fun CompactTransport(
     onSeek: (Float) -> Unit,
     seekStyle: Int = SeekStyle.BAR,
     waveBars: Int = 0,
+    place: LightsPlace = LightsPlace(84.dp),
     onOpenAlbum: (() -> Unit)? = null,
     onOpenArtist: (() -> Unit)? = null,
 ) {
@@ -1318,6 +1387,7 @@ private fun CompactTransport(
             seekStyle = seekStyle,
             waveBars = waveBars,
             onSeek = onSeek,
+            place = place,
         )
     }
 }
@@ -1668,7 +1738,7 @@ internal tailrec fun Context.findActivity(): Activity? = when (this) {
 private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, active: Boolean = false, iconOnly: Boolean = false) {
     Row(
         Modifier.then(
-            if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) Modifier.paperClip(RoundedCornerShape(50))
+            if (softTheme(LocalUiPrefs.current.themeStyle)) Modifier.paperClip(RoundedCornerShape(50))
             else if (LocalUiPrefs.current.themeStyle == ThemeStyle.GLASS) Modifier.glassChip()
             else Modifier.auroraPanel(MaterialTheme.shapes.small)
         ).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
@@ -1696,11 +1766,16 @@ internal fun SeekBar(
     onOpenComment: (String) -> Unit = {},
     track: Color = Color.Unspecified,
     glassTrack: Boolean = false,
+    place: LightsPlace = LightsPlace(120.dp),
+    // stands between the two times
+    between: (@Composable () -> Unit)? = null,
 ) {
     val position = com.aurora.music.ui.components.LocalPlaybackPosition.current.value
     val positionSec = position.toInt()
     val progress = if (durationSec == 0) 0f else (position / durationSec).coerceIn(0f, 1f)
-    Column {
+    val lit = seekStyle == SeekStyle.LIGHTS
+    // the rays rise behind the title above
+    Column(if (lit) Modifier.zIndex(-1f) else Modifier) {
         if (durationSec <= 0) {
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (isLive) Box(Modifier.size(8.dp).paperClip(CircleShape).background(accent))
@@ -1708,6 +1783,14 @@ internal fun SeekBar(
                 Text(if (isLive) appString(R.string.text_live_6990f0) else appString(R.string.text_streaming_1e8325), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = accent)
                 Spacer(Modifier.weight(1f))
                 Text(formatTime(positionSec), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (between != null) Box(Modifier.fillMaxWidth(), Alignment.Center) { between() }
+            return@Column
+        }
+        if (lit) {
+            LightsSeek(progress, onSeek, Modifier.curtainPlace(place), seed = seed, height = place.height, inset = place.inset, durationSec = durationSec, onSeekingChanged = onSeekingChanged) { preview ->
+                CurtainComments(comments, durationSec, position, accent, seed, place, onOpenComment)
+                SeekTimecodes(positionSec, durationSec, preview, between = between)
             }
             return@Column
         }
@@ -1722,7 +1805,7 @@ internal fun SeekBar(
                     onDragging = onSeekingChanged,
                 )
             }
-            SeekTimecodes(positionSec, durationSec, thumb.held)
+            SeekTimecodes(positionSec, durationSec, thumb.held, between = between)
         } else {
             Waveform(
                 progress = progress,
@@ -1732,10 +1815,38 @@ internal fun SeekBar(
                 barCount = waveBars.coerceIn(16, 120),
                 durationSec = durationSec,
                 modifier = Modifier.fillMaxWidth(),
-            ) { preview -> SeekTimecodes(positionSec, durationSec, preview) }
+            ) { preview -> SeekTimecodes(positionSec, durationSec, preview, between = between) }
         }
     }
 }
+
+// the file's facts and the way to the signal path, on one line
+@Composable
+private fun SignalLine(song: com.aurora.music.model.Song, accent: Color, onOpen: () -> Unit) {
+    val streamFormat by (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.aurora.music.AuroraApplication)
+        .container.streamFormat.collectAsStateWithLifecycle()
+    val played = streamFormat?.takeIf { it.mediaId == song.id }
+    val facts = shortFormat(song).ifEmpty {
+        played?.let { shortFormat(song.copy(suffix = codecLabel(it.codec), sampleRateHz = it.sampleRateHz, bitDepth = it.bitDepth, bitrateKbps = it.bitrateKbps)) }.orEmpty()
+    }
+    Row(
+        Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = appString(R.string.text_open_signal_path_29e042), onClick = onOpen).heightIn(min = 48.dp).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (facts.isNotEmpty()) Text(facts, Modifier.weight(1f, fill = false), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(appString(R.string.text_signal_path_c3e29b), color = accent, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(18.dp), accent)
+        }
+    }
+}
+
+// flac 96 khz 24 bit; a lossy file says its bitrate instead of the depth
+private fun shortFormat(song: com.aurora.music.model.Song): String = listOf(
+    song.suffix.uppercase(),
+    if (song.sampleRateHz <= 0) "" else appString(R.string.text_1f_khz_92ed69).let { if (song.sampleRateHz % 1000 == 0) it.replace("%.1f", "%.0f") else it }.format(song.sampleRateHz / 1000f),
+    if (song.bitDepth > 0) appString(R.string.text_bit_fd7850, song.bitDepth) else if (song.bitrateKbps > 0) appString(R.string.text_kbps_f89f2e, song.bitrateKbps) else "",
+).filter { it.isNotBlank() }.joinToString(" ")
 
 @Composable
 internal fun SeekTimecodes(
@@ -1744,8 +1855,21 @@ internal fun SeekTimecodes(
     previewFraction: Float? = null,
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelMedium,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    between: (@Composable () -> Unit)? = null,
 ) {
     val elapsed = previewFraction?.let { (it * durationSec).toInt() } ?: positionSec
+    if (between != null) {
+        // large type gives it a line of its own
+        val beside = androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f
+        val digits = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+        Row(Modifier.fillMaxWidth().heightIn(min = if (beside) 48.dp else 32.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(formatTime(elapsed), style = digits, maxLines = 1)
+            Box(Modifier.weight(1f).padding(horizontal = 4.dp), Alignment.Center) { if (beside) between() }
+            Text(formatTime(durationSec), style = digits, maxLines = 1)
+        }
+        if (!beside) Box(Modifier.fillMaxWidth(), Alignment.Center) { between() }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(formatTime(elapsed), style = style, color = color)
         Text(formatTime(durationSec), style = style, color = color)
@@ -1771,6 +1895,21 @@ private fun GlassArtBackdrop(song: com.aurora.music.model.Song, modifier: Modifi
 private fun CommentTrack(comments: List<com.aurora.music.model.TrackComment>, durationSec: Int, positionSec: Float, accent: Color,
     onOpen: (String) -> Unit) {
     if (comments.isEmpty() || durationSec <= 0) return
+    PassingComment(comments, positionSec, accent, onOpen)
+    CommentLine(comments, durationSec, accent, onOpen)
+}
+
+// under the curtain, where no ray crosses the words; the avatars follow the line, which runs a little faster and slower than the song
+@Composable
+private fun CurtainComments(comments: List<com.aurora.music.model.TrackComment>, durationSec: Int, positionSec: Float, accent: Color, seed: Int, place: LightsPlace, onOpen: (String) -> Unit) {
+    if (comments.isEmpty() || durationSec <= 0) return
+    val line = com.aurora.music.ui.lights.rememberSong(seed)
+    CommentLine(comments, durationSec, accent, onOpen, Modifier.padding(horizontal = (place.inset - place.side).coerceAtLeast(0.dp)), line::x, line::find)
+    PassingComment(comments, positionSec, accent, onOpen)
+}
+
+@Composable
+private fun PassingComment(comments: List<com.aurora.music.model.TrackComment>, positionSec: Float, accent: Color, onOpen: (String) -> Unit) {
     val passing = comments.lastOrNull { it.timestampMs / 1000f in (positionSec - 4f)..positionSec }
     Box(Modifier.fillMaxWidth().height(cardHeight(44.dp, MaterialTheme.typography.labelSmall, MaterialTheme.typography.bodySmall)), contentAlignment = Alignment.BottomStart) {
         androidx.compose.animation.Crossfade(passing, label = "comment") { comment ->
@@ -1785,11 +1924,19 @@ private fun CommentTrack(comments: List<com.aurora.music.model.TrackComment>, du
             }
         }
     }
+}
+
+// [across] is where a moment stands on the line, [moment] the other way round
+@Composable
+private fun CommentLine(comments: List<com.aurora.music.model.TrackComment>, durationSec: Int, accent: Color, onOpen: (String) -> Unit, modifier: Modifier = Modifier,
+    across: (Float) -> Float = { it }, moment: (Float) -> Float = { it }) {
     val current by rememberUpdatedState(comments)
-    BoxWithConstraints(Modifier.fillMaxWidth().height(20.dp).pointerInput(durationSec) {
+    val find by rememberUpdatedState(moment)
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    BoxWithConstraints(modifier.fillMaxWidth().height(20.dp).pointerInput(durationSec, rtl) {
         // the avatars are small, so a tap anywhere on the strip opens the comment nearest to it
         detectTapGestures { tap ->
-            val atMs = tap.x / size.width * durationSec * 1000f
+            val atMs = find((tap.x / size.width).let { if (rtl) 1f - it else it }) * durationSec * 1000f
             current.minByOrNull { kotlin.math.abs(it.timestampMs - atMs) }?.let { onOpen(it.id) }
         }
     }, contentAlignment = Alignment.CenterStart) {
@@ -1799,7 +1946,7 @@ private fun CommentTrack(comments: List<com.aurora.music.model.TrackComment>, du
             comments.distinctBy { (it.timestampMs / 1000f / durationSec * slices).toInt().coerceIn(0, slices - 1) }
         }
         shown.forEach { comment ->
-            val at = (comment.timestampMs / 1000f / durationSec).coerceIn(0f, 1f)
+            val at = across((comment.timestampMs / 1000f / durationSec).coerceIn(0f, 1f))
             Artwork(comment.avatarUrl, accent, Modifier.offset(x = (maxWidth - 14.dp) * at).size(14.dp), corner = 7.dp, decodeSize = 48)
         }
     }

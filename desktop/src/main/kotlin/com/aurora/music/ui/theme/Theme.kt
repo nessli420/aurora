@@ -31,6 +31,9 @@ import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.localization.AppStrings
+import com.aurora.music.ui.lights.LightsState
+import com.aurora.music.ui.lights.LocalLights
+import com.aurora.music.ui.lights.rememberLightsScheme
 import com.aurora.music.ui.playing.playerAccent
 import com.aurora.music.util.dominantFade
 import com.aurora.music.util.rememberDominantTarget
@@ -173,6 +176,7 @@ private fun ColorScheme.toAmoled(): ColorScheme = copy(
 fun rememberPlayerColorScheme(artworkUrl: String, fallback: Color): ColorScheme {
     val prefs = LocalUiPrefs.current
     val appColors = MaterialTheme.colorScheme
+    if (prefs.themeStyle == ThemeStyle.LIGHTS) return lightsPlayerColors(artworkUrl, LocalSolidColors.current ?: appColors)
     if (prefs.themeStyle != ThemeStyle.AURORA && prefs.themeStyle != ThemeStyle.GLASS) return appColors
 
     val cover by rememberDominantTarget(artworkUrl, fallback)
@@ -251,17 +255,21 @@ fun AuroraTheme(
     }
     val amoled = uiPrefs.themeMode == ThemeMode.AMOLED && !paper
 
+    val lights = remember { LightsState() }
+    val northern = if (uiPrefs.themeStyle == ThemeStyle.LIGHTS) rememberLightsScheme(lights, uiPrefs.lights, useDark, amoled) else null
+
     // a fresh ColorScheme has no equals, so rebuilding it on every pass would invalidate the whole tree
     val (colors, solid, tint) = remember(useDark, amoled, uiPrefs.themeStyle, uiPrefs.accentMode, uiPrefs.accentColor,
-        uiPrefs.accentPreset, systemAccent, playingAccent, translucent, glassLook) {
+        uiPrefs.accentPreset, systemAccent, playingAccent, translucent, glassLook, northern) {
         val seed = playingAccent?.let { readableAccent(it, useDark) } ?: uiPrefs.accentSeed(systemAccent)
         var scheme = when (uiPrefs.themeStyle) {
+            ThemeStyle.LIGHTS -> northern!!.colorScheme()
             ThemeStyle.AURORA -> (if (useDark) DarkColors else LightColors).withAccent(seed, useDark)
             // liquid glass keeps its own surfaces and takes the chosen accent
             ThemeStyle.GLASS -> styleColorScheme(ThemeStyle.GLASS, useDark, seed)
             else -> styleColorScheme(uiPrefs.themeStyle, useDark)
         }
-        if (amoled) scheme = scheme.toAmoled()
+        if (amoled && northern == null) scheme = scheme.toAmoled()
         // the macos blur has no grey of its own, so a dark theme needs less over it to keep the window see-through
         val floor = if (com.aurora.music.desktop.platform.HostPlatform.isMac && useDark) 0.25f else 0.35f + if (amoled) 0.15f else 0f
         val tint = scheme.background.copy(alpha = (floor + glassLook.tint * 0.65f).coerceIn(0f, 1f))
@@ -277,6 +285,7 @@ fun AuroraTheme(
         CompositionLocalProvider(
             LocalContentColor provides colors.onBackground,
             LocalUiPrefs provides uiPrefs,
+            LocalLights provides lights,
             LocalGlass provides translucent,
             LocalGlassLook provides glassLook,
             LocalSolidColors provides solid,

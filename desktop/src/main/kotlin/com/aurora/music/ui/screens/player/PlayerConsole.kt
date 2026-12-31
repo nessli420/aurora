@@ -29,8 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.softTheme
 import com.aurora.music.model.accent
+import com.aurora.music.ui.components.playKeyColors
 import com.aurora.music.ui.screens.home.ConsoleModule
 import com.aurora.music.ui.screens.home.SignalModule
 import com.aurora.music.ui.screens.home.spotSurface
@@ -57,7 +58,7 @@ internal fun PlayerConsole(p: PlayerParts) {
             val ui = LocalUiPrefs.current
             Box(
                 Modifier.padding(end = 8.dp).width(if (ui.playerShowUtilities) 440.dp else 170.dp)
-                    .then(if (ui.themeStyle == ThemeStyle.AURORA) Modifier.spotSurface(MaterialTheme.shapes.medium, outlined = true) else Modifier)
+                    .then(if (softTheme(ui.themeStyle)) Modifier.spotSurface(MaterialTheme.shapes.medium, outlined = true) else Modifier)
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             ) { p.utilities(104.dp) }
         }
@@ -107,11 +108,11 @@ private fun NowPlaying(p: PlayerParts, cover: Dp, modifier: Modifier) {
 
 @Composable
 private fun Deck(p: PlayerParts) {
-    val colors = MaterialTheme.colorScheme
+    val (key, onKey) = playKeyColors()
     ConsoleModule(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 22.dp, vertical = 14.dp), lift = false) {
         p.seek()
         Spacer(Modifier.height(8.dp))
-        p.transport(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 380.dp).fillMaxWidth(), colors.inverseSurface, colors.inverseOnSurface,
+        p.transport(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 380.dp).fillMaxWidth(), key, onKey,
             paperSquare(RoundedCornerShape(themedCorner(18.dp))))
     }
 }

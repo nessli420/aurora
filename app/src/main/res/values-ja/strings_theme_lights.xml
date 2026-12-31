@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"オーロラの空"</string>
+    <string name="theme_lights_description">"音楽の上にゆらめくオーロラ"</string>
+    <string name="theme_lights_detail">"緑と青緑のひだが混じるピンクの光 · 夜空または極地の朝 · 色は自由に変更可能"</string>
+    <string name="theme_classic_name">"Aurora クラシック"</string>
+    <string name="theme_lights_customise">"光をカスタマイズ"</string>
+    <string name="theme_lights_customise_summary">"色、形、動き、風景"</string>
+    <string name="theme_lights_colours">"色"</string>
+    <string name="theme_lights_palette">"パレット"</string>
+    <string name="theme_lights_cover">"カバーから"</string>
+    <string name="theme_lights_cover_hint">"再生中の曲のカバーの色を使います。カバーがないときはパレットの色になります。"</string>
+    <string name="theme_lights_borealis">"ボレアリス"</string>
+    <string name="theme_lights_ember">"残り火"</string>
+    <string name="theme_lights_ice">"氷"</string>
+    <string name="theme_lights_gold">"ゴールド"</string>
+    <string name="theme_lights_main">"メインの光"</string>
+    <string name="theme_lights_second">"2つ目の光"</string>
+    <string name="theme_lights_shape">"形"</string>
+    <string name="theme_lights_folds">"ひだ"</string>
+    <string name="theme_lights_veil">"ベール"</string>
+    <string name="theme_lights_pillars">"柱"</string>
+    <string name="theme_lights_height">"高さ"</string>
+    <string name="theme_lights_movement">"動き"</string>
+    <string name="theme_lights_still">"静止"</string>
+    <string name="theme_lights_music">"音楽に合わせて動かす"</string>
+    <string name="theme_lights_music_summary">"曲の再生中にゆるやかに揺れます"</string>
+    <string name="theme_lights_landscape">"風景"</string>
+    <string name="theme_lights_mountains">"山"</string>
+    <string name="theme_lights_sea">"海"</string>
+    <string name="theme_lights_stars">"星"</string>
+    <string name="theme_lights_stars_summary">"夜空のみ"</string>
+    <string name="theme_lights_where">"表示する場所"</string>
+    <string name="theme_lights_seek">"光"</string>
+    <string name="theme_lights_reset">"デフォルトに戻す"</string>
+    <string name="whats_new_lights_body">"新しいテーマ「オーロラの空」。緑と青緑のひだが混じるピンクのオーロラが、ページの上、プレーヤーのシークバー、ミニプレーヤーの上に現れます。アプリの見た目を変えたことがなければ、すでにオンになっています。外観の「テーマ」で、このテーマを選んだり、色、形、動きを変えたり、これまでの見た目の Aurora クラシックに戻したりできます。"</string>
+</resources>

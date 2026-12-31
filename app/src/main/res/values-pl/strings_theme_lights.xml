@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"Zorza polarna"</string>
+    <string name="theme_lights_description">"Żywa zorza nad twoją muzyką"</string>
+    <string name="theme_lights_detail">"Różowe światła z zielonymi i turkusowymi fałdami · nocne niebo lub polarny poranek · w kolorach, które wybierzesz"</string>
+    <string name="theme_classic_name">"Aurora Classic"</string>
+    <string name="theme_lights_customise">"Dostosuj światła"</string>
+    <string name="theme_lights_customise_summary">"Kolory, kształt, ruch i krajobraz"</string>
+    <string name="theme_lights_colours">"Kolory"</string>
+    <string name="theme_lights_palette">"Paleta"</string>
+    <string name="theme_lights_cover">"Z okładki"</string>
+    <string name="theme_lights_cover_hint">"Bierze kolory z okładki odtwarzanego utworu. Bez okładki widać twoją paletę."</string>
+    <string name="theme_lights_borealis">"Borealis"</string>
+    <string name="theme_lights_ember">"Żar"</string>
+    <string name="theme_lights_ice">"Lód"</string>
+    <string name="theme_lights_gold">"Złoto"</string>
+    <string name="theme_lights_main">"Główne światła"</string>
+    <string name="theme_lights_second">"Drugie światła"</string>
+    <string name="theme_lights_shape">"Kształt"</string>
+    <string name="theme_lights_folds">"Fałdy"</string>
+    <string name="theme_lights_veil">"Welon"</string>
+    <string name="theme_lights_pillars">"Filary"</string>
+    <string name="theme_lights_height">"Wysokość"</string>
+    <string name="theme_lights_movement">"Ruch"</string>
+    <string name="theme_lights_still">"Bez ruchu"</string>
+    <string name="theme_lights_music">"Ruch w rytm muzyki"</string>
+    <string name="theme_lights_music_summary">"Łagodne falowanie podczas odtwarzania"</string>
+    <string name="theme_lights_landscape">"Krajobraz"</string>
+    <string name="theme_lights_mountains">"Góry"</string>
+    <string name="theme_lights_sea">"Morze"</string>
+    <string name="theme_lights_stars">"Gwiazdy"</string>
+    <string name="theme_lights_stars_summary">"Tylko na nocnym niebie"</string>
+    <string name="theme_lights_where">"Gdzie je widać"</string>
+    <string name="theme_lights_seek">"Światła"</string>
+    <string name="theme_lights_reset">"Przywróć domyślne"</string>
+    <string name="whats_new_lights_body">"Nowy motyw: różowa zorza polarna z zielonymi i turkusowymi fałdami nad stronami, jako pasek przewijania w odtwarzaczu i nad miniodtwarzaczem. Jest już włączony, jeśli wygląd aplikacji nigdy nie był zmieniany. W Motywach w sekcji Wygląd możesz go wybrać, zmienić jego kolory, kształt i ruch albo wrócić do znanego ci wyglądu, Aurora Classic."</string>
+</resources>

@@ -2,6 +2,9 @@ package com.aurora.music.ui.screens.player
 
 import android.graphics.drawable.BitmapDrawable
 import com.aurora.music.ui.theme.paperClip
+import com.aurora.music.ui.lights.lightsTarget
+import com.aurora.music.ui.theme.LocalUiPrefs
+import com.aurora.music.ui.theme.isLightsTheme
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -402,8 +405,10 @@ internal fun LyricsBackdrop(song: Song) {
     val context = LocalContext.current
     val neutral = listOf(Color(0xFF39434B), Color(0xFF242B34), Color(0xFF50565A))
     var tones by remember(song.artworkUrl) { mutableStateOf(neutral) }
-    LaunchedEffect(song.artworkUrl) {
-        if (song.artworkUrl.isBlank()) return@LaunchedEffect
+    // the northern lights keep their own night here, always the dark one since the words are white
+    val night = if (isLightsTheme()) lightsTarget(LocalUiPrefs.current.lights, song.artworkUrl, dark = true, amoled = false) else null
+    LaunchedEffect(song.artworkUrl, night == null) {
+        if (song.artworkUrl.isBlank() || night != null) return@LaunchedEffect
         val extracted = withContext(Dispatchers.IO) {
             val result = context.imageLoader.execute(ImageRequest.Builder(context)
                 .data(song.artworkUrl).allowHardware(false).size(160).build())
@@ -426,9 +431,10 @@ internal fun LyricsBackdrop(song: Song) {
         }
         if (extracted != null) tones = extracted
     }
-    val first by animateColorAsState(tones[0], tween(1100), label = "lyricsPrimary")
-    val second by animateColorAsState(tones[1], tween(1100), label = "lyricsSecondary")
-    val third by animateColorAsState(tones[2], tween(1100), label = "lyricsGlow")
+    val shown = night?.let { listOf(Color(it.accentContainer), Color(it.horizon), Color(it.skyTop)) } ?: tones
+    val first by animateColorAsState(shown[0], tween(1100), label = "lyricsPrimary")
+    val second by animateColorAsState(shown[1], tween(1100), label = "lyricsSecondary")
+    val third by animateColorAsState(shown[2], tween(1100), label = "lyricsGlow")
     // the glow drifts under a pixel per frame so a dozen redraws a second look identical and cost far less
     val driftState = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
@@ -441,7 +447,7 @@ internal fun LyricsBackdrop(song: Song) {
     }
     Canvas(Modifier.fillMaxSize()) {
         val drift = driftState.floatValue
-        drawRect(lerp(second, Color.Black, .58f))
+        drawRect(if (night != null) second else lerp(second, Color.Black, .58f))
         val radius = size.maxDimension * .85f
         drawCircle(Brush.radialGradient(listOf(first.copy(alpha = .72f), first.copy(alpha = 0f)),
             Offset(size.width * (.1f + drift * .55f), size.height * .25f), radius),

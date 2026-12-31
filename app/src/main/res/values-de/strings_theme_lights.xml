@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"Nordlichter"</string>
+    <string name="theme_lights_description">"Ein lebendiges Polarlicht über deiner Musik"</string>
+    <string name="theme_lights_detail">"Rosa Lichter mit grünen und türkisen Falten · Nachthimmel oder Polarmorgen · Farben nach deinem Geschmack"</string>
+    <string name="theme_classic_name">"Aurora Classic"</string>
+    <string name="theme_lights_customise">"Lichter anpassen"</string>
+    <string name="theme_lights_customise_summary">"Farben, Form, Bewegung und Landschaft"</string>
+    <string name="theme_lights_colours">"Farben"</string>
+    <string name="theme_lights_palette">"Palette"</string>
+    <string name="theme_lights_cover">"Vom Cover"</string>
+    <string name="theme_lights_cover_hint">"Übernimmt die Farben vom Cover des laufenden Songs. Ohne Cover siehst du deine Palette."</string>
+    <string name="theme_lights_borealis">"Borealis"</string>
+    <string name="theme_lights_ember">"Glut"</string>
+    <string name="theme_lights_ice">"Eis"</string>
+    <string name="theme_lights_gold">"Gold"</string>
+    <string name="theme_lights_main">"Hauptlichter"</string>
+    <string name="theme_lights_second">"Zweite Lichter"</string>
+    <string name="theme_lights_shape">"Form"</string>
+    <string name="theme_lights_folds">"Falten"</string>
+    <string name="theme_lights_veil">"Schleier"</string>
+    <string name="theme_lights_pillars">"Säulen"</string>
+    <string name="theme_lights_height">"Höhe"</string>
+    <string name="theme_lights_movement">"Bewegung"</string>
+    <string name="theme_lights_still">"Still"</string>
+    <string name="theme_lights_music">"Mit der Musik bewegen"</string>
+    <string name="theme_lights_music_summary">"Sanftes Wogen, während ein Song läuft"</string>
+    <string name="theme_lights_landscape">"Landschaft"</string>
+    <string name="theme_lights_mountains">"Berge"</string>
+    <string name="theme_lights_sea">"Meer"</string>
+    <string name="theme_lights_stars">"Sterne"</string>
+    <string name="theme_lights_stars_summary">"Nur am Nachthimmel"</string>
+    <string name="theme_lights_where">"Wo sie zu sehen sind"</string>
+    <string name="theme_lights_seek">"Lichter"</string>
+    <string name="theme_lights_reset">"Zurück zum Standard"</string>
+    <string name="whats_new_lights_body">"Ein neues Design: rosa Nordlichter mit grünen und türkisen Falten über deinen Seiten, als Fortschrittsleiste im Player und über dem Miniplayer. Es ist schon an, wenn du das Aussehen der App nie geändert hast. Unter Designs in Darstellung kannst du es wählen, Farben, Form und Bewegung ändern oder zum gewohnten Aussehen zurückkehren, Aurora Classic."</string>
+</resources>

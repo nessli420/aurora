@@ -105,7 +105,11 @@ import com.aurora.music.AuroraApplication
 import kotlinx.coroutines.launch
 import com.aurora.music.data.ServerType
 import com.aurora.music.ui.components.launchOrTell
+import com.aurora.music.data.ThemeStyle
 import com.aurora.music.ui.theme.AuroraRose
+import com.aurora.music.ui.theme.auroraBackdrop
+import com.aurora.music.ui.theme.isLightsTheme
+import com.aurora.music.ui.theme.styleColorScheme
 import com.aurora.music.viewmodel.AuthStep
 import com.aurora.music.viewmodel.AuthUiState
 
@@ -170,13 +174,15 @@ fun SignInScreen(
     BackHandler(enabled = state.step != AuthStep.TYPE) { if (!state.loading) onBack() }
     val scroll = rememberScrollState()
     LaunchedEffect(state.step) { scroll.scrollTo(0) }
-    val palette = darkColorScheme(primary = AuroraRose, onPrimary = Color(0xFF281019),
+    val lights = isLightsTheme()
+    // this page is dark in every theme
+    val palette = if (lights) styleColorScheme(ThemeStyle.LIGHTS, dark = true) else darkColorScheme(primary = AuroraRose, onPrimary = Color(0xFF281019),
         background = Color(0xFF111216), surface = Color(0xFF1B1D23), surfaceContainerHigh = Color(0xFF24262D),
         onBackground = Color(0xFFF6F2F3), onSurface = Color(0xFFF6F2F3), onSurfaceVariant = Color(0xFFB5B0BA),
         outline = Color(0xFF45434C), outlineVariant = Color(0xFF303139))
     MaterialTheme(colorScheme = palette) {
-        Box(Modifier.fillMaxSize().background(palette.background)) {
-            Box(Modifier.fillMaxWidth().height(280.dp).background(Brush.verticalGradient(listOf(AuroraRose.copy(alpha = .09f), Color.Transparent))))
+        Box(if (lights) Modifier.fillMaxSize().auroraBackdrop() else Modifier.fillMaxSize().background(palette.background)) {
+            if (!lights) Box(Modifier.fillMaxWidth().height(280.dp).background(Brush.verticalGradient(listOf(AuroraRose.copy(alpha = .09f), Color.Transparent))))
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).imePadding()
                 .verticalScroll(scroll).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {

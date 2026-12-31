@@ -27,7 +27,8 @@ import com.aurora.music.data.ThemeStyle
 data class ThemeIdentity(val id: Int, val name: String, val description: String, val detail: String)
 
 val ThemeIdentities: List<ThemeIdentity> get() = listOf(
-    ThemeIdentity(ThemeStyle.AURORA, appString(R.string.text_aurora_eeee9b), appString(R.string.text_your_familiar_music_space_fab491), appString(R.string.text_soft_gradients_custom_accents_rounded_cards_d3f466)),
+    ThemeIdentity(ThemeStyle.LIGHTS, appString(R.string.theme_lights_name), appString(R.string.theme_lights_description), appString(R.string.theme_lights_detail)),
+    ThemeIdentity(ThemeStyle.AURORA, appString(R.string.theme_classic_name), appString(R.string.text_your_familiar_music_space_fab491), appString(R.string.text_soft_gradients_custom_accents_rounded_cards_d3f466)),
     ThemeIdentity(ThemeStyle.RETRO, appString(R.string.text_retro_hi_fi_a68d38), appString(R.string.text_a_little_analogue_soul_a0d7ac), appString(R.string.text_amber_displays_monospace_type_tactile_frames_27d627)),
     ThemeIdentity(ThemeStyle.AERO, "Aero", appString(R.string.text_a_desktop_classic_reimagined_18633f), appString(R.string.text_windows_7_inspired_blue_glass_glossy_panels_27d09a)),
     ThemeIdentity(ThemeStyle.GLASS, appString(R.string.text_liquid_glass_51a330), appString(R.string.text_light_flowing_luminous_6acb9b), appString(R.string.text_pearlescent_surfaces_spacious_curves_soft_light_b4c29d)),
@@ -72,6 +73,7 @@ private fun paperColorScheme(): ColorScheme = with(PaperTokens) {
 
 fun styleColorScheme(style: Int, dark: Boolean, seed: Color? = null): ColorScheme {
     if (style == ThemeStyle.PAPER) return paperColorScheme()
+    if (style == ThemeStyle.LIGHTS) return lightsPreviewColors(dark)
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val palette = when (style) {
         ThemeStyle.RETRO -> if (dark) listOf(
@@ -146,6 +148,9 @@ fun Modifier.auroraPanel(
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.3f
     val fill = colors.surfaceContainerHigh
+    // snow without an edge; only what floats over a page gets a hairline
+    if (style == ThemeStyle.LIGHTS) return this.clip(shape).background(if (emphasized) fill else colors.surfaceContainerLow)
+        .then(if (emphasized) Modifier.border(1.dp, colors.outlineVariant, shape) else Modifier)
     val edge = when (style) {
         ThemeStyle.RETRO -> colors.outline.copy(alpha = 0.75f)
         ThemeStyle.AERO -> colors.primary.copy(alpha = if (dark) 0.48f else 0.36f)
@@ -195,6 +200,10 @@ fun Modifier.auroraBackdrop(): Modifier {
     val style = LocalUiPrefs.current.themeStyle
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.3f
+    if (style == ThemeStyle.LIGHTS) {
+        val lights = rememberBackdropLights()
+        return background(colors.background).drawWithCache { val sky = lightsBackdrop(lights, colors.background); onDrawBehind { sky() } }
+    }
     return background(colors.background).drawWithCache {
         val w = size.width
         val h = size.height

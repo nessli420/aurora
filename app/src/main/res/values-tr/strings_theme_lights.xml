@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"Kuzey Işıkları"</string>
+    <string name="theme_lights_description">"Müziğinin üzerinde yaşayan bir aurora"</string>
+    <string name="theme_lights_detail">"Yeşil ve turkuaz kıvrımlı pembe ışıklar · gece göğü ya da kutup sabahı · renkleri sana kalmış"</string>
+    <string name="theme_classic_name">"Aurora Klasik"</string>
+    <string name="theme_lights_customise">"Işıkları özelleştir"</string>
+    <string name="theme_lights_customise_summary">"Renkler, biçim, hareket ve manzara"</string>
+    <string name="theme_lights_colours">"Renkler"</string>
+    <string name="theme_lights_palette">"Palet"</string>
+    <string name="theme_lights_cover">"Kapaktan"</string>
+    <string name="theme_lights_cover_hint">"Çalan şarkının kapağındaki renkleri alır. Kapak yoksa paletin görünür."</string>
+    <string name="theme_lights_borealis">"Borealis"</string>
+    <string name="theme_lights_ember">"Kor"</string>
+    <string name="theme_lights_ice">"Buz"</string>
+    <string name="theme_lights_gold">"Altın"</string>
+    <string name="theme_lights_main">"Ana ışıklar"</string>
+    <string name="theme_lights_second">"İkinci ışıklar"</string>
+    <string name="theme_lights_shape">"Biçim"</string>
+    <string name="theme_lights_folds">"Kıvrımlar"</string>
+    <string name="theme_lights_veil">"Tül"</string>
+    <string name="theme_lights_pillars">"Sütunlar"</string>
+    <string name="theme_lights_height">"Yükseklik"</string>
+    <string name="theme_lights_movement">"Hareket"</string>
+    <string name="theme_lights_still">"Hareketsiz"</string>
+    <string name="theme_lights_music">"Müzikle hareket et"</string>
+    <string name="theme_lights_music_summary">"Şarkı çalarken yumuşak dalgalanmalar"</string>
+    <string name="theme_lights_landscape">"Manzara"</string>
+    <string name="theme_lights_mountains">"Dağlar"</string>
+    <string name="theme_lights_sea">"Deniz"</string>
+    <string name="theme_lights_stars">"Yıldızlar"</string>
+    <string name="theme_lights_stars_summary">"Yalnızca gece göğünde"</string>
+    <string name="theme_lights_where">"Nerede görünsünler"</string>
+    <string name="theme_lights_seek">"Işıklar"</string>
+    <string name="theme_lights_reset">"Varsayılanlara dön"</string>
+    <string name="whats_new_lights_body">"Yeni bir tema: sayfalarının üzerinde, oynatıcıda ilerleme çubuğu olarak ve mini oynatıcının üstünde yeşil ve turkuaz kıvrımlı pembe kuzey ışıkları. Uygulamanın görünümünü hiç değiştirmediysen zaten açık. Görünüm'deki Temalar bölümünden onu seçebilir, renklerini, biçimini ve hareketini değiştirebilir ya da alıştığın görünüme, Aurora Klasik'e dönebilirsin."</string>
+</resources>

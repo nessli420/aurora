@@ -505,7 +505,9 @@ class MusicBrainzSettingsTest {
     @Test fun theSearchFindsThePage() {
         val english = StringTable(Locale.ENGLISH)
         val rows = SettingsSearchIndex.rows.map { SettingsSearch.Candidate(it, english.string(it.title), it.subtitle?.let(english::string).orEmpty()) }
-        for (query in listOf("musicbrainz", "connect musicbrainz", "rate songs", "stars", "send ratings", "average ratings"))
+        for (query in listOf("musicbrainz", "connect musicbrainz", "rate songs", "send ratings", "average ratings"))
             assertEquals(query, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ, SettingsSearch.rank(query, rows).firstOrNull()?.route)
+        // the northern lights have a setting called just that, it only stands before this page
+        assertEquals(listOf(Routes.SETTINGS_APPEARANCE_LIGHTS, Routes.SETTINGS_INTEGRATION_MUSICBRAINZ), SettingsSearch.rank("stars", rows).map { it.route }.distinct().take(2))
     }
 }

@@ -113,6 +113,11 @@ import com.aurora.music.localization.appString
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.label
 import com.aurora.music.ui.screens.settings.SettingsDestinations
+import androidx.compose.ui.graphics.luminance
+import com.aurora.music.lights.LightsColors
+import com.aurora.music.lights.LightsPalette
+import com.aurora.music.lights.LightsPrefs
+import com.aurora.music.ui.lights.LightsTile
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.auroraBackdrop
 import com.aurora.music.ui.theme.auroraPanel
@@ -628,6 +633,13 @@ internal fun AutoplayPreview() {
             PreviewRow(AnnotatedString(title), AnnotatedString(artist)) {}
         }
     }
+}
+
+// the theme's own sky, whatever theme the tour is showing in
+@Composable
+internal fun LightsThemePreview() {
+    val dark = MaterialTheme.colorScheme.onBackground.luminance() > 0.5f
+    LightsTile(14, Modifier.fillMaxSize(), remember(dark) { LightsColors.palette(LightsPalette.AURORA, dark) }, remember { LightsPrefs() })
 }
 
 /** A small data-sheet page drawn in the paper theme itself, whatever theme the tour is showing in. */

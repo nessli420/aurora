@@ -88,8 +88,8 @@ fun PartLook(part: AppPart, retype: Boolean = part == AppPart.DETAIL || part == 
 internal fun joinedLetters(): Boolean = AppStrings.locale.language in setOf("ar", "ur", "hi")
 
 private fun Typography.forLook(look: Int, theme: Int): Typography {
-    // aero and paper choose the weight of a heading themselves
-    fun TextStyle.heavy(weight: FontWeight, tight: Float) = if (theme == ThemeStyle.AERO || theme == ThemeStyle.PAPER) this
+    // aero, paper and the northern lights choose the weight of a heading themselves
+    fun TextStyle.heavy(weight: FontWeight, tight: Float) = if (theme == ThemeStyle.AERO || theme == ThemeStyle.PAPER || theme == ThemeStyle.LIGHTS) this
         else copy(fontWeight = weight, letterSpacing = if (theme == ThemeStyle.RETRO || joinedLetters()) letterSpacing else tight.em)
     fun headings(weight: FontWeight, tight: Float) = copy(
         displayLarge = displayLarge.heavy(weight, tight), displayMedium = displayMedium.heavy(weight, tight), displaySmall = displaySmall.heavy(weight, tight),
@@ -120,7 +120,7 @@ private fun Shapes.forLook(look: Int, prefs: UiPrefs): Shapes = if (prefs.themeS
 }
 
 @Composable
-fun themedCorner(base: Dp): Dp = LocalUiPrefs.current.let { if (it.themeStyle == ThemeStyle.AURORA) cornerDp(it.cornerStyle, base) else base }
+fun themedCorner(base: Dp): Dp = LocalUiPrefs.current.let { if (it.themeStyle == ThemeStyle.AURORA) cornerDp(it.cornerStyle, base) else if (it.themeStyle == ThemeStyle.LIGHTS) cornerDp(it.cornerStyle, base * .6f) else base }
 
 @Composable
 private fun panelShape(): Shape = if (LocalUiPrefs.current.themeStyle != ThemeStyle.AURORA) MaterialTheme.shapes.large

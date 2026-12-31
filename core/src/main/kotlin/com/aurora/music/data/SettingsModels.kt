@@ -1,5 +1,7 @@
 package com.aurora.music.data
 
+import com.aurora.music.lights.LightsPrefs
+
 val DEFAULT_SOURCE_PRIORITY = listOf("local", "downloaded", "stream")
 
 // how youtube music and spotify tracks are swapped for a copy from your own library
@@ -262,7 +264,15 @@ object ThemeStyle {
     const val GLASS = 3
     // auroraplayer.lol's paper edition: light only
     const val PAPER = 4
+    // northern lights
+    const val LIGHTS = 5
+
+    // whoever chose a mode, an accent or corners before there were northern lights keeps the look those were chosen for
+    fun resolve(stored: Int?, choseLook: Boolean): Int = stored?.coerceIn(AURORA, LIGHTS) ?: if (choseLook) AURORA else LIGHTS
 }
+
+// the themes with soft corners and the user's own choice of them, not a material of their own
+fun softTheme(style: Int): Boolean = style == ThemeStyle.AURORA || style == ThemeStyle.LIGHTS
 
 object AppTypeface {
     const val THEME_DEFAULT = 0
@@ -286,7 +296,18 @@ object AccentMode { const val PRESET = 0; const val CUSTOM = 1; const val MATERI
 
 object CornerStyle { const val SHARP = 0; const val DEFAULT = 1; const val ROUNDED = 2; const val PILL = 3 }
 
-object SeekStyle { const val WAVEFORM = 0; const val BAR = 1 }
+object SeekStyle {
+    const val WAVEFORM = 0
+    const val BAR = 1
+    // only with the northern lights theme
+    const val LIGHTS = 2
+
+    fun resolve(stored: Int?, themeStyle: Int): Int = when (stored ?: LIGHTS) {
+        BAR -> BAR
+        LIGHTS -> if (themeStyle == ThemeStyle.LIGHTS) LIGHTS else WAVEFORM
+        else -> WAVEFORM
+    }
+}
 
 object MiniStyle { const val STANDARD = 0; const val COMPACT = 1; const val PROMINENT = 2 }
 
@@ -345,6 +366,7 @@ data class UiPrefs(
     val lyricsAlign: Int = LyricsAlign.AUTO,
     val lyricsFont: String = LyricsFont.APP,
     val lyricsTranslate: Boolean = false,
+    val lights: LightsPrefs = LightsPrefs(),
 )
 
 enum class TabletSetting(val default: Float, val range: ClosedFloatingPointRange<Float>) {

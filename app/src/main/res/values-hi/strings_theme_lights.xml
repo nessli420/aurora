@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"नॉर्दर्न लाइट्स"</string>
+    <string name="theme_lights_description">"आपके संगीत पर एक जीवंत अरोरा"</string>
+    <string name="theme_lights_detail">"हरी और फ़िरोज़ी तहों वाली गुलाबी रोशनी · रात का आसमान या ध्रुवीय सुबह · रंग आपकी पसंद के"</string>
+    <string name="theme_classic_name">"Aurora क्लासिक"</string>
+    <string name="theme_lights_customise">"रोशनी को अपनी पसंद से बदलें"</string>
+    <string name="theme_lights_customise_summary">"रंग, आकार, गति और दृश्य"</string>
+    <string name="theme_lights_colours">"रंग"</string>
+    <string name="theme_lights_palette">"पैलेट"</string>
+    <string name="theme_lights_cover">"कवर से"</string>
+    <string name="theme_lights_cover_hint">"चल रहे गाने के कवर के रंग लेता है। कवर न हो तो आपका पैलेट दिखता है।"</string>
+    <string name="theme_lights_borealis">"बोरियालिस"</string>
+    <string name="theme_lights_ember">"अंगारा"</string>
+    <string name="theme_lights_ice">"बर्फ़"</string>
+    <string name="theme_lights_gold">"सुनहरा"</string>
+    <string name="theme_lights_main">"मुख्य रोशनी"</string>
+    <string name="theme_lights_second">"दूसरी रोशनी"</string>
+    <string name="theme_lights_shape">"आकार"</string>
+    <string name="theme_lights_folds">"तहें"</string>
+    <string name="theme_lights_veil">"पर्दा"</string>
+    <string name="theme_lights_pillars">"स्तंभ"</string>
+    <string name="theme_lights_height">"ऊँचाई"</string>
+    <string name="theme_lights_movement">"गति"</string>
+    <string name="theme_lights_still">"स्थिर"</string>
+    <string name="theme_lights_music">"संगीत के साथ हिलें"</string>
+    <string name="theme_lights_music_summary">"गाना चलते समय हल्की लहरें"</string>
+    <string name="theme_lights_landscape">"दृश्य"</string>
+    <string name="theme_lights_mountains">"पहाड़"</string>
+    <string name="theme_lights_sea">"समुद्र"</string>
+    <string name="theme_lights_stars">"तारे"</string>
+    <string name="theme_lights_stars_summary">"सिर्फ़ रात के आसमान में"</string>
+    <string name="theme_lights_where">"कहाँ दिखें"</string>
+    <string name="theme_lights_seek">"रोशनी"</string>
+    <string name="theme_lights_reset">"डिफ़ॉल्ट पर लौटें"</string>
+    <string name="whats_new_lights_body">"नई थीम: आपके पेजों के ऊपर, प्लेयर में सीक बार के रूप में और मिनीप्लेयर के ऊपर हरी और फ़िरोज़ी तहों वाली गुलाबी नॉर्दर्न लाइट्स। अगर आपने ऐप का रूप कभी नहीं बदला, तो यह पहले से चालू है। दिखावट में थीम के तहत आप इसे चुन सकते हैं, इसके रंग, आकार और गति बदल सकते हैं, या अपने जाने-पहचाने रूप Aurora क्लासिक पर लौट सकते हैं।"</string>
+</resources>

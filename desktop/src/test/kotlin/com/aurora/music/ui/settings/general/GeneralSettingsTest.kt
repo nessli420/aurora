@@ -208,13 +208,13 @@ class GeneralSettingsTest {
     }
 
     @Test fun appearancePicksAccentAndThemeStyle() {
-        GeneralSettingsScene("appearance", height = 1600) { AppearanceScreen(padding, onBack = {}, page = Routes.SETTINGS_APPEARANCE_THEMES) }.use { scene ->
+        GeneralSettingsScene("appearance", height = 1600, seed = { settingsStore.setThemeStyle(ThemeStyle.AURORA) }) { AppearanceScreen(padding, onBack = {}, page = Routes.SETTINGS_APPEARANCE_THEMES) }.use { scene ->
             val aurora = scene.shot()
             assertTrue(aurora.distinctColors() > 20)
             scene.click(419f, 1005f)
             assertEquals(AccentMode.CUSTOM, scene.await(read = { settingsStore.uiPrefs.first().accentMode }) { it == AccentMode.CUSTOM })
             scene.shot("-custom")
-            scene.click(617f, 220f)
+            scene.click(220f, 400f)
             assertEquals(ThemeStyle.RETRO, scene.await(read = { settingsStore.uiPrefs.first().themeStyle }) { it == ThemeStyle.RETRO })
             assertTrue(scene.shot("-retro").differsFrom(aurora))
         }

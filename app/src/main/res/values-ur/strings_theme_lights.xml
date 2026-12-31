@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_lights_name">"\u2067شمالی روشنیاں\u2069"</string>
+    <string name="theme_lights_description">"\u2067آپ کی موسیقی پر ایک زندہ ارورا\u2069"</string>
+    <string name="theme_lights_detail">"\u2067سبز اور فیروزی تہوں والی گلابی روشنیاں · رات کا آسمان یا قطبی صبح · رنگ آپ کی پسند کے\u2069"</string>
+    <string name="theme_classic_name">"\u2067Aurora کلاسک\u2069"</string>
+    <string name="theme_lights_customise">"\u2067روشنیوں کو اپنی پسند سے بدلیں\u2069"</string>
+    <string name="theme_lights_customise_summary">"\u2067رنگ، شکل، حرکت اور منظر\u2069"</string>
+    <string name="theme_lights_colours">"\u2067رنگ\u2069"</string>
+    <string name="theme_lights_palette">"\u2067پیلیٹ\u2069"</string>
+    <string name="theme_lights_cover">"\u2067کور سے\u2069"</string>
+    <string name="theme_lights_cover_hint">"\u2067چلتے گانے کے کور کے رنگ لیتا ہے۔ کور نہ ہو تو آپ کا پیلیٹ دکھائی دیتا ہے۔\u2069"</string>
+    <string name="theme_lights_borealis">"\u2067بوریالیس\u2069"</string>
+    <string name="theme_lights_ember">"\u2067انگارہ\u2069"</string>
+    <string name="theme_lights_ice">"\u2067برف\u2069"</string>
+    <string name="theme_lights_gold">"\u2067سنہرا\u2069"</string>
+    <string name="theme_lights_main">"\u2067مرکزی روشنیاں\u2069"</string>
+    <string name="theme_lights_second">"\u2067دوسری روشنیاں\u2069"</string>
+    <string name="theme_lights_shape">"\u2067شکل\u2069"</string>
+    <string name="theme_lights_folds">"\u2067تہیں\u2069"</string>
+    <string name="theme_lights_veil">"\u2067پردہ\u2069"</string>
+    <string name="theme_lights_pillars">"\u2067ستون\u2069"</string>
+    <string name="theme_lights_height">"\u2067اونچائی\u2069"</string>
+    <string name="theme_lights_movement">"\u2067حرکت\u2069"</string>
+    <string name="theme_lights_still">"\u2067ساکن\u2069"</string>
+    <string name="theme_lights_music">"\u2067موسیقی کے ساتھ حرکت\u2069"</string>
+    <string name="theme_lights_music_summary">"\u2067گانا چلنے کے دوران ہلکی لہریں\u2069"</string>
+    <string name="theme_lights_landscape">"\u2067منظر\u2069"</string>
+    <string name="theme_lights_mountains">"\u2067پہاڑ\u2069"</string>
+    <string name="theme_lights_sea">"\u2067سمندر\u2069"</string>
+    <string name="theme_lights_stars">"\u2067ستارے\u2069"</string>
+    <string name="theme_lights_stars_summary">"\u2067صرف رات کے آسمان میں\u2069"</string>
+    <string name="theme_lights_where">"\u2067کہاں دکھائی دیں\u2069"</string>
+    <string name="theme_lights_seek">"\u2067روشنیاں\u2069"</string>
+    <string name="theme_lights_reset">"\u2067ڈیفالٹ پر واپس جائیں\u2069"</string>
+    <string name="whats_new_lights_body">"\u2067نئی تھیم: آپ کے صفحات کے اوپر، پلیئر میں سیک بار کے طور پر اور منی پلیئر کے اوپر سبز اور فیروزی تہوں والی گلابی شمالی روشنیاں۔ اگر آپ نے ایپ کی شکل کبھی نہیں بدلی تو یہ پہلے سے آن ہے۔ ظاہری شکل میں تھیمز کے تحت آپ اسے چن سکتے ہیں، اس کے رنگ، شکل اور حرکت بدل سکتے ہیں، یا اپنی جانی پہچانی شکل Aurora کلاسک پر واپس جا سکتے ہیں۔\u2069"</string>
+</resources>

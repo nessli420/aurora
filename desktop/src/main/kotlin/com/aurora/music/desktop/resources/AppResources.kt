@@ -19,11 +19,12 @@ private fun variableFontFamily(
     weightRange: IntRange,
     opticalSize: Float? = null,
     heaviest: Int = 900,
+    drawn: (Int) -> Int = { it },
 ): FontFamily = FontFamily(
     buildList {
         for (weight in 100..heaviest step 100) {
             val settings = buildList {
-                add(FontVariation.weight(weight.coerceIn(weightRange)))
+                add(FontVariation.weight(drawn(weight).coerceIn(weightRange)))
                 opticalSize?.let { add(FontVariation.Setting("opsz", it)) }
             }
             add(Font("font/$regular", FontWeight(weight), FontStyle.Normal, FontVariation.Settings(*settings.toTypedArray())))
@@ -35,6 +36,8 @@ private fun variableFontFamily(
 )
 
 val DmSans: FontFamily = variableFontFamily("dm_sans.ttf", "dm_sans_italic.ttf", 100..1000, opticalSize = 14f)
+// semibold is its heaviest; past that only as heavy as it must be, since skia smears a font that is 200 lighter than the text asks for
+val DmSansCalm: FontFamily = variableFontFamily("dm_sans.ttf", "dm_sans_italic.ttf", 100..1000, opticalSize = 14f, drawn = { if (it <= 600) it else maxOf(600, it - 199) })
 val PlusJakartaSans: FontFamily = variableFontFamily("plus_jakarta_sans.ttf", "plus_jakarta_sans_italic.ttf", 200..800)
 val Manrope: FontFamily = variableFontFamily("manrope.ttf", weightRange = 200..800)
 // cover stops at bold: without the heavier fonts, text that asks for black gets bold

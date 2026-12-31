@@ -5,6 +5,8 @@ import com.aurora.music.ui.playing.cover
 import com.aurora.music.ui.playing.queueMoves
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
+import com.aurora.music.ui.theme.auroraBackdrop
+import com.aurora.music.ui.theme.isLightsTheme
 
 import com.aurora.music.localization.appString
 import com.aurora.music.R
@@ -118,7 +120,7 @@ fun QueueScreen(
     var locked by remember { mutableStateOf(false) }
     // the glass in the queue bends the queue's own wash, recorded on its own
     val wash = if (isGlassTheme() && liveGlassSupported) rememberLayerBackdrop() else null
-    val washed = Modifier
+    val washed = if (isLightsTheme()) Modifier.auroraBackdrop() else Modifier
         .background(MaterialTheme.colorScheme.background)
         .background(
             Brush.verticalGradient(

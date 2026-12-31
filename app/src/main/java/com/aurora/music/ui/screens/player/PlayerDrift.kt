@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.player
 
+import com.aurora.music.ui.components.underTitles
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -109,7 +110,7 @@ internal fun DriftPlayer(p: PlayerParts, modifier: Modifier = Modifier) {
                 }
             }
         }
-        Column(Modifier.padding(horizontal = 24.dp)) {
+        Column(Modifier.underTitles().padding(horizontal = 24.dp)) {
             p.seek(!now, colors.primary)
             Spacer(Modifier.height(8.dp))
             val play by animateDpAsState(if (now) 72.dp else 56.dp, Motion.state(), label = "driftPlay")

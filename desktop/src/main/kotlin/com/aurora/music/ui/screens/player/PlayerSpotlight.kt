@@ -30,8 +30,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.aurora.music.model.accent
+import com.aurora.music.ui.components.playKeyColors
 import com.aurora.music.ui.screens.home.spotlightTint
 import com.aurora.music.ui.theme.LocalUiPrefs
+import com.aurora.music.ui.theme.isLightsTheme
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.util.MotionTokens
@@ -44,10 +46,12 @@ internal fun PlayerSpotlight(p: PlayerParts) {
         lerp(colors.background, spotlightTint(song.artworkUrl, song.accent), LocalUiPrefs.current.playerGradient.coerceIn(0f, 1f)),
         Motion.state(MotionTokens.SLOW), label = "stageTint",
     )
+    // the northern lights have a sky of their own behind the player
+    val bare = p.canvas || isLightsTheme()
     val panes = LocalPlayerPanes.current
     var beside by remember { mutableStateOf(PlayerPane.LYRICS) }
     OnCoverTint {
-        BoxWithConstraints(Modifier.fillMaxSize().then(if (p.canvas) Modifier else Modifier.background(tint))) {
+        BoxWithConstraints(Modifier.fillMaxSize().then(if (bare) Modifier else Modifier.background(tint))) {
             val wide = maxWidth >= 1100.dp
             val gutter = if (wide) 44.dp else 28.dp
             Column(Modifier.fillMaxSize()) {
@@ -82,7 +86,7 @@ internal fun PlayerSpotlight(p: PlayerParts) {
 
 @Composable
 private fun Stage(p: PlayerParts, compact: Boolean, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
+    val (key, onKey) = playKeyColors()
     val density = LocalDensity.current
     val scale = LocalUiPrefs.current.playerArtSize.coerceIn(0.5f, 1.2f) / 0.86f
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -101,7 +105,7 @@ private fun Stage(p: PlayerParts, compact: Boolean, modifier: Modifier) {
                 Spacer(Modifier.height(8.dp))
                 p.seek()
                 Spacer(Modifier.height(8.dp))
-                p.transport(Modifier.fillMaxWidth(), colors.inverseSurface, colors.inverseOnSurface, paperSquare(CircleShape))
+                p.transport(Modifier.fillMaxWidth(), key, onKey, paperSquare(CircleShape))
                 if (!compact) {
                     Spacer(Modifier.height(12.dp))
                     p.utilities((width - 300.dp).coerceIn(104.dp, 160.dp))
