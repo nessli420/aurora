@@ -6,14 +6,21 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.aurora.music.R
 import com.aurora.music.data.RackEqTextCodec
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.correction.EqFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.Locale
@@ -51,6 +58,37 @@ private fun readEqFile(context: Context, uri: Uri): EqFile {
         output.toByteArray()
     } ?: error(appString(R.string.text_could_not_open_the_selected_file_d412e6))
     return EqFile(RackEqTextCodec.text(bytes), name)
+}
+
+// asks where to save; [message] tells how it went
+@Composable
+internal fun rememberEqTextSaver(message: suspend (String) -> Unit): (name: String, text: String) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // the picker can outlast this page
+    var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val text = pending
+        pending = null
+        if (uri != null && text != null) scope.launch {
+            message(try {
+                withContext(Dispatchers.IO) {
+                    val output = context.contentResolver.openOutputStream(uri, "wt") ?: error(appString(R.string.text_could_not_open_the_selected_location_988ef0))
+                    output.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                }
+                appString(R.string.text_parametric_eq_text_exported_257cfa)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { failure.message ?: appString(R.string.text_could_not_export_eq_text_27ecd7) })
+        }
+    }
+    return { name, text ->
+        pending = text
+        val filename = name.filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == ' ' }.trim().take(60).ifBlank { "Aurora EQ" }
+        runCatching { launcher.launch("$filename.${if (text.trimStart().startsWith("{")) "json" else "txt"}") }.onFailure {
+            pending = null
+            scope.launch { message(appString(R.string.text_no_document_picker_is_available_a8fedf)) }
+        }
+    }
 }
 
 internal fun eqNumber(value: Double): String = String.format(Locale.getDefault(), "%.2f", value)

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import androidx.compose.ui.graphics.lerp
 import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.ui.theme.FilterChip
 import com.aurora.music.ui.theme.Slider
@@ -9,8 +10,6 @@ import com.aurora.music.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -24,16 +23,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 
 internal data class TuningPlotCurve(val label: String, val magnitudeDb: DoubleArray)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TuningCurveChart(frequencies: DoubleArray, curves: List<TuningPlotCurve>, scope: String) {
     if (frequencies.size < 2 || curves.isEmpty() || curves.any { it.magnitudeDb.size != frequencies.size }) return
     var selected by remember(frequencies) { mutableIntStateOf(frequencies.size / 2) }
     var visible by remember(curves.map { it.label }) { mutableStateOf(curves.map { it.label != appString(R.string.text_correction_7f2640) && it.label != appString(R.string.text_fitted_eq_3bc5ee) }) }
     val palette = listOf(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.tertiary,
-        MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.primary)
+        lerp(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onSurface, 0.65f), MaterialTheme.colorScheme.primary)
     val grid = MaterialTheme.colorScheme.outlineVariant
     val lowLog = ln(frequencies.first())
     val spanLog = ln(frequencies.last()) - lowLog
@@ -45,17 +48,18 @@ internal fun TuningCurveChart(frequencies: DoubleArray, curves: List<TuningPlotC
     val bottom = floor((lowest - margin) / 3.0) * 3.0
     val top = ceil((highest + margin) / 3.0) * 3.0
     Column(Modifier.padding(horizontal = settingsSide(), vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            itemsIndexed(curves) { index, curve ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(labelRoom() / 4)) {
+            curves.forEachIndexed { index, curve ->
                 FilterChip(selected = visible[index], onClick = { visible = visible.mapIndexed { i, old -> if (i == index) !old else old } },
-                    label = { Text(curve.label, color = palette[index % palette.size]) })
+                    label = { Text(curve.label) },
+                    leadingIcon = { Box(Modifier.size(10.dp).background(palette[index % palette.size], CircleShape).border(1.dp, LocalContentColor.current.copy(alpha = 0.4f), CircleShape)) })
             }
         }
-        Row(Modifier.fillMaxWidth().height(200.dp)) {
+        LeftToRight { Row(Modifier.fillMaxWidth().height(200.dp)) {
             Column(Modifier.width(54.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-                Text(eqNumber(top), style = MaterialTheme.typography.labelSmall)
+                Text("%.0f".format(top).replace('-', '−'), maxLines = 1, style = MaterialTheme.typography.labelSmall)
                 Text(appString(R.string.text_db_e44622), style = MaterialTheme.typography.labelSmall)
-                Text(eqNumber(bottom), style = MaterialTheme.typography.labelSmall)
+                Text("%.0f".format(bottom).replace('-', '−'), maxLines = 1, style = MaterialTheme.typography.labelSmall)
             }
             Canvas(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = appString(R.string.text_magnitude_curves_selected_95d402, (eqFrequency(frequencies[point])), (scope)) }
                 .pointerInput(frequencies) {
@@ -92,11 +96,11 @@ internal fun TuningCurveChart(frequencies: DoubleArray, curves: List<TuningPlotC
                 }
                 drawLine(grid, Offset(x(point), 0f), Offset(x(point), size.height), 2.dp.toPx())
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(start = 54.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        } }
+        LeftToRight { Row(Modifier.fillMaxWidth().padding(start = 54.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(eqFrequency(frequencies.first()), style = MaterialTheme.typography.labelSmall)
             Text(eqFrequency(frequencies.last()), style = MaterialTheme.typography.labelSmall)
-        }
+        } }
         Text(eqFrequency(frequencies[point]), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         curves.forEachIndexed { index, curve ->
             Row(Modifier.fillMaxWidth()) {
@@ -105,8 +109,8 @@ internal fun TuningCurveChart(frequencies: DoubleArray, curves: List<TuningPlotC
                 Text(if (value.isFinite()) eqDb(value) else appString(R.string.text_undefined_0646f4), style = MaterialTheme.typography.bodySmall)
             }
         }
-        Slider(value = point.toFloat(), onValueChange = { selected = it.roundToInt() }, valueRange = 0f..frequencies.lastIndex.toFloat(),
-            modifier = Modifier.semantics { contentDescription = appString(R.string.text_selected_measurement_frequency_c5919f, (eqFrequency(frequencies[point]))) })
+        LeftToRight { Slider(value = point.toFloat(), onValueChange = { selected = it.roundToInt() }, valueRange = 0f..frequencies.lastIndex.toFloat(),
+            modifier = Modifier.semantics { contentDescription = appString(R.string.text_selected_measurement_frequency_c5919f, (eqFrequency(frequencies[point]))) }) }
         if (scope.isNotBlank()) Text(scope, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

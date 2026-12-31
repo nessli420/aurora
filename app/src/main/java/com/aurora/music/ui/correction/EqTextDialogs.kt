@@ -2,6 +2,7 @@ package com.aurora.music.ui.correction
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,7 @@ import com.aurora.music.ui.screens.settings.eqDb
 import com.aurora.music.ui.screens.settings.eqFrequency
 import com.aurora.music.ui.screens.settings.eqNumber
 import com.aurora.music.ui.screens.settings.rememberEqFileReader
+import com.aurora.music.ui.screens.settings.shownName
 import com.aurora.music.ui.theme.OutlinedButton
 import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.TextButton
@@ -53,7 +55,7 @@ internal fun RackEqImportDialog(rack: ProcessingRack, onDismiss: () -> Unit, onA
         Text(if (eq.preampDb == 0f) appString(R.string.text_adds_one_equalizer_stage_at_the_end_of_the_rack_fdf7b1) else
             appString(R.string.text_adds_gain_equalizer_at_the_end_of_the_rack_5266e9, eqDb(eq.preampDb.toDouble())), style = MaterialTheme.typography.bodySmall)
         Text(if (rack.enabled) appString(R.string.text_this_rack_is_active_appended_stages_will_affect_playback_92bdc8) else
-            appString(R.string.text_the_rack_stays_inactive_until_you_select_rack_mode_44737b), style = MaterialTheme.typography.bodySmall)
+            appString(R.string.rack_off_here), style = MaterialTheme.typography.bodySmall)
     }
 
 /** Shows what a file gives and what it does not before anything is used. */
@@ -154,7 +156,7 @@ internal fun RackEqExportDialog(node: ProcessingRackNode, onDismiss: () -> Unit,
     val encoded = remember(node) { eq.mapCatching { RackEqTextCodec.encode(it) } }
     AlertDialog(containerColor = solidColors().surfaceContainerHigh, onDismissRequest = onDismiss, title = { AudioDialogTitle(appString(R.string.text_export_parametric_eq_text_39190f)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(node.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(node.shownName(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             eq.getOrNull()?.let { Text(it.summary(), style = MaterialTheme.typography.bodyMedium) }
             Text(appString(R.string.eq_export_note), style = MaterialTheme.typography.bodySmall)
             if (node.audio.dspParametric.any { it.type >= FilterType.TILT.code }) Text(appString(R.string.text_exports_aurora_eq_json_for_these_filter_types_368863), style = MaterialTheme.typography.bodySmall)
@@ -162,8 +164,13 @@ internal fun RackEqExportDialog(node: ProcessingRackNode, onDismiss: () -> Unit,
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             TextButton(onClick = onOpenPresets) { Text(appString(R.string.text_open_full_processing_presets_8abd2a)) }
         }
-    }, confirmButton = { TextButton(onClick = { onSaveText(encoded.getOrThrow()) }, enabled = encoded.isSuccess) { Text(appString(R.string.text_save_text_file_5aabc3)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } })
+    }, confirmButton = {
+        // the dialog's own row lays buttons over each other once one of them needs two lines
+        FlowRow(horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) }
+            TextButton(onClick = { onSaveText(encoded.getOrThrow()) }, enabled = encoded.isSuccess) { Text(appString(R.string.text_save_text_file_5aabc3)) }
+        }
+    })
 }
 
 private const val SHOWN_LINES = 200

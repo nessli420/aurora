@@ -46,6 +46,7 @@ object Routes {
     const val SETTINGS_ALARM = "settings_alarm"
     const val SIGNAL_PATH = "signal_path"
     const val SETTINGS_EQ = "settings_eq"
+    const val SETTINGS_HEADPHONES = "settings_headphones"
     const val SETTINGS_PROCESSING_PRESETS = "settings_processing_presets"
     const val SETTINGS_PROCESSING_RACK = "settings_processing_rack"
     const val SETTINGS_REVERB = "settings_reverb"

@@ -25,7 +25,8 @@ object SettingsDestinations {
         if (com.aurora.music.BuildConfig.FDROID) R.string.fdroid_network_summary else R.string.text_cast_dlna_and_paired_aurora_devices_364cee)
     val connect = SettingsDestination(Routes.SETTINGS_CONNECT, R.string.connect_settings_title, R.string.connect_settings_summary)
     val copy = SettingsDestination(Routes.SETTINGS_COPY, R.string.copy_title, R.string.copy_summary)
-    val equalizer = SettingsDestination(Routes.SETTINGS_EQ, R.string.text_equalizer_effects_e6ad57, R.string.text_eq_device_presets_convolution_and_channels_4e2569)
+    val equalizer = SettingsDestination(Routes.SETTINGS_EQ, R.string.text_equalizer_effects_e6ad57, R.string.sound_home_summary)
+    val headphones = SettingsDestination(Routes.SETTINGS_HEADPHONES, R.string.text_headphones_453cce, R.string.sound_headphones_hint)
     val advancedAudio = SettingsDestination(Routes.SETTINGS_ADVANCED_AUDIO, R.string.text_advanced_audio_decbca, R.string.text_processing_tuning_and_extensions_d9a2fc)
     val processingPresets = SettingsDestination(Routes.SETTINGS_PROCESSING_PRESETS, R.string.text_saved_processing_presets_f22d4b, R.string.text_save_and_restore_your_audio_settings_6ec6de)
     val processingRack = SettingsDestination(Routes.SETTINGS_PROCESSING_RACK, R.string.text_processing_rack_f7dff1, R.string.text_arrange_and_tune_your_audio_processing_stages_67b15f)
@@ -54,7 +55,7 @@ object SettingsDestinations {
     val diagnosticRun = SettingsDestination(Routes.SETTINGS_DIAGNOSTIC_RUN, R.string.diag_run_title, R.string.diag_run_summary)
     val diagnosticLogs = SettingsDestination(Routes.SETTINGS_DIAGNOSTIC_LOGS, R.string.diag_logs_title, R.string.diag_logs_summary)
 
-    val all = listOf(accounts, sources, merge, storage, analysis, playback, output, network, connect, copy, equalizer, advancedAudio, processingRack, reverb, tuning, impulses, comparison, presetRules, processingPresets, loudness,
+    val all = listOf(accounts, sources, merge, storage, analysis, playback, output, network, connect, copy, equalizer, headphones, advancedAudio, processingRack, reverb, tuning, impulses, comparison, presetRules, processingPresets, loudness,
         listening, extensions, signalPath, alarm, appearance, lyrics, visualizer, gestures, integrations, permissions, insights, historyImport, backup, whatsNew, about, diagnosticRun, diagnosticLogs)
 
     // the audio pages simple mode takes out of the settings

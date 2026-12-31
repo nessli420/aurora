@@ -46,6 +46,10 @@ fun UsbOutputSettings(
             SegmentedRow(appString(R.string.text_if_usb_is_unavailable_7d21fd), listOf(appString(R.string.text_pause_781961), appString(R.string.text_android_output_0a3516)), prefs.usbFallbackPolicy.ordinal) {
                 onFallback(UsbFallbackPolicy.entries[it])
             }
+            SettingsReveal(prefs.usbFallbackPolicy == UsbFallbackPolicy.ANDROID) {
+                Text(appString(R.string.text_playback_may_continue_through_the_speaker_7f06f2), Modifier.padding(horizontal = settingsSide(), vertical = 6.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             SettingsReveal(prefs.usbOutputMode == UsbOutputMode.DIRECT) {
                 SettingsSwitchRow(Icons.AutoMirrored.Filled.VolumeUp, appString(R.string.text_dac_hardware_volume_752c71),
                     appString(R.string.text_volume_buttons_set_the_dac_s_own_volume_the_audio_stays_bit_perfe_a4d608),
@@ -61,10 +65,6 @@ fun UsbOutputSettings(
                         appString(R.string.text_other_dacs_and_rates_up_to_dsd1024_untested_hardware_support_disc_800807),
                         prefs.usbDsdExperimental == true, onExperimentalDsd)
                 }
-            }
-            SettingsReveal(prefs.usbFallbackPolicy == UsbFallbackPolicy.ANDROID) {
-                Text(appString(R.string.text_playback_may_continue_through_the_speaker_7f06f2), Modifier.padding(horizontal = settingsSide(), vertical = 6.dp),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

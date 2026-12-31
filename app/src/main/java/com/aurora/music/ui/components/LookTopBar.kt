@@ -54,7 +54,7 @@ internal fun LookTopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier
         }
         Column(Modifier.weight(1f)) {
             if (subtitle != null) Eyebrow(subtitle, colors.onSurfaceVariant, maxLines = 1)
-            Text(title, style = type.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+            WholeWords(title, style = type.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
         }
         actions?.invoke(this)
     }
@@ -65,7 +65,7 @@ internal fun LookTopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier
             actions?.invoke(this)
         }
         if (subtitle != null && look != PageLayout.COVER) Eyebrow(subtitle, colors.onSurfaceVariant, Modifier.padding(start = side, end = side, top = 10.dp))
-        Text(title, style = when (look) { PageLayout.DRIFT -> type.displayLarge; PageLayout.SPOTLIGHT -> type.displaySmall; else -> type.displayMedium }, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        WholeWords(title, style = when (look) { PageLayout.DRIFT -> type.displayLarge; PageLayout.SPOTLIGHT -> type.displaySmall; else -> type.displayMedium }, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = side, end = side, top = if (look == PageLayout.COVER || subtitle != null) 4.dp else 10.dp).semantics { heading() })
         if (subtitle != null && look == PageLayout.COVER) Text(subtitle, style = type.bodyMedium, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = side))
     }
