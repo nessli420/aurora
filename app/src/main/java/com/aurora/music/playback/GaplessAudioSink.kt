@@ -115,6 +115,8 @@ class GaplessAudioSink(
             current.channelCount == stripped.channelCount && current.sampleRate == stripped.sampleRate &&
             forwardedChannels.contentEquals(outputChannels) && (!depthCounts() || forwardedEncoding == fileEncoding)) {
             nextStream = intArrayOf(delay, padding, timelineLead)
+            // the join stays hidden, but an output that is chosen during this song has to know its depth
+            if (forwardedEncoding != fileEncoding) { forwardedEncoding = fileEncoding; onSource(current, fileEncoding, downmix) }
             return
         }
         nextStream = null

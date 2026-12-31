@@ -32,6 +32,7 @@ internal val EqSkipReason.label: String get() = appString(when (this) {
     EqSkipReason.LIMIT -> R.string.eq_skip_limit
     EqSkipReason.SAMPLE_RATE -> R.string.eq_skip_rate
     EqSkipReason.PRESET -> R.string.eq_skip_preset
+    EqSkipReason.SCOPE -> R.string.eq_skip_scope
 })
 
 internal fun ParsedEq.summary(): String =

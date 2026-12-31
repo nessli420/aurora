@@ -155,6 +155,8 @@ internal class PlaybackFades(
         activeCurve = crossfadeCurve
         activeHeadroom = crossfadeHeadroom
         val outgoing = player
+        // it can have changed since the deck was prepared
+        incoming.playbackParameters = outgoing.playbackParameters
         // keep physical order so shuffle can still restore it
         incoming.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(incoming.mediaItemCount))
         incoming.shuffleModeEnabled = outgoing.shuffleModeEnabled

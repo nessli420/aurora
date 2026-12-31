@@ -183,8 +183,11 @@ class BitPerfectAudioSink(
         val again = reopen
         reopen = false
         refused = null
-        val now = current ?: return
+        val old = current ?: return
         if (pending != null) return
+        // songs of another depth join without a configure while the mode is off
+        val now = Stream(old.input, old.bufferSize, old.channels, fileEncoding())
+        current = now
         val choice = choose(now)
         if (choice.format != format || again && track != null) pending = now else reason = choice.reason
     }
@@ -411,12 +414,24 @@ class BitPerfectAudioSink(
         super.setAudioAttributes(audioAttributes)
     }
 
+    /** The speed and pitch that were asked for, which apply again on the normal path. */
+    val askedParameters: PlaybackParameters get() = super.getPlaybackParameters()
+
     // speed and pitch would change every sample, so the player is told that they don't apply
-    override fun getPlaybackParameters(): PlaybackParameters = if (format == null) super.getPlaybackParameters() else PlaybackParameters.DEFAULT
+    override fun getPlaybackParameters(): PlaybackParameters = askedParameters.let {
+        if (format == null || it == PlaybackParameters.DEFAULT) it else NOT_APPLIED
+    }
+
+    // the player hands back what it was told with every song it skips to
+    override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {
+        if (playbackParameters != NOT_APPLIED) super.setPlaybackParameters(playbackParameters)
+    }
 
     private companion object {
         const val CHUNK_FRAMES = 2048
         const val NOT_STOPPED = Long.MIN_VALUE
+        // 1.0 to the ear, but not equal to it: exoplayer drops a request for the speed it thinks it has
+        val NOT_APPLIED = PlaybackParameters(Math.nextUp(1f))
 
         fun sampleBytes(encoding: Int) = if (encoding == C.ENCODING_PCM_FLOAT) 4 else integerBits(encoding) / 8
     }

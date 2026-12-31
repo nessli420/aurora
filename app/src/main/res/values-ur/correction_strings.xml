@@ -25,6 +25,7 @@
     <string name="correction_from_devices_note" formatted="false">"\u2067ہر ایک اپنے آؤٹ پٹ کے ساتھ رہتا ہے اور اب ایکولائزر میں لوڈ نہیں ہوتا۔ جن آؤٹ پٹ کی درستی پہلے سے ہے وہ اپنا ڈیوائس EQ رکھتے ہیں۔\u2069"</string>
     <string name="correction_from_tuning" formatted="false">"\u2067ہیڈفون کی درستی کے طور پر استعمال کریں\u2069"</string>
     <string name="correction_from_tuning_note" formatted="false">"\u2067استعمال میں موجود آؤٹ پٹ کے لیے، ریک سے پہلے۔ ٹرم اور تاخیر شامل نہیں۔\u2069"</string>
+    <string name="correction_from_tuning_limit" formatted="false">"\u2067ایک درستی میں دونوں چینلز ملا کر زیادہ سے زیادہ 64 فلٹر آتے ہیں۔ پہلے فٹ کا بینڈ بجٹ کم کریں۔\u2069"</string>
     <string name="eq_filters_preamp">"\u2067فلٹر: %1$s · پری ایمپ: %2$s dB\u2069"</string>
     <string name="eq_import_formats" formatted="false">"\u2067Equalizer APO، AutoEQ، REW اور Poweramp کے فلٹر اور Aurora EQ JSON کھولتا ہے۔\u2069"</string>
     <string name="eq_import_empty" formatted="false">"\u2067اس فائل میں کچھ بھی قابلِ استعمال نہیں۔\u2069"</string>
@@ -41,4 +42,5 @@
     <string name="eq_skip_limit" formatted="false">"\u206764 سے زیادہ فلٹر\u2069"</string>
     <string name="eq_skip_rate" formatted="false">"\u2067صرف ایک سیمپل ریٹ کے لیے بنایا گیا\u2069"</string>
     <string name="eq_skip_preset" formatted="false">"\u2067اسی فائل کا دوسرا پری سیٹ\u2069"</string>
+    <string name="eq_skip_scope" formatted="false">"\u2067کسی دوسرے آلے، ریکارڈنگ یا دوسری صورت کے لیے\u2069"</string>
 </resources>

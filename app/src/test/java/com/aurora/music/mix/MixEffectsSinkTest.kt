@@ -99,6 +99,36 @@ class MixEffectsSinkTest {
         assertArrayEquals(input, output.floats(), 1e-6f)
     }
 
+    @Test fun aBlockThatWasReadButNotTakenIsOfferedAgainBeforeTheNext() {
+        val output = Output()
+        val sink = sink(output)
+        val input = tone(4_000, .3)
+        val buffer = bytes(input)
+        output.readAndRefuse = 2
+        repeat(2) { assertFalse(sink.handleBuffer(buffer, 0, 1)) }
+        assertTrue(sink.handleBuffer(buffer, 0, 1))
+        end(sink)
+        assertTrue(output.blocks[0].second > 0)
+        // empty by now, but only the same block again tells the sink below where the next one starts
+        assertEquals(listOf(output.blocks[0].first to 0, output.blocks[0].first to 0), output.blocks.subList(1, 3))
+        assertArrayEquals(input, output.floats(), 1e-6f)
+        // the last block of a song can be the one that isn't taken
+        output.clear()
+        output.readAndRefuse = 1
+        val last = bytes(tone(256, .3))
+        assertFalse(sink.handleBuffer(last, 0, 1))
+        assertTrue(sink.handleBuffer(last, 0, 1))
+        assertEquals(output.blocks[0].first to 0, output.blocks[1])
+        // and a seek forgets it
+        output.readAndRefuse = 1
+        assertFalse(sink.handleBuffer(bytes(tone(256, .3)), 0, 1))
+        sink.flush()
+        output.clear()
+        play(sink, input, 500)
+        assertArrayEquals(input, output.floats(), 1e-6f)
+        assertTrue(output.blocks.none { it.second == 0 })
+    }
+
     @Test fun theEqualizerCanChangeWhileItPlays() {
         val output = Output()
         val sink = sink(output)
@@ -137,6 +167,8 @@ class MixEffectsSinkTest {
         var format: Format? = null
         var before = FloatArray(0)
         var refuse = false
+        // as PrecisionAudioSink does while what it made of a block finds no room
+        var readAndRefuse = 0
         val blocks = mutableListOf<Pair<Long, Int>>()
         private val samples = mutableListOf<Float>()
         private var ended = false
@@ -153,7 +185,7 @@ class MixEffectsSinkTest {
                         blocks += (args[1] as Long) to buffer.remaining() / 8
                         while (buffer.hasRemaining()) samples += buffer.float
                     }
-                    !refuse
+                    !refuse && readAndRefuse-- <= 0
                 }
                 "playToEndOfStream" -> { ended = true; null }
                 "flush" -> { ended = false; null }

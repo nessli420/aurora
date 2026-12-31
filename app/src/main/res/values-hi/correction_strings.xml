@@ -25,6 +25,7 @@
     <string name="correction_from_devices_note" formatted="false">"हर एक अपने आउटपुट के साथ रहता है और अब इक्वलाइज़र में लोड नहीं होता। जिन आउटपुट का सुधार पहले से है, वे अपना डिवाइस EQ रखते हैं।"</string>
     <string name="correction_from_tuning" formatted="false">"हेडफ़ोन सुधार के रूप में उपयोग करें"</string>
     <string name="correction_from_tuning_note" formatted="false">"उपयोग में आ रहे आउटपुट के लिए, रैक से पहले। ट्रिम और डिले शामिल नहीं हैं।"</string>
+    <string name="correction_from_tuning_limit" formatted="false">"एक सुधार में दोनों चैनलों को मिलाकर अधिकतम 64 फ़िल्टर आते हैं। पहले फ़िट का बैंड बजट घटाएँ।"</string>
     <string name="eq_filters_preamp">"फ़िल्टर: %1$s · प्रीएम्प: %2$s dB"</string>
     <string name="eq_import_formats" formatted="false">"Equalizer APO, AutoEQ, REW और Poweramp के फ़िल्टर और Aurora EQ JSON खोलता है।"</string>
     <string name="eq_import_empty" formatted="false">"इस फ़ाइल का कुछ भी उपयोग नहीं किया जा सकता।"</string>
@@ -41,4 +42,5 @@
     <string name="eq_skip_limit" formatted="false">"64 से ज़्यादा फ़िल्टर"</string>
     <string name="eq_skip_rate" formatted="false">"केवल एक सैंपल रेट के लिए बना है"</string>
     <string name="eq_skip_preset" formatted="false">"इसी फ़ाइल का दूसरा प्रीसेट"</string>
+    <string name="eq_skip_scope" formatted="false">"किसी दूसरे डिवाइस, रिकॉर्डिंग या दूसरी स्थिति के लिए"</string>
 </resources>

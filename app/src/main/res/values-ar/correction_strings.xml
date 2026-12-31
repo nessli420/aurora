@@ -25,6 +25,7 @@
     <string name="correction_from_devices_note" formatted="false">"\u2067يبقى كل منها مع مخرجه ولا يُحمَّل بعد الآن في المعادل. المخارج التي لها تصحيح بالفعل تحتفظ بمعادل الجهاز.\u2069"</string>
     <string name="correction_from_tuning" formatted="false">"\u2067استخدام كتصحيح للسماعات\u2069"</string>
     <string name="correction_from_tuning_note" formatted="false">"\u2067للمخرج المستخدم، قبل الرف. لا يشمل ضبط المستوى والتأخير.\u2069"</string>
+    <string name="correction_from_tuning_limit" formatted="false">"\u2067يتسع التصحيح لما يصل إلى 64 مرشحًا للقناتين معًا. قلّل ميزانية نطاقات الملاءمة أولًا.\u2069"</string>
     <string name="eq_filters_preamp">"\u2067المرشحات: %1$s · التضخيم المسبق: %2$s dB\u2069"</string>
     <string name="eq_import_formats" formatted="false">"\u2067يفتح مرشحات Equalizer APO وAutoEQ وREW وPoweramp وملفات Aurora EQ JSON.\u2069"</string>
     <string name="eq_import_empty" formatted="false">"\u2067لا يمكن استخدام أي شيء في هذا الملف.\u2069"</string>
@@ -41,4 +42,5 @@
     <string name="eq_skip_limit" formatted="false">"\u2067أكثر من 64 مرشحًا\u2069"</string>
     <string name="eq_skip_rate" formatted="false">"\u2067مصمم لمعدل عينات واحد فقط\u2069"</string>
     <string name="eq_skip_preset" formatted="false">"\u2067إعداد مسبق آخر في الملف نفسه\u2069"</string>
+    <string name="eq_skip_scope" formatted="false">"\u2067لجهاز آخر أو للتسجيل أو لحالة أخرى\u2069"</string>
 </resources>

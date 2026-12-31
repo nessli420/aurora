@@ -25,6 +25,7 @@
     <string name="correction_from_devices_note" formatted="false">"Elke EQ blijft bij zijn uitgang en wordt niet meer in de equalizer geladen. Uitgangen die al een correctie hebben, houden hun apparaat-EQ."</string>
     <string name="correction_from_tuning" formatted="false">"Gebruiken als koptelefooncorrectie"</string>
     <string name="correction_from_tuning_note" formatted="false">"Voor de uitgang in gebruik, vóór het rack. Trim en vertraging blijven weg."</string>
+    <string name="correction_from_tuning_limit" formatted="false">"Een correctie bevat maximaal 64 filters, beide kanalen samen. Verlaag eerst het bandbudget van de aanpassing."</string>
     <string name="eq_filters_preamp">"Filters: %1$s · voorversterking: %2$s dB"</string>
     <string name="eq_import_formats" formatted="false">"Opent filters van Equalizer APO, AutoEQ, REW en Poweramp, en Aurora EQ JSON."</string>
     <string name="eq_import_empty" formatted="false">"Niets in dit bestand is bruikbaar."</string>
@@ -41,4 +42,5 @@
     <string name="eq_skip_limit" formatted="false">"Meer dan 64 filters"</string>
     <string name="eq_skip_rate" formatted="false">"Gemaakt voor één samplefrequentie"</string>
     <string name="eq_skip_preset" formatted="false">"Nog een preset in hetzelfde bestand"</string>
+    <string name="eq_skip_scope" formatted="false">"Voor een ander apparaat, een opname of een ander geval"</string>
 </resources>

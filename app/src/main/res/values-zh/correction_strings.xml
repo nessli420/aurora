@@ -25,6 +25,7 @@
     <string name="correction_from_devices_note" formatted="false">"每一个都留在自己的输出上，不再载入均衡器。已有校正的输出会保留其设备均衡。"</string>
     <string name="correction_from_tuning" formatted="false">"用作耳机校正"</string>
     <string name="correction_from_tuning_note" formatted="false">"用于当前输出，在机架之前生效。不包含电平微调和延迟。"</string>
+    <string name="correction_from_tuning_limit" formatted="false">"一个校正最多可用 64 个滤波器，两个声道合计。请先减少拟合的频段预算。"</string>
     <string name="eq_filters_preamp">"滤波器：%1$s · 前级增益：%2$s dB"</string>
     <string name="eq_import_formats" formatted="false">"可打开 Equalizer APO、AutoEQ、REW 和 Poweramp 的滤波器，以及 Aurora EQ JSON。"</string>
     <string name="eq_import_empty" formatted="false">"此文件中没有可用的内容。"</string>
@@ -41,4 +42,5 @@
     <string name="eq_skip_limit" formatted="false">"超过 64 个滤波器"</string>
     <string name="eq_skip_rate" formatted="false">"仅适用于一种采样率"</string>
     <string name="eq_skip_preset" formatted="false">"同一文件中的另一个预设"</string>
+    <string name="eq_skip_scope" formatted="false">"用于其他设备、录音或其他情况"</string>
 </resources>

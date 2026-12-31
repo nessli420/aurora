@@ -25,6 +25,7 @@
     <string name="correction_from_devices_note" formatted="false">"Each one stays with its output and is no longer loaded into the equalizer. Outputs that already have a correction keep their device EQ."</string>
     <string name="correction_from_tuning" formatted="false">"Use as headphone correction"</string>
     <string name="correction_from_tuning_note" formatted="false">"For the output in use, in front of the rack. Trim and delay are left out."</string>
+    <string name="correction_from_tuning_limit" formatted="false">"A correction takes up to 64 filters, both channels together. Reduce the fit\'s band budget first."</string>
     <string name="eq_filters_preamp">"Filters: %1$s · preamp: %2$s dB"</string>
     <string name="eq_import_formats" formatted="false">"Opens filters from Equalizer APO, AutoEQ, REW and Poweramp, and Aurora EQ JSON."</string>
     <string name="eq_import_empty" formatted="false">"Nothing in this file can be used."</string>
@@ -41,4 +42,5 @@
     <string name="eq_skip_limit" formatted="false">"More than 64 filters"</string>
     <string name="eq_skip_rate" formatted="false">"Made for a single sample rate"</string>
     <string name="eq_skip_preset" formatted="false">"Another preset in the same file"</string>
+    <string name="eq_skip_scope" formatted="false">"For another device, a recording or another case"</string>
 </resources>

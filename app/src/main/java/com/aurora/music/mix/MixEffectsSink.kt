@@ -32,6 +32,8 @@ class MixEffectsSink(delegate: AudioSink) : ForwardingAudioSink(delegate) {
     private var block: AudioBlock? = null
     private val output = ByteBuffer.allocateDirect(BLOCK_FRAMES * 8).order(ByteOrder.LITTLE_ENDIAN).apply { limit(0) }
     private var outputUs = 0L
+    // PrecisionAudioSink can say no after it has read all of [output], and takes what follows for the same buffer until it is asked again
+    private var refused = false
     // the frames the limiter gives before the first real one, they are left out so nothing shifts
     private var lead = 0
     // where the input goes on, which the frames still in the limiter lie before
@@ -84,6 +86,7 @@ class MixEffectsSink(delegate: AudioSink) : ForwardingAudioSink(delegate) {
         lead = limiter?.latencyFrames ?: 0
         left = NOT_ENDING
         output.clear().limit(0)
+        refused = false
     }
 
     override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
@@ -124,7 +127,10 @@ class MixEffectsSink(delegate: AudioSink) : ForwardingAudioSink(delegate) {
         output.flip()
     }
 
-    private fun write(): Boolean = !output.hasRemaining() || super.handleBuffer(output, outputUs, 1)
+    private fun write(): Boolean {
+        if (output.hasRemaining() || refused) refused = !super.handleBuffer(output, outputUs, 1)
+        return !refused
+    }
 
     /** Plays the last frames, which are still in the limiter when the input ends. */
     private fun drain(): Boolean {

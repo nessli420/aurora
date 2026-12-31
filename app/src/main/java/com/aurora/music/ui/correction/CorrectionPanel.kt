@@ -51,11 +51,13 @@ internal fun CorrectionPanel(store: SettingsStore, library: AutoEqRepository, sq
     val all by store.headphoneCorrections.collectAsState(HeadphoneCorrections())
     val route by store.processingRoutes.heard.collectAsState(ProcessingRoute())
     val loaded by store.activeEqProfile.collectAsState("")
-    var importing by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf<ProcessingRoute?>(null) }
     var intoEqualizer by rememberSaveable { mutableStateOf(false) }
     val pinned = all.of(route)
     val known = route.correctionKey != null
     val output = route.label
+    // taken with the label, a download can outlast the output it was picked for
+    val key = route.correctionKey.orEmpty()
     fun change(done: String?, block: suspend () -> Result<Unit>) {
         scope.launch { block().onSuccess { done?.let(message) }.onFailure { message(it.message ?: appString(R.string.correction_failed)) } }
     }
@@ -85,8 +87,8 @@ internal fun CorrectionPanel(store: SettingsStore, library: AutoEqRepository, sq
                 Text(appString(if (equalizer) R.string.correction_into_equalizer_note else R.string.correction_subtitle),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            EqLibrary(store, library, squig) { profile, preset -> use(store, profile, preset, equalizer, output, message) }
-            OutlinedButton(onClick = { importing = true }, enabled = known, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.correction_import)) }
+            EqLibrary(store, library, squig) { profile, preset -> use(store, profile, preset, equalizer, output, key, message) }
+            OutlinedButton(onClick = { importing = route }, enabled = known, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.correction_import)) }
         }
 
         val others = all.devices.filter { it != pinned }
@@ -97,15 +99,18 @@ internal fun CorrectionPanel(store: SettingsStore, library: AutoEqRepository, sq
         DeviceEqs(store, loaded, rackOn, message) { change(null) { store.useEqBindingsAsCorrections() } }
     }
 
-    if (importing) EqImportDialog(appString(R.string.correction_import), appString(R.string.correction_name), appString(R.string.correction_use),
-        onDismiss = { importing = false }, onUse = { eq, name -> store.setHeadphoneCorrection(HeadphoneCorrection(name, eq)) })
+    // after a refusal the dialog names the output now in use, so a second press means that one
+    importing?.let { target -> EqImportDialog(appString(R.string.correction_import), appString(R.string.correction_name), appString(R.string.correction_use),
+        onDismiss = { importing = null }, onUse = { eq, name ->
+            store.setHeadphoneCorrection(HeadphoneCorrection(name, eq), target.correctionKey.orEmpty()).onFailure { importing = route }
+        }) { Text(appString(R.string.correction_output, target.label), style = MaterialTheme.typography.bodySmall) } }
 }
 
-private suspend fun use(store: SettingsStore, profile: EqProfile, preset: EqImport, equalizer: Boolean, output: String, message: (String) -> Unit): Boolean {
+private suspend fun use(store: SettingsStore, profile: EqProfile, preset: EqImport, equalizer: Boolean, output: String, key: String, message: (String) -> Unit): Boolean {
     val eq = preset.eq
     val provider = when (profile.provider) { EqProvider.AUTOEQ -> "AutoEQ"; EqProvider.SPINORAMA -> "Spinorama"; EqProvider.SQUIG -> "squig.link" }
     val source = listOf(provider, profile.source).filter { it.isNotBlank() }.distinct().joinToString(" · ")
-    val result = if (equalizer) store.applyLegacyEqProfile(profile.name, eq) else store.setHeadphoneCorrection(HeadphoneCorrection(profile.name, eq, source))
+    val result = if (equalizer) store.applyLegacyEqProfile(profile.name, eq) else store.setHeadphoneCorrection(HeadphoneCorrection(profile.name, eq, source), key)
     val done = if (equalizer) appString(R.string.text_applied_bands_db_preamp_cf3937, profile.name, eq.bands.size, String.format(Locale.getDefault(), "%.1f", eq.preampDb))
         else appString(R.string.correction_set, profile.name, output)
     val missing = if (preset.skipped.isEmpty()) "" else " " + appString(R.string.eq_import_skipped, preset.skipped.size.toString())

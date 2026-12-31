@@ -25,6 +25,7 @@
     <string name="correction_from_devices_note" formatted="false">"Her biri kendi çıkışında kalır ve artık ekolayzere yüklenmez. Zaten düzeltmesi olan çıkışlar cihaz EQ\'sunu korur."</string>
     <string name="correction_from_tuning" formatted="false">"Kulaklık düzeltmesi olarak kullan"</string>
     <string name="correction_from_tuning_note" formatted="false">"Kullanılan çıkış için, raftan önce. Seviye ayarı ve gecikme dahil değildir."</string>
+    <string name="correction_from_tuning_limit" formatted="false">"Bir düzeltme, iki kanal toplamında en fazla 64 filtre alır. Önce uydurmanın bant bütçesini azaltın."</string>
     <string name="eq_filters_preamp">"Filtre: %1$s · ön yükseltme: %2$s dB"</string>
     <string name="eq_import_formats" formatted="false">"Equalizer APO, AutoEQ, REW ve Poweramp filtrelerini ve Aurora EQ JSON dosyalarını açar."</string>
     <string name="eq_import_empty" formatted="false">"Bu dosyada kullanılabilecek bir şey yok."</string>
@@ -41,4 +42,5 @@
     <string name="eq_skip_limit" formatted="false">"64\'ten fazla filtre"</string>
     <string name="eq_skip_rate" formatted="false">"Tek bir örnekleme hızı için yapılmış"</string>
     <string name="eq_skip_preset" formatted="false">"Aynı dosyadaki başka bir ön ayar"</string>
+    <string name="eq_skip_scope" formatted="false">"Başka bir cihaz, kayıt veya başka bir durum için"</string>
 </resources>

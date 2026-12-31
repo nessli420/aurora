@@ -100,8 +100,9 @@ internal class PlaybackAudioOutput(
     @Volatile private var exactOffered = false
     private var seenPreferred: Int? = null
     private var expectedDevice: Int? = null
+    private var strayDevice: Int? = null
     /** Whether songs go out one after the other through the bit-perfect mixer. */
-    val wantsExact: Boolean get() = androidBitPerfectPref && exactOffered
+    val wantsExact: Boolean get() = androidBitPerfectPref && exactOffered || sinkEvidence[player]?.exactSink?.format != null
     private class SinkEvidence(policy: () -> com.aurora.music.playback.loudness.GainPolicy) {
         val levels = StreamLevels(policy)
         @Volatile var routedOutput: ConfirmedAudioRoute? = null
@@ -255,7 +256,7 @@ internal class PlaybackAudioOutput(
     }
 
     private fun androidSink(evidence: SinkEvidence, trackParams: Boolean): AudioSink {
-        val routedOutput = ConfirmedAudioRoute(context) { evidence.precisionSink?.renegotiate(); changed() }
+        val routedOutput = ConfirmedAudioRoute(context) { routeChanged(evidence); changed() }
         evidence.routedOutput?.close()
         evidence.routedOutput = routedOutput
         val base = DefaultAudioSink.Builder(context)
@@ -283,16 +284,30 @@ internal class PlaybackAudioOutput(
             onSource = { format, encoding, downmix -> evidence.fileEncoding = encoding; evidence.unfolded = format; evidence.downmix = downmix },
         ) { gain, start -> level(evidence, gain, start) }
 
+    // the system's output switcher moves a track without adding or removing a device
+    private fun routeChanged(evidence: SinkEvidence) {
+        val routed = evidence.routedOutput?.snapshot()?.androidDeviceId
+        // once for each, or an exact track that never opens would be tried again with every track that replaces it
+        val stray = routed != null && routed != expectedDevice && routed != strayDevice
+        if (routed != null) strayDevice = routed.takeIf { it != expectedDevice }
+        if (stray) refreshOutput() else evidence.precisionSink?.renegotiate()
+    }
+
     // android's own answers are binder calls, so they are only asked for when the devices or the choice changed
     private fun refreshOutput() {
+        // only a chosen device pins the track
+        val chosen = seenPreferred != preferredDeviceId.value
         seenPreferred = preferredDeviceId.value
         val device = ExpectedOutput.device(context, preferredDeviceId.value)
         // processed usb takes stereo only
         outputChannels = if (usbProcessor != null) 0 else device?.channelCounts?.maxOrNull() ?: 0
         exactOffered = !bitPerfect && mixer.formats(device).isNotEmpty()
+        // two decks would both play at full level there and take the mixer from each other
+        if (wantsExact) fades.cancel()
         routes.expect(device?.let { ConfirmedAudioRoute.describe(context, it, "Used when playback starts.") })
-        val moved = device?.id != expectedDevice
+        val moved = chosen || device?.id != expectedDevice
         expectedDevice = device?.id
+        if (moved) strayDevice = null
         sinkEvidence.values.forEach { it.exactSink?.renegotiate(reopen = moved); it.precisionSink?.renegotiate() }
     }
 
@@ -684,11 +699,12 @@ internal class PlaybackAudioOutput(
             unknown += "System effects report enabled (${systemEffects.joinToString()}); attachment and processing on the current AudioTrack are not independently measured"
         }
         val level = gainPolicy.level(item.gainTags)
+        val pace = state?.exactSink?.askedParameters ?: player.playbackParameters
         if (exact) {
             if (level.db != 0.0) bypassed += "ReplayGain (bit-perfect output keeps the samples of the file)"
             if (player.volume != 1f || fades.sleepFadeActive || fades.wakeFadeActive) bypassed += "Player volume / fades (bit-perfect output is either at full level or muted)"
             if (crossfadePref) bypassed += "Crossfade (bit-perfect output)"
-            if (player.playbackParameters.speed != 1f || player.playbackParameters.pitch != 1f) bypassed += "Speed / pitch (bit-perfect output)"
+            if (pace.speed != 1f || pace.pitch != 1f) bypassed += "Speed / pitch (bit-perfect output)"
             unknown += "The volume keys may do nothing on this output; the DAC or its amplifier sets the level"
             if (narrowed(sourceFormat, decoded)) modifications += "Decoder reduces the source sample depth"
         } else if (direct) {
@@ -713,7 +729,7 @@ internal class PlaybackAudioOutput(
             if (player.volume != 1f) { nodes += "Player gain (${player.volume}×)"; modifications += "Player volume/fade gain differs from unity" }
             if (fades.sleepFadeActive || fades.wakeFadeActive) { nodes += "Sleep / alarm fade"; modifications += "A playback fade is active" }
             if (fades.xfadeActive) { nodes += "Crossfade"; modifications += "Two player outputs overlap with fade gains" }
-            if (player.playbackParameters.speed != 1f || player.playbackParameters.pitch != 1f) {
+            if (pace.speed != 1f || pace.pitch != 1f) {
                 if (processedUsb) bypassed += "Speed / pitch (processed USB)"
                 else { nodes += "Speed / pitch adjustment"; modifications += "Playback speed or pitch differs from unity" }
             }

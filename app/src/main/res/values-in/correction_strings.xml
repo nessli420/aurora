@@ -25,6 +25,7 @@
     <string name="correction_from_devices_note" formatted="false">"Masing-masing tetap bersama output-nya dan tidak lagi dimuat ke equalizer. Output yang sudah punya koreksi tetap memakai EQ perangkatnya."</string>
     <string name="correction_from_tuning" formatted="false">"Gunakan sebagai koreksi headphone"</string>
     <string name="correction_from_tuning_note" formatted="false">"Untuk output yang dipakai, sebelum rak. Trim dan delay tidak disertakan."</string>
+    <string name="correction_from_tuning_limit" formatted="false">"Koreksi memuat hingga 64 filter untuk kedua kanal bersama. Kurangi anggaran band penyesuaian terlebih dahulu."</string>
     <string name="eq_filters_preamp">"Filter: %1$s · preamp: %2$s dB"</string>
     <string name="eq_import_formats" formatted="false">"Membuka filter dari Equalizer APO, AutoEQ, REW, dan Poweramp, serta JSON EQ Aurora."</string>
     <string name="eq_import_empty" formatted="false">"Tidak ada yang bisa dipakai dari file ini."</string>
@@ -41,4 +42,5 @@
     <string name="eq_skip_limit" formatted="false">"Lebih dari 64 filter"</string>
     <string name="eq_skip_rate" formatted="false">"Dibuat untuk satu laju sampel saja"</string>
     <string name="eq_skip_preset" formatted="false">"Preset lain dalam file yang sama"</string>
+    <string name="eq_skip_scope" formatted="false">"Untuk perangkat lain, perekaman, atau kondisi lain"</string>
 </resources>

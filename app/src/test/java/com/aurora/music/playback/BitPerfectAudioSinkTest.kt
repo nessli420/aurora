@@ -120,6 +120,23 @@ class BitPerfectAudioSinkTest {
         assertEquals(416L, normal.timeUs)
     }
 
+    @Test fun switchingItOnTakesTheDepthOfTheSongThatPlays() {
+        wanted = false
+        depth = C.ENCODING_PCM_16BIT
+        sink.configure(format(C.ENCODING_PCM_FLOAT), 0, null)
+        assertTrue(sink.handleBuffer(floats(List(20) { .1f }), 0, 1))
+        // the next song joined without a configure
+        depth = C.ENCODING_PCM_24BIT
+        wanted = true
+        sink.renegotiate()
+        normal.ended = true
+        val values = intArrayOf(1, -1, 4_661, 8_388_607)
+        assertTrue(sink.handleBuffer(floats(values.map { it / 8_388_608f }), 208, 1))
+        assertEquals(C.ENCODING_PCM_24BIT, sink.format?.encoding)
+        assertEquals(24, sink.carriedBits)
+        assertArrayEquals(bytes24(values), output.track.written())
+    }
+
     @Test fun theOldPathStartsAfreshWhenItWasEndedForNothing() {
         wanted = false
         sink.configure(format(C.ENCODING_PCM_FLOAT), 0, null)
@@ -214,6 +231,32 @@ class BitPerfectAudioSinkTest {
         sink.setVolume(0f)
         assertTrue(output.track.muted)
         assertEquals(PlaybackParameters.DEFAULT, sink.getPlaybackParameters())
+        sink.setPlaybackParameters(PlaybackParameters(1.5f, 1.2f))
+        assertEquals(1f, sink.getPlaybackParameters().speed, 1e-6f)
+        assertEquals(1f, sink.getPlaybackParameters().pitch, 0f)
+        assertEquals(PlaybackParameters(1.5f, 1.2f), sink.askedParameters)
+    }
+
+    @Test fun theSpeedIsKeptForASongOnTheNormalPath() {
+        sink.setPlaybackParameters(PlaybackParameters(1.5f))
+        sink.configure(format(C.ENCODING_PCM_FLOAT), 0, null)
+        assertTrue(sink.handleBuffer(floats(List(20) { .1f }), 0, 1))
+        // after a skip the player sets what it was told before, also when the decoder changed and the sink was reset
+        val told = sink.getPlaybackParameters()
+        sink.setPlaybackParameters(told)
+        sink.reset()
+        sink.setPlaybackParameters(told)
+        sink.configure(format(C.ENCODING_PCM_FLOAT, 44_100), 0, null)
+        assertNull(sink.format)
+        assertEquals(PlaybackParameters(1.5f), sink.getPlaybackParameters())
+
+        // exoplayer ignores a request for what it has already, so 1.0 has to differ from what it was told
+        assertFalse(told == PlaybackParameters.DEFAULT)
+        sink.reset()
+        sink.configure(format(C.ENCODING_PCM_FLOAT), 0, null)
+        sink.setPlaybackParameters(PlaybackParameters.DEFAULT)
+        assertEquals(PlaybackParameters.DEFAULT, sink.getPlaybackParameters())
+        assertEquals(PlaybackParameters.DEFAULT, sink.askedParameters)
     }
 
     @Test fun aSeekStartsAFreshTrackAndResetGivesTheMixerBack() {
@@ -296,6 +339,7 @@ class BitPerfectAudioSinkTest {
         var bytes = 0
         var timeUs = -1L
         var ended = false
+        var parameters = PlaybackParameters.DEFAULT
         val log = mutableListOf<String>()
         val calls = mutableListOf<String>()
         val sink = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, args ->
@@ -304,7 +348,8 @@ class BitPerfectAudioSinkTest {
                 "reset" -> { log += "reset"; null }
                 "configure", "flush" -> { calls += method.name; null }
                 "isEnded" -> ended
-                "getPlaybackParameters" -> PlaybackParameters(2f)
+                "getPlaybackParameters" -> parameters
+                "setPlaybackParameters" -> { parameters = args[0] as PlaybackParameters; null }
                 else -> when (method.returnType) {
                     java.lang.Boolean.TYPE -> false
                     java.lang.Integer.TYPE -> 0

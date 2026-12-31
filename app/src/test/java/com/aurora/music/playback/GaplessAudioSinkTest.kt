@@ -145,6 +145,37 @@ class GaplessAudioSinkTest {
         assertEquals(listOf(6 to true, 6 to false), told)
     }
 
+    @Test fun aJoinTellsTheDepthOfTheNextFileWithoutANewFormat() {
+        var counts = false
+        val told = mutableListOf<Int>()
+        var configured = 0
+        val output = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, arguments ->
+            when (method.name) {
+                "configure" -> { configured++; null }
+                "handleBuffer" -> { val input = arguments[0] as ByteBuffer; input.position(input.limit()); true }
+                else -> if (method.returnType == java.lang.Boolean.TYPE) false else null
+            }
+        } as AudioSink
+        val sink = GaplessAudioSink(output, { 0 }, depthCounts = { counts }, onSource = { _, encoding, _ -> told += encoding })
+        val float = format(48_000).buildUpon().setPcmEncoding(C.ENCODING_PCM_FLOAT).build()
+        fun song(depth: Int, startUs: Long) {
+            sink.handleDiscontinuity()
+            sink.fileEncoding = depth
+            sink.configure(float, 0, null)
+            sink.feed(ByteBuffer.allocateDirect(4_800 * 8), startUs)
+        }
+        song(C.ENCODING_PCM_16BIT, 0)
+        song(C.ENCODING_PCM_24BIT, 100_000)
+        song(C.ENCODING_PCM_24BIT, 200_000)
+        assertEquals(listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_24BIT), told)
+        assertEquals(1, configured)
+        counts = true
+        song(C.ENCODING_PCM_24BIT, 300_000)
+        assertEquals("the depth it was told is the one that counts from now on", 1, configured)
+        song(C.ENCODING_PCM_16BIT, 400_000)
+        assertEquals(2, configured)
+    }
+
     @Test fun aSeekFindsTheSongAgainAndUnknownOnesPlayAsTheyAre() {
         val levels = StreamLevels { GainPolicy(GainPolicy.TRACK) }
         assertNull(levels.at(5))

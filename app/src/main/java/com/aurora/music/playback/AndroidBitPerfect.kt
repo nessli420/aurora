@@ -69,7 +69,8 @@ class AndroidBitPerfectOutput(private val context: Context, private val mixer: B
                 .setChannelMask(format.channelMask).build())
             .setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(bytes).build()
         if (track.state != AudioTrack.STATE_INITIALIZED) { track.release(); error("Android did not open the track") }
-        track.setPreferredDevice(device)
+        // with automatic output the track has to follow the system's choice
+        if (device.id == preferredId()) track.setPreferredDevice(device)
         opened(track)
         return OpenTrack(track, bytes)
     }
