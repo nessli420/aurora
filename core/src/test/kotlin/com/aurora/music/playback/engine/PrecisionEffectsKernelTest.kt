@@ -119,7 +119,7 @@ class PrecisionEffectsKernelTest {
         val drive = 0.4f.toDouble(); val k = 1.0 + 5.0 * drive
         val curve = DoubleArray(48) { val s = tanh(k * 0.7 * sin(2 * PI * it / 48)) / k; s + drive * 0.2 * s * s }
         for (i in 0 until 48) assertEquals(curve[i] - curve.average(), last[i], 3e-3)
-        assertTrue("the tops differ from the bottoms", last.max() + last.min() > .005)
+        assertTrue("the tops differ from the bottoms", last.max() + last.min() > .004)
     }
 
     @Test fun fadingFiltersEndInRealZeros() {

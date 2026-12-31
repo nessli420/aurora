@@ -187,7 +187,7 @@ class PrecisionBlockProcessorTest {
         assertEquals(.125, ramp.last(), 0.0)
         assertTrue("the input is left as it was", input.all { it == .25 })
         // a loud song that is turned down doesn't reach the limiter
-        val limited = PrecisionBlockProcessor().also { it.configure(format.sampleRate); it.startInputGain(.25); it.update(DspParams(limiterEnabled = true)); it.enabled = true }
+        val limited = PrecisionBlockProcessor().also { it.configure(format.sampleRate); it.startInputGain(.25); it.update(DspParams(limiterEnabled = true)); it.enabled = true; awaitPrepared(it) }
         val loud = DoubleArray(4096) { 2.0 }
         assertEquals(.5, stream(limited, loud, 256).last(), 1e-9)
     }
