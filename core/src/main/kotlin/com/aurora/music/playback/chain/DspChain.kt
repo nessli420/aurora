@@ -52,6 +52,7 @@ data class DspChainReport(
     val ditherLabel: String?,
     val bitExact: Boolean,
     val measuredRoomFailure: String? = null,
+    val correction: String? = null,
 )
 
 class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) {
@@ -178,6 +179,7 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
             ditherLabel = if (dither) format?.policy?.ditherLabel(format.outputRate) else null,
             bitExact = exact && gain == 1.0,
             measuredRoomFailure = engine.measuredRoomFailure,
+            correction = engine.correctionDescription,
         )
     }
 

@@ -3,8 +3,8 @@
 #include <audioclient.h>
 #include <mmdeviceapi.h>
 #include <wrl/client.h>
+#include "stream_core.h"
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <cstdint>
 #include <cstring>
@@ -48,42 +48,6 @@ HRESULT watchDevices(DeviceCallback callback, ComPtr<IMMDeviceEnumerator>& enume
 HRESULT readHardwareVolume(const std::wstring& id, HardwareLevel& level);
 HRESULT writeHardwareVolume(const std::wstring& id, float db, bool mute);
 
-class ByteRing {
-public:
-    explicit ByteRing(size_t capacity) : data_(new uint8_t[capacity]), capacity_(capacity) {}
-
-    size_t capacity() const { return capacity_; }
-    size_t readable() const { return static_cast<size_t>(write_.load(std::memory_order_acquire) - read_.load(std::memory_order_acquire)); }
-
-    template <class Copy>
-    size_t write(size_t size, Copy&& copy) {
-        const uint64_t at = write_.load(std::memory_order_relaxed);
-        const size_t count = std::min(size, capacity_ - static_cast<size_t>(at - read_.load(std::memory_order_acquire)));
-        if (!count) return 0;
-        const size_t offset = static_cast<size_t>(at % capacity_), first = std::min(count, capacity_ - offset);
-        copy(data_.get() + offset, size_t{0}, first);
-        if (count > first) copy(data_.get(), first, count - first);
-        write_.store(at + count, std::memory_order_release);
-        return count;
-    }
-
-    void read(uint8_t* target, size_t size) {
-        const uint64_t at = read_.load(std::memory_order_relaxed);
-        const size_t offset = static_cast<size_t>(at % capacity_), first = std::min(size, capacity_ - offset);
-        std::memcpy(target, data_.get() + offset, first);
-        if (size > first) std::memcpy(target + first, data_.get(), size - first);
-        read_.store(at + size, std::memory_order_release);
-    }
-
-    void drop() { read_.store(write_.load(std::memory_order_acquire), std::memory_order_release); }
-
-private:
-    std::unique_ptr<uint8_t[]> data_;
-    size_t capacity_;
-    std::atomic<uint64_t> write_{0};
-    std::atomic<uint64_t> read_{0};
-};
-
 struct StreamConfig {
     std::wstring deviceId;
     bool exclusive = false;
@@ -123,11 +87,6 @@ public:
     StreamStatus status() const;
 
 private:
-    struct Gap {
-        uint64_t start;
-        uint64_t length;
-    };
-
     explicit Stream(const StreamConfig& config);
     HRESULT activate();
     HRESULT initialize();
@@ -139,7 +98,7 @@ private:
     void probe();
     void fail(HRESULT hr);
     void publish();
-    void addGap(uint64_t start, uint64_t length);
+    void fadeOut();
     void refreshLatency();
 
     StreamConfig config_;
@@ -157,7 +116,7 @@ private:
     HANDLE ackEvent_ = nullptr;
     HANDLE spaceEvent_ = nullptr;
     std::thread thread_;
-    std::unique_ptr<ByteRing> ring_;
+    std::unique_ptr<stream::Feed> feed_;
     std::function<void(const std::wstring&)> onInvalidated_;
 
     std::mutex commandMutex_;
@@ -170,14 +129,7 @@ private:
     bool playing_ = false;
     bool prefill_ = true;
     bool starving_ = false;
-    uint64_t deviceFrames_ = 0;
-    uint64_t passedSilence_ = 0;
-    uint64_t silence_ = 0;
-    uint64_t position_ = 0;
     uint64_t positionQpc_ = 0;
-    std::array<Gap, 64> gaps_{};
-    size_t gapHead_ = 0;
-    size_t gapCount_ = 0;
 
     std::atomic<uint32_t> sequence_{0};
     std::atomic<uint64_t> played_{0};

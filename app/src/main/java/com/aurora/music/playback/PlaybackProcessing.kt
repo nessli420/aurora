@@ -3,6 +3,7 @@ package com.aurora.music.playback
 import com.aurora.music.data.AudioEffectsController
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
+import com.aurora.music.data.PinnedCorrection
 import com.aurora.music.data.ir.ImpulseLibraryEntry
 import com.aurora.music.playback.chain.activeFor
 import com.aurora.music.playback.chain.applyDsp
@@ -34,6 +35,13 @@ internal class PlaybackProcessing(
         private set
     @Volatile var reverbPrefs = com.aurora.music.data.ReverbPrefs()
         private set
+
+    /** belongs to the output, whatever the equalizer or the rack are set to. */
+    @Volatile var correction = PinnedCorrection()
+
+    // whether anything set takes only stereo
+    val needsStereo: Boolean get() = monoAudioPref || correction.playing != null || reverbPrefs.enabled || lastRack?.enabled == true ||
+        lastAudioPrefs?.let { it.dspMode == DspMode.CUSTOM || it.dspConvEnabled } == true
 
     fun addPrecision(chain: PrecisionBlockProcessor) { precisionChains += chain }
 
@@ -72,6 +80,7 @@ internal class PlaybackProcessing(
             chain.applyDsp(params, mode, monoAudioPref, ap.dspConvEnabled, ap.dspConvMakeupDb)
             chain.updateRack(lastRack.activeFor(mode))
             chain.reverbSettings = reverbPrefs
+            chain.correction = correction.playing
         }
         pushMix()
         refresh()
@@ -98,11 +107,12 @@ internal class PlaybackProcessing(
         (precisionChains + compatibilityChains).forEach { it.relativeVolume = volume }
     }
 
-    fun mixAudioConfig(volume: Double, replayGain: com.aurora.music.playback.loudness.GainPolicy, audioSessionId: Int) = com.aurora.music.mix.MixAudioConfig(
+    fun mixAudioConfig(volume: Double, replayGain: com.aurora.music.playback.loudness.GainPolicy, audioSessionId: Int, floatOutput: Boolean = true) = com.aurora.music.mix.MixAudioConfig(
         params = currentDspParams, mode = lastAudioPrefs?.dspMode ?: DspMode.OFF,
         mono = monoAudioPref, impulse = currentImpulse, convolution = lastAudioPrefs?.dspConvEnabled == true,
         convolutionGain = lastAudioPrefs?.dspConvMakeupDb ?: 0f, audioSessionId = audioSessionId,
         replayGain = replayGain, rack = lastRack?.takeIf { it.enabled && lastAudioPrefs?.dspMode == DspMode.CUSTOM },
         rackImpulses = rackImpulses, tpdfDither = outputRatePolicy.tpdfDither, relativeVolume = volume,
-        noiseShaping = outputRatePolicy.noiseShaping == true, reverb = reverbPrefs)
+        noiseShaping = outputRatePolicy.noiseShaping == true, reverb = reverbPrefs, floatOutput = floatOutput,
+        correction = correction.playing)
 }

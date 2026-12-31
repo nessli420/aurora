@@ -131,7 +131,10 @@ class DesktopMixPlayer internal constructor(
             val before = timeline.project.clips.associateBy { it.id }
             timeline = next
             // only the tracks that are read from another place or at another pace are opened again
-            for (clip in next.project.clips) if (before[clip.id]?.readsLike(clip) == false) {
+            for (clip in next.project.clips) {
+                val old = before[clip.id] ?: continue
+                val goesOn = clip.cueOutSec > old.cueOutSec && tracks[clip.id]?.deck?.spent == true
+                if (old.readsLike(clip) && !goesOn) continue
                 recovery.retry(clip.id)
                 drop(clip.id)
             }

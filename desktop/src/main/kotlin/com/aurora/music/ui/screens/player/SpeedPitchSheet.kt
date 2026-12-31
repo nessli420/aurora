@@ -31,6 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -59,6 +61,8 @@ fun SpeedPitchSheet(
     speed: Float,
     onSpeed: (Float) -> Unit,
     onReset: () -> Unit,
+    keepPitch: Boolean = true,
+    onKeepPitch: ((Boolean) -> Unit)? = null,
     onOpenReverbSettings: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
@@ -91,6 +95,22 @@ fun SpeedPitchSheet(
                             colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary),
                         )
                         QuickPicks(listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f), speed) { onSpeed(it) }
+                    }
+
+                    if (onKeepPitch != null) {
+                        Spacer(Modifier.height(16.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(appString(R.string.text_match_pitch_to_speed_ccd7ca), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(appString(R.string.text_pitch_follows_speed_like_a_turntable_c2a28f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = !keepPitch,
+                                onCheckedChange = { onKeepPitch(!it) },
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                                colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.onPrimary, checkedTrackColor = MaterialTheme.colorScheme.primary),
+                            )
+                        }
                     }
 
                     TextButton(onClick = onReset, modifier = Modifier.align(Alignment.End).padding(top = 8.dp).pointerHoverIcon(PointerIcon.Hand)) {

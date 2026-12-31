@@ -79,6 +79,8 @@ class FfmpegDecoder private constructor(
     private var cursor = 0L
     val positionFrames: Long get() = cursor - clipStart
     val positionMs: Long get() = positionFrames * 1000 / rate
+    // the song is a part of an album file that does not begin with it
+    val cutFromAlbum: Boolean get() = clipStart > 0
 
     private val again = AVERROR_EAGAIN()
     private val timeBaseNum: Long
@@ -95,6 +97,7 @@ class FfmpegDecoder private constructor(
     private var swrRate = 0
     private var swrChannels = 0
     private var swrMask = 0L
+    private var fold: SurroundFold? = null
     private var inlinePlanes = true
     private var capacity = 8192
     private var output = DoublePointer(capacity * 2L)
@@ -156,6 +159,7 @@ class FfmpegDecoder private constructor(
         input.ok(result) { "Could not seek ${input.description}" }
         avcodec_flush_buffers(codec)
         if (!swr.isNull) swr_free(swr)
+        fold = null
         pendingOffset = 0
         pendingFrames = 0
         nextFrame = from
@@ -198,7 +202,7 @@ class FfmpegDecoder private constructor(
                 }
                 received == again -> feed()
                 received == AVERROR_EOF -> {
-                    if (flushResampler()) return true
+                    if (flushResampler() || flushFold()) return true
                     ended = true
                     return false
                 }
@@ -263,16 +267,30 @@ class FfmpegDecoder private constructor(
         return flushed > 0 && accept(flushed, nextFrame)
     }
 
+    private fun flushFold(): Boolean {
+        val fold = fold?.takeUnless { it.ended } ?: return false
+        ensureCapacity(fold.delayFrames)
+        val back = fold.end(pending)
+        return take(fold.offset, fold.delayFrames, nextFrame - back)
+    }
+
     private fun accept(frames: Int, start: Long): Boolean {
         nextFrame = start + frames
-        var skip = 0
+        output.get(pending, 0, frames * 2)
+        val fold = fold ?: return take(0, frames, start)
+        val back = fold.process(pending, frames)
+        return take(fold.offset, frames, start - back)
+    }
+
+    // the frames from first on are the sound that begins at start
+    private fun take(first: Int, frames: Int, start: Long): Boolean {
+        var skip = first
         if (seekTarget >= 0) {
-            skip = (seekTarget - start).coerceIn(0, frames.toLong()).toInt()
+            skip = (first + (seekTarget - start).coerceAtLeast(0)).coerceAtMost(frames.toLong()).toInt()
             if (skip == frames) return false
-            cursor = start + skip
+            cursor = start + skip - first
             seekTarget = -1
         }
-        output.get(pending, 0, frames * 2)
         pendingOffset = skip
         pendingFrames = frames - skip
         return pendingFrames > 0
@@ -301,7 +319,11 @@ class FfmpegDecoder private constructor(
             }
             av_opt_set_sample_fmt(swr, "internal_sample_fmt", AV_SAMPLE_FMT_DBLP, 0)
             if (channels == 1) swr_set_matrix(swr, doubleArrayOf(1.0, 1.0), 1)
-            if (channels > 2) av_opt_set_double(swr, "rematrix_maxval", 1.0, 0)
+            if (channels > 2) {
+                val matrix = if (layout.order() == AV_CHANNEL_ORDER_NATIVE) SurroundFold.matrix(layout.u_mask()) else null
+                if (matrix != null) swr_set_matrix(swr, matrix, channels) else av_opt_set_double(swr, "rematrix_maxval", 1.0, 0)
+                if (fold == null) fold = SurroundFold(rate)
+            }
             if (decimates) {
                 // flat to 95 kHz at 352.8 kHz and about 130 dB down before anything could fold back
                 av_opt_set_double(swr, "cutoff", 0.75, 0)

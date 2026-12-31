@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comparison_selection_hint" formatted="false">"Up to 15 seconds, matched in loudness within 0.1 dB. Shorter at high sample rates. A headphone correction plays with both."</string>
+    <string name="comparison_match_loudness" formatted="false">"Matching: gated loudness (ITU-R BS.1770) over the same selection, within 0.1 dB"</string>
+    <string name="comparison_match_rms" formatted="false">"Matching: stereo RMS over the same selection, within 0.1 dB, because it is too quiet to measure loudness"</string>
+    <string name="comparison_levels_loudness">"Loudness after matching: A %1$s LUFS, B %2$s LUFS, difference %3$s dB"</string>
+    <string name="comparison_levels_rms">"RMS after matching: A %1$s dBFS, B %2$s dBFS, difference %3$s dB"</string>
+</resources>

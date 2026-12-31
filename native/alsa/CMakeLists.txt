@@ -18,9 +18,15 @@ add_library(aurora_alsa SHARED
     src/alsa_volume.cpp
 )
 set_target_properties(aurora_alsa PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF CXX_VISIBILITY_PRESET hidden)
-target_include_directories(aurora_alsa PRIVATE src ${JNI_INCLUDE_DIRS})
+target_include_directories(aurora_alsa PRIVATE src ../common ${JNI_INCLUDE_DIRS})
 target_compile_options(aurora_alsa PRIVATE -Wall -Wextra -O2)
 target_link_libraries(aurora_alsa PRIVATE ALSA::ALSA Threads::Threads)
 target_link_options(aurora_alsa PRIVATE -Wl,--no-undefined -Wl,--as-needed)
+
+add_executable(stream_core_test ../tests/stream_core_test.cpp)
+set_target_properties(stream_core_test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+target_include_directories(stream_core_test PRIVATE ../common)
+target_compile_options(stream_core_test PRIVATE -Wall -Wextra -O2)
 
 add_subdirectory(../llm llm)

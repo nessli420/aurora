@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comparison_selection_hint" formatted="false">"Bis zu 15 Sekunden, in der Lautheit auf 0,1 dB angeglichen. Bei hohen Abtastraten kürzer. Eine Kopfhörerkorrektur läuft bei beiden mit."</string>
+    <string name="comparison_match_loudness" formatted="false">"Angleichung: gegatete Lautheit (ITU-R BS.1770) über dieselbe Auswahl, auf 0,1 dB genau"</string>
+    <string name="comparison_match_rms" formatted="false">"Angleichung: Stereo-RMS über dieselbe Auswahl, auf 0,1 dB genau, weil sie für eine Lautheitsmessung zu leise ist"</string>
+    <string name="comparison_levels_loudness">"Lautheit nach der Angleichung: A %1$s LUFS, B %2$s LUFS, Differenz %3$s dB"</string>
+    <string name="comparison_levels_rms">"RMS nach der Angleichung: A %1$s dBFS, B %2$s dBFS, Differenz %3$s dB"</string>
+</resources>

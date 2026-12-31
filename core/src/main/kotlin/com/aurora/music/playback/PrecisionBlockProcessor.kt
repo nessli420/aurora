@@ -1,5 +1,6 @@
 package com.aurora.music.playback
 
+import com.aurora.music.data.HeadphoneCorrection
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackCodec
 import com.aurora.music.playback.engine.AudioBlock
@@ -30,6 +31,16 @@ class PrecisionBlockProcessor {
             if (needsGraph()) takeOver(effectsControl.get(), enabled)
             notifyRack()
         }
+    /** Pinned to the output, it runs in front of the equalizer or the rack whatever they are set to. */
+    @Volatile var correction: HeadphoneCorrection? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            if (needsGraph()) takeOver(effectsControl.get(), enabled)
+            notifyRack()
+        }
+    /** the correction the samples go through now, null without one. */
+    val correctionDescription: String? get() = if (rackManaged) rackProcessor.correction else null
     @Volatile var processingActive: Boolean = false
         private set
     @Volatile var convolutionProcessingActive: Boolean = false
@@ -134,9 +145,9 @@ class PrecisionBlockProcessor {
         notifyRack()
     }
 
-    // convolution and the limiter need the delay, the draining and the blending of the graph
+    // convolution, the limiter and a correction need the delay, the draining and the blending of the graph
     private fun needsGraph(enabled: Boolean = this.enabled, limiter: Boolean = effectsControl.get().params.limiterEnabled) =
-        rackRequested != null || convolutionEnabled && rawImpulse != null || enabled && limiter
+        rackRequested != null || correction != null || convolutionEnabled && rawImpulse != null || enabled && limiter
 
     private fun takeOver(control: EffectsControl, playedEnabled: Boolean) = synchronized(controlLock) {
         if (rackEverRequested || activeRate == 0) return@synchronized
@@ -147,7 +158,7 @@ class PrecisionBlockProcessor {
 
     private fun notifyRack() {
         if (!rackEverRequested) return
-        rackProcessor.update(rackRequested, effectsControl.get().params, enabled, convolutionEnabled, makeupDb, rawImpulse, rackImpulses)
+        rackProcessor.update(rackRequested, effectsControl.get().params, enabled, convolutionEnabled, makeupDb, rawImpulse, rackImpulses, correction)
         val rate = activeRate
         if (rate > 0) rackProcessor.prepareRate(rate)
     }
@@ -240,7 +251,7 @@ class PrecisionBlockProcessor {
         if (rackManaged) {
             val accepted = rackProcessor.queueInput(block)
             if (accepted) {
-                processingActive = rackProcessor.rackActive || enabled
+                processingActive = rackProcessor.rackActive || enabled || rackProcessor.correction != null
                 convolutionProcessingActive = rackProcessor.convolutionActive
             }
             return accepted

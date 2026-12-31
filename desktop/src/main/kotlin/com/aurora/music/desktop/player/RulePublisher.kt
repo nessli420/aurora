@@ -8,6 +8,7 @@ import com.aurora.music.data.rules.PresetPlaybackContext
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.desktop.audio.EngineState
 import com.aurora.music.desktop.audio.OutputInfo
+import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.platform.WindowsAudioEndpoints
 import java.util.Locale
 
@@ -26,13 +27,22 @@ internal class RulePublisher(private val store: SettingsStore,
         store.presetRuleContext.publish(context(state))
     }
 
+    // the correction of the output that comes next is prepared before anything plays; [deviceId] is the one it will report
+    fun expect(outputs: List<AudioDevice>, deviceId: String?) {
+        store.processingRoutes.expect(if (outputs.isEmpty()) null
+            else route(deviceId, outputs.firstOrNull { it.id == deviceId }?.name, "Used when playback starts"))
+    }
+
     internal fun route(output: OutputInfo?): ProcessingRoute {
         if (output == null) return ProcessingRoute()
-        val name = output.deviceName?.takeIf { it.isNotBlank() } ?: "System output"
-        val id = output.deviceId?.takeIf { it.isNotBlank() } ?: name
         val hardware = output.hardwareVolumeDb?.let { String.format(Locale.US, " · hardware volume %.1f dB", it) }.orEmpty()
-        return ProcessingRoute(ProcessingRouteKind.ANDROID, key = routeKey(id), label = name,
-            detail = (if (output.exclusive) "Exclusive output" else "Shared output") + hardware, category = category(name, output.deviceId))
+        return route(output.deviceId, output.deviceName, (if (output.exclusive) "Exclusive output" else "Shared output") + hardware)
+    }
+
+    private fun route(deviceId: String?, deviceName: String?, detail: String): ProcessingRoute {
+        val name = deviceName?.takeIf { it.isNotBlank() } ?: "System output"
+        val id = deviceId?.takeIf { it.isNotBlank() } ?: name
+        return ProcessingRoute(ProcessingRouteKind.ANDROID, key = routeKey(id), label = name, detail = detail, category = category(name, deviceId))
     }
 
     internal fun context(state: EngineState): PresetPlaybackContext {

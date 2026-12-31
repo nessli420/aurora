@@ -7,6 +7,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
+import com.aurora.music.playback.engine.OutputRateMode
+import com.aurora.music.playback.engine.OutputRatePolicy
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -19,14 +21,20 @@ import kotlin.math.pow
 /** Decoder-facing sink contract using the real precision processor and a controllable output sink. */
 @UnstableApi
 class PrecisionAudioSinkDeviceTest {
-    @Test fun sameStreamCompatibilitySwitchDoesNotInsertLongConvolutionTail() {
+    private var rates = intArrayOf(48_000)
+    private val fixed = OutputRatePolicy(mode = OutputRateMode.FIXED, fixedRate = 96_000)
+
+    private fun rateSink(fake: RecordingSink, processor: PrecisionBlockProcessor = PrecisionBlockProcessor()) =
+        PrecisionAudioSink(fake.delegate, processor, PcmLevelMeter(), { fixed }, { rates })
+
+    @Test fun sameStreamRateSwitchDoesNotInsertLongConvolutionTail() {
         val fake = RecordingSink().apply { writePattern = intArrayOf(0) }
         val ir = FloatArray(4096).apply { this[0] = .5f; this[lastIndex] = .25f }
         val processor = PrecisionBlockProcessor().apply {
             convolutionEnabled = true
             setImpulse(ImpulseResponse(ir, ir, 48_000), 0f)
         }
-        val sink = PrecisionAudioSink(fake.delegate, processor, PcmLevelMeter())
+        val sink = rateSink(fake, processor)
         try {
             sink.configure(format(C.ENCODING_PCM_24BIT), 0, null)
             val frames = 5003
@@ -39,13 +47,14 @@ class PrecisionAudioSinkDeviceTest {
             }
             val acceptedFrames = source.position() / 6
             assertTrue(acceptedFrames in 1 until frames)
-            sink.setSkipSilenceEnabled(true)
+            rates = intArrayOf(96_000)
+            sink.renegotiate()
             fake.writePattern = intArrayOf(Int.MAX_VALUE)
             send(sink, source, 1_000_000)
             end(sink)
             assertEquals(2, fake.epochs.size)
             assertEquals(acceptedFrames * 8, fake.epochs[0].bytes.size())
-            assertEquals((frames - acceptedFrames) * 4, fake.epochs[1].bytes.size())
+            assertEquals("the tail belongs to the end", (frames - acceptedFrames + ir.size - 1) * 2 * 8, fake.epochs[1].bytes.size())
         } finally { sink.reset() }
     }
 
@@ -269,70 +278,9 @@ class PrecisionAudioSinkDeviceTest {
         } finally { sink.reset() }
     }
 
-    @Test fun aPaddedStreamKeepsFollowingStreamsCompatibleUntilTheSinkIsReset() {
-        val fake = RecordingSink()
-        val sink = PrecisionAudioSink(fake.delegate, PrecisionBlockProcessor(), PcmLevelMeter())
-        try {
-            val ordinary = format(C.ENCODING_PCM_24BIT)
-            val padded = ordinary.buildUpon().setEncoderDelay(3).setEncoderPadding(7).build()
-            val samples = IntArray(37 * 2) { if (it % 2 == 0) 32_768 else -65_536 }
-            sink.configure(padded, 0, null)
-            send(sink, pcm24(samples), 100_000)
-            assertEquals(C.ENCODING_PCM_16BIT, fake.epochs.single().format.pcmEncoding)
-            assertEquals(3, fake.epochs.single().format.encoderDelay)
-            assertEquals(7, fake.epochs.single().format.encoderPadding)
-
-            // This stream has no trim metadata, but must give Media3's previous trimmer a
-            // compatible reconfiguration so its buffered end padding is handled correctly.
-            sink.configure(ordinary, 0, null)
-            send(sink, pcm24(samples), 800_000)
-            end(sink)
-            assertEquals(listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT), fake.epochs.map { it.format.pcmEncoding })
-            assertEquals(0, fake.epochs.last().format.encoderDelay)
-            assertEquals(0, fake.epochs.last().format.encoderPadding)
-            assertFalse(sink.precisionActive)
-            val reason = requireNotNull(sink.fallbackReason)
-            assertTrue(reason, reason.contains("padd", ignoreCase = true) || reason.contains("trim", ignoreCase = true))
-            assertEquals(samples.size * 2, fake.epochs.last().bytes.size())
-
-            sink.reset()
-            sink.configure(ordinary, 0, null)
-            send(sink, pcm24(samples), 2_000_000)
-            end(sink)
-            assertEquals(3, fake.epochs.size)
-            assertEquals(C.ENCODING_PCM_FLOAT, fake.epochs.last().format.pcmEncoding)
-            assertTrue(sink.precisionActive)
-            assertNull(sink.fallbackReason)
-            assertEquals(samples.size * 4, fake.epochs.last().bytes.size())
-        } finally { sink.reset() }
-    }
-
-    @Test fun enablingSilenceSkippingMovesToStickyPcm16WithoutDroppingFrames() {
-        val fake = RecordingSink()
-        val sink = PrecisionAudioSink(fake.delegate, PrecisionBlockProcessor(), PcmLevelMeter())
-        try {
-            sink.configure(format(C.ENCODING_PCM_24BIT), 0, null)
-            val samples = IntArray(256 * 2) { if (it % 2 == 0) 2_097_152 else -1_048_576 }
-            send(sink, pcm24(samples), 0)
-            assertEquals(C.ENCODING_PCM_FLOAT, fake.epochs.single().format.pcmEncoding)
-            sink.setSkipSilenceEnabled(true)
-            send(sink, pcm24(samples), 256 * 1_000_000L / 48_000)
-            sink.setSkipSilenceEnabled(false)
-            send(sink, pcm24(samples), 512 * 1_000_000L / 48_000)
-            end(sink)
-            assertEquals(listOf(C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_16BIT), fake.epochs.map { it.format.pcmEncoding })
-            assertEquals(256 * 8, fake.epochs[0].bytes.size())
-            assertEquals(512 * 4, fake.epochs[1].bytes.size())
-            assertFalse(sink.precisionActive)
-            val output = ByteBuffer.wrap(fake.epochs[1].bytes.toByteArray()).order(ByteOrder.LITTLE_ENDIAN)
-            repeat(512) { assertEquals(8_192.toShort(), output.short); assertEquals((-4_096).toShort(), output.short) }
-            assertEquals(listOf(true, false), fake.skipChanges.takeLast(2))
-        } finally { sink.reset() }
-    }
-
-    @Test fun silenceFallbackDuringBackpressureKeepsTheOriginalDecoderTimeAnchor() {
+    @Test fun rateSwitchDuringBackpressureKeepsTheOriginalDecoderTimeAnchor() {
         val fake = RecordingSink().apply { writePattern = intArrayOf(0) }
-        val sink = PrecisionAudioSink(fake.delegate, PrecisionBlockProcessor(), PcmLevelMeter())
+        val sink = rateSink(fake)
         try {
             sink.configure(format(C.ENCODING_PCM_24BIT), 0, null)
             val frames = 700
@@ -343,20 +291,19 @@ class PrecisionAudioSinkDeviceTest {
             val acceptedFrames = input.position() / 6
             assertTrue("Transition interrupts a partially accepted decoder buffer", acceptedFrames in 1 until frames)
             assertTrue(fake.retained?.hasRemaining() == true)
-            sink.setSkipSilenceEnabled(true)
+            rates = intArrayOf(96_000)
+            sink.renegotiate()
             fake.writePattern = intArrayOf(17)
             // Retry the same original decoder buffer and PTS, with its already-advanced position.
             send(sink, input, startUs)
             end(sink)
-            assertEquals(listOf(C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_16BIT), fake.epochs.map { it.format.pcmEncoding })
+            assertEquals(listOf(48_000, 96_000), fake.epochs.map { it.format.sampleRate })
             assertEquals(acceptedFrames * 8, fake.epochs[0].bytes.size())
-            assertEquals((frames - acceptedFrames) * 4, fake.epochs[1].bytes.size())
+            assertEquals((frames - acceptedFrames) * 2 * 8, fake.epochs[1].bytes.size())
             fake.epochs[1].starts.forEach { start ->
-                assertEquals("Compatibility output continues at its source-frame timestamp",
-                    startUs + (acceptedFrames + start.offsetBytes / 4) * 1_000_000L / 48_000, start.timeUs)
+                assertEquals("The new rate continues at its source-frame timestamp",
+                    startUs + acceptedFrames * 1_000_000L / 48_000 + start.offsetBytes / 8 * 1_000_000L / 96_000, start.timeUs)
             }
-            val output = ByteBuffer.wrap(fake.epochs[1].bytes.toByteArray()).order(ByteOrder.LITTLE_ENDIAN)
-            repeat(frames - acceptedFrames) { assertEquals(8_192.toShort(), output.short); assertEquals((-4_096).toShort(), output.short) }
         } finally { sink.reset() }
     }
 
@@ -406,7 +353,6 @@ class PrecisionAudioSinkDeviceTest {
 
     private class RecordingSink {
         val epochs = mutableListOf<Epoch>()
-        val skipChanges = mutableListOf<Boolean>()
         var writePattern = intArrayOf(Int.MAX_VALUE)
         var retained: ByteBuffer? = null
             private set
@@ -464,7 +410,7 @@ class PrecisionAudioSinkDeviceTest {
                 "isEnded" -> ended && retained == null
                 "hasPendingData" -> retained?.hasRemaining() == true
                 "flush", "reset" -> { retained = null; ended = false; null }
-                "setSkipSilenceEnabled" -> { skipEnabled = requireNotNull(args)[0] as Boolean; skipChanges += skipEnabled; null }
+                "setSkipSilenceEnabled" -> { skipEnabled = requireNotNull(args)[0] as Boolean; null }
                 "getSkipSilenceEnabled" -> skipEnabled
                 "setPlaybackParameters" -> { parameters = requireNotNull(args)[0] as PlaybackParameters; null }
                 "getPlaybackParameters" -> parameters

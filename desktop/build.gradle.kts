@@ -114,6 +114,11 @@ if (hostWindows) {
         commandLine("cmake", "--build", nativeBuildDir.get().asFile.path, "--config", "Release", "--parallel")
     }
 
+    val testNative by tasks.registering(Exec::class) {
+        dependsOn(buildNative)
+        commandLine(nativeBuildDir.get().file("bin/stream_core_test.exe").asFile.path)
+    }
+
     val syncNative by tasks.registering(Sync::class) {
         dependsOn(buildNative)
         from(nativeBuildDir.map { it.dir("bin") }) { include("*.dll") }
@@ -131,7 +136,7 @@ if (hostWindows) {
     }
 
     tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(syncNative) }
-    tasks.test { dependsOn(syncNative) }
+    tasks.test { dependsOn(syncNative, testNative) }
 } else if (hostLinux) {
     val alsaSource = nativeSource.dir("alsa")
     val alsaBuildDir = layout.buildDirectory.dir("native-alsa")
@@ -145,8 +150,15 @@ if (hostWindows) {
     val buildAlsa by tasks.registering(Exec::class) {
         dependsOn(configureAlsa)
         inputs.dir(alsaSource)
+        inputs.dir(nativeSource.dir("common"))
+        inputs.dir(nativeSource.dir("tests"))
         outputs.dir(alsaBuildDir.map { it.dir("bin") })
         commandLine("cmake", "--build", alsaBuildDir.get().asFile.path, "--parallel")
+    }
+
+    val testAlsa by tasks.registering(Exec::class) {
+        dependsOn(buildAlsa)
+        commandLine(alsaBuildDir.get().file("bin/stream_core_test").asFile.path)
     }
 
     val syncAlsa by tasks.registering(Sync::class) {
@@ -156,7 +168,7 @@ if (hostWindows) {
     }
 
     tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(syncAlsa) }
-    tasks.test { dependsOn(syncAlsa) }
+    tasks.test { dependsOn(syncAlsa, testAlsa) }
 }
 
 tasks.test {
@@ -494,6 +506,7 @@ kotlin.sourceSets.named("main") {
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/artwork"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/collection"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/copying"))
+    kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/correction"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/diagnostics"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/explore"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/look"))

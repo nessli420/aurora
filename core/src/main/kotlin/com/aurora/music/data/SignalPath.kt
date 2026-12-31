@@ -63,6 +63,8 @@ data class SignalPath(
     val nodeMeters: List<com.aurora.music.playback.engine.RackNodeMeter> = emptyList(),
     /** The song this describes, where the player tells; never part of the report. */
     val songId: String? = null,
+    /** What the stages say about a headphone correction, with the name somebody gave it, which the report leaves out. */
+    val correction: String? = null,
 ) {
     /** what a stage does right now; the last reading stays behind when the music pauses. */
     fun liveMeter(id: String) = nodeMeters.firstOrNull { it.id == id && measurements?.playing != false }
@@ -103,14 +105,10 @@ data class SignalPath(
         }
         appendLine()
         appendLine("Hardware behavior beyond the reported output boundary is not verified.")
-    }
+    }.let { report -> correction?.let { report.replace(it, "Headphone correction") } ?: report }
 }
 
 enum class PlaybackPathKind { IDLE, ANDROID, NATIVE_USB, DECODED_USB, PROCESSED_USB, CAST, MIX }
-
-/** Media3's float option only selects its bypass chain for high-resolution decoded PCM. */
-fun usesFloatPcmPath(floatEnabled: Boolean, decoded: SignalFormat?): Boolean =
-    floatEnabled && decoded != null && (decoded.encoding == "float PCM" || (decoded.bitDepth ?: 0) > 16)
 
 enum class MonoProcessingLocation { OFF, PROCESSOR, CUSTOM_DSP, BYPASSED }
 
@@ -145,6 +143,8 @@ data class SignalPathFacts(
     val mixerGrant: Boolean = false,
     val mixerGrantMatchesFormat: Boolean = false,
     val mixerRequestDetail: String? = null,
+    /** bits of the file that are in the track as they were, whatever carried them there. */
+    val carriedBits: Int? = null,
     val requestedDevice: String? = null,
     val confirmedDevice: com.aurora.music.data.routes.OutputDeviceCategory? = null,
     val exclusiveRequested: Boolean = false,
@@ -183,7 +183,7 @@ fun buildSignalPath(f: SignalPathFacts): SignalPath {
         source = SignalStage("Source", "Multiple mix clips; no single source format", "Active Mix player"),
         decoder = SignalStage("Decoder", "Independent Media3 decoders; per-deck formats not instrumented", "Active Mix player"),
         processing = SignalStage("Processing", "Per-deck stereo conversion → clip DSP → global processing → timeline gains",
-            "Mix processing schedule; Custom DSP and convolution use binary64 arithmetic/state, with PCM16 between processors. Per-deck activation and timeline gain are not measured here"),
+            "Mix processing schedule; clip DSP, Custom DSP and convolution use binary64 arithmetic/state, with float32 between them. Per-deck activation and timeline gain are not measured here"),
         outputStage = SignalStage("Output", "Android audio; per-deck AudioTrack and hardware formats unknown", "Active Mix player"),
         device = SignalStage("Device", f.confirmedDevice?.let { "${it.label}; downstream hardware format unknown" }
             ?: "Active Android route unknown", if (f.confirmedDevice != null) "Active deck AudioTrack routed-device observations"
@@ -200,7 +200,8 @@ fun buildSignalPath(f: SignalPathFacts): SignalPath {
     if (input?.channels != null && transport?.channels != null && input.channels != transport.channels) {
         modified += "Channel count changes before output"
     }
-    if (input?.bitDepth != null && transport?.bitDepth != null && input.bitDepth > transport.bitDepth) {
+    val carried = f.carriedBits != null && transport?.bitDepth != null && f.carriedBits <= transport.bitDepth
+    if (input?.bitDepth != null && transport?.bitDepth != null && input.bitDepth > transport.bitDepth && !carried) {
         modified += "Output transport reduces sample precision"
     }
     if (f.nativeTailSubmitted) unknown += "Native crossfade was submitted; completion is not reported by the driver"

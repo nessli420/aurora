@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_exclusive" formatted="false">"Mentre una correzione è attiva, l\'uscita esclusiva non è bit-perfect."</string>
+</resources>

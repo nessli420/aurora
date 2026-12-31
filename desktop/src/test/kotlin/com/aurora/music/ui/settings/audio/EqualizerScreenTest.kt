@@ -3,8 +3,6 @@ package com.aurora.music.ui.settings.audio
 import androidx.compose.foundation.layout.PaddingValues
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.ProcessingRack
-import com.aurora.music.data.SQUIG_INSTANCES
-import com.aurora.music.data.SQUIG_TARGETS
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.ui.screens.settings.EqualizerScreen
 import com.aurora.music.ui.testing.differsFrom
@@ -38,18 +36,6 @@ class EqualizerScreenTest {
             scene.click(680f, 214f)
             scene.await(read = { it.audioPrefs.first().dspMode }) { it == DspMode.CUSTOM }
             assertTrue(scene.shot("-custom").differsFrom(standard))
-        }
-    }
-
-    @Test fun devicePresetsUseLiveSquigLinkOnly() {
-        equalizer("equalizer-device-presets").use { scene ->
-            val collapsed = scene.settle()
-            scene.click(420f, 490f)
-            assertTrue(scene.shot().differsFrom(collapsed))
-            scene.click(614f, 552f)
-            scene.await(read = { it.squigBaseUrl.first() }) { it == SQUIG_INSTANCES[1].second }
-            scene.click(614f, 606f)
-            scene.await(read = { it.squigTarget.first() }) { it == SQUIG_TARGETS[1].second }
         }
     }
 

@@ -1,5 +1,6 @@
 #pragma once
 #include <alsa/asoundlib.h>
+#include "stream_core.h"
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
@@ -14,7 +15,13 @@
 
 namespace aurora::alsa {
 
-enum Encoding { S16 = 0, S24 = 1, S24In32 = 2, S32 = 3, F32 = 4, EncodingCount = 5 };
+using stream::ByteRing;
+using stream::EncodingCount;
+using stream::S16;
+using stream::S24;
+using stream::S24In32;
+using stream::S32;
+using stream::F32;
 
 struct DeviceInfo {
     std::string id;
@@ -39,43 +46,6 @@ struct HardwareLevel {
 
 int readHardwareVolume(const std::string& device, HardwareLevel& level);
 int writeHardwareVolume(const std::string& device, long centiDb, bool mute);
-
-class ByteRing {
-public:
-    explicit ByteRing(size_t capacity) : data_(new uint8_t[capacity]), capacity_(capacity) {}
-
-    size_t capacity() const { return capacity_; }
-    size_t readable() const { return static_cast<size_t>(write_.load(std::memory_order_acquire) - read_.load(std::memory_order_acquire)); }
-
-    template <class Copy>
-    size_t write(size_t size, Copy&& copy) {
-        const uint64_t at = write_.load(std::memory_order_relaxed);
-        const size_t count = std::min(size, capacity_ - static_cast<size_t>(at - read_.load(std::memory_order_acquire)));
-        if (!count) return 0;
-        const size_t offset = static_cast<size_t>(at % capacity_), first = std::min(count, capacity_ - offset);
-        copy(data_.get() + offset, size_t{0}, first);
-        if (count > first) copy(data_.get(), first, count - first);
-        write_.store(at + count, std::memory_order_release);
-        return count;
-    }
-
-    void peek(uint8_t* target, size_t size) const {
-        const uint64_t at = read_.load(std::memory_order_relaxed);
-        const size_t offset = static_cast<size_t>(at % capacity_), first = std::min(size, capacity_ - offset);
-        std::memcpy(target, data_.get() + offset, first);
-        if (size > first) std::memcpy(target + first, data_.get(), size - first);
-    }
-
-    void skip(size_t size) { read_.store(read_.load(std::memory_order_relaxed) + size, std::memory_order_release); }
-
-    void drop() { read_.store(write_.load(std::memory_order_acquire), std::memory_order_release); }
-
-private:
-    std::unique_ptr<uint8_t[]> data_;
-    size_t capacity_;
-    std::atomic<uint64_t> write_{0};
-    std::atomic<uint64_t> read_{0};
-};
 
 struct StreamStatus {
     int64_t played = 0;
@@ -115,6 +85,9 @@ private:
     void pump();
     int prefillAndStart();
     void transfer(snd_pcm_uframes_t frames);
+    bool fadeOut();
+    void takeBack(uint64_t frames);
+    size_t waiting() const { return static_cast<size_t>(again_) + ring_->readable() / frameBytes_; }
     bool recover(int error);
     void fail(int error);
 
@@ -129,6 +102,11 @@ private:
     snd_pcm_uframes_t periodFrames_ = 0;
     std::unique_ptr<ByteRing> ring_;
     std::vector<uint8_t> scratch_;
+    // the last frames the device was given; those a pause took back go out again before the ring goes on
+    std::vector<uint8_t> sent_;
+    uint64_t sentFrames_ = 0;
+    uint64_t again_ = 0;
+    stream::Ramp ramp_;
     std::thread thread_;
 
     std::mutex lock_;
@@ -142,6 +120,7 @@ private:
     std::atomic<int64_t> underruns_{0};
     std::atomic<int> lastError_{0};
     std::atomic<bool> invalidated_{false};
+    std::atomic<bool> realtimeRefused_{false};
     std::atomic<bool> closing_{false};
 };
 

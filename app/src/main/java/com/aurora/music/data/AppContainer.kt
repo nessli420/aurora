@@ -139,7 +139,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private val acoustIdKey = settingsStore.acoustIdKey.stateIn(scope, SharingStarted.Eagerly, "")
     val acoustId by lazy { com.aurora.music.data.remote.AcoustIdClient(apiKeyProvider = { acoustIdKey.value }, base = http) }
 
-    val autoEq by lazy { AutoEqRepository(appContext, http) }
+    val autoEq by lazy { AutoEqRepository(http) }
     val autoEqController = AutoEqController(settingsStore, scope)
 
     private val squigBase = settingsStore.squigBaseUrl.stateIn(scope, SharingStarted.Eagerly, DEFAULT_SQUIG_BASE)

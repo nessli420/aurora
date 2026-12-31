@@ -10,17 +10,10 @@ namespace {
 
 enum Flag : int {
     Playing = 1,
+    RealtimeRefused = 4,
     Invalidated = 8,
     Exclusive = 16,
 };
-
-size_t sampleBytes(int encoding) {
-    switch (encoding) {
-    case S16: return 2;
-    case S24: return 3;
-    default: return 4;
-    }
-}
 
 bool isInvalidation(int error) {
     return error == -ENODEV || error == -ENXIO || error == -EBADFD || error == -EIO || error == -ESHUTDOWN;
@@ -107,22 +100,26 @@ int Stream::configure(int rate, int channels, int encoding, int bufferMs) {
     if ((error = snd_pcm_sw_params(pcm_, sw)) < 0) return error;
 
     rate_ = rate;
-    frameBytes_ = sampleBytes(encoding) * static_cast<size_t>(channels);
+    frameBytes_ = stream::sampleBytes(encoding) * static_cast<size_t>(channels);
     repack24_ = encoding == S24In32 && format == SND_PCM_FORMAT_S24_LE;
     const uint64_t ringFrames = std::max<uint64_t>(static_cast<uint64_t>(rate) * static_cast<uint64_t>(bufferMs) / 1000, 2ull * bufferFrames_);
     try {
         ring_ = std::make_unique<ByteRing>(static_cast<size_t>(ringFrames) * frameBytes_);
         scratch_.resize(static_cast<size_t>(bufferFrames_) * frameBytes_);
+        sent_.resize(scratch_.size());
     } catch (const std::bad_alloc&) {
         return -ENOMEM;
     }
+    // repacked samples keep their value at the bottom, where they are whole numbers of 32 bits
+    ramp_.configure(repack24_ ? static_cast<int>(S32) : encoding, channels, rate);
     return 0;
 }
 
 void Stream::run() {
     sched_param priority{};
     priority.sched_priority = std::max(1, sched_get_priority_min(SCHED_FIFO) + 9);
-    pthread_setschedparam(pthread_self(), SCHED_FIFO, &priority);
+    // most desktops refuse it to a normal user, which is worth knowing when the sound drops out
+    realtimeRefused_ = pthread_setschedparam(pthread_self(), SCHED_FIFO, &priority) != 0;
     pthread_setname_np(pthread_self(), "aurora-alsa");
     const auto nap = std::chrono::microseconds(std::clamp<int64_t>(
         static_cast<int64_t>(periodFrames_) * 1'000'000 / std::max(rate_, 1) / 2, 1'000, 5'000));
@@ -145,7 +142,7 @@ void Stream::pump() {
         avail = snd_pcm_avail_update(pcm_);
         if (avail < 0) return;
     }
-    const size_t content = ring_->readable() / frameBytes_;
+    const size_t content = waiting();
     const auto frames = static_cast<snd_pcm_uframes_t>(std::min<size_t>({static_cast<size_t>(avail), content, static_cast<size_t>(bufferFrames_)}));
     if (frames) transfer(frames);
     if (!needStart_ || invalidated_) return;
@@ -153,7 +150,7 @@ void Stream::pump() {
     if (after < 0) return;
     const auto queued = bufferFrames_ - std::min<snd_pcm_uframes_t>(static_cast<snd_pcm_uframes_t>(after), bufferFrames_);
     if (!queued) return;
-    if (queued >= std::min<snd_pcm_uframes_t>(2 * periodFrames_, bufferFrames_) || ring_->readable() == 0) {
+    if (queued >= std::min<snd_pcm_uframes_t>(2 * periodFrames_, bufferFrames_) || waiting() == 0) {
         const int error = snd_pcm_start(pcm_);
         if (error < 0) {
             recover(error);
@@ -167,7 +164,7 @@ int Stream::prefillAndStart() {
     needStart_ = true;
     snd_pcm_sframes_t avail = snd_pcm_avail_update(pcm_);
     if (avail < 0) return static_cast<int>(avail);
-    const size_t content = ring_->readable() / frameBytes_;
+    const size_t content = waiting();
     const auto frames = static_cast<snd_pcm_uframes_t>(std::min<size_t>({static_cast<size_t>(avail), content, static_cast<size_t>(bufferFrames_)}));
     if (frames) transfer(frames);
     if (invalidated_) return lastError_.load();
@@ -179,19 +176,81 @@ int Stream::prefillAndStart() {
 }
 
 void Stream::transfer(snd_pcm_uframes_t frames) {
+    const snd_pcm_uframes_t wanted = frames;
+    const bool repeated = again_ > 0;
+    if (repeated) frames = std::min<snd_pcm_uframes_t>(frames, static_cast<snd_pcm_uframes_t>(again_));
     const size_t bytes = static_cast<size_t>(frames) * frameBytes_;
-    ring_->peek(scratch_.data(), bytes);
-    if (repack24_) repack24In32(scratch_.data(), bytes);
-    snd_pcm_sframes_t sent = snd_pcm_writei(pcm_, scratch_.data(), frames);
+    if (!repeated) {
+        ring_->peek(scratch_.data(), bytes);
+        if (repack24_) repack24In32(scratch_.data(), bytes);
+    }
+    const size_t at = static_cast<size_t>(sentFrames_ % bufferFrames_) * frameBytes_, first = std::min(bytes, sent_.size() - at);
+    if (repeated) {
+        std::memcpy(scratch_.data(), sent_.data() + at, first);
+        std::memcpy(scratch_.data() + first, sent_.data(), bytes - first);
+    } else {
+        std::memcpy(sent_.data() + at, scratch_.data(), first);
+        std::memcpy(sent_.data(), scratch_.data() + first, bytes - first);
+    }
+    stream::Ramp ramp = ramp_;
+    ramp.apply(scratch_.data(), static_cast<size_t>(frames));
+    const snd_pcm_sframes_t sent = snd_pcm_writei(pcm_, scratch_.data(), frames);
     if (sent == -EAGAIN) return;
     if (sent < 0) {
         recover(static_cast<int>(sent));
         return;
     }
-    ring_->skip(static_cast<size_t>(sent) * frameBytes_);
+    ramp_.skip(static_cast<size_t>(sent));
     written_ += static_cast<uint64_t>(sent);
+    sentFrames_ += static_cast<uint64_t>(sent);
+    if (repeated) {
+        again_ -= static_cast<uint64_t>(sent);
+        if (!again_ && wanted > static_cast<snd_pcm_uframes_t>(sent)) transfer(wanted - static_cast<snd_pcm_uframes_t>(sent));
+        return;
+    }
+    ring_->skip(static_cast<size_t>(sent) * frameBytes_);
     std::lock_guard space(spaceLock_);
     space_.notify_all();
+}
+
+// takes back what the device has not played yet and gives it a short fall instead, waiting until that was heard
+bool Stream::fadeOut() {
+    if (!playing_ || invalidated_ || snd_pcm_state(pcm_) != SND_PCM_STATE_RUNNING) return false;
+    const snd_pcm_sframes_t rewindable = snd_pcm_rewindable(pcm_);
+    snd_pcm_sframes_t delay = 0;
+    if (rewindable <= 0 || snd_pcm_delay(pcm_, &delay) < 0 || delay <= 0) return false;
+    // the card may have fetched the next few milliseconds already
+    const uint64_t margin = std::max<uint64_t>(static_cast<uint64_t>(rate_) / 50, 1);
+    const uint64_t fall = ramp_.length();
+    const uint64_t held = std::min<uint64_t>({static_cast<uint64_t>(rewindable), static_cast<uint64_t>(delay), sentFrames_, static_cast<uint64_t>(bufferFrames_), written_});
+    // a driver that lets go of too little would keep everybody waiting for the fall
+    if (held < margin + fall || static_cast<uint64_t>(delay) > held + 5 * margin) return false;
+    const snd_pcm_sframes_t back = snd_pcm_rewind(pcm_, static_cast<snd_pcm_uframes_t>(held - margin));
+    if (back <= 0) return false;
+    const auto taken = static_cast<uint64_t>(back);
+    takeBack(taken);
+    if (taken < fall) return false;
+    for (uint64_t frame = 0; frame < fall; ++frame) {
+        const size_t at = static_cast<size_t>((sentFrames_ + frame) % bufferFrames_);
+        std::memcpy(scratch_.data() + static_cast<size_t>(frame) * frameBytes_, sent_.data() + at * frameBytes_, frameBytes_);
+    }
+    ramp_.fall();
+    ramp_.apply(scratch_.data(), static_cast<size_t>(fall));
+    ramp_.stop();
+    std::memset(scratch_.data() + static_cast<size_t>(fall) * frameBytes_, 0, static_cast<size_t>(taken - fall) * frameBytes_);
+    if (snd_pcm_writei(pcm_, scratch_.data(), static_cast<snd_pcm_uframes_t>(taken)) < static_cast<snd_pcm_sframes_t>(fall)) return false;
+    written_ += fall;
+    sentFrames_ += fall;
+    again_ -= fall;
+    std::this_thread::sleep_for(std::chrono::microseconds((static_cast<uint64_t>(delay) - taken + fall) * 1'000'000 / static_cast<uint64_t>(rate_)));
+    return true;
+}
+
+void Stream::takeBack(uint64_t frames) {
+    frames = std::min<uint64_t>({frames, sentFrames_, written_, static_cast<uint64_t>(bufferFrames_) - again_});
+    written_ -= frames;
+    sentFrames_ -= frames;
+    again_ += frames;
 }
 
 bool Stream::recover(int error) {
@@ -268,13 +327,15 @@ int Stream::pause() {
     std::lock_guard lock(lock_);
     if (invalidated_) return -ENODEV;
     if (!playing_) return 0;
+    const bool faded = fadeOut();
     playing_ = false;
-    if (canPause_ && snd_pcm_state(pcm_) == SND_PCM_STATE_RUNNING && snd_pcm_pause(pcm_, 1) >= 0) {
+    if (!faded && canPause_ && snd_pcm_state(pcm_) == SND_PCM_STATE_RUNNING && snd_pcm_pause(pcm_, 1) >= 0) {
         pausedInHardware_ = true;
         return 0;
     }
     snd_pcm_sframes_t delay = 0;
-    if (snd_pcm_delay(pcm_, &delay) == 0 && delay > 0) written_ -= std::min<uint64_t>(static_cast<uint64_t>(delay), written_);
+    if (!faded && snd_pcm_delay(pcm_, &delay) == 0 && delay > 0) takeBack(static_cast<uint64_t>(delay));
+    ramp_.rise();
     snd_pcm_drop(pcm_);
     const int error = snd_pcm_prepare(pcm_);
     needStart_ = true;
@@ -288,12 +349,14 @@ int Stream::pause() {
 int Stream::flush() {
     std::lock_guard lock(lock_);
     if (invalidated_) return -ENODEV;
+    fadeOut();
     playing_ = pausedInHardware_ = false;
     needStart_ = true;
     snd_pcm_drop(pcm_);
     const int error = snd_pcm_prepare(pcm_);
     ring_->drop();
-    written_ = 0;
+    written_ = sentFrames_ = again_ = 0;
+    ramp_.stop();
     {
         std::lock_guard space(spaceLock_);
         space_.notify_all();
@@ -315,6 +378,7 @@ void Stream::close() {
     if (thread_.joinable()) thread_.join();
     std::lock_guard lock(lock_);
     if (pcm_) {
+        fadeOut();
         snd_pcm_drop(pcm_);
         snd_pcm_close(pcm_);
         pcm_ = nullptr;
@@ -340,9 +404,9 @@ StreamStatus Stream::status() {
     }
     const auto queued = static_cast<uint64_t>(std::clamp<int64_t>(delay, 0, static_cast<int64_t>(written_)));
     status.played = static_cast<int64_t>(written_ - queued);
-    status.buffered = static_cast<int64_t>(ring_->readable() / frameBytes_ + queued);
+    status.buffered = static_cast<int64_t>(waiting() + queued);
     status.underruns = underruns_.load(std::memory_order_relaxed);
-    status.flags = Exclusive | (playing_ ? Playing : 0) | (invalidated_ ? Invalidated : 0);
+    status.flags = Exclusive | (playing_ ? Playing : 0) | (invalidated_ ? Invalidated : 0) | (realtimeRefused_ ? RealtimeRefused : 0);
     status.lastError = lastError_.load();
     status.latencyUs = static_cast<int64_t>(bufferFrames_) * 1'000'000 / std::max(rate_, 1);
     status.positionNanos = monotonicNanos();

@@ -87,14 +87,13 @@ internal class ProcessingEditor(private val dataStore: DataStore<Preferences>, p
     }
 
     // a device eq waits for the rack to go off, so [rackEdit] is no reason to hold it back
-    fun holdManualRoute(p: MutablePreferences, rackEdit: Boolean = false) {
+    fun holdManualRoute(p: MutablePreferences, rackEdit: Boolean = false, route: ProcessingRoute = processingRoutes.current.route) {
         val ordered = PresetRuleCodec.decode(p[Keys.PRESET_RULES]).getOrThrow()
         val hadRecovery = p[Keys.PRESET_RULE_SESSION] != null
         p.remove(Keys.PRESET_RULE_SESSION)
         if (hadRecovery || ordered.enabled && ordered.rules.isNotEmpty()) {
             p[Keys.PRESET_RULES] = PresetRuleCodec.encode(ordered.copy(manualHold = true))
         }
-        val route = processingRoutes.current.route
         val key = route.key ?: return
         if (!route.switchesDeviceEq) return
         val rules = ProcessingRouteCodec.decode(p[Keys.PROCESSING_ROUTES]).getOrThrow()

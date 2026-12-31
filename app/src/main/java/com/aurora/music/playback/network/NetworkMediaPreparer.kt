@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import com.aurora.music.data.CueClip
+import com.aurora.music.data.HeadphoneCorrection
 import com.aurora.music.data.HlsAudioDownload
 import com.aurora.music.data.ProcessingPlaybackPrefs
 import com.aurora.music.data.ProcessingSettings
@@ -48,6 +49,7 @@ internal class NetworkMediaPreparer(
     private val reverbPrefs: Flow<ReverbPrefs>,
     private val impulse: () -> ImpulseResponse?,
     private val rackImpulses: () -> Map<String, ImpulseResponse>,
+    private val correction: suspend (NetworkReceiver) -> HeadphoneCorrection?,
     private val online: () -> Boolean,
     private val disposed: () -> Boolean,
 ) : java.io.Closeable {
@@ -126,6 +128,7 @@ internal class NetworkMediaPreparer(
         val reverb = if (original) ReverbPrefs() else reverbPrefs.first()
         val ir = impulse()
         val impulses = rackImpulses().toMap()
+        val pinned = if (original) null else correction(receiver)
         val policy = GainPolicy.of(settings.audio, settings.playback)
         val gain = if (original) 1.0 else policy.level(item.gainTags).linear
         val relativeVolume = if (original) 1.0 else try { receiver.status().volume?.toDouble() ?: 1.0 }
@@ -133,7 +136,7 @@ internal class NetworkMediaPreparer(
         catch (_: Exception) { 1.0 }
         val rendered = try {
             ProcessedNetworkRenderer.render(context, item, dataSource, snapshot,
-                impulses = impulses, legacyImpulse = ir, inputGain = gain, relativeVolume = relativeVolume, clip = clip, reverb = reverb)
+                impulses = impulses, legacyImpulse = ir, inputGain = gain, relativeVolume = relativeVolume, clip = clip, reverb = reverb, correction = pinned)
         } catch (e: NetworkAudioSizeException) {
             // feeds often leave out how long an episode is, or say it wrong
             if (clip == null) return convert(item, receiver, processed = false)
@@ -141,7 +144,7 @@ internal class NetworkMediaPreparer(
         }
         return Prepared(rendered.file, rendered.mimeType, rendered.durationMs, if (original) summary else rendered.processingSummary) {
             original || processingSettings.first().let { snapshotOf(it) == snapshot && GainPolicy.of(it.audio, it.playback) == policy } && reverbPrefs.first() == reverb &&
-                impulse() === ir && rackImpulses() == impulses
+                correction(receiver) == pinned && impulse() === ir && rackImpulses() == impulses
         }
     }
 

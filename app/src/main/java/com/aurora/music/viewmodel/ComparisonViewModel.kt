@@ -15,6 +15,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.aurora.music.AuroraApplication
+import com.aurora.music.data.HeadphoneCorrection
 import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.playback.PlaybackService
@@ -25,6 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -35,7 +37,7 @@ data class ComparisonUiState(val preparing: Boolean = false, val active: Boolean
     val levels: ComparisonLevels? = null, val rate: Int = 0, val selectionFrames: Int = 0, val error: String? = null)
 
 class ComparisonViewModel internal constructor(app: Application,
-    private val prepareAudio: suspend (Application, Uri, Int, ProcessingPreset, ProcessingPreset, Double) -> ComparisonAudio,
+    private val prepareAudio: suspend (Application, Uri, Int, ProcessingPreset, ProcessingPreset, Double, HeadphoneCorrection?) -> ComparisonAudio,
 ) : AndroidViewModel(app) {
     constructor(app: Application) : this(app, ComparisonRenderer::prepare)
     private val container = (app as AuroraApplication).container
@@ -95,7 +97,8 @@ class ComparisonViewModel internal constructor(app: Application,
                 }
                 val audio = withTimeoutOrNull(120_000) {
                     val source = withContext(Dispatchers.IO) { Uri.parse(container.serverMedia.signed(uri.toString())) }
-                    prepareAudio(getApplication(), source, startSeconds, a, b, relativeVolume)
+                    prepareAudio(getApplication(), source, startSeconds, a, b, relativeVolume,
+                        store.pinnedCorrection.first().playing)
                 } ?: error(appString(R.string.text_preparing_the_comparison_timed_out_fe2312))
                 checkContext()
                 measuredLevels = audio.levels

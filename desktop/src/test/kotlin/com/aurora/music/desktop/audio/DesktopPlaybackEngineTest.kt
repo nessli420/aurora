@@ -19,6 +19,7 @@ import com.aurora.music.playback.VisualizerController
 import com.aurora.music.playback.chain.DspChainSettings
 import com.aurora.music.playback.engine.BandlimitedResampler
 import com.aurora.music.playback.engine.OutputRatePolicy
+import com.aurora.music.playback.engine.ProductionRackProcessor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,6 +35,8 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.pow
@@ -79,7 +82,7 @@ class DesktopPlaybackEngineTest {
         val (b, _) = tone("next", 48_000, 16, 4_800) { frame, _ -> frame % 100 }
         val lookups = java.util.concurrent.ConcurrentHashMap<String, Int>()
         val engine = DesktopPlaybackEngine(FakeBackend(), { song -> lookups.merge(song.id, 1, Int::plus); StreamResolver.Default.resolve(song) },
-            random = Random(11)).also { engines += it }
+            random = Random(11), times = ABRUPT).also { engines += it }
         EventLog(engine).use { log ->
             engine.setQueue(listOf(tracks.song(a), tracks.song(b)))
             engine.await { it.phase == EnginePhase.READY && it.index == 0 }
@@ -272,6 +275,26 @@ class DesktopPlaybackEngineTest {
         assertTrue(state.processing.dspActive)
         assertFalse(state.processing.bitPerfect)
         assertEquals("TPDF dither", state.processing.ditherLabel)
+    }
+
+    @Test fun aSongThatWaitsForItsEffectsIsShownAsBuffering() {
+        val (file, _) = tone("effects", 48_000, 16, 48_000) { frame, _ -> frame % 600 }
+        val ready = CountDownLatch(1)
+        val preparation = ProductionRackProcessor::class.java.getDeclaredField("PREPARATION").apply { isAccessible = true }.get(null) as ExecutorService
+        val engine = engine(FakeBackend(speed = 1.0))
+        EventLog(engine).use { log ->
+            try {
+                preparation.execute { ready.await() }
+                engine.applyDsp(DspChainSettings(AudioPrefs(dspMode = DspMode.CUSTOM, dspLimiterEnabled = true)))
+                engine.setQueue(listOf(tracks.song(file)))
+                val waiting = engine.await { it.phase == EnginePhase.BUFFERING && it.source != null }
+                assertEquals(0L, waiting.positionMs)
+                Thread.sleep(300)
+                assertEquals(EnginePhase.BUFFERING, engine.state.value.phase)
+            } finally { ready.countDown() }
+            engine.await { it.isPlaying }
+            log.await { EngineEvent.Ended in it }
+        }
     }
 
     @Test fun replayGainAttenuatesPerTrackAtTheExactBoundary() {
@@ -922,7 +945,7 @@ class DesktopPlaybackEngineTest {
     }
 
     private fun engine(backend: OutputBackend, config: EngineConfig = EngineConfig()) =
-        DesktopPlaybackEngine(backend, config = config, random = Random(11)).also { engines += it }
+        DesktopPlaybackEngine(backend, config = config, random = Random(11), times = ABRUPT).also { engines += it }
 
     private fun tone(name: String, rate: Int, bits: Int, frames: Int, sample: (Int, Int) -> Int): Pair<File, IntArray> {
         val samples = IntArray(frames * 2) { sample(it / 2, it % 2) }

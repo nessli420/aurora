@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"Corrección de auriculares"</string>
+    <string name="correction_subtitle" formatted="false">"Se queda con esta salida y suena antes de tu ecualizador o rack, que nunca modifica."</string>
+    <string name="correction_play" formatted="false">"Reproducir la corrección"</string>
+    <string name="correction_output">"Salida: %1$s"</string>
+    <string name="correction_no_output" formatted="false">"Esta salida no se puede reconocer de nuevo, así que no se le puede guardar una corrección."</string>
+    <string name="correction_none" formatted="false">"Esta salida no tiene corrección."</string>
+    <string name="correction_bypassed" formatted="false">"Esta salida suena sin el procesamiento de Aurora, así que ahora no se oye la corrección."</string>
+    <string name="correction_note" formatted="false">"Una corrección baja el nivel para que quepan sus realces, así que la música suena más baja."</string>
+    <string name="correction_without" formatted="false">"La salida bit-perfect, el USB directo y los archivos originales enviados a un dispositivo de red suenan sin ella."</string>
+    <string name="correction_from_equalizer">"Convertir %1$s del ecualizador en la corrección de esta salida"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"Sus bandas salen del ecualizador para que no suenen dos veces."</string>
+    <string name="correction_into" formatted="false">"Usar un preajuste como"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"Sustituye las bandas paramétricas y el preamplificador del ecualizador."</string>
+    <string name="correction_import" formatted="false">"Importar una corrección"</string>
+    <string name="correction_name" formatted="false">"Nombre de la corrección"</string>
+    <string name="correction_use" formatted="false">"Usar como corrección"</string>
+    <string name="correction_set">"%1$s corrige ahora %2$s."</string>
+    <string name="correction_saved" formatted="false">"La corrección está puesta para esta salida."</string>
+    <string name="correction_failed" formatted="false">"No se pudo guardar la corrección."</string>
+    <string name="correction_setting" formatted="false">"Poniendo la corrección"</string>
+    <string name="correction_others" formatted="false">"Otras salidas"</string>
+    <string name="correction_from_devices" formatted="false">"Convertir estos ecualizadores de dispositivo en correcciones"</string>
+    <string name="correction_from_devices_note" formatted="false">"Cada uno se queda con su salida y ya no se carga en el ecualizador. Las salidas que ya tienen una corrección conservan su ecualizador de dispositivo."</string>
+    <string name="correction_from_tuning" formatted="false">"Usar como corrección de auriculares"</string>
+    <string name="correction_from_tuning_note" formatted="false">"Para la salida en uso, antes del rack. El ajuste de nivel y el retardo quedan fuera."</string>
+    <string name="correction_from_tuning_limit" formatted="false">"Una corrección admite hasta 64 filtros entre los dos canales. Reduce primero el presupuesto de bandas del ajuste."</string>
+    <string name="eq_filters_preamp">"Filtros: %1$s · preamplificador: %2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"Abre filtros de Equalizer APO, AutoEQ, REW y Poweramp, y JSON de ecualizador de Aurora."</string>
+    <string name="eq_import_empty" formatted="false">"No se puede usar nada de este archivo."</string>
+    <string name="eq_import_graphic">"La curva gráfica se convirtió en filtros. Se desvían de ella hasta %1$s dB."</string>
+    <string name="eq_import_close">"Filtros sustituidos por el tipo más parecido de Aurora: %1$s"</string>
+    <string name="eq_import_skipped">"Omitidos: %1$s"</string>
+    <string name="eq_import_failed" formatted="false">"No se pudieron usar los filtros."</string>
+    <string name="eq_export_note" formatted="false">"El preamplificador mantiene los realces por debajo del máximo. Los controles gráficos se escriben como filtros de pico. El enrutamiento y los demás efectos no van en el archivo."</string>
+    <string name="eq_skip_command" formatted="false">"Aurora no tiene ese ajuste"</string>
+    <string name="eq_skip_type" formatted="false">"Tipo de filtro desconocido"</string>
+    <string name="eq_skip_values" formatted="false">"Falta un valor o no se puede leer"</string>
+    <string name="eq_skip_range" formatted="false">"Un valor está fuera de lo que admite Aurora"</string>
+    <string name="eq_skip_channel" formatted="false">"Solo para canales que aquí no se pueden elegir"</string>
+    <string name="eq_skip_limit" formatted="false">"Más de 64 filtros"</string>
+    <string name="eq_skip_rate" formatted="false">"Hecho para una sola frecuencia de muestreo"</string>
+    <string name="eq_skip_preset" formatted="false">"Otro preajuste del mismo archivo"</string>
+    <string name="eq_skip_scope" formatted="false">"Para otro dispositivo, una grabación u otro caso"</string>
+</resources>

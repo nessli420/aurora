@@ -20,6 +20,7 @@ internal class FakeBackend(
     private val speed: Double = Double.POSITIVE_INFINITY,
     private val ringFrames: Int = 8_192,
     @Volatile var refuseExclusive: Boolean = false,
+    private val tailFrames: Int = 0,
 ) : OutputBackend {
     val opened = CopyOnWriteArrayList<FakeOutput>()
     @Volatile var hardware: HardwareVolume? = null
@@ -41,7 +42,7 @@ internal class FakeBackend(
     override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
         if (exclusive && refuseExclusive) throw WasapiException(WasapiException.DEVICE_IN_USE).also { refusals.incrementAndGet() }
         val resolved = deviceId ?: devices.firstOrNull { it.isDefault }?.id
-        return FakeOutput(ids.incrementAndGet(), resolved, exclusive, sampleRate, encoding, ringFrames, speed, bufferMs).also { it.stuck = stuck; opened += it }
+        return FakeOutput(ids.incrementAndGet(), resolved, exclusive, sampleRate, encoding, ringFrames, speed, bufferMs, tailFrames).also { it.stuck = stuck; opened += it }
     }
 
     override fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable {
@@ -71,6 +72,8 @@ internal class FakeOutput(
     ringFrames: Int,
     private val speed: Double,
     val bufferMs: Int,
+    // what the device still plays when it is told to stop
+    private val tailFrames: Int = 0,
 ) : AudioOutput {
     private val frameBytes = encoding.bytesPerSample * 2
     private val ring = ByteArray(ringFrames * frameBytes)
@@ -119,11 +122,13 @@ internal class FakeOutput(
     @Synchronized
     override fun pause() {
         advance()
+        playOut()
         playing = false
     }
 
     @Synchronized
     override fun flush() {
+        playOut()
         playing = false
         read = 0
         buffered = 0
@@ -140,7 +145,10 @@ internal class FakeOutput(
             System.nanoTime(), 480, ring.size / frameBytes)
     }
 
+    @Synchronized
     override fun close() {
+        playOut()
+        playing = false
         closed = true
     }
 
@@ -166,6 +174,14 @@ internal class FakeOutput(
             else minOf(buffered / frameBytes.toLong(), ((now - clock) * sampleRate * speed / 1e9).toLong()).toInt()
         if (frames <= 0) return
         clock = if (speed.isInfinite() || frames == buffered / frameBytes) now else clock + (frames * 1e9 / sampleRate / speed).toLong()
+        play(frames)
+    }
+
+    private fun playOut() {
+        if (playing && !stuck && tailFrames > 0) play(minOf(buffered / frameBytes, tailFrames))
+    }
+
+    private fun play(frames: Int) {
         val count = frames * frameBytes
         for (i in 0 until count) heard.write(ring[(read + i) % ring.size].toInt())
         read = (read + count) % ring.size

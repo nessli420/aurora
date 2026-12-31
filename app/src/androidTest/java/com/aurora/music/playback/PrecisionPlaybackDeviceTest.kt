@@ -222,7 +222,7 @@ class PrecisionPlaybackDeviceTest {
             runBlocking { container.settingsStore.setSkipSilence(true) }
             await("silence trimming keeps precision output", controller) {
                 val path = container.signalPath.value
-                !path.processing.detail.contains("Compatibility PCM16") &&
+                !path.processing.detail.contains("PCM16 compatibility processing") &&
                     path.processing.detail.contains("Silence trimming")
             }
             awaitLevels(controller, 96_000, 0.5, 0.25, 0)
@@ -395,14 +395,14 @@ class PrecisionPlaybackDeviceTest {
                     (field.get(mix) as List<*>).map { requireNotNull(it) }.map { deck ->
                         fun field(name: String): Any = requireNotNull(deck.javaClass.getDeclaredField(name)
                             .apply { isAccessible = true }.get(deck))
-                        MixDeckEvidence(field("player") as ExoPlayer, field("dsp") as AuroraDspProcessor,
-                            (field("globalProcessor") as PrecisionRackAudioProcessor).engine)
+                        MixDeckEvidence(field("player") as ExoPlayer, field("precision") as PrecisionAudioSink,
+                            field("precisionEngine") as PrecisionBlockProcessor)
                     }
                 }
                 assertEquals(2, decks.size)
                 fun bothDecksProcess() = main {
                     assertNull("Mix renderer error", mix.playerError)
-                    decks.all { it.player.isPlaying && it.clipDsp.enabled && it.clipDsp.processingActive &&
+                    decks.all { it.player.isPlaying && it.precision.precisionActive &&
                         it.global.enabled && (if (rackOutput) it.global.rackActive else
                             it.global.processingActive && it.global.convolutionProcessingActive) }
                 }
@@ -434,7 +434,7 @@ class PrecisionPlaybackDeviceTest {
         }
     }
 
-    private data class MixDeckEvidence(val player: ExoPlayer, val clipDsp: AuroraDspProcessor,
+    private data class MixDeckEvidence(val player: ExoPlayer, val precision: PrecisionAudioSink,
         val global: PrecisionBlockProcessor)
 
     private fun fixtureRack() = ProcessingRack(enabled = true, name = "Service fixture", nodes = listOf(

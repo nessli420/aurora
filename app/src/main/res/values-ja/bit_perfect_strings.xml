@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Android のビットパーフェクト出力"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"曲を変更せず、ファイルのサンプルレートとビット深度のまま DAC に送ります。イコライザー、エフェクト、ReplayGain、クロスフェード、再生速度、プレーヤーの音量は適用されません。音量ボタンが効かないことがあるため、先に DAC の音量を下げてください。この出力が対応しないファイルは通常の経路で再生されます。排他 USB 出力を使う場合はそちらが優先されます。"</string>
+</resources>

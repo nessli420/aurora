@@ -9,6 +9,7 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import com.aurora.music.data.DspMode
+import com.aurora.music.data.HeadphoneCorrection
 import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingPresetAssets
@@ -32,18 +33,21 @@ data class ComparisonSource(val rate: Int, val samples: DoubleArray, val warmupF
 object ComparisonRenderer {
     private const val MAX_SOURCE_FRAMES = 1_000_000
     suspend fun prepare(context: Context, uri: Uri, startSeconds: Int,
-        presetA: ProcessingPreset, presetB: ProcessingPreset, relativeVolume: Double = 1.0): ComparisonAudio = withContext(Dispatchers.Default) {
+        presetA: ProcessingPreset, presetB: ProcessingPreset, relativeVolume: Double = 1.0,
+        // what the output keeps in front of either preset
+        correction: HeadphoneCorrection? = null): ComparisonAudio = withContext(Dispatchers.Default) {
         require(startSeconds in 0..86_400) { "Invalid selection start." }
         val source = withContext(Dispatchers.IO) { decode(context, uri, startSeconds) }
         currentCoroutineContext().ensureActive()
-        val first = render(source, presetA, relativeVolume)
+        val first = render(source, presetA, relativeVolume, correction)
         currentCoroutineContext().ensureActive()
-        val second = render(source, presetB, relativeVolume)
+        val second = render(source, presetB, relativeVolume, correction)
         ComparisonMatching.match(source.rate, first.first, second.first, first.second, second.second, source.warmupFrames)
     }
 
     @OptIn(UnstableApi::class)
-    suspend fun render(source: ComparisonSource, preset: ProcessingPreset, relativeVolume: Double = 1.0): Pair<DoubleArray, Int> {
+    suspend fun render(source: ComparisonSource, preset: ProcessingPreset, relativeVolume: Double = 1.0,
+        correction: HeadphoneCorrection? = null): Pair<DoubleArray, Int> {
         require(preset.rack.enabled || preset.audio.dspMode != DspMode.SYSTEM) {
             "Save a processing rack or software DSP preset for comparison."
         }
@@ -58,7 +62,7 @@ object ComparisonRenderer {
         val impulses = preset.rackImpulseAssets.associate { entry ->
             entry.id to ImpulseResponse.loadWavResult(File(entry.prepared?.path ?: entry.sourcePath)).getOrThrow()
         }
-        val graph = ProductionSerialRack.compile(rack, source.rate, impulse, impulses, relativeVolume)
+        val graph = ProductionSerialRack.compile(rack, source.rate, impulse, impulses, relativeVolume, correction)
         require(graph.convolutionUnavailableReason == null) { "A preset impulse response is unavailable." }
         val block = AudioBlock(AudioStreamFormat(source.rate, ChannelLayout.STEREO), ProductionSerialRack.INPUT_FRAMES)
         val result = DoubleArray(source.samples.size + graph.tailFrames * 2 + graph.latencyFrames * 2 + 4096)

@@ -6,6 +6,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import com.aurora.music.data.ReverbPrefs
+import com.aurora.music.playback.engine.OutputRateMode
+import com.aurora.music.playback.engine.OutputRatePolicy
 import java.io.ByteArrayOutputStream
 import java.lang.reflect.Proxy
 import java.nio.ByteBuffer
@@ -86,6 +88,68 @@ class PrecisionAudioSinkTest {
         sink.reset()
     }
 
+    @Test fun theChosen16BitPathIsDitheredWhereSamplesAreShortened() {
+        val output = Output()
+        val policy = OutputRatePolicy(tpdfDither = true)
+        val sink = PrecisionAudioSink(output.sink, PrecisionBlockProcessor(), PcmLevelMeter(), { policy }, floatOutput = false)
+        // half way between two steps of 16 bits
+        play(sink, format(2), IntArray(8_000) { 1_000 * 256 + 128 })
+        assertFalse(sink.precisionActive); assertNull(sink.fallbackReason)
+        assertEquals(C.ENCODING_PCM_16BIT, output.format?.pcmEncoding)
+        val played = output.shorts()
+        assertEquals(8_000, played.size)
+        assertTrue(played.toSet().size > 1)
+        assertEquals(1_000.5, played.average(), .05)
+        // 16 bits that only travel in more stay as they are
+        val exact = IntArray(2_000) { (it - 1_000) * 256 }
+        play(sink, format(2), exact)
+        assertEquals(exact.map { it / 256 }, output.shorts().map { it.toInt() })
+        sink.reset()
+    }
+
+    @Test fun aRefusedFloatTrackIsReplacedWithoutLosingASample() {
+        val output = Output().apply { refuseFloat = true }
+        val sink = sink(output, PrecisionBlockProcessor())
+        val values = IntArray(5_000) { (it - 2_500) * 256 }
+        play(sink, format(2), values)
+        assertFalse(sink.precisionActive); assertNotNull(sink.fallbackReason)
+        assertEquals(C.ENCODING_PCM_16BIT, output.format?.pcmEncoding)
+        assertEquals(values.map { it / 256 }, output.shorts().map { it.toInt() })
+        // not asked again with every song
+        sink.configure(format(2).buildUpon().setSampleRate(96_000).build(), 0, null)
+        feed(sink, values)
+        assertEquals(1, output.refused)
+        sink.reset()
+    }
+
+    @Test fun aFixedRateHoldsForTheFirstStreamAndFollowsTheOutput() {
+        val output = Output()
+        var rates = ExpectedOutput.rates(intArrayOf())
+        val policy = OutputRatePolicy(mode = OutputRateMode.FIXED, fixedRate = 96_000)
+        val sink = PrecisionAudioSink(output.sink, PrecisionBlockProcessor(), PcmLevelMeter(), { policy }, { rates })
+        sink.configure(format(2), 0, null)
+        assertEquals(96_000, output.format?.sampleRate)
+        feed(sink, IntArray(4_800))
+        rates = intArrayOf(48_000)
+        feed(sink, IntArray(4_800))
+        assertEquals("only once told", 96_000, output.format?.sampleRate)
+        sink.renegotiate()
+        feed(sink, IntArray(4_800))
+        assertEquals(48_000, output.format?.sampleRate)
+        assertNotNull(sink.rateFallbackReason)
+        sink.reset()
+    }
+
+    @Test fun paddingAndSkippedSilenceStayOnTheFloatPath() {
+        val output = Output()
+        val sink = sink(output, PrecisionBlockProcessor())
+        sink.setSkipSilenceEnabled(true)
+        play(sink, format(2).buildUpon().setEncoderDelay(576).setEncoderPadding(100).build(), IntArray(2_000))
+        assertTrue(sink.precisionActive); assertNull(sink.fallbackReason)
+        assertEquals("the sink in front has trimmed already", 0, output.format?.encoderDelay)
+        sink.reset()
+    }
+
     private fun limited() = PrecisionBlockProcessor().apply { update(DspParams(limiterEnabled = true, limiterCeilingDb = -1f)); enabled = true }
 
     private fun sink(output: Output, processor: PrecisionBlockProcessor) = PrecisionAudioSink(output.sink, processor, PcmLevelMeter())
@@ -112,15 +176,26 @@ class PrecisionAudioSinkTest {
     private class Output {
         var format: Format? = null
         var framesBefore = 0
+        var refuseFloat = false
+        var refused = 0
         private val bytes = ByteArrayOutputStream()
         private var ended = false
 
         fun floats(): FloatArray = ByteBuffer.wrap(bytes.toByteArray()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().let { b -> FloatArray(b.remaining()).also(b::get) }
 
+        fun shorts(): ShortArray = ByteBuffer.wrap(bytes.toByteArray()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().let { b -> ShortArray(b.remaining()).also(b::get) }
+
         val sink = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, args ->
             when (method.name) {
                 "configure" -> { format = args[0] as Format; framesBefore = bytes.size() / 8; bytes.reset(); ended = false; null }
-                "handleBuffer" -> { val buffer = args[0] as ByteBuffer; bytes.write(ByteArray(buffer.remaining()).also(buffer::get)); true }
+                "handleBuffer" -> {
+                    val opened = checkNotNull(format)
+                    if (refuseFloat && opened.pcmEncoding == C.ENCODING_PCM_FLOAT) {
+                        refused++
+                        throw AudioSink.InitializationException(0, 48_000, 12, 4_096, opened, false, null)
+                    }
+                    val buffer = args[0] as ByteBuffer; bytes.write(ByteArray(buffer.remaining()).also(buffer::get)); true
+                }
                 "playToEndOfStream" -> { ended = true; null }
                 "isEnded" -> ended
                 "hasPendingData", "getSkipSilenceEnabled" -> false

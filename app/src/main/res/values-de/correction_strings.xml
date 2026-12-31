@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"Kopfhörerkorrektur"</string>
+    <string name="correction_subtitle" formatted="false">"Gehört zu diesem Ausgang und läuft vor deinem eigenen Equalizer oder Rack, ohne sie zu verändern."</string>
+    <string name="correction_play" formatted="false">"Korrektur abspielen"</string>
+    <string name="correction_output">"Ausgang: %1$s"</string>
+    <string name="correction_no_output" formatted="false">"Dieser Ausgang lässt sich nicht wiedererkennen, daher kann keine Korrektur dafür gespeichert werden."</string>
+    <string name="correction_none" formatted="false">"Dieser Ausgang hat keine Korrektur."</string>
+    <string name="correction_bypassed" formatted="false">"Dieser Ausgang spielt ohne Auroras Verarbeitung, die Korrektur ist also gerade nicht zu hören."</string>
+    <string name="correction_note" formatted="false">"Eine Korrektur senkt den Pegel, damit ihre Anhebungen Platz haben, die Musik spielt also leiser."</string>
+    <string name="correction_without" formatted="false">"Bitgenaue Ausgabe, direktes USB und unverändert an ein Netzwerkgerät gesendete Dateien spielen ohne sie."</string>
+    <string name="correction_from_equalizer">"%1$s aus dem Equalizer zur Korrektur dieses Ausgangs machen"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"Die Bänder verlassen den Equalizer, damit sie nicht doppelt wirken."</string>
+    <string name="correction_into" formatted="false">"Preset verwenden als"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"Ersetzt die parametrischen Bänder und den Vorverstärker des Equalizers."</string>
+    <string name="correction_import" formatted="false">"Korrektur importieren"</string>
+    <string name="correction_name" formatted="false">"Name der Korrektur"</string>
+    <string name="correction_use" formatted="false">"Als Korrektur verwenden"</string>
+    <string name="correction_set">"%1$s korrigiert jetzt %2$s."</string>
+    <string name="correction_saved" formatted="false">"Die Korrektur ist für diesen Ausgang eingestellt."</string>
+    <string name="correction_failed" formatted="false">"Die Korrektur konnte nicht gespeichert werden."</string>
+    <string name="correction_setting" formatted="false">"Korrektur wird eingestellt"</string>
+    <string name="correction_others" formatted="false">"Andere Ausgänge"</string>
+    <string name="correction_from_devices" formatted="false">"Diese Geräte-EQs in Korrekturen umwandeln"</string>
+    <string name="correction_from_devices_note" formatted="false">"Jede bleibt bei ihrem Ausgang und wird nicht mehr in den Equalizer geladen. Ausgänge, die schon eine Korrektur haben, behalten ihren Geräte-EQ."</string>
+    <string name="correction_from_tuning" formatted="false">"Als Kopfhörerkorrektur verwenden"</string>
+    <string name="correction_from_tuning_note" formatted="false">"Für den verwendeten Ausgang, vor dem Rack. Pegelabgleich und Verzögerung bleiben weg."</string>
+    <string name="correction_from_tuning_limit" formatted="false">"Eine Korrektur fasst bis zu 64 Filter, beide Kanäle zusammen. Verringere zuerst das Bandbudget der Anpassung."</string>
+    <string name="eq_filters_preamp">"Filter: %1$s · Vorverstärker: %2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"Öffnet Filter aus Equalizer APO, AutoEQ, REW und Poweramp sowie Aurora-EQ-JSON."</string>
+    <string name="eq_import_empty" formatted="false">"Aus dieser Datei lässt sich nichts verwenden."</string>
+    <string name="eq_import_graphic">"Die grafische Kurve wurde in Filter umgewandelt. Sie weichen um bis zu %1$s dB davon ab."</string>
+    <string name="eq_import_close">"Durch den ähnlichsten Typ in Aurora ersetzte Filter: %1$s"</string>
+    <string name="eq_import_skipped">"Weggelassen: %1$s"</string>
+    <string name="eq_import_failed" formatted="false">"Die Filter konnten nicht verwendet werden."</string>
+    <string name="eq_export_note" formatted="false">"Der Vorverstärker hält die Anhebungen unter Vollaussteuerung. Grafische Regler werden als Peak-Filter geschrieben. Routing und andere Effekte gehören nicht zur Datei."</string>
+    <string name="eq_skip_command" formatted="false">"Diese Einstellung hat Aurora nicht"</string>
+    <string name="eq_skip_type" formatted="false">"Unbekannter Filtertyp"</string>
+    <string name="eq_skip_values" formatted="false">"Ein Wert fehlt oder ist nicht lesbar"</string>
+    <string name="eq_skip_range" formatted="false">"Ein Wert liegt außerhalb dessen, was Aurora unterstützt"</string>
+    <string name="eq_skip_channel" formatted="false">"Nur für Kanäle, die sich hier nicht wählen lassen"</string>
+    <string name="eq_skip_limit" formatted="false">"Mehr als 64 Filter"</string>
+    <string name="eq_skip_rate" formatted="false">"Nur für eine einzige Abtastrate gemacht"</string>
+    <string name="eq_skip_preset" formatted="false">"Ein weiteres Preset in derselben Datei"</string>
+    <string name="eq_skip_scope" formatted="false">"Für ein anderes Gerät, eine Aufnahme oder einen anderen Fall"</string>
+</resources>

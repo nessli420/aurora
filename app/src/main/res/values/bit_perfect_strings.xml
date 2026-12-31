@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Bit-perfect Android output"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"Sends songs to the DAC unchanged, at the rate and bit depth of the file. Equalizer, effects, ReplayGain, crossfade, speed and player volume are bypassed. The volume keys may do nothing, so turn the DAC down first. Files this output can\'t take play the normal way. Exclusive USB output replaces this."</string>
+</resources>

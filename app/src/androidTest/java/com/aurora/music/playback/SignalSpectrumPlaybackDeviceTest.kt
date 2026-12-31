@@ -150,7 +150,6 @@ class SignalSpectrumPlaybackDeviceTest {
             runBlocking {
                 container.settingsStore.setOutputRatePolicy(OutputRatePolicy(mode = OutputRateMode.FIXED, fixedRate = 48_000)).getOrThrow()
             }
-            // the player reads the policy when a stream starts, so it has to have arrived there
             SystemClock.sleep(1_000)
             val changedAt = System.nanoTime()
             helper.main { controller.seekTo(1, 2_000) }
@@ -160,7 +159,7 @@ class SignalSpectrumPlaybackDeviceTest {
                     path.decoder.format?.rateHz == 44_100 &&
                     (path.outputStage.format?.rateHz == 48_000 && path.resampling.detail.contains("44100 → 48000 Hz") ||
                         path.outputStage.format?.rateHz == 44_100 &&
-                        path.resampling.detail in listOf("Output rates are unknown; following source.", "48000 Hz is unavailable; following source."))
+                        path.resampling.detail == "48000 Hz is unavailable; following source.")
             }
             val outputRate = requireNotNull(container.signalPath.value.outputStage.format?.rateHz)
             val aligned = outputRate == 44_100

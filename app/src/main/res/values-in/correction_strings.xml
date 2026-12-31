@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"Koreksi headphone"</string>
+    <string name="correction_subtitle" formatted="false">"Tetap bersama output ini dan diputar sebelum equalizer atau rak milikmu, tanpa pernah mengubahnya."</string>
+    <string name="correction_play" formatted="false">"Putar koreksi"</string>
+    <string name="correction_output">"Output: %1$s"</string>
+    <string name="correction_no_output" formatted="false">"Output ini tidak bisa dikenali lagi nanti, jadi koreksi tidak bisa disimpan untuknya."</string>
+    <string name="correction_none" formatted="false">"Output ini tidak punya koreksi."</string>
+    <string name="correction_bypassed" formatted="false">"Output ini diputar tanpa pemrosesan Aurora, jadi koreksi tidak terdengar sekarang."</string>
+    <string name="correction_note" formatted="false">"Koreksi menurunkan level supaya penguatannya muat, jadi musik terdengar lebih pelan."</string>
+    <string name="correction_without" formatted="false">"Output bit-perfect, USB langsung, dan file asli yang dikirim ke perangkat jaringan diputar tanpanya."</string>
+    <string name="correction_from_equalizer">"Jadikan %1$s dari equalizer sebagai koreksi output ini"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"Band-nya keluar dari equalizer supaya tidak diterapkan dua kali."</string>
+    <string name="correction_into" formatted="false">"Gunakan preset sebagai"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"Mengganti band parametrik dan preamp equalizer."</string>
+    <string name="correction_import" formatted="false">"Impor koreksi"</string>
+    <string name="correction_name" formatted="false">"Nama koreksi"</string>
+    <string name="correction_use" formatted="false">"Gunakan sebagai koreksi"</string>
+    <string name="correction_set">"%1$s sekarang mengoreksi %2$s."</string>
+    <string name="correction_saved" formatted="false">"Koreksi sudah dipasang untuk output ini."</string>
+    <string name="correction_failed" formatted="false">"Koreksi tidak bisa disimpan."</string>
+    <string name="correction_setting" formatted="false">"Memasang koreksi"</string>
+    <string name="correction_others" formatted="false">"Output lain"</string>
+    <string name="correction_from_devices" formatted="false">"Ubah EQ perangkat ini menjadi koreksi"</string>
+    <string name="correction_from_devices_note" formatted="false">"Masing-masing tetap bersama output-nya dan tidak lagi dimuat ke equalizer. Output yang sudah punya koreksi tetap memakai EQ perangkatnya."</string>
+    <string name="correction_from_tuning" formatted="false">"Gunakan sebagai koreksi headphone"</string>
+    <string name="correction_from_tuning_note" formatted="false">"Untuk output yang dipakai, sebelum rak. Trim dan delay tidak disertakan."</string>
+    <string name="correction_from_tuning_limit" formatted="false">"Koreksi memuat hingga 64 filter untuk kedua kanal bersama. Kurangi anggaran band penyesuaian terlebih dahulu."</string>
+    <string name="eq_filters_preamp">"Filter: %1$s · preamp: %2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"Membuka filter dari Equalizer APO, AutoEQ, REW, dan Poweramp, serta JSON EQ Aurora."</string>
+    <string name="eq_import_empty" formatted="false">"Tidak ada yang bisa dipakai dari file ini."</string>
+    <string name="eq_import_graphic">"Kurva grafis diubah menjadi filter. Selisihnya paling besar %1$s dB."</string>
+    <string name="eq_import_close">"Filter yang diganti dengan jenis terdekat di Aurora: %1$s"</string>
+    <string name="eq_import_skipped">"Dilewati: %1$s"</string>
+    <string name="eq_import_failed" formatted="false">"Filter tidak bisa digunakan."</string>
+    <string name="eq_export_note" formatted="false">"Preamp menjaga penguatan di bawah level maksimum. Slider grafis ditulis sebagai filter puncak. Perutean dan efek lain tidak ada dalam file."</string>
+    <string name="eq_skip_command" formatted="false">"Aurora tidak punya pengaturan itu"</string>
+    <string name="eq_skip_type" formatted="false">"Jenis filter tidak dikenal"</string>
+    <string name="eq_skip_values" formatted="false">"Ada nilai yang hilang atau tidak bisa dibaca"</string>
+    <string name="eq_skip_range" formatted="false">"Ada nilai di luar yang didukung Aurora"</string>
+    <string name="eq_skip_channel" formatted="false">"Hanya untuk kanal yang tidak bisa dipilih di sini"</string>
+    <string name="eq_skip_limit" formatted="false">"Lebih dari 64 filter"</string>
+    <string name="eq_skip_rate" formatted="false">"Dibuat untuk satu laju sampel saja"</string>
+    <string name="eq_skip_preset" formatted="false">"Preset lain dalam file yang sama"</string>
+    <string name="eq_skip_scope" formatted="false">"Untuk perangkat lain, perekaman, atau kondisi lain"</string>
+</resources>

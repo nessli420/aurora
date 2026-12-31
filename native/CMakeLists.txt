@@ -26,9 +26,15 @@ add_library(aurora_native SHARED
     src/system/system_jni.cpp
 )
 set_target_properties(aurora_native PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
-target_include_directories(aurora_native PRIVATE src)
+target_include_directories(aurora_native PRIVATE src common)
 target_compile_definitions(aurora_native PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00)
 target_compile_options(aurora_native PRIVATE /W4 /permissive- /EHsc /Zc:__cplusplus)
 target_link_libraries(aurora_native PRIVATE JNI::JNI ole32 avrt ksuser dwmapi crypt32 shell32 runtimeobject sapi)
+
+add_executable(stream_core_test tests/stream_core_test.cpp)
+set_target_properties(stream_core_test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+target_include_directories(stream_core_test PRIVATE common)
+target_compile_definitions(stream_core_test PRIVATE NOMINMAX)
+target_compile_options(stream_core_test PRIVATE /W4 /permissive- /EHsc)
 
 add_subdirectory(llm)

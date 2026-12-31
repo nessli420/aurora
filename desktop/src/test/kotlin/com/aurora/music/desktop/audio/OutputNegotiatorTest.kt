@@ -24,6 +24,13 @@ class OutputNegotiatorTest {
         assertEquals(OutputEncoding.S24, negotiator.negotiate(null, true, 96_000, OutputRatePolicy()).encoding)
     }
 
+    @Test fun onlySongsWithMoreThan24BitsAskFor32() {
+        val negotiator = OutputNegotiator(device)
+        assertEquals(OutputEncoding.S32, negotiator.negotiate(null, true, 48_000, OutputRatePolicy(), deep = true).encoding)
+        assertEquals(OutputEncoding.S24_IN_32, negotiator.negotiate(null, true, 48_000, OutputRatePolicy()).encoding)
+        assertEquals("the device has no 32-bit format here", OutputEncoding.S24, negotiator.negotiate(null, true, 96_000, OutputRatePolicy(), deep = true).encoding)
+    }
+
     @Test fun unsupportedRatesFallBackWithinTheFamily() {
         val chosen = OutputNegotiator(device).negotiate(null, true, 88_200, OutputRatePolicy())
         assertEquals(44_100, chosen.sampleRate)

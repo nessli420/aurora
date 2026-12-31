@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Побитовый вывод Android"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"Отправляет треки на ЦАП без изменений, с частотой и разрядностью файла. Эквалайзер, эффекты, ReplayGain, кроссфейд, скорость и громкость плеера не применяются. Кнопки громкости могут не работать, поэтому сначала убавьте громкость на ЦАП. Файлы, которые этот выход не принимает, играют обычным путём. Монопольный вывод USB заменяет этот режим."</string>
+</resources>

@@ -1,8 +1,5 @@
 package com.aurora.music.data
 
-import com.aurora.music.playback.DspCoeffBuilder
-import java.util.Locale
-
 enum class EqDeviceKind(val examples: List<String>) {
     ALL(listOf("Sony WH-1000XM5", "AirPods", "HD 600", "SoundLink")),
     HEADPHONES(listOf("HD 600", "ATH-M50x", "DT 770", "WH-1000XM5")),
@@ -29,39 +26,19 @@ data class EqProfile(
     }
 }
 
-data class ParsedEq(val preampDb: Float, val bands: List<ParamBand>)
-
-/** Equalizer APO parametric text used by both AutoEQ and Spinorama. */
-object EqTextParser {
-    fun parse(text: String): ParsedEq? {
-        var preamp = 0f
-        val bands = ArrayList<ParamBand>()
-        val number = "([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))"
-        val filter = Regex("^Filter\\s+\\d+:\\s+ON\\s+(\\S+)\\s+Fc\\s+$number\\s+Hz\\s+Gain\\s+$number\\s+dB\\s+Q\\s+$number(?:\\s.*)?$", RegexOption.IGNORE_CASE)
-        for (raw in text.lineSequence()) {
-            val t = raw.trim()
-            when {
-                t.startsWith("Preamp", true) -> {
-                    preamp = Regex("^Preamp:\\s*$number\\s+dB", RegexOption.IGNORE_CASE).find(t)?.groupValues?.get(1)?.toFloatOrNull() ?: return null
-                    if (!preamp.isFinite() || preamp !in -60f..24f) return null
-                }
-                t.startsWith("Filter", true) && Regex("\\bON\\b", RegexOption.IGNORE_CASE).containsMatchIn(t) -> {
-                    // Never silently drop unsupported filters or positive gains from a correction.
-                    val match = filter.matchEntire(t) ?: return null
-                    val type = when (match.groupValues[1].uppercase(Locale.ROOT)) {
-                        "LSC", "LS" -> BandType.LOW_SHELF
-                        "HSC", "HS" -> BandType.HIGH_SHELF
-                        "PK" -> BandType.PEAK
-                        else -> return null
-                    }
-                    val fc = match.groupValues[2].toFloatOrNull() ?: return null
-                    val gain = match.groupValues[3].toFloatOrNull() ?: return null
-                    val q = match.groupValues[4].toFloatOrNull() ?: return null
-                    val band = runCatching { ParamBandCodec.validate(ParamBand(fc, gain, q, type)) }.getOrNull() ?: return null
-                    bands.add(band)
-                }
-            }
-        }
-        return if (bands.isEmpty() || bands.size > DspCoeffBuilder.MAX_PARAMETRIC) null else ParsedEq(preamp, bands)
-    }
+/** Filters for both sides, and the ones a file has for the left or the right side only. */
+data class ParsedEq(val preampDb: Float, val bands: List<ParamBand>, val left: List<ParamBand> = emptyList(), val right: List<ParamBand> = emptyList()) {
+    val filterCount: Int get() = bands.size + left.size + right.size
+    val isFlat: Boolean get() = preampDb == 0f && filterCount == 0
 }
+
+enum class EqSkipReason { COMMAND, FILTER_TYPE, VALUES, RANGE, CHANNEL, LIMIT, SAMPLE_RATE, PRESET, SCOPE }
+
+/** [line] counts lines, or filters in a JSON file, and is 0 when neither applies. */
+data class SkippedEqLine(val line: Int, val text: String, val reason: EqSkipReason)
+
+/**
+ * What a file gave and what it did not. [graphicErrorDb] is how far the filters stray from a graphic curve in the file,
+ * [approximated] counts filters that only have a close relative here.
+ */
+data class EqImport(val eq: ParsedEq, val skipped: List<SkippedEqLine> = emptyList(), val graphicErrorDb: Float? = null, val approximated: Int = 0)

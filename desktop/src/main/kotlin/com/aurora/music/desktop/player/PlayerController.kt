@@ -43,6 +43,7 @@ data class PlayerUiState(
     val repeat: RepeatMode = RepeatMode.OFF,
     val expanded: Boolean = false,
     val speed: Float = 1.0f,
+    val keepPitch: Boolean = true,
     val likedIds: Set<String> = emptySet(),
     val currentIndex: Int = 0,
     val sleepTimerMinutes: Int = 0,
@@ -183,6 +184,8 @@ interface PlayerController {
     fun likedSources(): List<com.aurora.music.data.LikedSource> = emptyList()
     fun setExpanded(value: Boolean)
     fun setSpeed(value: Float)
+    // off, the pitch follows the speed like on a turntable
+    fun setKeepPitch(keep: Boolean) {}
     fun resetSpeedPitch()
     fun setSleepTimer(minutes: Int)
     fun setSleepEndOfTrack()

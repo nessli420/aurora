@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comparison_selection_hint" formatted="false">"Até 15 segundos, com a sonoridade igualada em até 0,1 dB. Menos em taxas de amostragem altas. A correção de fones toca nos dois."</string>
+    <string name="comparison_match_loudness" formatted="false">"Igualação: sonoridade com porta (ITU-R BS.1770) no mesmo trecho, em até 0,1 dB"</string>
+    <string name="comparison_match_rms" formatted="false">"Igualação: RMS estéreo no mesmo trecho, em até 0,1 dB, porque ele é baixo demais para medir a sonoridade"</string>
+    <string name="comparison_levels_loudness">"Sonoridade após a igualação: A %1$s LUFS, B %2$s LUFS, diferença %3$s dB"</string>
+    <string name="comparison_levels_rms">"RMS após a igualação: A %1$s dBFS, B %2$s dBFS, diferença %3$s dB"</string>
+</resources>

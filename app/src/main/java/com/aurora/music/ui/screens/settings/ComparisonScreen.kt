@@ -31,6 +31,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.ProcessingPresetLibrary
+import com.aurora.music.playback.compare.ComparisonLevels
+import com.aurora.music.playback.compare.ComparisonMethod
 import com.aurora.music.playback.compare.ComparisonSelection
 import com.aurora.music.ui.components.launchOrTell
 import com.aurora.music.viewmodel.ComparisonViewModel
@@ -75,12 +77,12 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                             out.appendLine(appString(R.string.text_correct_57cbf9, (result.correct)))
                             out.appendLine(appString(R.string.text_interrupted_403186, (result.interrupted)))
                             result.probability?.let { out.appendLine(appString(R.string.text_one_sided_chance_probability_56287c, (it))) }
-                            out.appendLine(appString(R.string.text_matching_stereo_rms_over_the_same_selection_within_0_1_db_b1073d))
+                            out.appendLine(appString(if (state.levels?.method == ComparisonMethod.RMS) R.string.comparison_match_rms else R.string.comparison_match_loudness))
                             out.appendLine(appString(R.string.text_output_hz_float_pcm_same_route_and_volume_e7768a, (state.rate)))
                             out.appendLine(appString(R.string.text_selection_frames_b3c1b7, (state.selectionFrames)))
                             state.levels?.let { levels ->
                                 out.appendLine(appString(R.string.text_linear_gains_a_b_0f2e4c, (levels.gainA), (levels.gainB)))
-                                out.appendLine(appString(R.string.text_measured_rms_a_b_difference_db_afeb51, (levels.rmsA), (levels.rmsB), (levels.residualDb)))
+                                out.appendLine(levels.text())
                             }
                             result.trials.forEach { trial ->
                                 out.appendLine(appString(R.string.text_trial_guess_x_e02d03, (trial.number), (if (trial.guessA) "A" else "B"), (if (trial.xIsA) "A" else "B")))
@@ -130,7 +132,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                         Text(appString(R.string.text_blind_abx_16_trials_eab67b), Modifier.weight(1f).padding(end = 12.dp))
                         Switch(checked = blind, onCheckedChange = { blind = it })
                     }
-                    Text(appString(R.string.text_up_to_15_seconds_rms_matched_within_0_1_db_shorter_at_high_sample_64e480), style = MaterialTheme.typography.bodySmall)
+                    Text(appString(R.string.comparison_selection_hint), style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = {
                         val a = library.presets.first { it.id == aId }; val b = library.presets.first { it.id == bId }
@@ -165,7 +167,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                     }
                 }
                 else item {
-                    state.levels?.let { Text(String.format(Locale.ROOT, appString(R.string.text_rms_difference_3f_db_288abf), it.residualDb)) }
+                    state.levels?.let { Text(it.text()) }
                 }
                 item { OutlinedButton(onClick = { model.stop() }, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_stop_9e2534)) } }
             }
@@ -193,4 +195,10 @@ private fun PresetComparisonChoice(label: String, selected: String, presets: Lis
             presets.forEach { preset -> DropdownMenuItem(text = { Text(preset.name) }, onClick = { onSelect(preset.id); expanded = false }) }
         }
     }
+}
+
+private fun ComparisonLevels.text(): String {
+    fun shown(value: Double) = String.format(Locale.ROOT, "%.2f", value)
+    return appString(if (method == ComparisonMethod.RMS) R.string.comparison_levels_rms else R.string.comparison_levels_loudness,
+        shown(levelA), shown(levelB), shown(residualDb))
 }

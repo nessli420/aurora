@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
@@ -276,6 +277,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     init {
         engine.visualizer = deps.visualizer
         engine.bindSettings(deps.settingsStore, scope)
+        scope.launch {
+            combine(engine.outputs, _preferredOutput, _exclusiveOutput) { outputs, chosen, exclusive -> outputs to engine.reportedDevice(chosen, exclusive) }
+                .flowOn(Dispatchers.IO).collect { (outputs, deviceId) -> rules.expect(outputs, deviceId) }
+        }
         scope.launch { deps.settingsStore.mergeFeatures.collect { mergeFeatures = it } }
         deps.listeningLevels?.let { levels -> scope.launch(Dispatchers.Default) { observeLevels(levels) } }
         scope.launch { engine.events.collect(::onEvent) }
@@ -351,6 +356,13 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             }
         }
         scope.launch { deps.settingsStore.activeEqProfile.collect { details.autoEqProfile = it } }
+        scope.launch { deps.settingsStore.pinnedCorrection.collect { details.corrected = it.playing != null } }
+        scope.launch {
+            deps.desktopSettings.keepPitch.collect { keep ->
+                _state.update { it.copy(keepPitch = keep) }
+                engine.setKeepPitch(keep)
+            }
+        }
         scope.launch {
             deps.settingsStore.processingSettings.collect {
                 details.audio = it.audio
@@ -1593,6 +1605,11 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val snapped = (Math.round(value / 0.05f) * 0.05f).coerceIn(0.5f, 2.0f)
         _state.update { it.copy(speed = snapped) }
         engine.setSpeed(snapped)
+    }
+
+    override fun setKeepPitch(keep: Boolean) {
+        Diagnostics.action { "keep pitch $keep" }
+        scope.launch { deps.desktopSettings.setKeepPitch(keep) }
     }
 
     override fun resetSpeedPitch() {

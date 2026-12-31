@@ -12,12 +12,15 @@ import com.aurora.music.playback.PcmLevelMeter
 import com.aurora.music.playback.chain.ChainFormat
 import com.aurora.music.playback.chain.DspChain
 import com.aurora.music.playback.engine.SamplePrecision
+import com.aurora.music.playback.engine.TimeStretcher
 import com.aurora.music.playback.loudness.GainPolicy
 import com.aurora.music.playback.loudness.GainTags
 import com.aurora.music.playback.loudness.gainTags
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.ceil
 
 internal const val BLOCK_FRAMES = 1024
 internal const val DECODE_FRAMES = 1024
@@ -29,10 +32,12 @@ internal val AudioTags.gainTags: GainTags get() = GainTags(trackGainDb ?: r128Tr
 // the dj's spoken lines carry the radio prefix too, but they are short files
 internal fun Song.isStation() = isRadio() && !isDjSpeech()
 
-internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val interrupt: AtomicBoolean) {
+internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val interrupt: AtomicBoolean,
+    readers: Executor = Executor { Thread(it).start() }) {
     val info: StreamInfo = decoder.info
     val tags: AudioTags = decoder.tags
     val rate: Int = info.sampleRate
+    private val ahead = ReadAhead(decoder, rate, interrupt, readers)
     private val statedMs = entry.song.durationSec * 1000L
     // a guess doesn't end a song that is known to last longer. What a podcast's feed says is no better than a guess, though
     private val guessedTooShort = info.durationGuessed && !entry.song.isPodcast() && info.durationMs < statedMs - 2_000
@@ -58,11 +63,16 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
     // a stream without a length just ends when its connection breaks, only too soon for the song. One with a length does so
     // when a part of it is refused right after it was opened
     val cutShort: Boolean get() = decoder.overHttp && !live && (!info.seekable || decodedMs < 1_000) &&
-        durationMs - decoder.positionMs > maxOf(5_000L, durationMs / 50)
+        durationMs - positionMs > maxOf(5_000L, durationMs / 50)
     // it ended on the way to the place it was meant to go to
     val fellShort: Boolean get() = decoder.overHttp && !info.seekable && startFrame < target - 2 * rate
+    // up to where its sound was taken, which lies behind what is decoded already
+    val positionMs: Long get() = ahead.positionFrames * 1000 / rate
     // how far it got since it was opened or last moved
-    val decodedMs: Long get() = (decoder.positionFrames - startFrame) * 1000 / rate
+    val decodedMs: Long get() = (ahead.positionFrames - startFrame) * 1000 / rate
+    val streamTitle: String? get() = ahead.streamTitle
+    // its first sample is in the middle of a sound
+    val startsInside: Boolean get() = startFrame > 0 || live || decoder.cutFromAlbum
     private val gainTags = entry.song.gainTags.or(tags.gainTags)
     private var leveled: Pair<GainPolicy, GainPolicy.Level>? = null
 
@@ -76,41 +86,48 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
      * False when the frame lies more than [slackMs] behind in such a stream, then only a new one gets there.
      */
     fun position(slackMs: Int = 0, wanted: () -> Long): Boolean {
-        while (places) {
+        val slack = slackMs.toLong() * rate / 1000
+        if (places) {
             target = wanted()
-            val from = decoder.positionFrames
-            if (info.seekable) {
-                if (from != target) decoder.seekToFrame(target)
-                break
-            }
-            if (target < from - slackMs.toLong() * rate / 1000) return false
-            if (target > from) decoder.seekToFrame(minOf(target, from + rate))
-            if (decoder.positionFrames == from) break
+            val from = ahead.positionFrames
+            val there = ahead.skipTo(target) || !info.seekable && target in from - slack..from
+            if (!there && (!info.seekable && target < from || !ahead.moved { goTo(slack, wanted) })) return false
         }
-        startFrame = if (info.seekable) target else decoder.positionFrames
+        startFrame = if (info.seekable) target else ahead.positionFrames
         return true
     }
 
-    fun close() = decoder.close()
+    private fun goTo(slack: Long, wanted: () -> Long): Boolean {
+        while (true) {
+            target = wanted()
+            if (info.seekable) {
+                decoder.seekToFrame(target)
+                return true
+            }
+            val from = decoder.positionFrames
+            if (target < from - slack) return false
+            if (target > from) decoder.seekToFrame(minOf(target, from + rate))
+            if (decoder.positionFrames == from) return true
+        }
+    }
+
+    fun readAhead() = ahead.start()
+
+    /** See [ReadAhead.read]. */
+    fun read(samples: DoubleArray, max: Int): Int = ahead.read(samples, max)
+
+    fun interruptIfStuck(limitNanos: Long) = ahead.interruptIfStuck(limitNanos)
+
+    fun close() = ahead.close()
 }
 
 internal class PendingStart(val track: OpenTrack, val reason: TransitionReason, val format: ChainFormat)
 
 internal class ReadWatch {
-    @Volatile private var decoder: FfmpegDecoder? = null
-    @Volatile private var since = 0L
+    // the song whose next sound is not there yet
+    @Volatile var waiting: OpenTrack? = null
 
-    fun begin(decoder: FfmpegDecoder) {
-        since = System.nanoTime()
-        this.decoder = decoder
-    }
-
-    fun end() { decoder = null }
-
-    fun interruptIfStalled(limitNanos: Long) {
-        val blocked = decoder ?: return
-        if (System.nanoTime() - since > limitNanos) blocked.interrupt()
-    }
+    fun interruptIfStalled(limitNanos: Long) { waiting?.interruptIfStuck(limitNanos) }
 }
 
 internal class FloatTap(private val meter: PcmLevelMeter) {
@@ -122,10 +139,20 @@ internal class FloatTap(private val meter: PcmLevelMeter) {
     }
 }
 
-internal class Deck(val chain: DspChain, private val watch: ReadWatch, private val policy: () -> GainPolicy) {
+/** [tempo] is how much faster songs play at the same pitch. */
+internal class Deck(val chain: DspChain, private val watch: ReadWatch, private val tempo: () -> Double = { 1.0 }, private val policy: () -> GainPolicy) {
     val out = DoubleArray(BLOCK_FRAMES * 2)
     private val decoded = DoubleArray(DECODE_FRAMES * 2)
     private val silence = DoubleArray(DECODE_FRAMES * 2)
+    private var stretcher: TimeStretcher? = null
+    private var stretcherRate = 0
+    private var stretching = false
+    private var stretched = DoubleArray(0)
+    private var stretchedCount = 0
+    private var stretchedOffset = 0
+    // what went into the stretcher, and where in its output the current song begins
+    private var stretchedIn = 0L
+    private var songAt = 0L
     private var gapLeft = 0
     private var decodedCount = 0
     private var decodedOffset = 0
@@ -157,19 +184,21 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         fill = 0
         draining = false
         resetInput()
+        prepareStretcher(track.rate)
         startLevel(track)
         trackStart = chain.latencyFrames.toLong()
         return trackStart
     }
 
     fun switchTo(track: OpenTrack, format: ChainFormat, gap: Int = 0): Long {
-        val boundary = configuredAt + ceilDiv((chain.inputFrames + gap) * format.outputRate, format.resampleRate.toLong()) + chain.latencyFrames
+        songAt = if (stretching) ceil((stretchedIn + gap) / checkNotNull(stretcher).tempo).toLong() else chain.inputFrames + gap
+        val boundary = configuredAt + ceilDiv(songAt * format.outputRate, format.resampleRate.toLong()) + chain.latencyFrames
         chain.continueWith(format)
         this.track?.close()
         this.track = track
         resetInput()
         gapLeft = gap
-        startLevel(track)
+        if (!stretching) startLevel(track)
         trackStart = boundary
         return boundary
     }
@@ -184,7 +213,8 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         track = next.track
         resetInput()
         gapLeft = gap
-        val boundary = produced + ceilDiv(gap.toLong() * next.format.outputRate, next.format.resampleRate.toLong()) + chain.latencyFrames
+        prepareStretcher(next.track.rate)
+        val boundary = produced + outputFrames(gap.toLong()) + chain.latencyFrames
         startLevel(next.track)
         trackStart = boundary
         return boundary
@@ -192,7 +222,8 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
 
     fun endInput() {
         if (draining) return
-        chain.queueEndOfStream()
+        // what is still being stretched goes through the chain before its end
+        if (stretching) checkNotNull(stretcher).finish() else chain.queueEndOfStream()
         draining = true
     }
 
@@ -207,6 +238,11 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
                 continue
             }
             val track = track ?: break
+            if (stretching) {
+                if (!stretch(track)) break
+                progress = true
+                continue
+            }
             if (draining || decoderEnded) break
             // gapless off: silence runs through the chain so tails ring out before the next track
             if (gapLeft > 0) {
@@ -227,9 +263,65 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         return progress
     }
 
+    // the same as in fill, with the sound going through the stretcher first
+    private fun stretch(track: OpenTrack): Boolean {
+        val stretcher = checkNotNull(stretcher)
+        if (stretchedOffset == stretchedCount) {
+            stretchedOffset = 0
+            stretchedCount = stretcher.step(stretched, 0)
+        }
+        if (stretchedCount > 0) {
+            var count = stretchedCount - stretchedOffset
+            val before = songAt - chain.inputFrames
+            if (before > 0) count = minOf(count.toLong(), before).toInt()
+            else if (before == 0L) startLevel(track)
+            else chain.engine.inputGain = track.level(policy()).linear
+            val accepted = chain.queueInput(stretched, stretchedOffset, count)
+            stretchedOffset += accepted
+            return accepted > 0
+        }
+        if (draining) {
+            chain.queueEndOfStream()
+            stretching = false
+            return true
+        }
+        if (gapLeft > 0) {
+            val count = minOf(gapLeft, DECODE_FRAMES)
+            stretcher.push(silence, count)
+            stretchedIn += count
+            gapLeft -= count
+            return true
+        }
+        if (decoderEnded || !read(track)) return false
+        stretcher.push(decoded, decodedCount)
+        stretchedIn += decodedCount
+        trackFed += decodedCount
+        decodedOffset = decodedCount
+        return true
+    }
+
+    private fun prepareStretcher(rate: Int) {
+        val wanted = tempo()
+        stretching = wanted != 1.0
+        stretchedCount = 0
+        stretchedOffset = 0
+        stretchedIn = 0
+        songAt = 0
+        if (!stretching) return
+        if (stretcherRate != rate) {
+            stretcher = TimeStretcher(rate).also { stretched = DoubleArray(it.hopFrames * 2) }
+            stretcherRate = rate
+        }
+        checkNotNull(stretcher).run {
+            reset()
+            tempo = wanted
+        }
+    }
+
     fun outputFrames(sourceFrames: Long): Long {
         val format = chain.format ?: return 0
-        return ceilDiv(sourceFrames * format.outputRate, format.resampleRate.toLong())
+        val frames = if (stretching) ceil(sourceFrames / checkNotNull(stretcher).tempo).toLong() else sourceFrames
+        return ceilDiv(frames * format.outputRate, format.resampleRate.toLong())
     }
 
     fun consume(frames: Int) {
@@ -259,15 +351,16 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
     }
 
     private fun read(track: OpenTrack): Boolean {
-        watch.begin(track.decoder)
         val count = try {
-            track.decoder.read(decoded, DECODE_FRAMES)
+            track.read(decoded, DECODE_FRAMES)
         } catch (e: Exception) {
             failure = e
             -1
-        } finally {
-            watch.end()
         }
+        // the song goes on, but its next sound is not decoded yet
+        val starving = count == 0
+        watch.waiting = if (starving) track else null
+        if (starving) return false
         if (count < 0) {
             decoderEnded = true
             return false
@@ -286,6 +379,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         decodedCount = 0
         decodedOffset = 0
         decoderEnded = false
+        watch.waiting = null
         trackFed = 0
         failure = null
     }

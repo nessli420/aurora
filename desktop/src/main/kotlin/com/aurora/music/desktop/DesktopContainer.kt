@@ -32,6 +32,7 @@ import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.SmartPlaylistEngine
 import com.aurora.music.data.SourceLocalizer
 import com.aurora.music.data.SquigEqRepository
+import com.aurora.music.data.AutoEqRepository
 import com.aurora.music.data.accountKey
 import com.aurora.music.data.keepingOldValues
 import com.aurora.music.data.artwork.ArtworkRepository
@@ -303,6 +304,7 @@ class DesktopContainer(
 
     private val squigBase = settingsStore.squigBaseUrl.stateIn(scope, SharingStarted.Eagerly, DEFAULT_SQUIG_BASE)
     private val squigTarget = settingsStore.squigTarget.stateIn(scope, SharingStarted.Eagerly, DEFAULT_SQUIG_TARGET)
+    val autoEq by lazy { AutoEqRepository(http) }
     val squigEq by lazy { SquigEqRepository(SquigClient(http), baseProvider = { squigBase.value }, targetProvider = { squigTarget.value }) }
 
     @Volatile private var maxBitrate: Int = 0

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Bit düzeyinde birebir Android çıkışı"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"Şarkıları dosyanın örnekleme hızı ve bit derinliğiyle, değiştirmeden DAC\'a gönderir. Ekolayzer, efektler, ReplayGain, çapraz geçiş, hız ve oynatıcı sesi devre dışı kalır. Ses tuşları işe yaramayabilir, bu yüzden önce DAC\'ın sesini kısın. Bu çıkışın kabul etmediği dosyalar normal yoldan çalar. Özel USB çıkışı bunun yerini alır."</string>
+</resources>

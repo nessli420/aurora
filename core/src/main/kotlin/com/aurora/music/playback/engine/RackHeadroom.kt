@@ -16,12 +16,15 @@ data class RackHeadroom(val sampleRate: Int, val estimatedBoostDb: Double, val a
 }
 
 object RackHeadroomAnalyzer {
-    fun analyze(rack: ProcessingRack, rate: Int, impulse: ImpulseResponse?, impulseMap: Map<String, ImpulseResponse> = emptyMap()): RackHeadroom {
+    fun analyze(rack: ProcessingRack, rate: Int, impulse: ImpulseResponse?, impulseMap: Map<String, ImpulseResponse> = emptyMap(),
+        // stages in front of all inputs of the rack
+        front: List<ProcessingRackNode> = emptyList()): RackHeadroom {
         require(rate in 8_000..768_000)
         if (rack.usesGraph() || rack.nodes.any { it.kind in listOf(RackNodeKind.UTILITY, RackNodeKind.DYNAMIC_EQ, RackNodeKind.MULTIBAND, RackNodeKind.LOUDNESS, RackNodeKind.DYNAMICS, RackNodeKind.TONE, RackNodeKind.SPACE, RackNodeKind.MODULATION) || it.impulseId != null }) {
-            return graphBound(rack, rate, impulse, impulseMap)
+            val boost = if (front.isEmpty()) 0.0 else analyze(ProcessingRack(nodes = front, autoHeadroom = false), rate, null).estimatedBoostDb
+            return graphBound(rack, rate, impulse, impulseMap, boost)
         }
-        val active = rack.nodes.filter { !it.bypass && it.wet > 0f }
+        val active = (front + rack.nodes).filter { !it.bypass && it.wet > 0f }
         val prepared = active.map { node ->
             val eq = when (node.kind) {
                 RackNodeKind.EQ, RackNodeKind.LEGACY_DSP -> ProductionEqCoefficients.build(node.audio, rate)
@@ -103,8 +106,9 @@ object RackHeadroomAnalyzer {
             nonlinear, fir != null)
     }
 
-    private fun graphBound(rack: ProcessingRack, rate: Int, shared: ImpulseResponse?, impulses: Map<String, ImpulseResponse>): RackHeadroom {
-        val gains = mutableMapOf(RackInput.INPUT to 0.0)
+    private fun graphBound(rack: ProcessingRack, rate: Int, shared: ImpulseResponse?, impulses: Map<String, ImpulseResponse>,
+        frontBoostDb: Double): RackHeadroom {
+        val gains = mutableMapOf(RackInput.INPUT to frontBoostDb * ln(10.0) / 20)
         fun sum(inputs: List<RackInput>): Double {
             val logs = inputs.map { checkNotNull(gains[it.source]) + it.gainDb * ln(10.0) / 20 + if (it.channel == RackChannel.DECODE_MS) ln(2.0) else 0.0 }
             val maximum = logs.max()

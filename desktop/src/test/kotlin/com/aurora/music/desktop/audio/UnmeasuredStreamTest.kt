@@ -26,7 +26,7 @@ class UnmeasuredStreamTest {
 
     @After fun tearDown() = engines.forEach { it.close() }
 
-    private fun engine(backend: FakeBackend) = DesktopPlaybackEngine(backend, random = Random(11)).also { engines += it }
+    private fun engine(backend: FakeBackend) = DesktopPlaybackEngine(backend, random = Random(11), times = ABRUPT).also { engines += it }
 
     private fun song(server: RawServer, seconds: Int) = Song("t", "Transcoded", "Artist", "Album", "", seconds, streamUrl = "${server.base}/stream.wav")
 

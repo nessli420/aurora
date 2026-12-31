@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Bit-perfecte Android-uitvoer"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"Stuurt nummers ongewijzigd naar de DAC, met de samplefrequentie en bitdiepte van het bestand. Equalizer, effecten, ReplayGain, crossfade, snelheid en spelervolume worden overgeslagen. De volumetoetsen doen mogelijk niets, dus zet eerst de DAC zachter. Bestanden die deze uitvoer niet aankan, spelen op de normale manier. Exclusieve USB-uitvoer vervangt dit."</string>
+</resources>

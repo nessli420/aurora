@@ -5,11 +5,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OutputRatePolicyTest {
-    @Test fun policyRoundTripIsStrictAndMissingPreferenceUsesFollowSource() {
+    @Test fun policyRoundTripIsStrictAndAMissingPreferenceFollowsTheSourceWithDither() {
         val policy = OutputRatePolicy(OutputRateMode.FIXED, 96_000, false, 192_000, true)
         val json = OutputRatePolicyCodec.encode(policy)
         assertEquals(policy, OutputRatePolicyCodec.decode(json).getOrThrow())
-        assertEquals(OutputRatePolicy(), OutputRatePolicyCodec.decode(null).getOrThrow())
+        assertEquals(OutputRatePolicy(tpdfDither = true), OutputRatePolicyCodec.decode(null).getOrThrow())
+        val off = OutputRatePolicy(tpdfDither = false)
+        assertEquals("switched off stays off", off, OutputRatePolicyCodec.decode(OutputRatePolicyCodec.encode(off)).getOrThrow())
         for (bad in listOf(json + "{}", json.replace("96000", "96000.5"), json.replace("\"schemaVersion\":2", "\"schemaVersion\":2,\"schemaVersion\":2"),
             json.replace("\"tpdfDither\":true", "\"tpdfDither\":\"true\""), json.replace("\"mode\":\"FIXED\"", "\"mode\":null"))) {
             assertTrue(bad, OutputRatePolicyCodec.decode(bad).isFailure)

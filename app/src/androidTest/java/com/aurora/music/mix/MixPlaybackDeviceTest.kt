@@ -243,7 +243,7 @@ class MixPlaybackDeviceTest {
                     assertTrue(track.getTimestamp(heard))
                     val begin = (CueClip.of(clip.song.streamUrl)?.startMs ?: 0) / 1000.0
                     val planned = clip.startSec + ((deck.part("sink") as DeckSink).firstSec!! - begin - clip.cueInSec) / clip.speed
-                    heard.nanoTime / 1e6 - heard.framePosition * 1000.0 / track.sampleRate - planned * 1000
+                    heard.nanoTime / 1e6 - heard.framePosition * 1000.0 / track.sampleRate / clip.speed - planned * 1000
                 }
                 newer - older
             }

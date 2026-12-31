@@ -7,73 +7,12 @@ import com.aurora.music.mix.MixClip
 import com.aurora.music.playback.engine.BandlimitedResampler
 import com.aurora.music.playback.engine.BiquadCoefficients
 import com.aurora.music.playback.engine.PrecisionDspCoeffBuilder
+import com.aurora.music.playback.engine.TimeStretcher
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import kotlin.math.sqrt
-
-// waveform-similarity overlap-add: segments are taken from the input at the tempo's pace, each nudged within a small
-// window to line up with where the previous one left off, then crossfaded, so tempo changes without changing pitch
-internal class TimeStretcher(rate: Int) {
-    private val hop = (rate * 0.030).roundToInt().coerceAtLeast(64)
-    private val overlap = (rate * 0.010).roundToInt().coerceAtLeast(16)
-    private val window = (rate * 0.012).roundToInt().coerceAtLeast(8)
-    private var input = DoubleArray(rate * 2)
-    private var inputFrames = 0
-    private var position = 0.0
-    private var pending: DoubleArray? = null
-    var tempo = 1.0
-
-    fun needs(): Int = (position.toInt() + window * 2 + hop + overlap + 1 - inputFrames).coerceAtLeast(0)
-
-    fun push(samples: DoubleArray, frames: Int) {
-        if ((inputFrames + frames) * 2 > input.size) input = input.copyOf(max(input.size * 2, (inputFrames + frames) * 2))
-        samples.copyInto(input, inputFrames * 2, 0, frames * 2)
-        inputFrames += frames
-    }
-
-    // appends up to one hop of stretched audio to out, returning the frames written, or zero when more input is needed
-    fun step(out: DoubleArray, offset: Int): Int {
-        if (needs() > 0) return 0
-        val nominal = position.toInt().coerceAtLeast(window)
-        val previous = pending
-        var best = nominal
-        if (previous != null) {
-            var bestScore = Double.NEGATIVE_INFINITY
-            for (candidate in nominal - window..nominal + window) {
-                var dot = 0.0; var energy = 0.0
-                for (i in 0 until overlap * 2) {
-                    val v = input[candidate * 2 + i]
-                    dot += v * previous[i]; energy += v * v
-                }
-                val score = dot / sqrt(energy + 1e-12)
-                if (score > bestScore) { bestScore = score; best = candidate }
-            }
-        }
-        for (frame in 0 until hop) for (channel in 0..1) {
-            val value = input[(best + frame) * 2 + channel]
-            out[(offset + frame) * 2 + channel] = if (previous != null && frame < overlap) {
-                val fade = (frame + 0.5) / overlap
-                previous[frame * 2 + channel] * (1 - fade) + value * fade
-            } else value
-        }
-        pending = input.copyOfRange((best + hop) * 2, (best + hop + overlap) * 2)
-        position += hop * tempo
-        val drop = (min(position.toInt(), best) - window).coerceAtLeast(0)
-        if (drop > hop * 4) {
-            input.copyInto(input, 0, drop * 2, inputFrames * 2)
-            inputFrames -= drop
-            position -= drop
-        }
-        return hop
-    }
-
-    val hopFrames: Int get() = hop
-}
 
 // catmull-rom interpolation at an arbitrary ratio, for the pitch half of a speed and pitch change
 internal class CubicResampler {
@@ -134,6 +73,8 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: F
     private var decoded = 0
     private var queued = 0
     private var sourceFrames = 0L
+    /** its source has ended for good, so a later cue-out needs a new deck. */
+    var spent = false; private set
     private val endFrame: Long get() = (clip.cueOutSec * rate).toLong()
     private val bass = Biquad(BiquadCoefficients.IDENTITY)
     private val mid = Biquad(BiquadCoefficients.IDENTITY)
@@ -187,7 +128,7 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: F
             if (queued == decoded) {
                 queued = 0
                 decoded = decode(BLOCK).coerceAtLeast(0)
-                if (decoded == 0) { resampler.queueEndOfInput(); continue }
+                if (decoded == 0) { resampler.queueEndOfInput(); spent = true; continue }
             }
             queued += resampler.queueInput(block, queued, decoded - queued)
         }
@@ -207,9 +148,9 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: F
             if (produced >= frames) break
             val made = stretcher.step(stretched, 0)
             if (made > 0) { cubic.push(stretched, made); continue }
+            if (stretcher.isEnded) break
             val count = read(source, 0, BLOCK)
-            if (count < 0) break
-            stretcher.push(source, count)
+            if (count < 0) { stretcher.finish(); spent = true } else stretcher.push(source, count)
         }
         for (i in produced until frames) { out[i * 2] = 0.0; out[i * 2 + 1] = 0.0 }
         for (i in 0 until produced) {

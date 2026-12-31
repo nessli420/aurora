@@ -58,6 +58,16 @@ class SettingsStoreFlowsTest {
         assertEquals(listOf("query"), store.recentSearches.first())
     }
 
+    @Test fun hiResAndDitherAreOnUntilSomebodySwitchesThemOff() = runBlocking {
+        val fresh = store.playbackPrefs.first()
+        assertEquals(listOf(true, true, false), listOf(fresh.preferHighRes, fresh.outputRatePolicy.tpdfDither, fresh.androidBitPerfect))
+        store.setPreferHighRes(false)
+        store.updateOutputRatePolicy { it.copy(tpdfDither = false) }.getOrThrow()
+        store.setAndroidBitPerfect(true)
+        val chosen = store.playbackPrefs.first()
+        assertEquals(listOf(false, false, true), listOf(chosen.preferHighRes, chosen.outputRatePolicy.tpdfDither, chosen.androidBitPerfect))
+    }
+
     @Test fun pageLayoutDefaultsToClassicAndClampsUnknownValues() = runBlocking {
         assertEquals(PageLayout.CLASSIC, store.uiPrefs.first().pageLayout)
         store.setPageLayout(PageLayout.SPOTLIGHT)

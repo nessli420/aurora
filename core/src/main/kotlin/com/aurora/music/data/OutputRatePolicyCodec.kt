@@ -9,6 +9,8 @@ import java.io.StringReader
 
 object OutputRatePolicyCodec {
     const val PREFERENCE_KEY = "output_rate_policy_v1"
+    /** what applies until somebody chooses. */
+    val DEFAULT = OutputRatePolicy(tpdfDither = true)
     val RATES = listOf(44_100, 48_000, 88_200, 96_000, 176_400, 192_000, 352_800, 384_000)
     fun validate(policy: OutputRatePolicy): OutputRatePolicy {
         require(policy.fixedRate in RATES && policy.maximumRate in RATES) { "Choose a supported output rate." }
@@ -20,7 +22,7 @@ object OutputRatePolicyCodec {
         "tpdfDither" to policy.tpdfDither, "noiseShaping" to (policy.noiseShaping == true)))
 
     fun decode(json: String?): Result<OutputRatePolicy> = runCatching {
-        if (json == null) return@runCatching OutputRatePolicy()
+        if (json == null) return@runCatching DEFAULT
         require(json.length <= 2048) { "Output policy is too large." }
         JsonReader(StringReader(json)).use { reader ->
             reader.isLenient = false

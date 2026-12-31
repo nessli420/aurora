@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Uscita Android bit-perfect"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"Invia i brani al DAC senza modifiche, con la frequenza e la profondità di bit del file. Equalizzatore, effetti, ReplayGain, dissolvenza incrociata, velocità e volume del lettore vengono esclusi. I tasti del volume potrebbero non avere effetto, quindi abbassa prima il volume del DAC. I file che questa uscita non accetta passano per la via normale. L\'uscita USB esclusiva sostituisce questa opzione."</string>
+</resources>

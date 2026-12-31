@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_bit_perfect" formatted="false">"Output Android bit-perfect"</string>
+    <string name="android_bit_perfect_detail" formatted="false">"Mengirim lagu ke DAC tanpa perubahan, dengan laju sampel dan kedalaman bit berkas. Equalizer, efek, ReplayGain, crossfade, kecepatan, dan volume pemutar dilewati. Tombol volume mungkin tidak berfungsi, jadi kecilkan DAC terlebih dahulu. Berkas yang tidak diterima output ini diputar lewat jalur biasa. Output USB eksklusif menggantikan opsi ini."</string>
+</resources>

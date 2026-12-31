@@ -106,6 +106,76 @@ class GaplessAudioSinkTest {
         }
     }
 
+    @Test fun surroundIsFoldedUnlessTheOutputTakesIt() {
+        var room = false
+        val formats = mutableListOf<Format>()
+        val samples = mutableListOf<Double>()
+        val told = mutableListOf<Pair<Int, Boolean>>()
+        val gains = mutableListOf<Double>()
+        val output = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, arguments ->
+            when (method.name) {
+                "configure" -> { formats += arguments[0] as Format; samples.clear(); null }
+                "handleBuffer" -> {
+                    val input = arguments[0] as ByteBuffer
+                    while (input.hasRemaining()) samples += if (formats.last().pcmEncoding == C.ENCODING_PCM_FLOAT) input.float.toDouble() else input.short / 32_768.0
+                    true
+                }
+                "getFormatSupport" -> if ((arguments[0] as Format).channelCount == 2) 2 else 0
+                else -> if (method.returnType == java.lang.Boolean.TYPE) false else null
+            }
+        } as AudioSink
+        val levels = StreamLevels { GainPolicy(GainPolicy.TRACK) }.apply { start(0) { GainTags(-6.0206f) } }
+        val sink = GaplessAudioSink(output, { 0 }, levels = levels, keepsSurround = { room },
+            onSource = { format, _, downmix -> told += format.channelCount to (downmix != null) }) { gain, _ -> gains += gain }
+        val surround = format(48_000).buildUpon().setChannelCount(6).build()
+        assertEquals(AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY, sink.getFormatSupport(surround))
+        // only the centre and the bass sound
+        fun block() = ByteBuffer.allocateDirect(4_800 * 12).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .apply { repeat(4_800) { frame -> putShort(frame * 12 + 4, 16_384); putShort(frame * 12 + 6, 30_000) } }
+        sink.configure(surround, 0, null)
+        sink.feed(block(), 0)
+        assertEquals(2, formats.last().channelCount)
+        assertEquals(C.ENCODING_PCM_FLOAT, formats.last().pcmEncoding)
+        assertEquals("the processors behind it apply the level", listOf(.5), gains.map { Math.round(it * 1_000) / 1_000.0 })
+        assertTrue(samples.isNotEmpty() && samples.all { kotlin.math.abs(it - .5 * .7071 / 2.4142) < 1e-4 })
+        room = true
+        sink.feed(block(), 100_000)
+        assertEquals(6, formats.last().channelCount)
+        assertEquals("nothing behind it does that for six channels", .25, samples[2], 1e-3)
+        assertEquals(listOf(6 to true, 6 to false), told)
+    }
+
+    @Test fun aJoinTellsTheDepthOfTheNextFileWithoutANewFormat() {
+        var counts = false
+        val told = mutableListOf<Int>()
+        var configured = 0
+        val output = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, arguments ->
+            when (method.name) {
+                "configure" -> { configured++; null }
+                "handleBuffer" -> { val input = arguments[0] as ByteBuffer; input.position(input.limit()); true }
+                else -> if (method.returnType == java.lang.Boolean.TYPE) false else null
+            }
+        } as AudioSink
+        val sink = GaplessAudioSink(output, { 0 }, depthCounts = { counts }, onSource = { _, encoding, _ -> told += encoding })
+        val float = format(48_000).buildUpon().setPcmEncoding(C.ENCODING_PCM_FLOAT).build()
+        fun song(depth: Int, startUs: Long) {
+            sink.handleDiscontinuity()
+            sink.fileEncoding = depth
+            sink.configure(float, 0, null)
+            sink.feed(ByteBuffer.allocateDirect(4_800 * 8), startUs)
+        }
+        song(C.ENCODING_PCM_16BIT, 0)
+        song(C.ENCODING_PCM_24BIT, 100_000)
+        song(C.ENCODING_PCM_24BIT, 200_000)
+        assertEquals(listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_24BIT), told)
+        assertEquals(1, configured)
+        counts = true
+        song(C.ENCODING_PCM_24BIT, 300_000)
+        assertEquals("the depth it was told is the one that counts from now on", 1, configured)
+        song(C.ENCODING_PCM_16BIT, 400_000)
+        assertEquals(2, configured)
+    }
+
     @Test fun aSeekFindsTheSongAgainAndUnknownOnesPlayAsTheyAre() {
         val levels = StreamLevels { GainPolicy(GainPolicy.TRACK) }
         assertNull(levels.at(5))

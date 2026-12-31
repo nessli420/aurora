@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_exclusive" formatted="false">"Gdy działa korekcja, wyjście wyłączne nie jest bit-perfect."</string>
+</resources>

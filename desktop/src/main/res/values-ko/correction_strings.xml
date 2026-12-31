@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_exclusive" formatted="false">"보정이 재생되는 동안에는 독점 출력이 비트 퍼펙트가 아닙니다."</string>
+</resources>

@@ -37,8 +37,10 @@ import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
 import com.aurora.music.playback.engine.OutputDitherMode
+import com.aurora.music.playback.engine.OverlapGuard
 import com.aurora.music.playback.engine.PcmEncoding
 import com.aurora.music.playback.engine.RackNodeMeter
+import com.aurora.music.playback.engine.SamplePrecision
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -74,6 +76,9 @@ class DesktopPlaybackEngine(
     private val mutableOutputs = MutableStateFlow<List<AudioDevice>>(emptyList())
     override val outputs: StateFlow<List<AudioDevice>> = mutableOutputs.asStateFlow()
     override val exclusiveAvailable: Boolean get() = backend.exclusiveAvailable
+    override fun reportedDevice(deviceId: String?, exclusive: Boolean): String? = outputs.value.let { found ->
+        backend.reportedId(deviceId?.takeIf { id -> found.any { it.id == id } }, exclusive, found)
+    }
     // the spectrum is work for every sample, so it waits until somebody looks
     override val beforeMeter = PcmLevelMeter().apply { spectrumEnabled = false }
     override val afterMeter = PcmLevelMeter().apply { spectrumEnabled = false }
@@ -85,7 +90,7 @@ class DesktopPlaybackEngine(
     private val watch = ReadWatch()
     private val outputWatch = OutputWatch(config.silentOutputMs * 1_000_000)
     private val chains = List(2) { DspChain() }
-    private val decks = Array(2) { Deck(chains[it], watch) { this.config.replayGain } }
+    private val decks = Array(2) { Deck(chains[it], watch, { if (keepPitch) speed else 1.0 }) { this.config.replayGain } }
     private val beforeTap = FloatTap(beforeMeter)
     private val encoder = PcmOutputEncoder()
     private val negotiator = OutputNegotiator(backend)
@@ -119,6 +124,7 @@ class DesktopPlaybackEngine(
     private var phase = EnginePhase.IDLE
     private var error: PlaybackFailure? = null
     private var speed = 1.0
+    private var keepPitch = false
     @Volatile private var requestedDevice: String? = null
     private var exclusive = false
     @Volatile private var sharedBriefly = false
@@ -148,6 +154,13 @@ class DesktopPlaybackEngine(
     private var prepared: Prefetch? = null
     private var pendingReopen: PendingStart? = null
     private var streamFrames = 0L
+    // an exclusive device was just opened, and its silence, sound and fade-in begin at these frames of the stream
+    private var settles = false
+    private var silenceLeft = 0L
+    private var soundFrom = 0L
+    private var rampFrom = -1L
+    private var starvedSince = 0L
+    private var guard: OverlapGuard? = null
     private var pendingOffset = 0
     private var pendingLength = 0
     private var lastStatus: OutputStatus? = null
@@ -155,6 +168,7 @@ class DesktopPlaybackEngine(
     private var silentOutputs = 0
     private var dropouts: Long? = null
     private var seenUnderruns = 0L
+    private var realtimeRefused = false
     private var lastHeard = 0L
     private var lastPositionMs = 0L
     private var contentEnded = false
@@ -330,12 +344,7 @@ class DesktopPlaybackEngine(
     override fun pause() = post {
         pauseInternal()
         // some drivers never ask for data again when a stopped exclusive stream restarts, so resume like a seek
-        if (output?.exclusive == true) {
-            val now = System.nanoTime()
-            refreshStatus(now)
-            heard(now)
-            restartAtHeard()
-        }
+        if (output?.exclusive == true) restartAtHeard()
         publish()
     }
 
@@ -361,6 +370,12 @@ class DesktopPlaybackEngine(
         if (value == this.speed) return@post
         this.speed = value
         if (primary != null) restartAtHeard() else publish()
+    }
+
+    override fun setKeepPitch(keep: Boolean) = post {
+        if (keep == keepPitch) return@post
+        keepPitch = keep
+        if (primary != null && speed != 1.0) restartAtHeard() else publish()
     }
 
     override val volume: Float get() = hardwareVolume.gain.toFloat()
@@ -450,7 +465,6 @@ class DesktopPlaybackEngine(
     override fun close() {
         if (closed) return
         closed = true
-        watch.interruptIfStalled(0)
         audioThread?.let {
             LockSupport.unpark(it)
             it.join(2_000)
@@ -556,6 +570,7 @@ class DesktopPlaybackEngine(
     }
 
     private fun restartAtHeard() {
+        quieten()
         val entry = heardMarker?.entry ?: return publish()
         val index = queue.indexOf(entry.uid)
         if (index < 0 || phase == EnginePhase.ENDED || phase == EnginePhase.IDLE && load == null && primary == null) return publish()
@@ -655,9 +670,16 @@ class DesktopPlaybackEngine(
     }
 
     private fun resetStream() {
+        // the dac's silence was cut short, so the next start plays it again
+        if (output != null && lastHeard < soundFrom) settles = true
         output?.let { runCatching { it.flush() } }
         running = false
         streamFrames = 0
+        soundFrom = 0
+        silenceLeft = 0
+        rampFrom = -1
+        starvedSince = 0
+        guard = null
         pendingOffset = 0
         pendingLength = 0
         lastHeard = 0
@@ -683,8 +705,7 @@ class DesktopPlaybackEngine(
     private fun cancelLoad() {
         val request = load ?: return
         load = null
-        request.interrupt.set(true)
-        request.track?.interrupt?.set(true)
+        request.cancel()
     }
 
     private fun submit(request: Load) {
@@ -707,18 +728,21 @@ class DesktopPlaybackEngine(
             try {
                 // what was decoded but not heard yet is not worth a new stream
                 val slack = if (request.goesOn) UNHEARD_MS else 0
-                if (reuse.position(slack) { frameOf(request.positionMs, reuse.rate) }) return reuse
+                if (reuse.position(slack) { frameOf(request.positionMs, reuse.rate) }) {
+                    reuse.readAhead()
+                    return reuse
+                }
             } catch (_: DecoderException) {
             }
             reuse.close()
         }
         while (true) {
-            if (request.interrupt.get()) throw DecoderInterruptedException()
-            val track = open(request.entry, request.interrupt)
+            val track = open(request.entry, request.renewed())
             try {
                 if (track.position { frameOf(request.positionMs, track.rate) }) {
                     // the song played there before, so this time the connection broke on the way
                     if (request.goesOn && track.fellShort) throw StreamCutException("The stream broke off")
+                    track.readAhead()
                     return track
                 }
             } catch (e: Exception) {
@@ -732,7 +756,7 @@ class DesktopPlaybackEngine(
     private fun open(entry: QueueEntry, interrupt: AtomicBoolean): OpenTrack {
         val stream = resolver.resolve(entry.song)
         val http = HttpOptions(stream.headers, stream.userAgent, patient = false, live = entry.song.isStation())
-        return OpenTrack(entry, FfmpegDecoder.open(stream.url, http, interrupt), interrupt)
+        return OpenTrack(entry, FfmpegDecoder.open(stream.url, http, interrupt), interrupt, loader)
     }
 
     private fun onLoaded(request: Load, online: Boolean, result: Result<OpenTrack>) {
@@ -793,7 +817,7 @@ class DesktopPlaybackEngine(
         for (deck in decks) deck.release()
         crossfade = null
         fading = null
-        if (!ensureOutput(track.rate)) {
+        if (!ensureOutput(track)) {
             if (heldSince == 0L) return track.close()
             held = Held(track, reason, System.nanoTime() + OPEN_AGAIN_NANOS)
             phase = EnginePhase.BUFFERING
@@ -808,20 +832,26 @@ class DesktopPlaybackEngine(
         val deck = decks[0]
         setPrimary(deck)
         deck.tap = beforeTap
-        val latency = deck.start(track, format, 0)
+        if (settles) {
+            settles = false
+            soundFrom = outputRate().toLong() * times.settleMs / 1000
+            silenceLeft = soundFrom
+        }
+        val latency = deck.start(track, format, soundFrom)
+        if (track.startsInside && times.rampMs > 0) rampFrom = soundFrom + latency
         decks[1].chain.configure(format)
         addMarker(deck, latency, track, reason)
         phase = EnginePhase.READY
         publish()
     }
 
-    private fun ensureOutput(sourceRate: Int): Boolean {
+    private fun ensureOutput(track: OpenTrack): Boolean {
         val deviceId = activeDeviceId()
-        val wanted = try { negotiate(deviceId, sourceRate) } catch (e: Exception) { negotiator.shared(deviceId, e.message) }
+        val wanted = try { negotiate(deviceId, track) } catch (e: Exception) { negotiator.shared(deviceId, e.message) }
         val current = output
-        if (current != null && openedFor == deviceId && openedBufferMs == config.bufferMs && current.exclusive == wanted.exclusive &&
-            current.sampleRate == wanted.sampleRate && current.encoding == wanted.encoding) {
-            negotiated = wanted
+        if (current != null && openedFor == deviceId && openedBufferMs == config.bufferMs && fits(current, wanted) &&
+            current.encoding.validBits >= wanted.encoding.validBits) {
+            negotiated = wanted.copy(encoding = current.encoding)
             return true
         }
         // no other program is heard on an exclusive device, so it is only taken once there is something to play
@@ -830,7 +860,7 @@ class DesktopPlaybackEngine(
             negotiated = wanted
             return true
         }
-        return openOutput(wanted, deviceId, sourceRate)
+        return openOutput(wanted, deviceId, track)
     }
 
     private fun openAgain(now: Long) {
@@ -857,19 +887,22 @@ class DesktopPlaybackEngine(
         publish()
     }
 
-    private fun negotiate(deviceId: String?, sourceRate: Int): NegotiatedOutput {
+    private fun negotiate(deviceId: String?, track: OpenTrack): NegotiatedOutput {
         val blocked = exclusiveBlocked
         return if (exclusive && blocked != null) negotiator.shared(deviceId, blocked)
-        else negotiator.negotiate(deviceId, exclusive, sourceRate, config.outputRatePolicy)
+        else negotiator.negotiate(deviceId, exclusive, track.rate, config.outputRatePolicy, deep = track.precision == SamplePrecision.PCM_SIGNED_32)
     }
 
     private fun compatibleOutput(track: OpenTrack): Boolean {
         val current = output ?: return false
-        val wanted = try { negotiate(activeDeviceId(), track.rate) } catch (e: Exception) { return false }
-        return current.exclusive == wanted.exclusive && current.sampleRate == wanted.sampleRate && current.encoding == wanted.encoding
+        return fits(current, try { negotiate(activeDeviceId(), track) } catch (e: Exception) { return false })
     }
 
-    private fun openOutput(wanted: NegotiatedOutput, deviceId: String?, sourceRate: Int): Boolean {
+    // an exclusive stream stays for a song of another depth, opening it again would cost a gap
+    private fun fits(current: AudioOutput, wanted: NegotiatedOutput) = current.exclusive == wanted.exclusive &&
+        current.sampleRate == wanted.sampleRate && (current.exclusive || current.encoding == wanted.encoding)
+
+    private fun openOutput(wanted: NegotiatedOutput, deviceId: String?, track: OpenTrack): Boolean {
         closeOutput()
         var chosen = wanted
         val bufferMs = config.bufferMs
@@ -886,7 +919,7 @@ class DesktopPlaybackEngine(
             if (!wanted.exclusive) return outputMissing(e, wanted)
             // while another program had the device its formats were only a guess
             negotiator.forget(deviceId)
-            val other = runCatching { negotiate(deviceId, sourceRate) }.getOrNull()
+            val other = runCatching { negotiate(deviceId, track) }.getOrNull()
                 ?.takeIf { it.exclusive && (it.sampleRate != wanted.sampleRate || it.encoding != wanted.encoding) }
             val second = other?.let { runCatching { open(it) }.getOrNull() }
             if (other != null && second != null) {
@@ -907,6 +940,7 @@ class DesktopPlaybackEngine(
         chosen.fallbackReason?.takeIf { it != lastFallback }?.let { emit(EngineEvent.OutputFallback(it)) }
         lastFallback = chosen.fallbackReason
         output = opened
+        settles = chosen.exclusive
         negotiated = chosen
         if (opened.sampleRate != chosen.sampleRate || opened.encoding != chosen.encoding) {
             // a device that was in use can't say what it takes, and then opens in the format that is closest to the one asked for
@@ -977,9 +1011,11 @@ class DesktopPlaybackEngine(
     }
 
     private fun closeOutput() {
+        quieten()
         output?.let { runCatching { it.close() } }
         output = null
         negotiated = null
+        settles = false
         running = false
         lastStatus = null
     }
@@ -1011,11 +1047,25 @@ class DesktopPlaybackEngine(
         master.cancelWake()
         master.endSleep()
         sleepPauseAt = -1
-        if (running) {
-            output?.let { runCatching { it.pause() } }
-            running = false
-            lastStatus = null
-        }
+        quieten()
+    }
+
+    // the device plays on for a moment until it is silent, and that counts as heard
+    private fun quieten() {
+        val current = output ?: return
+        if (!running) return
+        runCatching { current.pause() }
+        running = false
+        statusAt = System.nanoTime()
+        lastStatus = runCatching { current.status() }.getOrNull()?.takeUnless { it.deviceInvalidated }?.also(::countDropouts)
+        heard(statusAt)
+        while (markers.isNotEmpty() && markers.first().let { it.frame <= lastHeard && stillFollows(it) }) cross(markers.removeFirst())
+    }
+
+    // an edit may have put another song in its place, which reconcile is about to start
+    private fun stillFollows(marker: Marker): Boolean {
+        val heard = heardMarker?.entry ?: return false
+        return (if (marker.reason == null) heard else successorOf(heard))?.uid == marker.entry.uid
     }
 
     private fun refreshStatus(now: Long) {
@@ -1024,6 +1074,7 @@ class DesktopPlaybackEngine(
         val status = try { current.status() } catch (e: Exception) { return }
         lastStatus = status
         statusAt = now
+        realtimeRefused = status.realtimeRefused
         countDropouts(status)
         if (status.deviceInvalidated) return streamLost()
         if (status.framesPlayed >= current.sampleRate) silentOutputs = 0
@@ -1043,7 +1094,8 @@ class DesktopPlaybackEngine(
     private fun heard(now: Long): Long {
         val status = lastStatus ?: return lastHeard
         var frames = status.framesPlayed
-        if (running && status.playing) frames += (now - status.positionNanos).coerceAtLeast(0) * outputRate() / 1_000_000_000L
+        // an output that had run dry plays nothing new until it is asked again
+        if (running && status.playing) frames += minOf((now - status.positionNanos).coerceAtLeast(0) * outputRate() / 1_000_000_000L, status.framesBuffered)
         lastHeard = maxOf(lastHeard, minOf(frames, writtenFrames()))
         return lastHeard
     }
@@ -1132,10 +1184,23 @@ class DesktopPlaybackEngine(
         }
         if (pendingLength > 0) return write(current)
         if (contentEnded || primary == null) return false
+        if (silenceLeft > 0) {
+            queueSilence()
+            return write(current)
+        }
         val frames = render()
         if (frames == 0 || output !== current) return false
         encode(frames)
         return write(current)
+    }
+
+    private fun queueSilence() {
+        val frames = minOf(silenceLeft, BLOCK_FRAMES.toLong()).toInt()
+        pendingOffset = 0
+        pendingLength = frames * frameBytes
+        bytes.fill(0, 0, pendingLength)
+        streamFrames += frames
+        silenceLeft -= frames
     }
 
     private fun write(current: AudioOutput): Boolean {
@@ -1159,21 +1224,34 @@ class DesktopPlaybackEngine(
         val tail = fading
         if (tail != null) service(tail)
         if (restartPending) return 0
-        var frames = when {
+        val ended = lead.finished && (tail == null || tail.finished)
+        var known = when {
             tail == null -> lead.fill
             lead.finished && tail.finished -> maxOf(lead.fill, tail.fill)
             lead.finished -> tail.fill
             tail.finished -> lead.fill
             else -> minOf(lead.fill, tail.fill)
         }
-        crossfade?.let { frames = minOf(frames.toLong(), it.frames - it.elapsed).toInt() }
-        stalled = frames == 0
+        val fade = crossfade
+        if (fade != null) known = minOf(known.toLong(), fade.frames - fade.elapsed).toInt()
+        // the guard sees a little of what follows, up to where the overlap ends
+        val frames = if (fade == null || !fade.headroom || ended || fade.elapsed + known == fade.frames) known
+            else maxOf(0, known - OverlapGuard.AHEAD) / OverlapGuard.STEP * OverlapGuard.STEP
+        stalled = frames == 0 && (lead.decoderEnded || starvedLong())
         if (frames == 0) {
             if (lead.finished && lead.fill == 0 && (tail == null || tail.finished && tail.fill == 0)) contentEnded = true
             return 0
         }
-        mix(frames)
+        starvedSince = 0
+        mix(frames, known)
         return frames
+    }
+
+    // the network or effects that are still being prepared
+    private fun starvedLong(): Boolean {
+        val now = System.nanoTime()
+        if (starvedSince == 0L) starvedSince = now
+        return now - starvedSince > STARVED_NANOS
     }
 
     private fun service(deck: Deck) {
@@ -1214,7 +1292,7 @@ class DesktopPlaybackEngine(
         val wait = patience(cause, online = true, station = track.live)
             ?: if (track.decoder.overHttp && track.decodedMs >= PLAYED_ON_MS) 0 else return false
         // the first time it may only be the link that has run out, so a fresh one is asked for without a wait
-        broken = BrokenStream(track.entry, if (track.live) 0 else track.decoder.positionMs, if (lostTries <= 1) 0 else wait, track.live)
+        broken = BrokenStream(track.entry, if (track.live) 0 else track.positionMs, if (lostTries <= 1) 0 else wait, track.live)
         track.interrupt.set(true)
         deck.endInput()
         return true
@@ -1303,27 +1381,40 @@ class DesktopPlaybackEngine(
         fading = lead
         setPrimary(incoming)
         crossfade = Crossfade(remaining, settings.crossfadeCurve, settings.crossfadeHeadroom)
+        guard = if (settings.crossfadeHeadroom) OverlapGuard(outputRate(), BLOCK_FRAMES) else null
         addMarker(incoming, latency, incomingTrack, if (next.uid == track.entry.uid) TransitionReason.REPEAT else TransitionReason.AUTO)
     }
 
-    private fun mix(frames: Int) {
+    // what lies between frames and known is only looked at
+    private fun mix(frames: Int, known: Int) {
         val block = mixBlock
         block.begin(frames)
         val target = block.samples
-        target.fill(0.0, 0, frames * 2)
+        target.fill(0.0, 0, known * 2)
         val lead = checkNotNull(primary)
         val tail = fading
         val fade = crossfade
-        var unity = if (fade == null) add(lead, target, frames, 1.0, 1.0) else {
-            val start = MixMath.crossfade(fade.elapsed.toFloat() / fade.frames, fade.curve, fade.headroom)
-            val end = MixMath.crossfade((fade.elapsed + frames).toFloat() / fade.frames, fade.curve, fade.headroom)
-            add(lead, target, frames, start.second.toDouble(), end.second.toDouble())
-            if (tail != null) add(tail, target, frames, start.first.toDouble(), end.first.toDouble())
-            false
+        var unity = fade == null
+        if (fade == null) add(lead, target, 0, frames, 1.0, 1.0) else {
+            overlap(fade, lead, tail, target, 0, frames)
+            if (known > frames) overlap(fade, lead, tail, target, frames, known)
+        }
+        lead.consume(frames)
+        tail?.consume(frames)
+        guard?.let {
+            if (fade == null && it.idle) guard = null
+            else {
+                it.process(target, known, frames)
+                unity = false
+            }
         }
         tapVisualizer(target, frames)
-        if (streamFrames == 0L) master.settle()
+        if (streamFrames == soundFrom) master.settle()
         if (!master.apply(target, frames)) unity = false
+        if (rampFrom >= 0) {
+            fadeIn(target, frames)
+            unity = false
+        }
         if (master.sleepFinished && sleepPauseAt < 0) sleepPauseAt = streamFrames + frames
         blockUnity = unity
         if (fade != null) {
@@ -1336,19 +1427,38 @@ class DesktopPlaybackEngine(
         }
     }
 
-    private fun add(deck: Deck, target: DoubleArray, frames: Int, from: Double, to: Double): Boolean {
+    // songs that have nothing in common keep their loudness this way, and the guard turns down what would not fit
+    private fun overlap(fade: Crossfade, lead: Deck, tail: Deck?, target: DoubleArray, first: Int, end: Int) {
+        val from = MixMath.crossfade((fade.elapsed + first).toFloat() / fade.frames, fade.curve, protected = false)
+        val to = MixMath.crossfade((fade.elapsed + end).toFloat() / fade.frames, fade.curve, protected = false)
+        add(lead, target, first, end, from.second.toDouble(), to.second.toDouble())
+        if (tail != null) add(tail, target, first, end, from.first.toDouble(), to.first.toDouble())
+    }
+
+    private fun add(deck: Deck, target: DoubleArray, first: Int, end: Int, from: Double, to: Double) {
         val source = deck.out
-        val available = minOf(deck.fill, frames)
-        val step = (to - from) / frames
-        var i = 0
+        val available = minOf(deck.fill, end)
+        val step = (to - from) / (end - first)
+        var i = first
         while (i < available) {
-            val gain = from + step * i
+            val gain = from + step * (i - first)
             target[i * 2] += source[i * 2] * gain
             target[i * 2 + 1] += source[i * 2 + 1] * gain
             i++
         }
-        deck.consume(frames)
-        return from == 1.0 && to == 1.0
+    }
+
+    private fun fadeIn(samples: DoubleArray, frames: Int) {
+        val length = maxOf(1L, outputRate().toLong() * times.rampMs / 1000)
+        val at = streamFrames - rampFrom
+        for (i in 0 until frames) {
+            val rise = ((at + i).toDouble() / length).coerceIn(0.0, 1.0)
+            if (rise == 1.0) break
+            val gain = rise * rise * (3 - 2 * rise)
+            samples[i * 2] *= gain
+            samples[i * 2 + 1] *= gain
+        }
+        if (at + frames >= length) rampFrom = -1
     }
 
     private fun tapVisualizer(samples: DoubleArray, frames: Int) {
@@ -1404,7 +1514,7 @@ class DesktopPlaybackEngine(
         val slot = Prefetch(entry, tries)
         prepared = slot
         loader.execute {
-            val result = runCatching { open(entry, slot.interrupt) }
+            val result = runCatching { open(entry, slot.interrupt).apply { readAhead() } }
             if (closed) result.getOrNull()?.close()
             else deliver { if (prepared === slot) slot.finish(result) else result.getOrNull()?.close() }
         }
@@ -1539,7 +1649,9 @@ class DesktopPlaybackEngine(
 
     private fun chainFormat(track: OpenTrack): ChainFormat {
         val format = checkNotNull(negotiated)
-        return ChainFormat(track.rate, format.sampleRate, format.encoding.pcm, track.precision, config.outputRatePolicy, speed)
+        val stretched = keepPitch && speed != 1.0
+        return ChainFormat(track.rate, format.sampleRate, format.encoding.pcm, if (stretched) SamplePrecision.FLOAT_64 else track.precision,
+            config.outputRatePolicy, if (stretched) 1.0 else speed)
     }
 
     private fun chainFormatOrNull(track: OpenTrack): ChainFormat? =
@@ -1570,10 +1682,10 @@ class DesktopPlaybackEngine(
         val position = marker?.let { positionOf(it, lastHeard) } ?: 0
         lastPositionMs = position
         val format = negotiated
-        // a device that is let go of during a pause still is the one that plays next; an open one without a name stays nameless,
+        // a device that is let go of during a pause still is the one that plays next; one without a name stays nameless,
         // since presets and profiles are bound to it as the system output
         val current = output
-        val deviceId = if (current != null) current.deviceId else nextDeviceId()
+        val deviceId = if (current != null) current.deviceId else format?.let { backend.reportedId(activeDeviceId(), it.exclusive, mutableOutputs.value) }
         val report = primary?.chain?.report()
         val integer = format != null && format.encoding != OutputEncoding.F32
         val waiting = playWhenReady && phase == EnginePhase.READY && stalled && !contentEnded &&
@@ -1587,11 +1699,12 @@ class DesktopPlaybackEngine(
             playWhenReady = playWhenReady,
             phase = if (waiting) EnginePhase.BUFFERING else phase,
             live = marker != null && marker.durationMs <= 0,
-            streamTitle = primary?.track?.takeIf { it.entry.uid == marker?.entry?.uid }?.decoder?.streamTitle,
+            streamTitle = primary?.track?.takeIf { it.entry.uid == marker?.entry?.uid }?.streamTitle,
             shuffle = queue.shuffle,
             shuffleRestoreIds = queue.restoreIds,
             repeat = queue.repeat,
             speed = speed.toFloat(),
+            keepPitch = keepPitch,
             volume = volume,
             crossfading = crossfade != null,
             source = marker?.info,
@@ -1599,10 +1712,10 @@ class DesktopPlaybackEngine(
             output = if (format == null) null else OutputInfo(deviceId,
                 mutableOutputs.value.firstOrNull { it.id == deviceId }?.name, format.exclusive, format.sampleRate,
                 format.encoding, activeDeviceId() == null, deviceFallback ?: format.fallbackReason,
-                hardwareVolumeDb = hardwareDb?.takeIf { format.exclusive }),
+                hardwareVolumeDb = hardwareDb?.takeIf { format.exclusive }, realtimeRefused = realtimeRefused && output != null),
             processing = ProcessingFacts(
                 dspActive = report?.processingChangesSamples == true,
-                dspDescription = report?.description.orEmpty(),
+                dspDescription = listOfNotNull(report?.correction, report?.description).joinToString(" → "),
                 preparation = report?.preparation ?: ConvolutionPreparationState.IDLE,
                 resampling = report?.resampling == true,
                 gainApplied = !blockUnity,
@@ -1636,11 +1749,26 @@ class DesktopPlaybackEngine(
     }
 
     private class Load(val entry: QueueEntry, @Volatile var positionMs: Long, @Volatile var track: OpenTrack?, @Volatile var goesOn: Boolean) {
-        val interrupt = AtomicBoolean()
+        @Volatile private var interrupt = AtomicBoolean()
+        @Volatile private var cancelled = false
         // when a stream out of reach is asked for again, 0 while the loader works on it
         var askAt = 0L
         // a station that was playing until now: whatever its server answers at the moment, it is waited for
         var onAir = false
+
+        // every try gets a switch of its own, a stream that is given up on turns only its own off
+        fun renewed(): AtomicBoolean {
+            val fresh = AtomicBoolean()
+            interrupt = fresh
+            if (cancelled) throw DecoderInterruptedException()
+            return fresh
+        }
+
+        fun cancel() {
+            cancelled = true
+            interrupt.set(true)
+            track?.interrupt?.set(true)
+        }
 
         fun askIn(ms: Long) { askAt = System.nanoTime() + ms * 1_000_000 }
         fun askNow() { if (askAt != 0L) askIn(0) }
@@ -1685,6 +1813,7 @@ class DesktopPlaybackEngine(
         const val ACTIVE_PARK_NANOS = 2_000_000L
         const val IDLE_PARK_NANOS = 50_000_000L
         const val STALLED_READ_NANOS = 300_000_000L
+        const val STARVED_NANOS = 250_000_000L
         const val UNHEARD_MS = 2_000
         const val PREFETCH_MS = 20_000
         const val PREFETCH_TRIES = 3

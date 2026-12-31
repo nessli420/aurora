@@ -31,6 +31,9 @@ internal class Tracks : AutoCloseable {
     }
 }
 
+/** For tests that compare every sample: nothing is faded and no silence comes first. */
+internal val ABRUPT = OutputTimes(rampMs = 0, settleMs = 0)
+
 internal class EventLog(engine: PlaybackEngine) : AutoCloseable {
     val events = CopyOnWriteArrayList<EngineEvent>()
     // written down by the thread that says it, so whoever sees the state that follows finds it in here

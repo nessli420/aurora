@@ -131,7 +131,7 @@ enum class YouTubeLookupChoice(val label: String) { TONEARM("Tonearm"), NEWPIPE(
 data class PlaybackPrefs(
     val skipSilence: Boolean = false,
     val crossfadeSec: Int = 0,
-    val crossfadeCurve: String = "SMOOTH",
+    val crossfadeCurve: String = "POWER",
     val crossfadeHeadroom: Boolean = true,
     val gapless: Boolean = true,
     val defaultSpeed: Float = 1.0f,
@@ -139,7 +139,7 @@ data class PlaybackPrefs(
     val streamWifi: Int = 0,        // 0 uses original quality
     val streamCellular: Int = 0,
     val downloadBitrate: Int = 0,   // 0 uses original quality
-    val preferHighRes: Boolean = false,
+    val preferHighRes: Boolean = true,
     val scrobble: Boolean = true,
     val autoplayRadio: Boolean = true,
     val mirrorSpotify: Boolean = false,
@@ -151,12 +151,13 @@ data class PlaybackPrefs(
     val longFormSkipButtons: Boolean = true,
     val bitPerfectUsb: Boolean = false,
     val independentOutput: Boolean = false, // keeps other apps playing
-    val outputRatePolicy: com.aurora.music.playback.engine.OutputRatePolicy = com.aurora.music.playback.engine.OutputRatePolicy(),
+    val outputRatePolicy: com.aurora.music.playback.engine.OutputRatePolicy = OutputRatePolicyCodec.DEFAULT,
     val usbOutputMode: UsbOutputMode = UsbOutputMode.DIRECT,
     val usbFallbackPolicy: UsbFallbackPolicy = UsbFallbackPolicy.PAUSE,
     val usbDsdMode: UsbDsdMode? = null,
     val usbDsdExperimental: Boolean? = null,
     val usbHardwareVolume: Boolean? = null,
+    val androidBitPerfect: Boolean = false, // android 14, needs a dac that reports it
     val replayGainPreampDb: Float = 0f,
     val replayGainUntaggedDb: Float = 0f,
 )

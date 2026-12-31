@@ -78,6 +78,17 @@ class TuningRackPlanTest {
         assertTrue(result.nodes.filter { it.kind == RackNodeKind.EQ }.all { it.audio.dspParametric.size <= 64 })
     }
 
+    @Test fun aFitBecomesACorrectionWithItsOwnFiltersForEachSide() = runBlocking {
+        val source = tuningTestProject(stereo = true)
+        val fit = TuningFitter.fit(source)
+        val correction = TuningRackPlan.correction(source.copy(generatedFit = fit))
+        assertEquals(source.name, correction.name)
+        assertEquals(fit.preampDb, correction.eq.preampDb, 0f)
+        assertEquals(fit.channels.single { it.channel == TuningFitChannel.LEFT }.bands, correction.eq.left)
+        assertEquals(fit.channels.single { it.channel == TuningFitChannel.RIGHT }.bands, correction.eq.right)
+        assertTrue(runCatching { TuningRackPlan.correction(source) }.isFailure)
+    }
+
     @Test fun staleOrMissingFitsAreRefusedBeforeRackMutation() = runBlocking {
         val source = tuningTestProject()
         val rack = ProcessingRack(nodes = listOf(node()))

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"Headphone correction"</string>
+    <string name="correction_subtitle" formatted="false">"Stays with this output and plays in front of your own equalizer or rack, which it never changes."</string>
+    <string name="correction_play" formatted="false">"Play the correction"</string>
+    <string name="correction_output">"Output: %1$s"</string>
+    <string name="correction_no_output" formatted="false">"This output can\'t be recognised again, so no correction can be kept for it."</string>
+    <string name="correction_none" formatted="false">"This output has no correction."</string>
+    <string name="correction_bypassed" formatted="false">"This output plays without Aurora\'s processing, so the correction is not heard now."</string>
+    <string name="correction_note" formatted="false">"A correction lowers the level so that its boosts fit, so music plays quieter."</string>
+    <string name="correction_without" formatted="false">"Bit-perfect output, direct USB and original files sent to a network device play without it."</string>
+    <string name="correction_from_equalizer">"Turn %1$s from the equalizer into the correction of this output"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"Its bands leave the equalizer, so they don\'t play twice."</string>
+    <string name="correction_into" formatted="false">"Use a preset as"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"Replaces the parametric bands and the preamp of the equalizer."</string>
+    <string name="correction_import" formatted="false">"Import a correction"</string>
+    <string name="correction_name" formatted="false">"Name of the correction"</string>
+    <string name="correction_use" formatted="false">"Use as correction"</string>
+    <string name="correction_set">"%1$s now corrects %2$s."</string>
+    <string name="correction_saved" formatted="false">"The correction is set for this output."</string>
+    <string name="correction_failed" formatted="false">"The correction could not be saved."</string>
+    <string name="correction_setting" formatted="false">"Setting the correction"</string>
+    <string name="correction_others" formatted="false">"Other outputs"</string>
+    <string name="correction_from_devices" formatted="false">"Turn these device EQs into corrections"</string>
+    <string name="correction_from_devices_note" formatted="false">"Each one stays with its output and is no longer loaded into the equalizer. Outputs that already have a correction keep their device EQ."</string>
+    <string name="correction_from_tuning" formatted="false">"Use as headphone correction"</string>
+    <string name="correction_from_tuning_note" formatted="false">"For the output in use, in front of the rack. Trim and delay are left out."</string>
+    <string name="correction_from_tuning_limit" formatted="false">"A correction takes up to 64 filters, both channels together. Reduce the fit\'s band budget first."</string>
+    <string name="eq_filters_preamp">"Filters: %1$s · preamp: %2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"Opens filters from Equalizer APO, AutoEQ, REW and Poweramp, and Aurora EQ JSON."</string>
+    <string name="eq_import_empty" formatted="false">"Nothing in this file can be used."</string>
+    <string name="eq_import_graphic">"The graphic curve was turned into filters. They stray from it by up to %1$s dB."</string>
+    <string name="eq_import_close">"Filters replaced by the closest type Aurora has: %1$s"</string>
+    <string name="eq_import_skipped">"Left out: %1$s"</string>
+    <string name="eq_import_failed" formatted="false">"The filters could not be used."</string>
+    <string name="eq_export_note" formatted="false">"The preamp keeps the boosts below full scale. Graphic sliders are written as peak filters. Routing and other effects are not part of the file."</string>
+    <string name="eq_skip_command" formatted="false">"Aurora has no such setting"</string>
+    <string name="eq_skip_type" formatted="false">"Unknown filter type"</string>
+    <string name="eq_skip_values" formatted="false">"A value is missing or can\'t be read"</string>
+    <string name="eq_skip_range" formatted="false">"A value is beyond what Aurora supports"</string>
+    <string name="eq_skip_channel" formatted="false">"Only for channels that can\'t be chosen here"</string>
+    <string name="eq_skip_limit" formatted="false">"More than 64 filters"</string>
+    <string name="eq_skip_rate" formatted="false">"Made for a single sample rate"</string>
+    <string name="eq_skip_preset" formatted="false">"Another preset in the same file"</string>
+    <string name="eq_skip_scope" formatted="false">"For another device, a recording or another case"</string>
+</resources>

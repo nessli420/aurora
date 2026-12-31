@@ -45,6 +45,7 @@ interface PlaybackSettings {
     suspend fun setUsbDsdMode(v: UsbDsdMode)
     suspend fun setUsbDsdExperimental(v: Boolean)
     suspend fun setUsbHardwareVolume(v: Boolean)
+    suspend fun setAndroidBitPerfect(v: Boolean)
     suspend fun setUsbFallbackPolicy(v: UsbFallbackPolicy): Preferences
     suspend fun setIndependentOutput(v: Boolean): Preferences
     suspend fun setScrobble(v: Boolean): Preferences
@@ -122,6 +123,7 @@ internal class PlaybackSettingsStore(private val dataStore: DataStore<Preference
     override suspend fun setUsbDsdMode(v: UsbDsdMode) { dataStore.edit { it[Keys.USB_DSD_MODE] = v.name } }
     override suspend fun setUsbDsdExperimental(v: Boolean) { dataStore.edit { it[Keys.USB_DSD_EXPERIMENTAL] = v } }
     override suspend fun setUsbHardwareVolume(v: Boolean) { dataStore.edit { it[Keys.USB_HARDWARE_VOLUME] = v } }
+    override suspend fun setAndroidBitPerfect(v: Boolean) { dataStore.edit { it[Keys.ANDROID_BIT_PERFECT] = v } }
     override suspend fun setUsbFallbackPolicy(v: UsbFallbackPolicy) = editManualProcessing { it[Keys.USB_FALLBACK_POLICY] = v.name }
     override suspend fun setIndependentOutput(v: Boolean) = editManualProcessing { it[Keys.INDEPENDENT_OUTPUT] = v }
     override suspend fun setScrobble(v: Boolean) = dataStore.edit { it[Keys.SCROBBLE] = v }

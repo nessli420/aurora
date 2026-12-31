@@ -57,6 +57,27 @@ class EngineSignalPathTest {
         assertNull(path.source.format?.bitDepth)
     }
 
+    @Test fun aSurroundMixIsExplained() {
+        val output = OutputInfo("dac", "DAC", true, 48_000, OutputEncoding.S24, false)
+        val path = state(output, info = flac.copy(channels = 6)).signalPath(null, null, null, emptyList())
+        assertEquals("6 channels are mixed down to stereo by ITU-R BS.775, a separate bass channel (LFE) is left out", path.note)
+        assertEquals(Preservation.MODIFIED, path.preservation)
+    }
+
+    @Test fun aChangedSpeedSaysWhatHappensToThePitch() {
+        val output = OutputInfo(null, "Speakers", false, 44_100, OutputEncoding.F32, true)
+        fun note(keep: Boolean) = state(output).copy(speed = 1.5f, keepPitch = keep).signalPath(null, null, null, emptyList()).note
+        assertEquals("Playback speed 1.5x keeps the pitch, short pieces of sound are repeated or left out", note(true))
+        assertEquals("Playback speed 1.5x changes tempo and pitch", note(false))
+    }
+
+    @Test fun anOutputThreadWithoutPriorityIsNamed() {
+        fun evidence(refused: Boolean) = state(OutputInfo("dac", "DAC", true, 44_100, OutputEncoding.S24, false, realtimeRefused = refused))
+            .signalPath(null, null, null, emptyList()).outputStage.toString()
+        assertTrue("refused the output thread" in evidence(true))
+        assertFalse("refused" in evidence(false))
+    }
+
     @Test fun dsdShowsWhatItIsAndWhatItBecomes() {
         val dsd256 = flac.copy(container = "dsf", codec = "dsd_lsbf_planar", sampleRate = 352_800, sampleFormat = SourceSampleFormat(SampleKind.LOSSY, 0), decimatedFrom = 1_411_200)
         val output = OutputInfo("dac", "DAC", true, 352_800, OutputEncoding.S24_IN_32, false)

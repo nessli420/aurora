@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="correction_title" formatted="false">"Correction de casque"</string>
+    <string name="correction_subtitle" formatted="false">"Reste liée à cette sortie et passe avant votre égaliseur ou votre rack, qu\'elle ne modifie jamais."</string>
+    <string name="correction_play" formatted="false">"Appliquer la correction"</string>
+    <string name="correction_output">"Sortie : %1$s"</string>
+    <string name="correction_no_output" formatted="false">"Cette sortie ne peut pas être reconnue plus tard, aucune correction ne peut donc être gardée pour elle."</string>
+    <string name="correction_none" formatted="false">"Cette sortie n\'a pas de correction."</string>
+    <string name="correction_bypassed" formatted="false">"Cette sortie joue sans le traitement d\'Aurora, la correction ne s\'entend donc pas en ce moment."</string>
+    <string name="correction_note" formatted="false">"Une correction baisse le niveau pour laisser de la place à ses accentuations, la musique est donc moins forte."</string>
+    <string name="correction_without" formatted="false">"La sortie bit-perfect, l\'USB direct et les fichiers originaux envoyés à un appareil réseau jouent sans elle."</string>
+    <string name="correction_from_equalizer">"Faire de %1$s, dans l\'égaliseur, la correction de cette sortie"</string>
+    <string name="correction_from_equalizer_note" formatted="false">"Ses bandes quittent l\'égaliseur pour ne pas agir deux fois."</string>
+    <string name="correction_into" formatted="false">"Utiliser un préréglage comme"</string>
+    <string name="correction_into_equalizer_note" formatted="false">"Remplace les bandes paramétriques et le préampli de l\'égaliseur."</string>
+    <string name="correction_import" formatted="false">"Importer une correction"</string>
+    <string name="correction_name" formatted="false">"Nom de la correction"</string>
+    <string name="correction_use" formatted="false">"Utiliser comme correction"</string>
+    <string name="correction_set">"%1$s corrige maintenant %2$s."</string>
+    <string name="correction_saved" formatted="false">"La correction est en place pour cette sortie."</string>
+    <string name="correction_failed" formatted="false">"La correction n\'a pas pu être enregistrée."</string>
+    <string name="correction_setting" formatted="false">"Mise en place de la correction"</string>
+    <string name="correction_others" formatted="false">"Autres sorties"</string>
+    <string name="correction_from_devices" formatted="false">"Transformer ces égaliseurs d\'appareil en corrections"</string>
+    <string name="correction_from_devices_note" formatted="false">"Chacun reste lié à sa sortie et n\'est plus chargé dans l\'égaliseur. Les sorties qui ont déjà une correction gardent leur égaliseur d\'appareil."</string>
+    <string name="correction_from_tuning" formatted="false">"Utiliser comme correction de casque"</string>
+    <string name="correction_from_tuning_note" formatted="false">"Pour la sortie utilisée, avant le rack. Le réglage de niveau et le retard ne sont pas repris."</string>
+    <string name="correction_from_tuning_limit" formatted="false">"Une correction accepte jusqu\'à 64 filtres pour les deux canaux réunis. Réduisez d\'abord le budget de bandes de l\'ajustement."</string>
+    <string name="eq_filters_preamp">"Filtres : %1$s · préampli : %2$s dB"</string>
+    <string name="eq_import_formats" formatted="false">"Ouvre les filtres d\'Equalizer APO, AutoEQ, REW et Poweramp, et le JSON d\'égaliseur Aurora."</string>
+    <string name="eq_import_empty" formatted="false">"Rien dans ce fichier n\'est utilisable."</string>
+    <string name="eq_import_graphic">"La courbe graphique a été convertie en filtres. Ils s\'en écartent de %1$s dB au plus."</string>
+    <string name="eq_import_close">"Filtres remplacés par le type le plus proche dans Aurora : %1$s"</string>
+    <string name="eq_import_skipped">"Ignorés : %1$s"</string>
+    <string name="eq_import_failed" formatted="false">"Les filtres n\'ont pas pu être utilisés."</string>
+    <string name="eq_export_note" formatted="false">"Le préampli garde les accentuations sous le niveau maximal. Les curseurs graphiques sont écrits comme filtres en cloche. Le routage et les autres effets ne sont pas dans le fichier."</string>
+    <string name="eq_skip_command" formatted="false">"Aurora n\'a pas ce réglage"</string>
+    <string name="eq_skip_type" formatted="false">"Type de filtre inconnu"</string>
+    <string name="eq_skip_values" formatted="false">"Une valeur manque ou est illisible"</string>
+    <string name="eq_skip_range" formatted="false">"Une valeur dépasse ce qu\'Aurora prend en charge"</string>
+    <string name="eq_skip_channel" formatted="false">"Seulement pour des canaux qu\'on ne peut pas choisir ici"</string>
+    <string name="eq_skip_limit" formatted="false">"Plus de 64 filtres"</string>
+    <string name="eq_skip_rate" formatted="false">"Fait pour une seule fréquence d\'échantillonnage"</string>
+    <string name="eq_skip_preset" formatted="false">"Un autre préréglage du même fichier"</string>
+    <string name="eq_skip_scope" formatted="false">"Pour un autre appareil, un enregistrement ou un autre cas"</string>
+</resources>

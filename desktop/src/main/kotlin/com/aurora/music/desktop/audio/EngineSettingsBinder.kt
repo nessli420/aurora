@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.data.PinnedCorrection
 import com.aurora.music.data.ProcessingSettings
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.ir.ImpulseLibraryFiles
@@ -22,14 +23,14 @@ import java.io.File
 
 /** The listener's sound settings, without what only matters to a queue of songs. */
 fun SoundTarget.bindSound(store: SettingsStore, scope: CoroutineScope): Job = scope.launch {
-    launch { store.processingSettings.collect { applyDsp(it.chainSettings()) } }
+    launch { combine(store.processingSettings, store.pinnedCorrection) { settings, pinned -> settings.chainSettings(pinned) }.collect { applyDsp(it) } }
     bindRooms(this@bindSound, store)
 }
 
 fun PlaybackEngine.bindSettings(store: SettingsStore, scope: CoroutineScope): Job = scope.launch {
     launch {
-        combine(store.processingSettings, store.outputRatePolicy) { settings, policy -> settings to policy }.collect { (settings, policy) ->
-            applyDsp(settings.chainSettings())
+        combine(store.processingSettings, store.outputRatePolicy, store.pinnedCorrection, ::Triple).collect { (settings, policy, pinned) ->
+            applyDsp(settings.chainSettings(pinned))
             val playback = settings.playback
             configure(config.copy(
                 crossfadeMs = playback.crossfadeSec * 1000,
@@ -45,7 +46,8 @@ fun PlaybackEngine.bindSettings(store: SettingsStore, scope: CoroutineScope): Jo
     bindRooms(this@bindSettings, store)
 }
 
-private fun ProcessingSettings.chainSettings() = DspChainSettings(audio, playback.monoAudio, rack, GainPolicy.of(audio, playback))
+private fun ProcessingSettings.chainSettings(pinned: PinnedCorrection) =
+    DspChainSettings(audio, playback.monoAudio, rack, GainPolicy.of(audio, playback), pinned.playing)
 
 private fun CoroutineScope.bindRooms(target: SoundTarget, store: SettingsStore) {
     launch {

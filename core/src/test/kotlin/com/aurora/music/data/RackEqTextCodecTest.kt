@@ -11,8 +11,14 @@ class RackEqTextCodecTest {
         "Filter $index: ON $type Fc $frequency Hz Gain $gain dB Q $q"
     private fun node(kind: RackNodeKind = RackNodeKind.GAIN, bands: List<ParamBand> = emptyList()) =
         ProcessingRackNode(UUID.randomUUID().toString(), "Existing", kind, audio = AudioPrefs(dspParametric = bands))
+    private fun parse(text: String): ParsedEq = RackEqTextCodec.read(text).getOrThrow().also { assertEquals(emptyList<SkippedEqLine>(), it.skipped) }.eq
+    private fun refused(line: String, reason: EqSkipReason) {
+        val read = RackEqTextCodec.read("# Profile\n$line\n${filter()}").getOrThrow()
+        assertEquals(line, listOf(2 to reason), read.skipped.map { it.line to it.reason })
+        assertEquals(line, ParsedEq(0f, listOf(band)), read.eq)
+    }
     private fun error(text: String, line: Int): String {
-        val failure = RackEqTextCodec.parse(text).exceptionOrNull()
+        val failure = RackEqTextCodec.read(text).exceptionOrNull()
         assertNotNull("Invalid EQ text was accepted: $text", failure)
         val message = failure!!.message.orEmpty()
         assertTrue(message, message.startsWith("Line $line:"))
@@ -24,7 +30,7 @@ class RackEqTextCodecTest {
             "filter: on pk fc 1e3 hz gain -3 db q 1\r\n" +
             "Filter 8: ON LSC Fc 85.5 Hz Gain +2.25 dB Q .707\r\n" +
             "Filter 8: ON HSC Fc 1.2E+4 Hz Gain -1.5 dB Q 0.9\r\n"
-        val parsed = RackEqTextCodec.parse(text).getOrThrow()
+        val parsed = parse(text)
         assertEquals(-6.25f, parsed.preampDb, 0f)
         assertEquals(listOf(band, ParamBand(85.5f, 2.25f, .707f, BandType.LOW_SHELF),
             ParamBand(12000f, -1.5f, .9f, BandType.HIGH_SHELF)), parsed.bands)
@@ -33,9 +39,9 @@ class RackEqTextCodecTest {
     }
 
     @Test fun preampIsOptionalButEmptyAndCommentOnlyDocumentsFail() {
-        assertEquals(ParsedEq(0f, listOf(band)), RackEqTextCodec.parse(filter()).getOrThrow())
-        assertEquals(ParsedEq(-4f, emptyList()), RackEqTextCodec.parse("Preamp: -4 dB").getOrThrow())
-        assertEquals(ParsedEq(0f, emptyList()), RackEqTextCodec.parse("Preamp: 0 dB").getOrThrow())
+        assertEquals(ParsedEq(0f, listOf(band)), parse(filter()))
+        assertEquals(ParsedEq(-4f, emptyList()), parse("Preamp: -4 dB"))
+        assertEquals(ParsedEq(0f, emptyList()), parse("Preamp: 0 dB"))
         error("", 1)
         error("# No processing\n\t\n", 1)
     }
@@ -54,7 +60,7 @@ class RackEqTextCodecTest {
                 for (profile in profiles) {
                     val text = RackEqTextCodec.encode(profile)
                     assertFalse(text.contains(','))
-                    assertEquals(profile, RackEqTextCodec.parse(text).getOrThrow())
+                    assertEquals(profile, parse(text))
                 }
             }
         } finally { Locale.setDefault(originalLocale) }
@@ -63,7 +69,7 @@ class RackEqTextCodecTest {
     @Test fun sixtyFourActiveBandsAndPreampSurviveTextAndRackRoundTrip() {
         val profile = ParsedEq(-8.123456f, List(64) { ParamBand(20f + it * 350.25f,
             (it % 7 - 3).toFloat(), .5f + it * .01f, it % 3) })
-        val parsed = RackEqTextCodec.parse(RackEqTextCodec.encode(profile)).getOrThrow()
+        val parsed = parse(RackEqTextCodec.encode(profile))
         assertEquals(profile, parsed)
         val rack = RackEqTextCodec.appendToRack(ProcessingRack(), parsed, "64 bands").getOrThrow()
         assertEquals(listOf(RackNodeKind.GAIN, RackNodeKind.EQ), rack.nodes.map { it.kind })
@@ -71,62 +77,51 @@ class RackEqTextCodecTest {
         assertEquals(profile.bands, rack.nodes[1].audio.dspParametric)
         assertFalse(rack.enabled)
         assertEquals(rack, ProcessingRackCodec.decode(ProcessingRackCodec.encode(rack)).getOrThrow())
-        error((1..65).joinToString("\n") { filter(it) }, 65)
+        val full = RackEqTextCodec.read((1..65).joinToString("\n") { filter(it) }).getOrThrow()
+        assertEquals(64, full.eq.bands.size)
+        assertEquals(listOf(65 to EqSkipReason.LIMIT), full.skipped.map { it.line to it.reason })
     }
 
-    @Test fun unsupportedActiveCommandsRejectTheWholeProfileAtTheirLine() {
-        for (command in listOf("Channel: L", "Include: other.txt", "Device: all", "GraphicEQ: 20 -3; 100 2",
-            "Convolution: room.wav", "Delay: 10 ms", "Copy: L=R", "Eval: x=1", "If: 1", "Stage: post-mix")) {
-            error("Preamp: -3 dB\n${filter()}\n$command", 3)
+    @Test fun commandsAPlayerCannotFollowAreListedAndTheRestIsKept() {
+        for (command in listOf("Include: other.txt", "Device: all", "Convolution: room.wav", "Delay: 10 ms", "Copy: L=R", "Eval: x=1", "If: 1", "Stage: post-mix")) {
+            val read = RackEqTextCodec.read("Preamp: -3 dB\n${filter()}\n$command").getOrThrow()
+            assertEquals(ParsedEq(-3f, listOf(band)), read.eq)
+            assertEquals(listOf(SkippedEqLine(3, command, EqSkipReason.COMMAND)), read.skipped)
         }
     }
 
-    @Test fun disabledFiltersRoundTripAndMalformedOffRowsFail() {
+    @Test fun disabledFiltersAndEmptySlots() {
         val off = filter(2).replace("ON", "OFF")
-        val profile = RackEqTextCodec.parse("${filter()}\n$off").getOrThrow()
-        assertTrue(profile.bands[0].isEnabled)
-        assertFalse(profile.bands[1].isEnabled)
-        assertEquals(profile, RackEqTextCodec.parse(RackEqTextCodec.encode(profile)).getOrThrow())
-        error("Filter: OFF", 1)
-        error("Filter: OFF UNKNOWN Fc 100 Hz Q 1", 1)
+        val profile = parse("${filter()}\n$off\nFilter 3: ON None\nFilter 4: OFF")
+        assertEquals(listOf(true, false), profile.bands.map { it.isEnabled })
+        assertEquals(profile, parse(RackEqTextCodec.encode(profile)))
+        refused("Filter: OFF UNKNOWN Fc 100 Hz Q 1", EqSkipReason.FILTER_TYPE)
     }
 
-    @Test fun unsupportedFilterMathAndMalformedTailsAreNeverPartiallyImported() {
-        for (line in listOf(filter(type = "LS"), filter(type = "HS"), filter(type = "PEQ"), filter(type = "AP"),
-            filter(type = "UNKNOWN"), "Filter: ON LSC 6 dB Fc 100 Hz Gain 3 dB",
-            "Filter: ON PK Fc 100 Hz Gain 3 dB BW Oct 1", filter() + " extra", filter() + "; Preamp: 4 dB",
-            filter().replace("Gain -3 dB", "Gain -3"), filter().replace("ON", "MAYBE"), "Filter 1 ON PK")) {
-            error("# Profile\n$line", 2)
-        }
+    @Test fun aFilterThatCannotBeReadIsNamedAndNotGuessed() {
+        for (line in listOf(filter().replace("Gain -3 dB", "Gain -3"), filter().replace("ON", "MAYBE"), "Filter 1 ON PK", "Filter: ON", "Filter: ON PK Fc 100 Hz Gain 3 dB",
+            "Filter: ON PK Gain 3 dB Q 1", "Preamp -2 dB", "Preamp: -2 dB extra", "Preamp: `-2*3` dB", "just words")) refused(line, EqSkipReason.VALUES)
+        refused(filter(type = "UNKNOWN"), EqSkipReason.FILTER_TYPE)
+        refused("Filter: ON IIR Order 2 Coefficients 1 0 0 1 0 0", EqSkipReason.SAMPLE_RATE)
     }
 
-    @Test fun duplicateAndMalformedPreampsAreRejectedRatherThanOverwrittenOrSummedLossily() {
-        assertTrue(error("Preamp: -2 dB\nPreamp: -4 dB", 2).contains("Multiple"))
-        for (line in listOf("Preamp -2 dB", "Preamp: -2", "Preamp: -2 dB extra", "Preamp: `-2*3` dB")) error(line, 1)
+    @Test fun malformedNonFiniteUnderflowAndOutOfRangeNumbersAreSkipped() {
+        for (value in listOf("NaN", "Infinity", "-Infinity", "0x1p2", "1e", "--2", "1.2.3")) refused(filter(gain = value), EqSkipReason.VALUES)
+        for (value in listOf("1e999", "1e-100", "-1e-9999", "-30.1", "30.1")) refused(filter(gain = value), EqSkipReason.RANGE)
+        for (value in listOf("9.9", "24001", "-1", "0")) refused(filter(frequency = value), EqSkipReason.RANGE)
+        for (value in listOf("0", ".01", ".099", "100.1")) refused(filter(q = value), EqSkipReason.RANGE)
+        for (value in listOf("-60.1", "24.1", "1e-100")) refused("Preamp: $value dB", EqSkipReason.RANGE)
+        refused(filter(q = "0".repeat(64) + "1"), EqSkipReason.VALUES)
     }
 
-    @Test fun malformedNonFiniteUnderflowAndOutOfRangeNumbersFailWithLineNumbers() {
-        for (value in listOf("NaN", "Infinity", "-Infinity", "1,2", "0x1p2", "1e", "1e999", "--2")) {
-            error("# Imported\n" + filter(gain = value), 2)
-        }
-        for (value in listOf("1e-100", "-1e-9999")) {
-            assertTrue(error(filter(gain = value), 1).contains("becoming zero"))
-            error("Preamp: $value dB", 1)
-        }
-        for (value in listOf("9.9", "24001", "-1", "0")) error(filter(frequency = value), 1)
-        for (value in listOf("-30.1", "30.1")) error(filter(gain = value), 1)
-        for (value in listOf("0", ".01", ".099", "100.1")) error(filter(q = value), 1)
-        assertTrue(error(filter(q = ".05"), 1).contains("clamped during playback"))
-        for (value in listOf("-60.1", "24.1")) error("Preamp: $value dB", 1)
-        error(filter(q = "0".repeat(64) + "1"), 1)
-    }
+    @Test fun severalPreampsAddUpLikeInEqualizerApo() = assertEquals(ParsedEq(-6f, emptyList()), parse("Preamp: -2 dB\nPreamp: -4"))
 
     @Test fun inputByteLineLengthAndLineCountBoundsApplyBeforeParsing() {
         error("#" + "a".repeat(RackEqTextCodec.MAX_TEXT_BYTES), 1)
         error(("#" + "é".repeat(132) + "\n").repeat(1000), 1)
         error("#" + "a".repeat(RackEqTextCodec.MAX_LINE_CHARS), 1)
         error("#\n".repeat(RackEqTextCodec.MAX_LINES) + "Preamp: 0 dB", RackEqTextCodec.MAX_LINES + 1)
-        assertTrue(RackEqTextCodec.parse("#\n".repeat(RackEqTextCodec.MAX_LINES - 1) + "Preamp: 0 dB").isSuccess)
+        assertTrue(RackEqTextCodec.read("#\n".repeat(RackEqTextCodec.MAX_LINES - 1) + "Preamp: 0 dB").isSuccess)
         error("${filter()}\u0000", 1)
     }
 

@@ -1,5 +1,6 @@
 package com.aurora.music.playback.compare
 
+import com.aurora.music.playback.loudness.LoudnessMeter
 import java.security.SecureRandom
 import kotlin.math.abs
 import kotlin.math.log10
@@ -10,8 +11,13 @@ import kotlin.math.sqrt
 
 enum class ComparisonSelection { A, B, X }
 
-data class ComparisonLevels(val gainA: Double, val gainB: Double, val rmsA: Double,
-    val rmsB: Double, val residualDb: Double, val peak: Double)
+enum class ComparisonMethod { LOUDNESS, RMS }
+
+/** The levels after matching, in LUFS or as RMS in dBFS, as [method] says. */
+data class ComparisonLevels(val gainA: Double, val gainB: Double, val levelA: Double,
+    val levelB: Double, val peak: Double, val method: ComparisonMethod) {
+    val residualDb: Double get() = levelA - levelB
+}
 
 data class ComparisonAudio(val rate: Int, val a: FloatArray, val b: FloatArray,
     val levels: ComparisonLevels, val latencyA: Int = 0, val latencyB: Int = 0) {
@@ -31,16 +37,16 @@ object ComparisonMatching {
         val startB = latencyB + warmupFrames
         val frames = min(a.size / 2 - startA, b.size / 2 - startB)
         require(frames >= rate) { "Choose a longer audio selection." }
-        var squareA = 0.0; var squareB = 0.0
-        for (i in 0 until frames * 2) {
-            squareA += a[startA * 2 + i].pow(2)
-            squareB += b[startB * 2 + i].pow(2)
-        }
-        val rmsA = sqrt(squareA / (frames * 2)); val rmsB = sqrt(squareB / (frames * 2))
+        val rmsA = rms(frames) { a[startA * 2 + it] }; val rmsB = rms(frames) { b[startB * 2 + it] }
         require(rmsA > 1e-9 && rmsB > 1e-9) { "Both presets need an audible selection." }
         require(rmsA.isFinite() && rmsB.isFinite()) { "Preset gain is too high." }
-        val target = min(rmsA, rmsB)
-        var gainA = target / rmsA; var gainB = target / rmsB
+        val loudA = loudness(rate, a, startA, frames); val loudB = loudness(rate, b, startB, frames)
+        // near the gate of the standard hardly any of the music would count
+        val method = if (loudA != null && loudB != null && min(loudA, loudB) > QUIETEST_LUFS) ComparisonMethod.LOUDNESS else ComparisonMethod.RMS
+        val levelA = if (method == ComparisonMethod.LOUDNESS) checkNotNull(loudA) else 20 * log10(rmsA)
+        val levelB = if (method == ComparisonMethod.LOUDNESS) checkNotNull(loudB) else 20 * log10(rmsB)
+        val target = min(levelA, levelB)
+        var gainA = 10.0.pow((target - levelA) / 20); var gainB = 10.0.pow((target - levelB) / 20)
         var peak = 0.0
         for (i in 0 until frames * 2) peak = max(peak,
             max(abs(a[startA * 2 + i] * gainA), abs(b[startB * 2 + i] * gainB)))
@@ -48,12 +54,22 @@ object ComparisonMatching {
         gainA *= headroom; gainB *= headroom
         val outA = FloatArray(frames * 2) { (a[startA * 2 + it] * gainA).toFloat() }
         val outB = FloatArray(frames * 2) { (b[startB * 2 + it] * gainB).toFloat() }
-        val measuredA = sqrt(outA.sumOf { it.toDouble().pow(2) } / outA.size)
-        val measuredB = sqrt(outB.sumOf { it.toDouble().pow(2) } / outB.size)
-        val residual = 20 * log10(measuredA / measuredB)
-        require(abs(residual) <= .1) { "Level matching exceeds 0.1 dB." }
-        return ComparisonAudio(rate, outA, outB,
-            ComparisonLevels(gainA, gainB, measuredA, measuredB, residual, peak * headroom), latencyA, latencyB)
+        fun measured(out: FloatArray) = if (method == ComparisonMethod.RMS) 20 * log10(rms(frames) { out[it].toDouble() })
+            else requireNotNull(loudness(rate, DoubleArray(out.size) { out[it].toDouble() }, 0, frames)) { "Both presets need an audible selection." }
+        val levels = ComparisonLevels(gainA, gainB, measured(outA), measured(outB), peak * headroom, method)
+        require(abs(levels.residualDb) <= .1) { "Level matching exceeds 0.1 dB." }
+        return ComparisonAudio(rate, outA, outB, levels, latencyA, latencyB)
+    }
+
+    private const val QUIETEST_LUFS = -60.0
+
+    private fun loudness(rate: Int, samples: DoubleArray, start: Int, frames: Int): Double? =
+        LoudnessMeter(rate, 2).also { it.add(samples, frames, start) }.integrated
+
+    private inline fun rms(frames: Int, sample: (Int) -> Double): Double {
+        var sum = 0.0
+        for (i in 0 until frames * 2) { val value = sample(i); sum += value * value }
+        return sqrt(sum / (frames * 2))
     }
 }
 

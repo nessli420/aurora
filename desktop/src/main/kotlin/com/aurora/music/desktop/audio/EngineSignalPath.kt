@@ -49,12 +49,14 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
     val format = info.sampleFormat
     val fitsOutput = format.kind == SampleKind.INTEGER && format.bits <= out.encoding.validBits && info.channels <= 2 && info.decimatedFrom == 0
     val modified = buildList {
-        if (info.channels != 2) add("Channel count changes from ${info.channels} to 2")
+        if (info.channels > 2) add("${info.channels} channels are mixed down to stereo by ITU-R BS.775, a separate bass channel (LFE) is left out")
+        else if (info.channels != 2) add("Channel count changes from ${info.channels} to 2")
         if (info.dsd) add("DSD converted to PCM at ${info.fileRate} Hz")
         if (info.decimatedFrom > 0) add("Decimated from ${info.decimatedFrom} Hz to ${info.sampleRate} Hz in the decoder")
         if (processing.dspActive) add("Aurora processing changes samples")
         if (processing.resampling) add("Resampled from ${info.sampleRate} Hz to ${out.sampleRate} Hz")
-        if (speed != 1f) add("Playback speed ${speed}x changes tempo and pitch")
+        if (speed != 1f) add(if (keepPitch) "Playback speed ${speed}x keeps the pitch, short pieces of sound are repeated or left out"
+            else "Playback speed ${speed}x changes tempo and pitch")
         levelText()?.let { add("$it is applied before processing") }
         if (processing.gainApplied) add("Volume or crossfade gain is applied")
         if (!out.encoding.isFloat && (processing.ditherLabel != null || !fitsOutput)) {
@@ -96,7 +98,8 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
                 SampleKind.FLOAT -> "float PCM"
                 SampleKind.LOSSY -> "lossy"
             })),
-        decoder = SignalStage("Decoder", decoderName ?: "Decoder unknown", "FFmpeg decoder output converted to binary64 stereo" + if (info.decimatedFrom > 0) ", low-pass filtered and decimated" else "",
+        decoder = SignalStage("Decoder", decoderName ?: "Decoder unknown", "FFmpeg decoder output converted to binary64 stereo" + (if (info.decimatedFrom > 0) ", low-pass filtered and decimated" else "") +
+            if (info.channels > 2) ". The mix is lowered by the power the channels can add up to, and a limiter holds peaks above full scale" else "",
             SignalFormat(info.sampleRate, 64, 2, "float PCM")),
         processing = SignalStage("Processing", processingDetail, "Current chain configuration and runtime processing state"),
         resampling = SignalStage("Resampling", listOfNotNull(
@@ -108,7 +111,9 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
             },
         ).joinToString(". "), "Configured chain rates"),
         outputStage = SignalStage("Output", "${if (out.exclusive) "Exclusive" else "Shared"} ${outputApi(out.exclusive)} stream · ${out.encoding.label}",
-            "Open ${outputApi(out.exclusive)} stream format", SignalFormat(out.sampleRate, out.encoding.validBits, 2, if (out.encoding.isFloat) "float PCM" else "integer PCM")),
+            "Open ${outputApi(out.exclusive)} stream format" +
+                if (out.realtimeRefused) "; the system refused the output thread realtime priority, so a busy computer can cause dropouts" else "",
+            SignalFormat(out.sampleRate, out.encoding.validBits, 2, if (out.encoding.isFloat) "float PCM" else "integer PCM")),
         device = SignalStage("Device", listOfNotNull(if (out.followsDefault) "System default output" else "Selected output",
             out.hardwareVolumeDb?.let { "DAC hardware volume " + String.format(Locale.US, "%.1f dB", it) }).joinToString(" · "),
             "Active ${outputApi(out.exclusive)} endpoint; hardware format and downstream processing unknown"),
@@ -119,6 +124,7 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
         dropouts = dropouts,
         nodeMeters = nodeMeters,
         songId = current?.song?.id,
+        correction = report?.correction,
     )
 }
 

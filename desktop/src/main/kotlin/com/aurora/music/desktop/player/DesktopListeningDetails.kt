@@ -19,6 +19,7 @@ internal class DesktopListeningDetails(sink: DetailedPlaySink, platform: String,
     @Volatile var prefs = InsightsPrefs()
     @Volatile var privateSession = false
     @Volatile var autoEqProfile = ""
+    @Volatile var corrected = false
     @Volatile var audio: AudioPrefs? = null
     @Volatile var rack: ProcessingRack? = null
 
@@ -59,7 +60,7 @@ internal class DesktopListeningDetails(sink: DetailedPlaySink, platform: String,
             bitDepth = if (path) source?.sampleFormat?.bits?.takeIf { it > 0 } else null,
             lossless = if (path) source?.sampleFormat?.lossless else null,
             dspEngine = if (path) audio?.dspMode?.let { if (it == DspMode.CUSTOM) "custom" else "off" } else null,
-            autoEq = if (path && audio != null) custom && rack?.enabled != true && autoEqProfile.isNotBlank() else null,
+            autoEq = if (path && audio != null) corrected || custom && rack?.enabled != true && autoEqProfile.isNotBlank() else null,
             convolution = if (path && audio != null) custom && audio.dspConvEnabled else null,
             replayGain = if (path) audio?.replayGain else null,
             crossfeed = if (path && audio != null) custom && audio.dspCrossfeed > 0f else null,

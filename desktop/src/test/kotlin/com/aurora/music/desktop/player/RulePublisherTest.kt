@@ -6,6 +6,9 @@ import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.desktop.audio.EnginePhase
 import com.aurora.music.desktop.audio.EngineState
+import com.aurora.music.desktop.audio.JavaSoundBackend
+import com.aurora.music.desktop.natives.AudioDevice
+import com.aurora.music.desktop.natives.DeviceKind
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.audio.OutputInfo
 import com.aurora.music.desktop.audio.QueueEntry
@@ -45,6 +48,38 @@ class RulePublisherTest {
         assertEquals(RulePublisher.routeKey("System output"), publisher.route(output(null, id = null)).key)
         assertFalse(route.key == publisher.route(output("Headphones", id = "{0.0.0.00000000}.{def}")).key)
         assertEquals(ProcessingRouteKind.IDLE, publisher.route(null).kind)
+    }
+
+    @Test fun theNextOutputIsKnownBeforeAnythingPlays() = kotlinx.coroutines.runBlocking {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+        val store = SettingsStore(preferencesStore(java.io.File(temp.root, "next_settings.preferences_pb"), scope), temp.root, temp.root)
+        val publisher = RulePublisher(store) { null }
+        val kind = DeviceKind.values().first()
+        val outputs = listOf(AudioDevice("a", "Speakers", kind, true), AudioDevice("b", "Headphones", kind, false))
+        publisher.expect(outputs, "a")
+        assertEquals(RulePublisher.routeKey("a"), store.processingRoutes.heard.first().correctionKey)
+        publisher.expect(outputs, "b")
+        assertEquals(RulePublisher.routeKey("b"), store.processingRoutes.heard.first().correctionKey)
+        publisher.publish(EngineState(output = output("Speakers", "a")))
+        assertEquals(RulePublisher.routeKey("a"), store.processingRoutes.heard.first().correctionKey)
+    }
+
+    // java sound doesn't say which device it plays on, and a correction is pinned before and during playback alike
+    @Test fun aNamelessOutputIsExpectedUnderTheKeyItPlaysWith() = kotlinx.coroutines.runBlocking {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+        val store = SettingsStore(preferencesStore(java.io.File(temp.root, "nameless_settings.preferences_pb"), scope), temp.root, temp.root)
+        val publisher = RulePublisher(store) { null }
+        val outputs = listOf(AudioDevice("default [default]", "PipeWire", DeviceKind.UNKNOWN, true))
+        publisher.expect(outputs, JavaSoundBackend.reportedId(null, false, outputs))
+        val expected = store.processingRoutes.heard.first()
+        publisher.publish(EngineState(output = output(null, id = null)))
+        val playing = store.processingRoutes.heard.first()
+        assertEquals(RulePublisher.routeKey("System output"), playing.correctionKey)
+        assertEquals(playing.correctionKey, expected.correctionKey)
+        assertEquals(playing.label, expected.label)
+        publisher.expect(emptyList(), null)
+        publisher.publish(EngineState())
+        assertNull(store.processingRoutes.heard.first().correctionKey)
     }
 
     // windows calls usb and wireless headsets "Speakers (...)", so the endpoint's bus decides first

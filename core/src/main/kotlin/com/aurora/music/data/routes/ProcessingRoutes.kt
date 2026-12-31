@@ -2,7 +2,10 @@ package com.aurora.music.data.routes
 
 import com.aurora.music.data.sha256Hex
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 enum class ProcessingRouteKind { ANDROID, IDLE, UNKNOWN, NATIVE_USB, CAST, MIX }
 enum class OutputDeviceCategory(val label: String) {
@@ -19,6 +22,8 @@ data class ProcessingRoute(
     val category: OutputDeviceCategory? = null,
     val androidDeviceId: Int? = null,
     val bypassesProcessing: Boolean = false,
+    /** what a headphone correction is pinned to, a network receiver has only this. */
+    val correctionKey: String? = key,
 ) {
     // device eq bindings follow android and native usb outputs, full output presets stay android only
     val switchesDeviceEq get() = key != null && (kind == ProcessingRouteKind.ANDROID || kind == ProcessingRouteKind.NATIVE_USB)
@@ -31,9 +36,22 @@ class ProcessingRouteMonitor {
     private val mutable = MutableStateFlow(RouteObservation())
     val observations = mutable.asStateFlow()
     val current get() = mutable.value
+    private val expected = MutableStateFlow<ProcessingRoute?>(null)
+
+    /** Where music would start, so the correction of that output is ready before the first sample. */
+    fun expect(route: ProcessingRoute?) { expected.value = route }
+
+    /** The output music plays on, or the one it would start on while none is confirmed. */
+    val heard: Flow<ProcessingRoute> = combine(mutable, expected) { now, next ->
+        now.route.takeUnless { it.correctionKey == null && it.kind in UNCONFIRMED } ?: next ?: now.route
+    }.distinctUntilChanged()
 
     @Synchronized fun publish(route: ProcessingRoute) {
         if (route != mutable.value.route) mutable.value = RouteObservation(mutable.value.generation + 1, route)
+    }
+
+    private companion object {
+        val UNCONFIRMED = setOf(ProcessingRouteKind.IDLE, ProcessingRouteKind.UNKNOWN, ProcessingRouteKind.MIX)
     }
 }
 
@@ -60,6 +78,9 @@ object RouteIdentity {
         }
         return "android:$type:${sha256Hex(identity)}"
     }
+
+    /** a cast device or network speaker, whose address can change. */
+    fun receiver(kind: String, name: String): String = "android:0:" + sha256Hex("network\u0000$kind\u0000$name")
 }
 
 /** [waitingEq]: the device eq that is not heard because the rack is on. */

@@ -18,10 +18,10 @@ data class ProcessingPlaybackPrefs(
     val gapless: Boolean = true,
     val defaultSpeed: Float = 1f,
     val monoAudio: Boolean = false,
-    val preferHighRes: Boolean = false,
+    val preferHighRes: Boolean = true,
     val bitPerfectUsb: Boolean = false,
     val independentOutput: Boolean = false,
-    val outputRatePolicy: OutputRatePolicy = OutputRatePolicy(),
+    val outputRatePolicy: OutputRatePolicy = OutputRatePolicyCodec.DEFAULT,
     val usbOutputMode: UsbOutputMode = UsbOutputMode.DIRECT,
     val usbFallbackPolicy: UsbFallbackPolicy = UsbFallbackPolicy.PAUSE,
 ) {

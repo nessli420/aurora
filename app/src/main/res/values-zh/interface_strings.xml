@@ -449,8 +449,6 @@
     <string name="text_correction_generated_21f0fd" formatted="false">"校正已生成。"</string>
     <string name="text_corrections_are_generated_on_device_from_live_squig_link_measurem_eb5940">"校正在设备上根据 squig.link 的实时测量数据生成，以 %1$s 目标为基准。"</string>
     <string name="text_could_not_append_subchain_b7d429" formatted="false">"无法追加子链。"</string>
-    <string name="text_could_not_append_these_stages_f06d11" formatted="false">"无法追加这些阶段。"</string>
-    <string name="text_could_not_append_these_stages_the_rack_was_not_changed_f1638c" formatted="false">"无法追加这些阶段。机架未更改。"</string>
     <string name="text_could_not_append_this_correction_the_rack_was_not_changed_9f04fe" formatted="false">"无法追加此校正。机架未更改。"</string>
     <string name="text_could_not_bind_this_output_15b372" formatted="false">"无法绑定此输出。"</string>
     <string name="text_could_not_build_this_mix_b76def" formatted="false">"无法生成此混音。"</string>
@@ -601,7 +599,6 @@
     <string name="text_detector_frequency_7df85c" formatted="false">"检测器频率"</string>
     <string name="text_detector_q_480b14" formatted="false">"检测器 Q 值"</string>
     <string name="text_device_library_887a24" formatted="false">"设备库"</string>
-    <string name="text_device_presets_ca72d3" formatted="false">"设备预设"</string>
     <string name="text_digital_sample_levels_eed86c" formatted="false">"数字采样电平"</string>
     <string name="text_direct_bc8152" formatted="false">"直通"</string>
     <string name="text_direct_usb_bypasses_aurora_s_processing_switch_to_processed_mode_4a9301" formatted="false">"直通 USB 会绕过 Aurora 的处理。请切换到处理模式，以便将预设绑定到此 DAC。"</string>
@@ -751,7 +748,6 @@
     <string name="text_exporting_project_89978a" formatted="false">"正在导出项目…"</string>
     <string name="text_exporting_wav_501d1a" formatted="false">"正在导出 WAV…"</string>
     <string name="text_exports_aurora_eq_json_for_these_filter_types_368863" formatted="false">"为这些滤波器类型导出 Aurora EQ JSON。"</string>
-    <string name="text_exports_parametric_filters_with_preamp_0_db_0ec77d">"导出 %1$s 个参数滤波器，并附带 Preamp: 0 dB。"</string>
     <string name="text_extension_659087" formatted="false">"扩展"</string>
     <string name="text_extension_f88c4d" formatted="false">"扩展"</string>
     <string name="text_extension_is_unavailable_ad061c" formatted="false">"扩展不可用。"</string>
@@ -1129,7 +1125,6 @@
     <string name="text_match_previous_track_s_tempo_70bf60" formatted="false">"匹配上一首曲目的速度"</string>
     <string name="text_matches_current_playback_124000" formatted="false">"与当前播放匹配。"</string>
     <string name="text_matches_ee2dbd" formatted="false">"匹配项"</string>
-    <string name="text_matching_stereo_rms_over_the_same_selection_within_0_1_db_b1073d" formatted="false">"匹配方式：同一选段的立体声 RMS，误差在 0.1 dB 以内"</string>
     <string name="text_material_you_needs_android_12_falling_back_to_the_preset_accent_8c9a77" formatted="false">"Material You 需要 Android 12 及以上版本。将改用预设强调色。"</string>
     <string name="text_matrix_polarity_and_mono_bass_f23368" formatted="false">"矩阵、极性和单声道低音"</string>
     <string name="text_maximum_a8df2f" formatted="false">"最大值"</string>
@@ -1153,7 +1148,6 @@
     <string name="text_measured_attenuation_after_the_dac_gain_use_0_for_a_verified_fixe_5ff94a" formatted="false">"DAC 增益之后的实测衰减。对于已验证的固定输出，请填 0。"</string>
     <string name="text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789" formatted="false">"实测的耳机空间滤波器使用真立体声 WAV 脉冲。"</string>
     <string name="text_measured_presets_for_wired_and_bluetooth_headphones_earbuds_and_s_dbd541" formatted="false">"适用于有线和蓝牙耳机、耳塞及扬声器的实测预设。"</string>
-    <string name="text_measured_rms_a_b_difference_db_afeb51">"实测 RMS：A=%1$s，B=%2$s；差值=%3$s dB"</string>
     <string name="text_measured_speaker_correction_from_spinorama_including_bluetooth_mo_beaf02" formatted="false">"基于 Spinorama 的实测扬声器校正，包括蓝牙型号。摆位和房间声学仍会影响结果。"</string>
     <string name="text_measured_target_level_offsets_640c07">"实测 / 目标电平偏移：%1$s / %2$s"</string>
     <string name="text_measurement_details_edeee9" formatted="false">"测量详情"</string>
@@ -1324,7 +1318,6 @@
     <string name="text_only_show_play_downloaded_music_c36019" formatted="false">"仅显示和播放已下载的音乐"</string>
     <string name="text_open_a_project_with_measurements_first_5f1e78" formatted="false">"请先打开一个包含测量数据的项目。"</string>
     <string name="text_open_eq_text_file_33f801" formatted="false">"打开均衡器文本文件"</string>
-    <string name="text_open_equalizer_apo_text_autoeq_peq_json_or_aurora_eq_json_9a6150" formatted="false">"打开 Equalizer APO 文本、AutoEq PEQ JSON 或 Aurora EQ JSON。"</string>
     <string name="text_open_full_processing_presets_8abd2a" formatted="false">"打开完整的处理预设"</string>
     <string name="text_open_measurement_file_30741a" formatted="false">"打开测量文件"</string>
     <string name="text_open_mix_studio_9ddf16" formatted="false">"打开混音工作室"</string>
@@ -1367,8 +1360,6 @@
     <string name="text_pairing_code_309e30" formatted="false">"配对码"</string>
     <string name="text_pan_left_right_ef4fc7" formatted="false">"声像 · 左 / 右"</string>
     <string name="text_parametric_bands_68b3db">"%1$s 个参数频段 · %2$s"</string>
-    <string name="text_parametric_bands_only_use_a_processing_preset_for_routing_and_the_64f11f" formatted="false">"仅参数频段。如需路由和完整机架，请使用处理预设。"</string>
-    <string name="text_parametric_bands_preamp_6cb314">"%1$s 个参数频段 · 前置放大 %2$s"</string>
     <string name="text_parametric_eq_02ed4c">"参数均衡器 · %1$s %2$s"</string>
     <string name="text_parametric_eq_6e40f9" formatted="false">"参数均衡器"</string>
     <string name="text_parametric_eq_text_exported_257cfa" formatted="false">"参数均衡器文本已导出。"</string>
@@ -1632,7 +1623,6 @@
     <string name="text_right_right_ebb708" formatted="false">"右 → 右"</string>
     <string name="text_right_trim_cadffb" formatted="false">"右声道微调"</string>
     <string name="text_right_trim_db_ba0e33" formatted="false">"右声道微调 - dB"</string>
-    <string name="text_rms_difference_3f_db_288abf" formatted="false">"RMS 差值：%.3f dB"</string>
     <string name="text_rms_fitting_error_db_fc001a">"拟合 RMS 误差：%1$s → %2$s dB"</string>
     <string name="text_rose_51ad0e" formatted="false">"玫瑰色"</string>
     <string name="text_rotate_radial_styles_72016a" formatted="false">"旋转环形样式"</string>
@@ -1960,7 +1950,6 @@
     <string name="text_this_removes_the_saved_mix_your_songs_stay_in_your_library_1951d2" formatted="false">"这会移除已保存的混音。你的歌曲仍保留在音乐库中。"</string>
     <string name="text_this_removes_the_stage_and_its_settings_from_this_rack_03575f" formatted="false">"这会从此机架中移除该阶段及其设置。"</string>
     <string name="text_this_replaces_the_current_rack_saved_presets_stay_available_19c825" formatted="false">"这会替换当前机架。已保存的预设仍然可用。"</string>
-    <string name="text_this_stage_has_nonzero_graphic_eq_settings_that_the_text_file_wil_878b50" formatted="false">"此阶段包含非零的图示均衡器设置，文本文件会将其省略。"</string>
     <string name="text_this_style_includes_its_own_colors_and_corners_your_aurora_custom_9b4b82" formatted="false">"此样式自带颜色和圆角。你对 Aurora 的自定义设置会被保存。"</string>
     <string name="text_this_update_doesn_t_match_the_installed_app_s_signing_key_install_5af2e9" formatted="false">"此更新与已安装应用的签名密钥不匹配。请从同一来源安装更新。"</string>
     <string name="text_three_linked_stereo_bands_8f36e9" formatted="false">"三个关联的立体声频段"</string>
@@ -2050,7 +2039,6 @@
     <string name="text_unwrapped_phase_degrees_7f6535" formatted="false">"展开相位（度）"</string>
     <string name="text_up_2038bd" formatted="false">"上"</string>
     <string name="text_up_next_tracks_6055c6">"即将播放  •  %1$s 首曲目"</string>
-    <string name="text_up_to_15_seconds_rms_matched_within_0_1_db_shorter_at_high_sample_64e480" formatted="false">"最长 15 秒，RMS 匹配误差在 0.1 dB 以内。采样率较高时会更短。"</string>
     <string name="text_up_to_eight_tracks_can_overlap_at_once_move_this_track_later_in_t_5644e4" formatted="false">"最多可同时重叠八首曲目。请将此曲目在混音中后移。"</string>
     <string name="text_update_available_21f186" formatted="false">"有可用更新"</string>
     <string name="text_update_available_6d5dfc">"%1$s 更新可用"</string>
