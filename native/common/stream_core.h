@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include "proof_tap.h"
 
 // what the outputs of every system share, free of their headers so that it can be tested without a device
 namespace aurora::stream {
@@ -27,6 +28,9 @@ public:
 
     size_t capacity() const { return capacity_; }
     size_t readable() const { return static_cast<size_t>(write_.load(std::memory_order_acquire) - read_.load(std::memory_order_acquire)); }
+
+    // bytes read or dropped since the beginning
+    uint64_t position() const { return read_.load(std::memory_order_relaxed); }
 
     template <class Copy>
     size_t write(size_t size, Copy&& copy) {
@@ -79,6 +83,8 @@ public:
     bool falling() const { return mode_ == Mode::Fall; }
     // how much of a fall is still to be heard
     uint32_t left() const { return falling() ? length_ - at_ : 0; }
+    // how many of the next frames it changes
+    uint32_t rest() const { return active() ? length_ - at_ : 0; }
 
     void rise() { begin(Mode::Rise); }
     void fall() { begin(Mode::Fall); }
@@ -256,7 +262,7 @@ private:
 class Feed {
 public:
     Feed(size_t capacityFrames, int encoding, int channels, int rate, bool dop = false)
-        : frameBytes_(sampleBytes(encoding) * static_cast<size_t>(channels)), ring_(capacityFrames * frameBytes_), isDop_(dop) {
+        : frameBytes_(sampleBytes(encoding) * static_cast<size_t>(channels)), ring_(capacityFrames * frameBytes_), isDop_(dop), encoding_(encoding), channels_(channels) {
         ramp_.configure(encoding, channels, rate);
         dop_.configure(encoding, channels);
     }
@@ -278,17 +284,43 @@ public:
         if (isDop_) return fillDop(data, frames);
         uint32_t content = std::min(waiting(), frames);
         if (ramp_.falling()) content = std::min(content, ramp_.left());
+        proof::Tap* tap = watching_ = proof_.tap();
+        const uint32_t ramped = tap ? std::min(ramp_.rest(), content) : 0;
+        if (tap) from_ = index();
         if (content) {
             ring_.read(data, content * frameBytes_);
             ramp_.apply(data, content);
         }
         if (content < frames) std::memset(data + content * frameBytes_, 0, (frames - content) * frameBytes_);
         timeline_.add(content, frames - content);
+        if (tap) {
+            content_ = content;
+            tap->cancel();
+            tap->put(from_, data, ramped, proof::LEFT_OUT);
+            tap->put(from_ + ramped, data + ramped * frameBytes_, content - ramped);
+            if (content < frames && !ramp_.falling()) tap->lack(from_ + content);
+        }
         return content;
     }
 
+    // tells the check whether the driver took the block of the last fill
+    void handed(bool taken) {
+        if (!watching_) return;
+        if (!taken) {
+            watching_->cancel();
+            watching_->put(from_, nullptr, content_, proof::LOST);
+        }
+        watching_->commit();
+        watching_ = nullptr;
+    }
+
+    // for the bit-perfect check, not from the audio thread; null for dop
+    std::shared_ptr<proof::Tap> watch(size_t bytes) { return isDop_ ? nullptr : proof_.open(bytes, encoding_, channels_); }
+    void unwatch() { proof_.stop(); }
+
     void reset() {
         ring_.drop();
+        if (proof::Tap* tap = proof_.tap()) tap->jump(index());
         ramp_.stop();
         timeline_.reset();
     }
@@ -300,6 +332,9 @@ public:
     }
 
 private:
+    // the frame that is read next, counted over every drop
+    int64_t index() const { return static_cast<int64_t>(ring_.position() / frameBytes_); }
+
     uint32_t fillDop(uint8_t* data, uint32_t frames) {
         const uint32_t content = held_ ? 0 : std::min(waiting(), frames);
         if (content) ring_.read(data, content * frameBytes_);
@@ -316,6 +351,12 @@ private:
     bool held_ = false;
     Ramp ramp_;
     Timeline timeline_;
+    int encoding_;
+    int channels_;
+    proof::Slot proof_;
+    proof::Tap* watching_ = nullptr;
+    int64_t from_ = 0;
+    uint32_t content_ = 0;
 };
 
 }
