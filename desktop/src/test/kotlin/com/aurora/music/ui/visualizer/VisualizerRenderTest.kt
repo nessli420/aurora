@@ -49,6 +49,7 @@ import com.aurora.music.ui.screens.visualizer.VizColors
 import com.aurora.music.ui.screens.visualizer.label
 import com.aurora.music.ui.testing.EdtScene
 import com.aurora.music.ui.testing.edt
+import com.aurora.music.ui.testing.joinAfterPages
 import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.CoroutineScope
@@ -156,7 +157,7 @@ class VisualizerRenderTest {
             block(container, container.visualizer.also(::synthetic))
         } finally {
             container.close()
-            runBlocking { container.scope.coroutineContext.job.join() }
+            container.scope.coroutineContext.job.joinAfterPages()
         }
     }
 

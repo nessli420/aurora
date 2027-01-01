@@ -21,6 +21,7 @@ import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
 import com.aurora.music.ui.testing.EdtScene
+import com.aurora.music.ui.testing.joinAfterPages
 import com.aurora.music.ui.testing.saveTo
 import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.job
@@ -117,7 +118,7 @@ internal class AccountEnvironment(seed: suspend DesktopContainer.() -> Unit = {}
     override fun close() {
         storeOwner.viewModelStore.clear()
         container.close()
-        runBlocking { container.scope.coroutineContext.job.join() }
+        container.scope.coroutineContext.job.joinAfterPages()
         root.deleteRecursively()
     }
 }
