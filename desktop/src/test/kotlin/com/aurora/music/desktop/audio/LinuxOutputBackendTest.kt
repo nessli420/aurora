@@ -247,6 +247,30 @@ class LinuxOutputBackendTest {
         }
     }
 
+    @Test fun aBusyDeviceIsAlsoTriedAtTheHighestRates() = Tracks().use { tracks ->
+        for (rate in listOf(705_600, 768_000)) for (takes in listOf(true, false)) {
+            val song = tracks.song(tracks.wav("song$rate$takes", rate, 16, rate) { frame, _ -> frame % 100 })
+            val asked = CopyOnWriteArrayList<Int>()
+            val hardware = object : ExclusiveHardware {
+                override fun devices() = listOf(usb)
+                override fun capabilities(deviceId: String, rates: IntArray) =
+                    if (asked.size < 2) HardwareProbe(AlsaErrors.EBUSY, IntArray(0))
+                    else HardwareProbe(0, rates.map { if (it == 48_000 || takes && it == rate) s16And24At4448 else 0 }.toIntArray())
+                override fun open(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray): HardwareOutput {
+                    asked += sampleRate
+                    if (asked.size < 3) throw AlsaException(AlsaErrors.EBUSY)
+                    if (sampleRate != 48_000 && !(takes && sampleRate == rate)) throw AlsaException(AlsaErrors.EINVAL)
+                    return Output(deviceId, sampleRate, encoding)
+                }
+            }
+            playing(LinuxOutputBackend(shared, hardware, "PipeWire"), song) { engine, _ ->
+                val output = engine.await { it.phase == EnginePhase.READY }.output!!
+                assertEquals(rate, asked.first())
+                assertEquals(true to (if (takes) rate else 48_000), output.exclusive to output.sampleRate)
+            }
+        }
+    }
+
     @Test fun sharedPlaybackGoesThroughTheSoundServerUnlessThereIsNone() {
         val routed = LinuxOutputBackend(shared, Hardware(), "PipeWire")
         routed.devices()
