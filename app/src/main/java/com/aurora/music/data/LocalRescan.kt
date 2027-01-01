@@ -1,11 +1,22 @@
 package com.aurora.music.data
 
+import com.aurora.music.playback.lossless.LosslessFormats
+
 data class LocalRescanResult(val added: Int, val removed: Int, val total: Int) {
     val changed: Boolean get() = added > 0 || removed > 0
 }
 
 object LocalRescan {
-    val AUDIO_EXTENSIONS = setOf("mp3", "flac", "m4a", "aac", "ogg", "opus", "wav", "aiff", "aif", "wma", "alac", "ape", "dsf", "dff", "mka")
+    // android has no reader for these, so their tags are read here
+    val OWN_TAGS = LosslessFormats.EXTENSIONS + setOf("dsf", "dff")
+    val AUDIO_EXTENSIONS = setOf("mp3", "flac", "m4a", "aac", "ogg", "opus", "wav", "alac", "mka") + OWN_TAGS
+    // android calls these music, but nothing here can play them
+    val UNPLAYABLE = setOf("wma", "asf", "tak", "mpc", "mp+", "mpp", "ofr", "ofs", "shn")
+
+    fun plays(name: String, mime: String): Boolean {
+        val suffix = name.substringAfterLast('.', "").lowercase()
+        return suffix in AUDIO_EXTENSIONS || mime.startsWith("audio/") && suffix !in UNPLAYABLE
+    }
 
     fun result(before: Set<String>, after: Set<String>) =
         LocalRescanResult(added = (after - before).size, removed = (before - after).size, total = after.size)

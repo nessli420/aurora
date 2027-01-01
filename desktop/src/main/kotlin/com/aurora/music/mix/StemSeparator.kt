@@ -4,7 +4,7 @@ import ai.onnxruntime.*
 import com.aurora.music.R
 import com.aurora.music.data.diskBytes
 import com.aurora.music.desktop.audio.ResolvedStream
-import com.aurora.music.desktop.audio.decode.FfmpegDecoder
+import com.aurora.music.desktop.audio.decode.openSong
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.localization.appString
@@ -176,7 +176,7 @@ class StemSeparator(root: File, cacheRoot: File, private val resolve: (Song) -> 
     private fun decodeStereo(source: ResolvedStream, file: File, job: Job, progress: (Long) -> Unit) {
         var written = 0L
         val interrupt = java.util.concurrent.atomic.AtomicBoolean()
-        FfmpegDecoder.open(source.url, HttpOptions(source.headers, source.userAgent), interrupt).use { decoder ->
+        openSong(source.url, HttpOptions(source.headers, source.userAgent), interrupt).use { decoder ->
             val rate = decoder.info.sampleRate
             val resampler = if (rate == 44100) null else BandlimitedResampler(rate, 44100)
             file.outputStream().buffered().use { output ->

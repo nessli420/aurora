@@ -7,8 +7,14 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import com.aurora.music.data.AppContainer
+import com.aurora.music.playback.lossless.LosslessExtractorsFactory
+
+/** For players that need nothing of their own: the phone's decoder first, ffmpeg for what it does not know. */
+@OptIn(UnstableApi::class)
+fun sideRenderers(context: Context): DefaultRenderersFactory =
+    DefaultRenderersFactory(context).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
 
 /** Opens songs the way the main player does, for players beside it that never touch the queue, the play history or scrobbling. */
 @OptIn(UnstableApi::class)
@@ -22,7 +28,7 @@ fun sideSources(context: Context, container: AppContainer): YoutubeMediaSourceFa
             else -> spec
         }
     }
-    return YoutubeMediaSourceFactory(KnownLengthSources(data, DefaultExtractorsFactory()), resolver,
+    return YoutubeMediaSourceFactory(KnownLengthSources(data, LosslessExtractorsFactory()), resolver,
         preferred = { PreferredPlayback.resolve(context, container.repository, it, container::localCopy, container.serverMedia::signed) },
         soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn)
 }

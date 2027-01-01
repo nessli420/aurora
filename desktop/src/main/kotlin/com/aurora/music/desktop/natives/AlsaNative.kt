@@ -5,7 +5,7 @@ object AlsaNative {
 
     external fun devices(): Array<String>?
     external fun capabilities(device: String, rates: IntArray, channels: Int): IntArray?
-    external fun open(device: String, rate: Int, channels: Int, encoding: Int, bufferMs: Int, rates: IntArray): Long
+    external fun open(device: String, rate: Int, channels: Int, encoding: Int, bufferMs: Int, rates: IntArray, dop: Boolean): Long
     external fun streamCapabilities(handle: Long): IntArray?
     external fun write(handle: Long, bytes: ByteArray, offset: Int, length: Int, timeoutMs: Int): Int
     external fun resume(handle: Long): Int

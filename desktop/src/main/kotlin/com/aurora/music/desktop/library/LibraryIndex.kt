@@ -28,6 +28,8 @@ internal data class IndexedTrack(
     val trackPeak: Float? = null,
     val albumPeak: Float? = null,
     val cover: String = "",
+    // the number of a track in a disc image, 0 for a file of its own
+    val sacd: Int = 0,
 )
 
 internal data class IndexedCue(val path: String = "", val text: String = "")

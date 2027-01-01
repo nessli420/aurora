@@ -3,7 +3,7 @@ package com.aurora.music.desktop
 import com.aurora.music.data.Lyrics
 import com.aurora.music.data.PreviewWindow
 import com.aurora.music.desktop.audio.ResolvedStream
-import com.aurora.music.desktop.audio.decode.FfmpegDecoder
+import com.aurora.music.desktop.audio.decode.openSong
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.explore.SongEar
 import com.aurora.music.explore.SoundMeter
@@ -36,7 +36,7 @@ class DesktopSongEar(private val resolve: (Song) -> ResolvedStream, private val 
         try {
             withContext(Dispatchers.IO) {
                 val stream = resolve(song)
-                FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent, patient = false), interrupt).use { decoder ->
+                openSong(stream.url, HttpOptions(stream.headers, stream.userAgent, patient = false), interrupt).use { decoder ->
                     val start = PreviewWindow.startMs(decoder.info.durationMs.takeIf { it > 0 } ?: (song.durationSec * 1000L), words)
                     if (start > 0) decoder.seek(start)
                     val meter = SoundMeter(decoder.info.sampleRate, 2)

@@ -10,24 +10,13 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import com.aurora.music.playback.dsd.DstDecoder
 import java.io.IOException
-import java.nio.ByteBuffer
 
 class AndroidSacdInput(context: Context, uri: Uri) : SacdInput, AutoCloseable {
     private val file = ParcelFileDescriptor.AutoCloseInputStream(requireNotNull(context.contentResolver.openFileDescriptor(uri, "r")))
-    override val length: Long
-    init {
-        try { length = file.channel.size(); require(length > 0) { "Select a local, seekable SACD image." } }
+    private val input = try { SacdFileInput(file.channel).also { require(it.length > 0) { "Select a local, seekable SACD image." } } }
         catch (failure: Exception) { file.close(); throw failure }
-    }
-    override fun read(position: Long, size: Int): ByteArray {
-        require(position >= 0 && size >= 0 && position <= length - size)
-        val buffer = ByteBuffer.allocate(size)
-        while (buffer.hasRemaining()) {
-            val count = file.channel.read(buffer, position + buffer.position())
-            if (count <= 0) throw IOException("SACD image is no longer readable.")
-        }
-        return buffer.array()
-    }
+    override val length: Long get() = input.length
+    override fun read(position: Long, size: Int): ByteArray = input.read(position, size)
     override fun close() = file.close()
 }
 

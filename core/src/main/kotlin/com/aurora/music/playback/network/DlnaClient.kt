@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.parsers.SAXParserFactory
 
-data class DlnaService(val type: String, val controlUrl: String)
+data class DlnaService(val type: String, val controlUrl: String, val descriptionUrl: String? = null)
 data class DlnaRenderer(
     val id: String,
     val name: String,
@@ -34,15 +34,22 @@ data class DlnaRenderer(
 )
 
 data class DlnaProtocol(val protocol: String, val network: String, val mimeType: String, val extra: String) {
-    fun accepts(mime: String): Boolean {
-        if (!protocol.equals("http-get", true) && protocol != "*") return false
-        val wanted = mime.substringBefore(';').trim()
+    /** whether it is about this [type] at all, whatever its rate. */
+    fun names(type: String): Boolean {
+        if (!protocol.trim().equals("http-get", true) && protocol.trim() != "*") return false
         val supplied = mimeType.substringBefore(';').trim()
-        if (supplied != "*" && !supplied.equals(wanted, true)) return false
-        val constraints = mimeType.split(';').drop(1).map { it.trim().lowercase(Locale.ROOT) }
-        val parameters = mime.split(';').drop(1).map { it.trim().lowercase(Locale.ROOT) }
-        return constraints.all { it in parameters }
+        return supplied.lowercase(Locale.ROOT) in ANYTHING || supplied.equals(type, true)
     }
+
+    fun accepts(mime: String): Boolean {
+        if (!names(mime.substringBefore(';').trim())) return false
+        // some also name a codec, which says nothing about what fits
+        val constraints = parameters(mimeType).filter { it.substringBefore('=') in setOf("rate", "channels") }
+        return parameters(mime).let { offered -> constraints.all { it in offered } }
+    }
+
+    private fun parameters(mime: String) = mime.split(';').drop(1).map { it.filterNot(Char::isWhitespace).lowercase(Locale.ROOT) }
+    private companion object { val ANYTHING = setOf("*", "*/*", "audio/*") }
 }
 
 data class DlnaStatus(
@@ -50,9 +57,22 @@ data class DlnaStatus(
     val positionMillis: Long,
     val durationMillis: Long,
     val volume: Int?,
+    // the address of what it plays, which many leave out
+    val trackUri: String = "",
+    val broken: Boolean = false,
 )
 
-class DlnaException(message: String) : IOException(message)
+/** what a speaker is to fetch, and what it is told about it. */
+data class DlnaMedia(
+    val url: String, val title: String, val mimeType: String, val audio: SharedAudio = SharedAudio(mimeType),
+    val durationMs: Long = 0, val sizeBytes: Long = 0,
+)
+
+/** [answered]: the receiver said no, with a [code] where it gave one. Otherwise nothing came back that makes sense. */
+class DlnaException(message: String, val answered: Boolean = false, val code: Int? = null) : IOException(message) {
+    /** it names the format as the reason: it can't play it, or has no use for its type. */
+    val aboutFormat: Boolean get() = code == 704 || code == 714
+}
 
 class DlnaClient(client: OkHttpClient = OkHttpClient()) {
     private val client = client.newBuilder()
@@ -99,16 +119,19 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
 
     private fun describe(location: String, timeoutMillis: Long): DlnaRenderer {
         val uri = localUri(location)
+        return parseDescription(uri.toString(), fetch(uri, timeoutMillis))
+    }
+
+    private fun fetch(uri: URI, timeoutMillis: Long): String {
         val call = client.newCall(Request.Builder().url(uri.toASCIIString()).get().build())
         call.timeout().timeout(timeoutMillis, TimeUnit.MILLISECONDS)
-        val xml = try {
+        return try {
             call.execute().use { response ->
-                if (!response.isSuccessful) throw DlnaException("Receiver description unavailable.")
+                if (!response.isSuccessful) throw DlnaException("Receiver description unavailable.", answered = true)
                 readXml(response.body?.byteStream() ?: throw DlnaException("Receiver description is empty."))
             }
         } catch (error: DlnaException) { throw error }
         catch (_: Exception) { throw DlnaException("Receiver description unavailable.") }
-        return parseDescription(uri.toString(), xml)
     }
 
     fun protocols(renderer: DlnaRenderer): List<DlnaProtocol> {
@@ -116,27 +139,49 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
         return parseProtocols(soap(manager, "GetProtocolInfo", emptyMap())["Sink"].orEmpty())
     }
 
-    /** The name under which the receiver takes one of the [offered] types, as some of them go by several. */
-    fun chooseFormat(renderer: DlnaRenderer, offered: List<String>): String? {
-        val supported = protocols(renderer)
-        return offered.flatMap { mime -> listOf(mime) + SAME_FORMAT.firstOrNull { mime in it }.orEmpty() }
-            .firstOrNull { mime -> supported.any { it.accepts(mime) } }
+    /** the names of the actions a [service] offers, out of its own description. */
+    fun actions(service: DlnaService): Set<String> {
+        val document = parseXml(fetch(localUri(service.descriptionUrl ?: return emptySet()), 8_000))
+        val actions = document.getElementsByTagNameNS("*", "action")
+        return (0 until actions.length).mapNotNullTo(HashSet()) { index ->
+            (actions.item(index) as? Element)?.let { childText(it, "name") }?.takeIf(String::isNotBlank)
+        }
     }
 
-    fun setUri(renderer: DlnaRenderer, uri: String, title: String, mimeType: String, durationMillis: Long = 0) {
+    fun setUri(renderer: DlnaRenderer, media: DlnaMedia) {
+        soap(renderer.avTransport, "SetAVTransportURI", linkedMapOf(
+            "InstanceID" to "0", "CurrentURI" to shared(media.url), "CurrentURIMetaData" to metadata(media),
+        ))
+    }
+
+    /** what plays once the current song is over. Null takes it back. */
+    fun setNextUri(renderer: DlnaRenderer, media: DlnaMedia?) {
+        soap(renderer.avTransport, "SetNextAVTransportURI", linkedMapOf("InstanceID" to "0",
+            "NextURI" to media?.let { shared(it.url) }.orEmpty(), "NextURIMetaData" to media?.let(::metadata).orEmpty()))
+    }
+
+    /** the address of the file it plays, which moves along when it goes on to the next one. */
+    fun currentUri(renderer: DlnaRenderer): String = transport(renderer, "GetMediaInfo")["CurrentURI"].orEmpty()
+
+    private fun shared(uri: String): String {
         val media = try { URI(uri) } catch (_: Exception) { throw DlnaException("Invalid media address.") }
         if (media.scheme !in setOf("http", "https") || media.host == null || media.userInfo != null ||
             media.rawQuery != null || media.rawFragment != null) throw DlnaException("Use a shared media address.")
-        require(mimeType.matches(Regex("audio/[A-Za-z0-9.+-]+(?:;[A-Za-z0-9= -]+)*"))) { "Unsupported media type." }
-        val metadata = "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" " +
+        return uri
+    }
+
+    private fun metadata(media: DlnaMedia): String {
+        require(media.mimeType.matches(Regex("audio/[A-Za-z0-9.+-]+(?:;[A-Za-z0-9= -]+)*"))) { "Unsupported media type." }
+        val audio = media.audio
+        fun number(name: String, value: Number) = if (value.toLong() > 0) " $name=\"$value\"" else ""
+        return "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" " +
             "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">" +
-            "<item id=\"aurora\" parentID=\"0\" restricted=\"1\"><dc:title>${xmlEscape(title.take(512))}</dc:title>" +
+            "<item id=\"aurora\" parentID=\"0\" restricted=\"1\"><dc:title>${xmlEscape(media.title.take(512))}</dc:title>" +
             "<upnp:class>object.item.audioItem.musicTrack</upnp:class>" +
-            "<res protocolInfo=\"http-get:*:${xmlEscape(mimeType)}:*\" duration=\"${formatTime(durationMillis)}\">" +
-            "${xmlEscape(uri)}</res></item></DIDL-Lite>"
-        soap(renderer.avTransport, "SetAVTransportURI", linkedMapOf(
-            "InstanceID" to "0", "CurrentURI" to uri, "CurrentURIMetaData" to metadata,
-        ))
+            "<res protocolInfo=\"http-get:*:${xmlEscape(media.mimeType)}:${audio.dlnaFeatures}\"" + number("size", media.sizeBytes) +
+            (if (media.durationMs > 0) " duration=\"${formatTime(media.durationMs)}.${"%03d".format(Locale.ROOT, media.durationMs % 1_000)}\"" else "") +
+            number("sampleFrequency", audio.sampleRate) + number("bitsPerSample", audio.bits) + number("nrAudioChannels", audio.channels) +
+            ">${xmlEscape(media.url)}</res></item></DIDL-Lite>"
     }
 
     fun play(renderer: DlnaRenderer) { transport(renderer, "Play", "Speed" to "1") }
@@ -153,13 +198,15 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
     }
 
     fun status(renderer: DlnaRenderer): DlnaStatus {
-        val state = transport(renderer, "GetTransportInfo")["CurrentTransportState"].orEmpty()
+        val transport = transport(renderer, "GetTransportInfo")
         val position = transport(renderer, "GetPositionInfo")
         val volume = renderer.renderingControl?.let { service ->
             runCatching { soap(service, "GetVolume", linkedMapOf("InstanceID" to "0", "Channel" to "Master")) }
                 .getOrNull()?.get("CurrentVolume")?.toIntOrNull()?.coerceIn(0, 100)
         }
-        return DlnaStatus(state, parseTime(position["RelTime"].orEmpty()), parseTime(position["TrackDuration"].orEmpty()), volume)
+        return DlnaStatus(transport["CurrentTransportState"].orEmpty(), parseTime(position["RelTime"].orEmpty()),
+            parseTime(position["TrackDuration"].orEmpty()), volume, position["TrackURI"].orEmpty(),
+            broken = transport["CurrentTransportStatus"] == "ERROR_OCCURRED")
     }
 
     private fun transport(renderer: DlnaRenderer, action: String, vararg args: Pair<String, String>): Map<String, String> =
@@ -186,7 +233,8 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
                 val values = if (text.isBlank()) emptyMap() else leafValues(parseXml(text))
                 if (!response.isSuccessful || "errorCode" in values) {
                     val code = values["errorCode"]?.takeIf { it.matches(Regex("[0-9]{3}")) }
-                    throw DlnaException(if (code == null) "Receiver rejected the command." else "Receiver rejected the command ($code).")
+                    throw DlnaException(if (code == null) "Receiver rejected the command." else "Receiver rejected the command ($code).",
+                        answered = true, code?.toInt())
                 }
                 values
             }
@@ -197,17 +245,11 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
     companion object {
         private const val MAX_XML_BYTES = 262_144
         private const val MAX_XML_DEPTH = 32
-        private val SAME_FORMAT = listOf(
-            listOf("audio/wav", "audio/x-wav", "audio/vnd.wave"),
-            listOf("audio/mpeg", "audio/mp3", "audio/x-mp3"),
-            listOf("audio/flac", "audio/x-flac"),
-            listOf("audio/mp4", "audio/m4a", "audio/x-m4a"),
-            listOf("audio/ogg", "audio/x-ogg"),
-        )
 
-        fun parseProtocols(value: String): List<DlnaProtocol> = value.split(',').take(256).mapNotNull { item ->
+        /** the last field may hold commas of its own, with or without the backslash they need, or be missing altogether. */
+        fun parseProtocols(value: String): List<DlnaProtocol> = value.split(Regex("(?<!\\\\)[,\r\n]")).take(4_096).mapNotNull { item ->
             val parts = item.trim().split(':', limit = 4)
-            if (parts.size != 4) null else DlnaProtocol(parts[0], parts[1], parts[2], parts[3])
+            if (parts.size < 3) null else DlnaProtocol(parts[0], parts[1], parts[2], parts.getOrElse(3) { "*" })
         }
 
         fun parseDescription(location: String, xml: String): DlnaRenderer {
@@ -228,7 +270,9 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
                     if (control.isBlank()) return@mapNotNull null
                     val address = base.resolve(control)
                     sameHost(original, address)
-                    DlnaService(type, address.toASCIIString())
+                    val description = childText(element, "SCPDURL").takeIf(String::isNotBlank)
+                        ?.let { runCatching { base.resolve(it).also { found -> sameHost(original, found) }.toASCIIString() }.getOrNull() }
+                    DlnaService(type, address.toASCIIString(), description)
                 }
             fun service(type: String) = services.firstOrNull { it.type.startsWith("urn:schemas-upnp-org:service:$type:") }
             val transport = service("AVTransport") ?: throw DlnaException("Receiver playback control is unavailable.")
@@ -318,7 +362,7 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
             return (0 until all.length).mapNotNull { index ->
                 val element = all.item(index) as? Element ?: return@mapNotNull null
                 if ((0 until element.childNodes.length).any { element.childNodes.item(it) is Element }) null
-                else (element.localName ?: element.nodeName) to element.textContent.trim().take(16_384)
+                else (element.localName ?: element.nodeName) to element.textContent.trim()
             }.toMap()
         }
 

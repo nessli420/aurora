@@ -86,9 +86,10 @@ Java_com_aurora_music_desktop_natives_AlsaNative_capabilities(JNIEnv* env, jobje
 
 JNIEXPORT jlong JNICALL
 Java_com_aurora_music_desktop_natives_AlsaNative_open(JNIEnv* env, jobject, jstring device, jint rate, jint channels, jint encoding,
-    jint bufferMs, jintArray rates) {
+    jint bufferMs, jintArray rates, jboolean dop) {
     std::shared_ptr<Stream> stream;
-    const int error = Stream::open(text(env, device), rate, channels, encoding, std::clamp(bufferMs, 20, 5000), ints(env, rates), stream);
+    const int error = Stream::open(text(env, device), rate, channels, encoding, std::clamp(bufferMs, 20, 5000), ints(env, rates),
+        dop == JNI_TRUE, stream);
     if (error < 0) return error;
     std::lock_guard lock(registry().mutex);
     const jlong handle = registry().next++;

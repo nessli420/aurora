@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dop_title" formatted="false">"\u2067إرسال DSD إلى DAC (DoP)\u2069"</string>
+    <string name="dop_detail" formatted="false">"\u2067يشغّل ملفات DSD دون تغيير على DAC يدعم DoP. أجهزة DAC الأخرى تصدر ضجيجًا، لذا اخفض صوت المضخم قبل التجربة.\u2069"</string>
+    <string name="dop_note" formatted="false">"\u2067لا ينطبق المعادل والمؤثرات وReplayGain والتلاشي المتقاطع على هذه الأغاني. يجب أن يكون مستوى صوت Aurora عند 100% أو أن يتحكم في مستوى صوت DAC نفسه، وأن تكون السرعة عادية. وإلا، وفي ما يتجاوز DSD256، يحوّلها Aurora إلى PCM.\u2069"</string>
+</resources>

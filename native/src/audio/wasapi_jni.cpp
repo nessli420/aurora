@@ -110,8 +110,9 @@ Java_com_aurora_music_desktop_natives_WasapiNative_probe(JNIEnv* env, jobject, j
 
 JNIEXPORT jlong JNICALL
 Java_com_aurora_music_desktop_natives_WasapiNative_open(JNIEnv* env, jobject, jstring deviceId, jboolean exclusive,
-    jint rate, jint channels, jint encoding, jint bufferMs) {
-    StreamConfig config{aurora::wide(env, deviceId), exclusive == JNI_TRUE, rate, channels, encoding, std::clamp(bufferMs, 20, 5000)};
+    jint rate, jint channels, jint encoding, jint bufferMs, jboolean dop) {
+    StreamConfig config{aurora::wide(env, deviceId), exclusive == JNI_TRUE, rate, channels, encoding, std::clamp(bufferMs, 20, 5000),
+        dop == JNI_TRUE};
     jlong handle = 0;
     {
         std::lock_guard lock(registry().mutex);

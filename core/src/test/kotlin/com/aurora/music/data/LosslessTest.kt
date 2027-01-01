@@ -12,8 +12,10 @@ class LosslessTest {
     }
 
     @Test fun otherFilesTellByTheirType() {
-        for (suffix in listOf("flac", "FLAC", "alac", "wav", "aiff", "ape", "wv", "dsf")) assertTrue(suffix, isLossless(suffix, null))
+        for (suffix in listOf("flac", "FLAC", "alac", "wav", "aiff", "aifc", "ape", "wv", "tta", "dsf")) assertTrue(suffix, isLossless(suffix, null))
         for (suffix in listOf("mp3", "opus", "ogg", "aac", "")) assertFalse(suffix, isLossless(suffix, null))
+        assertTrue(isLossless("wv", "WAVPACK"))
+        assertFalse(isLossless("wv", "WAVPACK LOSSY"))
         assertTrue(suffixHidesCodec("M4A"))
         assertFalse(suffixHidesCodec("flac"))
     }

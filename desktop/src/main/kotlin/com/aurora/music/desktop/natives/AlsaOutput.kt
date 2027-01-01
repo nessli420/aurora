@@ -25,6 +25,7 @@ class AlsaOutput internal constructor(
     val sampleRate: Int,
     val encoding: OutputEncoding,
     val channels: Int = 2,
+    val dop: Boolean = false,
 ) : AutoCloseable {
     val frameBytes: Int = channels * encoding.bytesPerSample
 
@@ -79,10 +80,10 @@ class AlsaOutput internal constructor(
     }
 
     companion object {
-        fun open(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray, channels: Int = 2): AlsaOutput {
-            val handle = AlsaNative.open(deviceId, sampleRate, channels, encoding.ordinal, bufferMs, rates)
+        fun open(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray, channels: Int = 2, dop: Boolean = false): AlsaOutput {
+            val handle = AlsaNative.open(deviceId, sampleRate, channels, encoding.ordinal, bufferMs, rates, dop)
             if (handle <= 0) throw AlsaException(handle.toInt())
-            return AlsaOutput(handle, deviceId, sampleRate, encoding, channels)
+            return AlsaOutput(handle, deviceId, sampleRate, encoding, channels, dop)
         }
     }
 }

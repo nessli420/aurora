@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dop_title" formatted="false">"Отправлять DSD на ЦАП (DoP)"</string>
+    <string name="dop_detail" formatted="false">"Воспроизводит файлы DSD без изменений на ЦАП с поддержкой DoP. Другие ЦАП издают шум, поэтому перед проверкой убавьте громкость усилителя."</string>
+    <string name="dop_note" formatted="false">"Эквалайзер, эффекты, ReplayGain и плавные переходы к этим трекам не применяются. Громкость Aurora должна быть 100 % или управлять громкостью самого ЦАП, а скорость должна быть обычной. Иначе, а также выше DSD256, Aurora преобразует их в PCM."</string>
+</resources>

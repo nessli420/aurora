@@ -23,8 +23,8 @@ import java.util.logging.Logger
 private val AUDIO_ROW = Regex("""content://media/[^/]+/audio/media/\d+""")
 
 // the media row to edit; a song's id can belong to a server, and android hands out write access for media rows only,
-// so parts of a cue sheet, dsd files and songs from picked folders have none
-fun tagFileOf(song: Song): String? = song.streamUrl.takeIf(AUDIO_ROW::matches)
+// so parts of a cue sheet, dsd files and songs from picked folders have none, and nothing here writes the tags of the last three types
+fun tagFileOf(song: Song): String? = song.streamUrl.takeIf { AUDIO_ROW.matches(it) && song.suffix.lowercase() !in setOf("ape", "wv", "tta") }
 
 // where android 10 and newer keep a file whose path column is empty or points elsewhere
 @Suppress("DEPRECATION")

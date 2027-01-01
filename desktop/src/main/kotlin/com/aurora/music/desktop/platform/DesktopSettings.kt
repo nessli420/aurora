@@ -20,6 +20,8 @@ data class OutputPrefs(
     val deviceId: String? = null,
     val exclusive: Boolean = false,
     val bufferMs: Int = DesktopSettings.DEFAULT_BUFFER_MS,
+    // dsd goes to an exclusive output as it is, for a dac that knows dop
+    val dop: Boolean = false,
 )
 
 data class WindowPlacement(val x: Int, val y: Int, val width: Int, val height: Int, val maximized: Boolean = false)
@@ -28,11 +30,12 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
     private val gson = Gson()
 
     val output: Flow<OutputPrefs> = dataStore.data.map { p ->
-        OutputPrefs(p[OUTPUT_DEVICE], p[EXCLUSIVE] ?: false, p[BUFFER_MS] ?: DEFAULT_BUFFER_MS)
+        OutputPrefs(p[OUTPUT_DEVICE], p[EXCLUSIVE] ?: false, p[BUFFER_MS] ?: DEFAULT_BUFFER_MS, p[DSD_OVER_PCM] ?: false)
     }.distinctUntilChanged()
     val outputDeviceId: Flow<String?> = dataStore.data.map { it[OUTPUT_DEVICE] }.distinctUntilChanged()
     val exclusiveMode: Flow<Boolean> = dataStore.data.map { it[EXCLUSIVE] ?: false }.distinctUntilChanged()
     val outputBufferMs: Flow<Int> = dataStore.data.map { it[BUFFER_MS] ?: DEFAULT_BUFFER_MS }.distinctUntilChanged()
+    val dsdOverPcm: Flow<Boolean> = dataStore.data.map { it[DSD_OVER_PCM] ?: false }.distinctUntilChanged()
     val volume: Flow<Float> = dataStore.data.map { it[VOLUME] ?: 1f }.distinctUntilChanged()
     val unmuteVolume: Flow<Float> = dataStore.data.map { p ->
         p[UNMUTE_VOLUME] ?: p[VOLUME]?.takeIf { it > MIN_AUDIBLE_VOLUME } ?: DEFAULT_UNMUTE_VOLUME
@@ -67,6 +70,7 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
     suspend fun setOutputDevice(id: String?) = dataStore.edit { if (id.isNullOrBlank()) it.remove(OUTPUT_DEVICE) else it[OUTPUT_DEVICE] = id }
     suspend fun setExclusiveMode(enabled: Boolean) = dataStore.edit { it[EXCLUSIVE] = enabled }
     suspend fun setOutputBufferMs(ms: Int) = dataStore.edit { it[BUFFER_MS] = ms.coerceIn(MIN_BUFFER_MS, MAX_BUFFER_MS) }
+    suspend fun setDsdOverPcm(enabled: Boolean) = dataStore.edit { it[DSD_OVER_PCM] = enabled }
     suspend fun setKeepPitch(keep: Boolean) = dataStore.edit { it[KEEP_PITCH] = keep }
     suspend fun setVolume(volume: Float, unmute: Float? = null) = dataStore.edit {
         it[VOLUME] = volume.coerceIn(0f, 1f)
@@ -126,6 +130,7 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
         const val DEFAULT_UNMUTE_VOLUME = 0.5f
         private val OUTPUT_DEVICE = stringPreferencesKey("output_device_id")
         private val EXCLUSIVE = booleanPreferencesKey("exclusive_mode")
+        private val DSD_OVER_PCM = booleanPreferencesKey("dsd_over_pcm")
         private val BUFFER_MS = intPreferencesKey("output_buffer_ms")
         private val VOLUME = floatPreferencesKey("volume")
         private val UNMUTE_VOLUME = floatPreferencesKey("unmute_volume")

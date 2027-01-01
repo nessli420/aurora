@@ -93,5 +93,6 @@ class DsdPcmDecoder(val format: DsdFormat) {
         private val kernels = ConcurrentHashMap<Int, Kernel>()
         internal fun coefficientsFor(format: DsdFormat): DoubleArray =
             kernels.computeIfAbsent(format.bitRate) { Kernel(it, format.filterTaps) }.coefficients
+        internal fun lookupFor(bitRate: Int, taps: Int): DoubleArray = kernels.computeIfAbsent(bitRate) { Kernel(it, taps) }.lookup
     }
 }

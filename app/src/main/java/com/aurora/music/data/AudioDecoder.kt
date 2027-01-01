@@ -3,6 +3,7 @@ package com.aurora.music.data
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import com.aurora.music.playback.lossless.LosslessReader
 import java.nio.ByteOrder
 
 // synchronous call off the main thread
@@ -19,9 +20,15 @@ object AudioDecoder {
         isCancelled: () -> Boolean = { false },
         context: android.content.Context? = null,
     ): Boolean {
-        val extractor = MediaExtractor()
         val clip = CueClip.of(path)
         val source = clip?.source ?: path
+        runCatching { LosslessFile.open(context, source) }.getOrNull()?.use { own ->
+            return try { decodeOwn(own.reader, onFormat, onPcm, isCancelled, clip) } catch (t: Throwable) {
+                com.aurora.music.util.AppLog.w("AudioDecoder", "Decode failed: ${t.javaClass.simpleName}")
+                false
+            }
+        }
+        val extractor = MediaExtractor()
         return try {
             if (source.startsWith("content://") && context != null) {
                 extractor.setDataSource(context, android.net.Uri.parse(source), null)
@@ -46,6 +53,30 @@ object AudioDecoder {
         } finally {
             runCatching { extractor.release() }
         }
+    }
+
+    private fun decodeOwn(reader: LosslessReader, onFormat: FormatSink, onPcm: PcmSink, isCancelled: () -> Boolean, clip: CueClip?): Boolean {
+        val info = reader.info
+        val end = clip?.endMs?.let { info.frameAt(it * 1000) } ?: info.frames
+        if (clip != null) reader.seek(info.frameAt(clip.startMs * 1000))
+        val width = info.encoding.bytesPerSample
+        val bytes = ByteArray(4096 * info.frameBytes)
+        val shorts = ShortArray(4096 * info.channels)
+        onFormat.onFormat(info.sampleRate, info.channels)
+        while (!isCancelled()) {
+            val frames = reader.read(bytes)
+            val n = minOf(frames.toLong(), end - (reader.frame - frames)).toInt() * info.channels
+            if (frames == 0 || n <= 0) return true
+            for (k in 0 until n) {
+                val at = k * width
+                shorts[k] = if (info.float) {
+                    val raw = (0..3).fold(0) { value, i -> value or ((bytes[at + i].toInt() and 255) shl 8 * i) }
+                    (Float.fromBits(raw).coerceIn(-1f, 1f) * 32767).toInt().toShort()
+                } else ((bytes[at + width - 1].toInt() shl 8) or (bytes[at + width - 2].toInt() and 255)).toShort()
+            }
+            onPcm.onPcm(shorts, n)
+        }
+        return false
     }
 
     private fun decodeTrack(

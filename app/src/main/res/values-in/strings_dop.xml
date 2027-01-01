@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dop_title" formatted="false">"Kirim DSD ke DAC (DoP)"</string>
+    <string name="dop_detail" formatted="false">"Memutar file DSD tanpa perubahan di DAC yang mendukung DoP. DAC lain mengeluarkan derau, jadi kecilkan amplifier sebelum mencobanya."</string>
+    <string name="dop_note" formatted="false">"Equalizer, efek, ReplayGain, dan crossfade tidak berlaku untuk lagu ini. Volume Aurora harus 100% atau mengatur volume DAC itu sendiri, dan kecepatannya harus normal. Jika tidak, dan di atas DSD256, Aurora mengubahnya menjadi PCM."</string>
+</resources>

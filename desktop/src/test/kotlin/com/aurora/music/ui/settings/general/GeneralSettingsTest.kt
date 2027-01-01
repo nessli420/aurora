@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -415,6 +416,27 @@ class GeneralSettingsTest {
                 waitUntil(timeoutMillis = 5_000) {
                     runBlocking { environment.container.settingsStore.outputRatePolicy.first() }.resampler == ResamplerQuality.MINIMUM_PHASE
                 }
+            }
+        }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun dsdGoesToTheDacOnlyInExclusiveMode() {
+        val player = FakePlayer()
+        AccountEnvironment().use { environment ->
+            val settings = environment.container.desktopSettings
+            runSkikoComposeUiTest(size = Size(840f, 1800f)) {
+                setContent {
+                    environment.Content {
+                        CompositionLocalProvider(LocalPlayer provides player) { AudioOutputSettingsScreen(padding, onBack = {}, onOpenSignalPath = {}) }
+                    }
+                }
+                onNodeWithText(appString(R.string.dop_title)).assertDoesNotExist()
+                onNodeWithText(appString(R.string.text_exclusive_mode_01d9b2)).performClick()
+                onNodeWithText(appString(R.string.dop_note)).assertDoesNotExist()
+                onNodeWithText(appString(R.string.dop_title)).performClick()
+                waitUntil(timeoutMillis = 5_000) { runBlocking { settings.dsdOverPcm.first() } }
+                waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(appString(R.string.dop_note)).fetchSemanticsNodes().size == 1 }
             }
         }
     }

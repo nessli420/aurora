@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dop_title" formatted="false">"Wysyłaj DSD do DAC (DoP)"</string>
+    <string name="dop_detail" formatted="false">"Odtwarza pliki DSD bez zmian na DAC z obsługą DoP. Inne DAC wydają szum, więc przed próbą ścisz wzmacniacz."</string>
+    <string name="dop_note" formatted="false">"Korektor, efekty, ReplayGain i przenikanie nie działają na te utwory. Głośność Aurory musi wynosić 100% albo sterować głośnością samego DAC, a prędkość musi być normalna. W przeciwnym razie oraz powyżej DSD256 Aurora zamienia je na PCM."</string>
+</resources>

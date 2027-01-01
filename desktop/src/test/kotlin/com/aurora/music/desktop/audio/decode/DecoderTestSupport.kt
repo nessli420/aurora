@@ -36,7 +36,7 @@ internal object TestAssets {
     }
 }
 
-internal fun decodeAll(decoder: FfmpegDecoder, blockFrames: Int = 1000): DoubleArray {
+internal fun decodeAll(decoder: SongDecoder, blockFrames: Int = 1000): DoubleArray {
     val block = DoubleArray(blockFrames * 2)
     val out = ByteArrayOutputStream()
     val bytes = ByteBuffer.allocate(block.size * 8).order(ByteOrder.LITTLE_ENDIAN)

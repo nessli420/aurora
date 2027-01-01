@@ -13,21 +13,23 @@ import androidx.media3.decoder.DecoderInputBuffer
 import androidx.media3.decoder.ffmpeg.NetworkFfmpegBridge
 import androidx.media3.decoder.ffmpeg.FfmpegLibrary
 import androidx.media3.extractor.DefaultExtractorInput
-import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.DiscardingTrackOutput
 import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.ExtractorOutput
 import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.TrackOutput
+import com.aurora.music.playback.lossless.LosslessExtractor
+import com.aurora.music.playback.lossless.LosslessExtractorsFactory
 import java.io.File
 import java.io.EOFException
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 @OptIn(UnstableApi::class)
 internal object NetworkCompressedDecoder {
-    /** [onLength] gets the length the file gives itself, in ms. Stops early once [finished], when the rest of it isn't needed. */
-    fun decode(file: File, checkCancelled: () -> Unit, onFormat: (Format) -> Unit, onPcm: (ByteBuffer) -> Unit,
+    /** [onFormat] also gets the depth of a lossless file, or 0, as the decoder always gives float. [onLength] gets the length the file gives itself, in ms. Stops early once [finished], when the rest of it isn't needed. */
+    fun decode(file: File, checkCancelled: () -> Unit, onFormat: (Format, Int) -> Unit, onPcm: (ByteBuffer) -> Unit,
         onLength: (Long) -> Unit, finished: () -> Boolean) {
         var extractor: Extractor? = null
         var candidates = emptyArray<Extractor>()
@@ -52,8 +54,10 @@ internal object NetworkCompressedDecoder {
                     val bytes = output.data
                     if (!output.isEndOfStream && bytes != null && bytes.hasRemaining()) {
                         if (!outputConfigured) {
-                            onFormat(checkNotNull(sourceFormat).buildUpon().setSampleMimeType("audio/raw")
-                                .setSampleRate(active.sampleRate()).setChannelCount(active.channels()).setPcmEncoding(active.encoding()).build())
+                            val coded = checkNotNull(sourceFormat)
+                            onFormat(coded.buildUpon().setSampleMimeType("audio/raw")
+                                .setSampleRate(active.sampleRate()).setChannelCount(active.channels()).setPcmEncoding(active.encoding()).build(),
+                                CodedAudio.losslessBits(coded.sampleMimeType.orEmpty(), coded.initializationData.firstOrNull() ?: ByteArray(0)))
                             outputConfigured = true
                         }
                         onPcm(bytes)
@@ -78,6 +82,11 @@ internal object NetworkCompressedDecoder {
                 if (format.drmInitData != null) throw NetworkRenderingException("Protected tracks cannot be rendered.")
                 if (format.sampleMimeType == "audio/opus") {
                     throw NetworkRenderingException("Processed output does not support Opus. Use direct output or local playback.")
+                }
+                if (extractor is LosslessExtractor) {
+                    check(sourceFormat == null) { "The source changes audio format." }
+                    sourceFormat = format
+                    return
                 }
                 if (!FfmpegLibrary.supportsFormat(checkNotNull(format.sampleMimeType))) throw NetworkRenderingException("The audio codec is unsupported.")
                 if (format.pcmEncoding == C.ENCODING_PCM_32BIT) throw NetworkRenderingException("This decoder cannot preserve the source precision.")
@@ -109,6 +118,19 @@ internal object NetworkCompressedDecoder {
             }
             override fun sampleMetadata(timeUs: Long, flags: Int, size: Int, offset: Int, cryptoData: TrackOutput.CryptoData?) {
                 require(cryptoData == null && size >= 0 && offset in 0..count && size <= count - offset)
+                if (extractor is LosslessExtractor) {
+                    checkProgress()
+                    // the length comes after the format, and the form of the file depends on it
+                    if (!outputConfigured) {
+                        onFormat(checkNotNull(sourceFormat), 0)
+                        outputConfigured = true
+                    }
+                    onPcm(ByteBuffer.wrap(pending, count - offset - size, size).slice().order(ByteOrder.LITTLE_ENDIAN))
+                    if (offset > 0) pending.copyInto(pending, 0, count - offset, count)
+                    count = offset
+                    lastProgress = System.nanoTime()
+                    return
+                }
                 val packet = input()
                 packet.clear()
                 packet.ensureSpaceForWrite(size)
@@ -125,7 +147,7 @@ internal object NetworkCompressedDecoder {
         try {
             var length = source.open(DataSpec(Uri.fromFile(file)))
             var reader = DefaultExtractorInput(source, 0, length)
-            candidates = DefaultExtractorsFactory().createExtractors()
+            candidates = LosslessExtractorsFactory().createExtractors()
             extractor = candidates.firstOrNull { candidate ->
                 checkProgress()
                 try { candidate.sniff(reader) } catch (_: EOFException) { false }
@@ -154,6 +176,7 @@ internal object NetworkCompressedDecoder {
                     reader = DefaultExtractorInput(source, seek.position, if (length == C.LENGTH_UNSET.toLong()) length else seek.position + length)
                 }
             }
+            if (extractor is LosslessExtractor) return
             val end = input()
             end.clear()
             end.addFlag(C.BUFFER_FLAG_END_OF_STREAM)

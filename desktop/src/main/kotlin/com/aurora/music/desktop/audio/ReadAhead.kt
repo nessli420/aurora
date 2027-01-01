@@ -1,7 +1,7 @@
 package com.aurora.music.desktop.audio
 
 import com.aurora.music.desktop.audio.decode.DecoderInterruptedException
-import com.aurora.music.desktop.audio.decode.FfmpegDecoder
+import com.aurora.music.desktop.audio.decode.SongDecoder
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
@@ -11,7 +11,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.math.min
 
 /** Decodes a song ahead into a bounded buffer on a thread of its own, so a slow disk or server never holds the audio thread up. */
-internal class ReadAhead(private val decoder: FfmpegDecoder, rate: Int, private val interrupt: AtomicBoolean, private val readers: Executor) {
+internal class ReadAhead(private val decoder: SongDecoder, rate: Int, private val interrupt: AtomicBoolean, private val readers: Executor) {
     private val size = min(rate * BUFFER_SECONDS, MOST_FRAMES)
     // what was taken last stays a little, for a pause that goes back to what was heard
     private val history = min(rate, size / 4)

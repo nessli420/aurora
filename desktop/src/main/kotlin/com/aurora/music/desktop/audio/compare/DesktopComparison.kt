@@ -10,7 +10,7 @@ import com.aurora.music.data.requiresImpulseResponse
 import com.aurora.music.desktop.audio.AudioOutput
 import com.aurora.music.desktop.audio.OutputBackend
 import com.aurora.music.desktop.audio.ResolvedStream
-import com.aurora.music.desktop.audio.decode.FfmpegDecoder
+import com.aurora.music.desktop.audio.decode.openSong
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.desktop.audio.openShared
 import com.aurora.music.playback.ImpulseResponse
@@ -110,7 +110,7 @@ object ComparisonRenderer {
     // two seconds before the selection settle the processing; the selection itself runs fifteen seconds
     suspend fun decode(stream: ResolvedStream, startSeconds: Int): ComparisonSource {
         val interrupt = AtomicBoolean()
-        val decoder = FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
+        val decoder = openSong(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
         try {
             val rate = decoder.info.sampleRate
             require(rate in 8_000..384_000) { "Comparison supports audio up to 384 kHz." }

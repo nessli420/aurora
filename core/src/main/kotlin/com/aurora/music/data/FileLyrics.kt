@@ -22,9 +22,9 @@ object FileLyrics {
 
     fun of(song: Song): Lyrics? = fileOf(song)?.let(::read)
 
-    // cue tracks share one album file, so its lyrics belong to no single track
+    // the tracks of a cue sheet or a disc image share one file, so its lyrics belong to no single track
     fun fileOf(song: Song): File? {
-        if (CueClip.of(song.streamUrl) != null) return null
+        if (isPartOfFile(song.streamUrl)) return null
         return listOfNotNull(localFileOf(song), playedFile(song)).firstOrNull { it.isFile }
     }
 

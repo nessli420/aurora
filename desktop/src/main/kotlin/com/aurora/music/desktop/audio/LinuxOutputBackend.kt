@@ -22,6 +22,7 @@ interface ExclusiveHardware {
     fun devices(): List<HardwareDevice>
     fun capabilities(deviceId: String, rates: IntArray): HardwareProbe
     fun open(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray): HardwareOutput
+    fun openDop(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray): HardwareOutput = throw UnsupportedOperationException("No DSD output")
     fun hardwareVolume(deviceId: String): HardwareVolume? = null
 }
 
@@ -80,15 +81,13 @@ class LinuxOutputBackend(
         if (!exclusive) return openShared(deviceId, sampleRate, encoding, bufferMs)
         val hardware = checkNotNull(hardware) { appString(R.string.text_exclusive_mode_is_unavailable_on_this_device_e51016) }
         require(deviceId != null && isHardware(deviceId)) { appString(R.string.text_choose_an_output_device_to_use_exclusive_mode_b2a25d) }
-        val rates = (RATES + sampleRate).distinct().toIntArray()
+        val rates = asked(sampleRate)
         try {
             val output = hardware.open(deviceId, sampleRate, encoding, bufferMs, rates)
             output.capabilities()?.let { remember(deviceId, rates, it) }
             return output
         } catch (e: AlsaException) {
-            if (e.error == AlsaErrors.EBUSY) {
-                throw AlsaException(e.error, appString(R.string.text_the_device_is_in_use_by_the_sound_server_or_another_app_ask_pipew_e1e816))
-            }
+            if (e.error == AlsaErrors.EBUSY) throw inUse()
             if (e.error != AlsaErrors.EINVAL || masks[deviceId]?.get(sampleRate) != null) throw e
             val supported = mask(deviceId, sampleRate) ?: throw e
             val fallback = OutputNegotiator.PREFERENCE.firstOrNull { supported and (1 shl it.ordinal) != 0 } ?: throw e
@@ -96,6 +95,25 @@ class LinuxOutputBackend(
             return hardware.open(deviceId, sampleRate, fallback, bufferMs, rates).also { it.capabilities()?.let { found -> remember(deviceId, rates, found) } }
         }
     }
+
+    // a device that is in use and was never asked can't say it
+    override fun dopEncoding(deviceId: String?, sampleRate: Int): OutputEncoding? {
+        if (hardware == null || deviceId == null || !isHardware(deviceId)) return null
+        val mask = mask(deviceId, sampleRate) ?: return null
+        return DOP_ENCODINGS.firstOrNull { mask and (1 shl it.ordinal) != 0 }
+    }
+
+    override fun openDop(deviceId: String?, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
+        val hardware = checkNotNull(hardware) { appString(R.string.text_exclusive_mode_is_unavailable_on_this_device_e51016) }
+        require(deviceId != null && isHardware(deviceId)) { appString(R.string.text_choose_an_output_device_to_use_exclusive_mode_b2a25d) }
+        val rates = asked(sampleRate)
+        val output = try { hardware.openDop(deviceId, sampleRate, encoding, bufferMs, rates) } catch (e: AlsaException) {
+            throw if (e.error == AlsaErrors.EBUSY) inUse() else e
+        }
+        return output.also { it.capabilities()?.let { found -> remember(deviceId, rates, found) } }
+    }
+
+    private fun inUse() = AlsaException(AlsaErrors.EBUSY, appString(R.string.text_the_device_is_in_use_by_the_sound_server_or_another_app_ask_pipew_e1e816))
 
     override fun reportedId(deviceId: String?, exclusive: Boolean, devices: List<AudioDevice>): String? =
         if (exclusive && deviceId != null && isHardware(deviceId)) deviceId else shared.reportedId(sharedTarget(deviceId), false, devices)
@@ -136,7 +154,7 @@ class LinuxOutputBackend(
 
     private fun mask(deviceId: String, sampleRate: Int): Int? {
         masks[deviceId]?.get(sampleRate)?.let { return it }
-        val rates = (RATES + sampleRate).distinct().toIntArray()
+        val rates = asked(sampleRate)
         val probe = runCatching { hardware?.capabilities(deviceId, rates) }.getOrNull() ?: return 0
         if (probe.error == AlsaErrors.EBUSY) return null
         if (probe.error < 0) return 0
@@ -169,6 +187,9 @@ class LinuxOutputBackend(
             shared.open(null, false, sampleRate, encoding, bufferMs)
         }
     }
+
+    // the highest is only for dsd256
+    private fun asked(sampleRate: Int) = (RATES + 705_600 + sampleRate).distinct().toIntArray()
 
     private fun isHardware(deviceId: String) = deviceId.startsWith("hw:")
 
@@ -214,6 +235,9 @@ object AlsaHardware : ExclusiveHardware {
     override fun open(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray): HardwareOutput =
         AlsaAudioOutput(AlsaOutput.open(deviceId, sampleRate, encoding, bufferMs, rates))
 
+    override fun openDop(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray): HardwareOutput =
+        AlsaAudioOutput(AlsaOutput.open(deviceId, sampleRate, encoding, bufferMs, rates, dop = true))
+
     override fun hardwareVolume(deviceId: String): HardwareVolume = AlsaHardwareVolume(deviceId)
 }
 
@@ -232,6 +256,7 @@ class AlsaAudioOutput(private val output: AlsaOutput) : HardwareOutput {
     override val exclusive: Boolean get() = true
     override val sampleRate: Int get() = output.sampleRate
     override val encoding: OutputEncoding get() = output.encoding
+    override val dop: Boolean get() = output.dop
     override fun write(bytes: ByteArray, offset: Int, length: Int, timeoutMs: Int) = output.write(bytes, offset, length, timeoutMs)
     override fun resume() = output.resume()
     override fun pause() = output.pause()

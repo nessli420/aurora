@@ -17,7 +17,7 @@ object WasapiNative {
     external fun defaultDevice(): String?
     external fun mixFormat(deviceId: String?): IntArray?
     external fun probe(deviceId: String?, exclusive: Boolean, sampleRate: Int, channels: Int, encoding: Int): Int
-    external fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, channels: Int, encoding: Int, bufferMs: Int): Long
+    external fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, channels: Int, encoding: Int, bufferMs: Int, dop: Boolean): Long
     external fun write(handle: Long, bytes: ByteArray, offset: Int, length: Int, timeoutMs: Int): Int
     external fun resume(handle: Long): Int
     external fun pause(handle: Long): Int

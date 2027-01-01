@@ -54,12 +54,13 @@ data class PlayContext(
     )
 
     companion object {
-        private val LOSSLESS = listOf("flac", "alac", "pcm", "wav", "aiff", "dsd", "dsf", "dff", "ape", "wavpack", "tta", "raw")
+        private val LOSSLESS = listOf("flac", "alac", "pcm", "wav", "aiff", "dsd", "dsf", "dff", "dst", "ape", "wavpack", "tta", "raw")
         private val LOSSY = listOf("mp3", "mpeg", "aac", "mp4a", "opus", "vorbis", "ogg", "wma", "ac3")
 
         fun losslessCodec(codec: String?): Boolean? {
             val value = codec?.lowercase()?.takeIf { it.isNotBlank() } ?: return null
             return when {
+                "lossy" in value -> false
                 LOSSLESS.any { it in value } -> true
                 LOSSY.any { it in value } -> false
                 else -> null

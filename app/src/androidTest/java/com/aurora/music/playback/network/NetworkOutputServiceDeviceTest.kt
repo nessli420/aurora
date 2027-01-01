@@ -75,7 +75,7 @@ class NetworkOutputServiceDeviceTest {
                             fake.captures.size == 1 && !manager.state.value.preparing && fixture.main { controller.playbackState == Player.STATE_READY }
                         }
                         assertEquals("audio/x-wav", fake.captures.single().mime)
-                        assertTrue(fake.captures.single().metadata.contains("http-get:*:audio/x-wav:*"))
+                        assertTrue(fake.captures.single().metadata.contains("http-get:*:audio/x-wav:DLNA.ORG_OP=01"))
                         assertFalse(fake.captures.single().url.contains(source.name))
                         measuredGain(fake.captures.single().bytes, source.readBytes())
                         assertEquals(0, fake.plays)

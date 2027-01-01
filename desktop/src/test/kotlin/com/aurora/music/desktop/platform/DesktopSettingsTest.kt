@@ -47,6 +47,7 @@ class DesktopSettingsTest {
             it.setOutputDevice("{0.0.0.00000000}.{6b03e6fd}")
             it.setExclusiveMode(true)
             it.setOutputBufferMs(250)
+            it.setDsdOverPcm(true)
             it.setVolume(0.35f)
             it.setLanguageTag(" ru ")
             it.setMusicFolders(listOf(music.path))
@@ -55,7 +56,7 @@ class DesktopSettingsTest {
             it.setWindow(placement)
         }
         settings {
-            assertEquals(OutputPrefs("{0.0.0.00000000}.{6b03e6fd}", true, 250), it.output.first())
+            assertEquals(OutputPrefs("{0.0.0.00000000}.{6b03e6fd}", true, 250, dop = true), it.output.first())
             assertEquals(0.35f, it.volume.first())
             assertEquals("ru", it.languageTag.first())
             assertEquals(listOf(music.path), it.musicFolders.first())

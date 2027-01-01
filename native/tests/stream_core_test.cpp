@@ -154,6 +154,99 @@ void rampsKeepTheFormat() {
     check(packed[0] == 0 && packed[2] == 0 && packed[packed.size() - 1] == 0x80, "packed samples keep their sign");
 }
 
+// what a dac sees of dop: the marker on top of every sample, and the 16 bits of each channel below it
+struct Dac {
+    size_t bytes;
+    std::vector<uint32_t> words;
+    int marker = -1;
+
+    void hear(const std::vector<uint8_t>& data, size_t frames) {
+        for (size_t frame = 0; frame < frames; ++frame) {
+            const uint8_t* left = data.data() + frame * 2 * bytes;
+            const uint8_t* right = left + bytes;
+            const int now = left[bytes - 1];
+            check(now == right[bytes - 1] && (now == 0x05 || now == 0xFA), "a marker on both channels");
+            check(marker < 0 || now + marker == 0xFF, "the marker changes with every frame");
+            if (bytes == 4) check(left[0] == 0 && right[0] == 0, "nothing below 24 bits");
+            marker = now;
+            words.push_back(static_cast<uint32_t>(left[bytes - 2] << 24 | left[bytes - 3] << 16 | right[bytes - 2] << 8 | right[bytes - 3]));
+        }
+    }
+};
+
+std::vector<uint8_t> dopFrames(const std::vector<uint32_t>& words, size_t bytes) {
+    std::vector<uint8_t> data;
+    for (const uint32_t word : words) for (int channel = 0; channel < 2; ++channel) {
+        const uint32_t part = channel ? word & 0xFFFF : word >> 16;
+        if (bytes == 4) data.push_back(0);
+        // a wrong marker on purpose, the feed puts the right one there
+        data.insert(data.end(), {static_cast<uint8_t>(part), static_cast<uint8_t>(part >> 8), 0x80});
+    }
+    return data;
+}
+
+void dsdKeepsItsBitsAndMarkers() {
+    constexpr uint32_t idle = 0x69696969;
+    for (const int encoding : {S24, S24In32, S32}) {
+        check(Dop::fits(encoding), "room for the bits");
+        const size_t size = sampleBytes(encoding);
+        Feed feed(2000, encoding, 2, 176400, true);
+        std::vector<uint32_t> words;
+        for (uint32_t i = 1; i <= 6000; ++i) words.push_back(i * 2654435761u);
+        const auto source = dopFrames(words, size);
+        std::vector<uint8_t> buffer(441 * 2 * size);
+        Dac dac{size, {}};
+        std::vector<uint32_t> expected;
+        size_t written = 0, played = 0;
+        const auto write = [&](size_t frames) {
+            check(put(feed.ring(), source, written * 2 * size, frames * 2 * size) == frames * 2 * size, "there is room");
+            written += frames;
+        };
+        const auto play = [&](uint32_t frames) {
+            const size_t content = feed.held() ? 0 : std::min<size_t>(frames, written - played);
+            check(feed.fill(buffer.data(), frames) == content, "as much as there is");
+            dac.hear(buffer, frames);
+            for (uint32_t i = 0; i < frames; ++i) expected.push_back(i < content ? words[played + i] : idle);
+            played += content;
+        };
+        write(1000);
+        play(441);
+        // runs dry at an odd place
+        play(440);
+        play(440);
+        play(441);
+        write(333);
+        play(441);
+        // a pause leaves what is waiting for later
+        write(900);
+        play(441);
+        feed.hold(true);
+        for (int i = 0; i < 5; ++i) play(439);
+        check(feed.waiting() == written - played, "what waits stays");
+        feed.hold(false);
+        play(441);
+        feed.timeline().moveTo(dac.words.size());
+        check(feed.timeline().played() == played && !feed.timeline().queued(), "silence is not counted as played");
+        // a jump to another place while the device plays on
+        write(500);
+        feed.hold(true);
+        feed.restart();
+        played = written;
+        const size_t before = played, jumped = dac.words.size();
+        play(441);
+        feed.timeline().moveTo(jumped + 100);
+        check(feed.timeline().played() == 0, "nothing of the new place yet");
+        write(441);
+        feed.hold(false);
+        play(441);
+        feed.timeline().moveTo(jumped + 441 + 41);
+        check(feed.timeline().played() == 41 && feed.timeline().queued() == 400, "counted from the new place on");
+        check(played - before == 441, "all of it went out");
+        check(dac.words == expected, "encoding " + std::to_string(encoding) + " carries the same bits");
+    }
+    check(!Dop::fits(S16) && !Dop::fits(F32), "no room for a marker");
+}
+
 }
 
 int main() {
@@ -163,6 +256,7 @@ int main() {
     clocksDoNotRunOver();
     aPauseFallsAndAResumeRises();
     rampsKeepTheFormat();
+    dsdKeepsItsBitsAndMarkers();
     if (!failures) std::puts("stream core: all good");
     return failures ? 1 : 0;
 }

@@ -35,6 +35,12 @@ class SettingsSearchShownTest {
         assertTrue(rows(tray = false).none { it.title in names })
     }
 
+    @Test fun exclusiveModeIsNotOfferedOnAMac() {
+        val names = setOf(R.string.text_exclusive_mode_01d9b2, R.string.text_dac_hardware_volume_752c71, R.string.dop_title)
+        assertEquals(names, rows().map { it.title }.filter { it in names }.toSet())
+        assertTrue(rows(mac = true).none { it.title in names })
+    }
+
     @Test fun volumeShortcutsInAnyAppAreOnlyOfferedWhereTheyWork() {
         assertTrue(rows(tray = false).any { it.title == R.string.volume_shortcuts_everywhere })
         assertTrue(rows(volumeKeys = false).none { it.title == R.string.volume_shortcuts_everywhere })

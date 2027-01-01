@@ -13,8 +13,11 @@ import com.aurora.music.data.Session
 import com.aurora.music.data.albumSubject
 import com.aurora.music.data.ratingSubject
 import com.aurora.music.desktop.audio.decode.DecoderInterruptedException
+import com.aurora.music.desktop.audio.decode.DiscTrack
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.TestAssets
+import com.aurora.music.desktop.audio.decode.openSong
+import com.aurora.music.desktop.audio.decode.sacdImage
 import com.aurora.music.desktop.audio.decode.taggedFlac
 import com.aurora.music.desktop.audio.decode.taggedMp3
 import com.aurora.music.desktop.audio.decode.wavBytes
@@ -522,6 +525,34 @@ class FolderLibraryTest {
         assertEquals(alone, both["/music/Live/Intro.flac"])
         assertEquals(2, both.values.toSet().size)
         assertEquals(both, library.songIds(both.keys.reversed()))
+    }
+
+    @Test fun aDiscImageIsAnAlbumOfItsTracks() = runBlocking {
+        val folder = temp.newFolder("Discs")
+        val frames = List(160) { ByteArray(9408) { 0x69 } }
+        val image = File(folder, "Some disc #1.iso").apply { writeBytes(sacdImage(frames, listOf(DiscTrack(0, 80, "Première"), DiscTrack(80, 76, "Second", "Guest")), album = "Live", artist = "The Band")) }
+        File(folder, "Some disc #1.cue").writeText("FILE \"Some disc #1.iso\" WAVE\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n  TRACK 02 AUDIO\n    INDEX 01 00:01:00\n")
+        File(folder, "backup.iso").writeBytes(ByteArray(2048 * 600))
+        File(folder, "cover.jpg").writeBytes(ByteArray(10))
+        val library = library(folder)
+        library.ensureLoaded()
+        val songs = library.songs.sortedBy { it.id }
+        assertEquals(listOf("Première" to "The Band", "Second" to "Guest"), songs.map { it.title to it.artist })
+        assertEquals(1, songs.map { it.albumId }.toSet().size)
+        assertTrue(songs.all { it.album == "Live" && it.sampleRateHz == 2_822_400 && it.bitDepth == 1 && it.bitrateKbps == 5_644 && it.path == image.path })
+        assertTrue(songs.all { it.artworkUrl == desktopFileUri(File(folder, "cover.jpg").path) })
+        assertEquals(listOf(1, 1), songs.map { it.durationSec })
+        assertEquals(2, library.albums.single().songCount)
+        for ((song, title) in songs.zip(listOf("Première", "Second"))) openSong(song.streamUrl).use { assertEquals(title, it.tags.title) }
+        // the same songs from what was saved, and after the image was written anew
+        val again = library(folder)
+        again.ensureLoaded()
+        assertEquals(songs, again.songs.sortedBy { it.id })
+        image.writeBytes(sacdImage(frames, listOf(DiscTrack(0, 160, "All of it"))))
+        assertTrue(image.setLastModified(1_000_000))
+        again.refresh()
+        assertEquals("All of it" to songs[0].id, again.songs.single().let { it.title to it.id })
+        assertEquals(0, probes.get())
     }
 
     @Test fun closeInterruptsProbesInFlightWithoutWritingAPartialIndex() = runBlocking {

@@ -25,6 +25,11 @@ class CastNetworkReceiver(override val host: String, private val session: CastSe
     private var song: CastSong? = null
     private var loaded = false
     private var watched: RemoteMediaClient? = null
+    // it has no list of what it takes, and says no when a file is too much for it
+    private val memory = ReceiverMemory.of("cast $host")
+    private val processed = ReceiverFormats(DlnaClient.parseProtocols(WAVES), memory, originals = false)
+    private var item: MediaItem? = null
+    private var audio: SharedAudio? = null
     // how a song ended is part of a single update, the next one may already be without it
     private val updates = object : RemoteMediaClient.Callback() { override fun onStatusUpdated() = observe() }
 
@@ -40,8 +45,15 @@ class CastNetworkReceiver(override val host: String, private val session: CastSe
         song?.update(remote.mediaInfo?.contentId, remote.playerState, remote.idleReason, remote.approximateStreamPosition)
     }
 
+    override suspend fun formats(): ReceiverFormats = processed
+    // one that has played for a while stopped for another reason than its format
+    override suspend fun refuse(media: NetworkMedia, error: Exception?): Boolean = !media.audio.original &&
+        (if (error == null) song?.heard != true else error is UnplayableSongException) && processed.refuse(media.audio, certain = false)
     override suspend fun load(item: MediaItem, media: NetworkMedia, positionMs: Long) {
         val remote = remote()
+        if (this.item !== item) memory.forgive()
+        this.item = item
+        audio = media.audio
         val metadata = item.mediaMetadata.buildUpon().setArtworkUri(null).setExtras(null).build()
         // its own id tells this song from anything else, also from itself when it repeats
         val id = UUID.randomUUID().toString()
@@ -73,6 +85,7 @@ class CastNetworkReceiver(override val host: String, private val session: CastSe
         observe()
         val state = remote.playerState
         val end = song?.end
+        if (end == null && song?.heard == true) audio?.let(memory::confirm)
         return NetworkReceiverState(state == CastSong.STATE_PLAYING && end == null, song?.positionMs ?: 0, remote.streamDuration.coerceAtLeast(0),
             ended = end == SongEnd.FINISHED, volume = observedVolume(),
             playWhenReady = when (state) { CastSong.STATE_PLAYING -> true; CastSong.STATE_PAUSED -> false; else -> null },
@@ -118,6 +131,8 @@ class CastNetworkReceiver(override val host: String, private val session: CastSe
 
     private companion object {
         const val LOAD_MS = 30_000L
+        val WAVES = "http-get:*:audio/wav:*," + listOf(44_100, 48_000, 88_200, 96_000)
+            .joinToString(",") { "http-get:*:audio/L16;rate=$it;channels=2:*,http-get:*:audio/L24;rate=$it;channels=2:*" }
         const val STOP_MS = 10_000L
         const val REFUSED = "Network playback failed. Check the receiver and source format."
     }

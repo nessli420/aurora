@@ -6,6 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalRescanTest {
+    @Test fun onlyWhatPlaysIsMusic() {
+        for (name in listOf("a.flac", "a.AIFC", "a.ape", "a.wv", "a.tta", "a.dsf")) assertTrue(name, LocalRescan.plays(name, "application/octet-stream"))
+        for (name in listOf("a.wma", "a.TAK", "a.mpc")) assertFalse(name, LocalRescan.plays(name, "audio/x-ms-wma"))
+        // android's word counts for a name that says nothing
+        assertTrue(LocalRescan.plays("a.3ga", "audio/3gpp"))
+        assertFalse(LocalRescan.plays("cover.jpg", "image/jpeg"))
+    }
+
     @Test fun countsAddedAndRemovedSongsByKey() {
         val result = LocalRescan.result(setOf("/m/a.flac", "/m/b.flac", "/m/c.flac"), setOf("/m/b.flac", "/m/c.flac", "/m/d.flac", "/m/e.flac"))
         assertEquals(LocalRescanResult(added = 2, removed = 1, total = 4), result)

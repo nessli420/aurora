@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dop_title" formatted="false">"Enviar DSD al DAC (DoP)"</string>
+    <string name="dop_detail" formatted="false">"Reproduce los archivos DSD sin cambios en un DAC compatible con DoP. Otros DAC emiten ruido, así que baja el amplificador antes de probarlo."</string>
+    <string name="dop_note" formatted="false">"El ecualizador, los efectos, ReplayGain y el fundido cruzado no se aplican a estas canciones. El volumen de Aurora debe estar al 100 % o controlar el del propio DAC, y la velocidad debe ser normal. Si no, y por encima de DSD256, Aurora las convierte a PCM."</string>
+</resources>

@@ -108,6 +108,42 @@ class LinuxOutputBackendTest {
             backend.formats(usb.id))
     }
 
+    @Test fun dopIsOnlyOfferedWhereTheDeviceSaysSo() {
+        val asked = CopyOnWriteArrayList<Int>()
+        val opened = CopyOnWriteArrayList<Pair<Int, OutputEncoding>>()
+        val s24 = 1 shl OutputEncoding.S24_IN_32.ordinal
+        val s32 = 1 shl OutputEncoding.S32.ordinal
+        var error = 0
+        val hardware = object : ExclusiveHardware {
+            override fun devices() = listOf(analog, usb)
+            override fun capabilities(deviceId: String, rates: IntArray): HardwareProbe {
+                asked += rates.toList()
+                return HardwareProbe(error, rates.map { mapOf(176_400 to (s24 or s32), 352_800 to (1 shl OutputEncoding.S16.ordinal), 705_600 to s32)[it] ?: 0 }.toIntArray())
+            }
+            override fun open(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray) = throw AlsaException(AlsaErrors.EBUSY)
+            override fun openDop(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray): HardwareOutput {
+                if (error < 0) throw AlsaException(error)
+                opened += sampleRate to encoding
+                return Output(deviceId, sampleRate, encoding)
+            }
+        }
+        val backend = LinuxOutputBackend(shared, hardware, "PipeWire")
+        assertEquals(OutputEncoding.S24_IN_32, backend.dopEncoding(usb.id, 176_400))
+        assertNull("16 bits are not enough", backend.dopEncoding(usb.id, 352_800))
+        assertEquals(OutputEncoding.S32, backend.dopEncoding(usb.id, 705_600))
+        assertNull(backend.dopEncoding(null, 176_400))
+        assertNull(backend.dopEncoding("default [default]", 176_400))
+        backend.openDop(usb.id, 176_400, OutputEncoding.S24_IN_32, 100)
+        assertEquals(listOf(176_400 to OutputEncoding.S24_IN_32), opened.toList())
+        error = AlsaErrors.EBUSY
+        assertNull("nobody knows what a busy device takes", backend.dopEncoding(analog.id, 176_400))
+        val pcm = assertThrows(AlsaException::class.java) { backend.open(usb.id, true, 176_400, OutputEncoding.S24_IN_32, 100) }
+        val dop = assertThrows(AlsaException::class.java) { backend.openDop(usb.id, 176_400, OutputEncoding.S24_IN_32, 100) }
+        assertEquals(pcm.message, dop.message)
+        assertTrue(backend.busyMs(dop) > 0)
+        assertNull(LinuxOutputBackend(shared, null, "PipeWire").dopEncoding(usb.id, 176_400))
+    }
+
     @Test fun theSoundServerDeviceExplainsHowToGetExclusiveMode() {
         val backend = LinuxOutputBackend(shared, Hardware(), "PipeWire")
         assertFalse(backend.supportsExclusive(null, 48_000, OutputEncoding.S16))

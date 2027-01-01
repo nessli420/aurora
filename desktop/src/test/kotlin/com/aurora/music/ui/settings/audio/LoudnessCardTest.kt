@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aurora.music.R
+import com.aurora.music.data.AudioMeasurements
 import com.aurora.music.data.LiveLoudness
 import com.aurora.music.data.LoudnessSince
 import com.aurora.music.data.SignalPath
@@ -99,6 +100,8 @@ class LoudnessCardTest {
             assertTrue(appString(R.string.live_loudness_idle) in texts())
             edt { path = SignalPath(active = true) }
             until("cannot measure a mix") { appString(R.string.live_loudness_mix) in texts() }
+            edt { path = SignalPath(active = true, measurements = AudioMeasurements(null, null, playing = true, afterAvailable = false, overlappingPlayers = false)) }
+            until("cannot measure dsd that goes out untouched") { appString(R.string.live_loudness_unavailable) in texts() }
             // nothing is measured yet, so there is nothing to start over
             edt { path = AudioFixtures.activePath }
             until("waits") { appString(R.string.text_waiting_for_audio_samples_e18779) in texts() }

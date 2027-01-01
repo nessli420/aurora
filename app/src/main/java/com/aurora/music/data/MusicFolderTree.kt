@@ -35,7 +35,7 @@ object MusicFolderTree {
 internal class GrantedSongs(val songs: List<Song>, val albumArtists: Map<String, String>, val unread: Int)
 
 internal data class FolderEntry(val id: String, val name: String, val mime: String, val size: Long, val modified: Long) {
-    val isAudio get() = name.substringAfterLast('.', "").lowercase() in LocalRescan.AUDIO_EXTENSIONS || mime.startsWith("audio/")
+    val isAudio get() = LocalRescan.plays(name, mime)
 }
 internal data class MusicDirectory(val id: String, val path: String)
 internal class FolderListing(val documents: MutableMap<String, MusicDocument>, val complete: Boolean = true, val late: Boolean = false)
@@ -143,7 +143,7 @@ internal class GrantedMusicScanner(private val context: Context) {
                     }
                     visited += key
                     val song = document.song ?: readSong(uri, key, document).also { document.song = it; changed = true }
-                    if (document.modified > 0 && (song.suffix == "dsf" || song.suffix == "dff"))
+                    if (document.modified > 0 && song.suffix in LocalRescan.OWN_TAGS)
                         dsdStamps[song.id] = "${document.modified}:${document.size}"
                     document.albumArtist?.let { albumArtists[song.id] = it }
                     val sibling = indexedAlbums[document.path.substringBeforeLast('/').lowercase() to song.album.lowercase()]
@@ -205,7 +205,7 @@ internal class GrantedMusicScanner(private val context: Context) {
         val base = Song(id, name.substringBeforeLast('.'), "Unknown Artist", dir.substringAfterLast('/'), "", 0,
             streamUrl = uri.toString(), albumId = "local-doc-album-" + sha256Hex(dir), accentArgb = accentArgbFor(id),
             suffix = suffix, path = path, dateAddedSec = document.modified / 1000)
-        if (suffix == "dsf" || suffix == "dff") return base // LocalLibrary reads native DSD tags separately.
+        if (suffix in LocalRescan.OWN_TAGS) return base // LocalLibrary reads these tags separately.
         val reader = MediaMetadataRetriever()
         return try {
             reader.setDataSource(context, uri)

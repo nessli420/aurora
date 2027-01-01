@@ -1,7 +1,8 @@
 package com.aurora.music.desktop.audio.mix
 
 import com.aurora.music.desktop.audio.ResolvedStream
-import com.aurora.music.desktop.audio.decode.FfmpegDecoder
+import com.aurora.music.desktop.audio.decode.openSong
+import com.aurora.music.desktop.audio.decode.SongDecoder
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.mix.MixClip
 import com.aurora.music.playback.engine.BandlimitedResampler
@@ -60,7 +61,7 @@ private class Biquad(var c: BiquadCoefficients) {
 }
 
 /** One clip's audio from its source to the mix bus, at the output rate. The thread that renders it is the one that closes it. */
-internal class MixDeck private constructor(clip: MixClip, private val decoder: FfmpegDecoder, private val outputRate: Int, startOffsetSec: Double,
+internal class MixDeck private constructor(clip: MixClip, private val decoder: SongDecoder, private val outputRate: Int, startOffsetSec: Double,
     quality: ResamplerQuality) : AutoCloseable {
     var clip: MixClip = clip
         set(value) { field = value; configure() }
@@ -176,7 +177,7 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: F
         /** Blocks while a stream connects and while the deck reads from it, until [interrupt] is set. */
         fun open(clip: MixClip, stream: ResolvedStream, outputRate: Int, startOffsetSec: Double, interrupt: AtomicBoolean = AtomicBoolean(),
             quality: ResamplerQuality = ResamplerQuality.HIGH): MixDeck {
-            val decoder = FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
+            val decoder = openSong(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
             return try { MixDeck(clip, decoder, outputRate, startOffsetSec, quality) } catch (e: Throwable) { decoder.close(); throw e }
         }
     }

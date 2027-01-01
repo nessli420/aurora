@@ -33,12 +33,18 @@ data class NetworkReceiverState(
     val playWhenReady: Boolean? = null, val buffering: Boolean = false,
     val queueIds: List<String>? = null, val queueIndex: Int? = null, val repeatMode: Int? = null,
     val failed: Boolean = false, val stopped: Boolean = false,
+    // the file this is about, the next one's once the receiver went on to that by itself
+    val url: String? = null,
 )
 
 /** [fits] tells whether it can still be sent later on, or has to be made again. */
 data class NetworkMedia(
     val url: String, val mimeType: String, val durationMs: Long, val processing: String,
     val sizeBytes: Long = 0,
+    val audio: SharedAudio = SharedAudio(mimeType),
+    // whether its samples are others than the song's, and the rate of those
+    val changed: Boolean = false,
+    val sourceRate: Int = 0,
     val fits: suspend () -> Boolean = { true },
     val release: () -> Unit,
 )
@@ -53,7 +59,14 @@ interface NetworkReceiver : Closeable {
     val supportsVolume: Boolean get() = true
     val volumeSteps: Int get() = 100
     val ownsQueue: Boolean get() = false
-    suspend fun contentType(mimeType: String): String = mimeType
+    /** whether it is told the next song ahead of time. */
+    val takesNext: Boolean get() = false
+    /** what a song can be made into for it. Null: nothing is known. */
+    suspend fun formats(): ReceiverFormats? = null
+    /** takes note that [media] can't be played there. True when the song may go in a simpler form. */
+    suspend fun refuse(media: NetworkMedia, error: Exception? = null): Boolean = false
+    /** lines up what follows the song that plays, or takes that back. False: it has to be sent once this one is over. */
+    suspend fun follow(item: MediaItem?, media: NetworkMedia?): Boolean = false
     suspend fun load(item: MediaItem, media: NetworkMedia, positionMs: Long)
     suspend fun playing(value: Boolean)
     suspend fun seek(positionMs: Long)
@@ -82,6 +95,8 @@ class NetworkQueuePlayer(
     private val skipped: (MediaItem) -> Unit = {},
     // gets a string resource
     private val notice: (Int) -> Unit = {},
+    // true while the music is to stop after this song, so the next one mustn't start by itself
+    private val stopsAfterSong: () -> Boolean = { false },
     private val report: (Boolean, String, String?) -> Unit,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
     private data class Entry(val item: MediaItem, val uid: String = UUID.randomUUID().toString())
@@ -142,6 +157,8 @@ class NetworkQueuePlayer(
     private val absent: Boolean get() = stalled || queue.getOrNull(index)?.uid in waiting
     // the ids of its songs in the order they had before shuffle, also of those that are still to come
     private var original: List<String>? = null
+    /** the file of the song that is up, once it has been sent. */
+    val sent: NetworkMedia? get() = media.takeIf { ready && mediaUid == queue.getOrNull(index)?.uid }
     var processingDescription: String = "Preparing audio"
         private set
     var stopConfirmed: Boolean = true
@@ -163,14 +180,17 @@ class NetworkQueuePlayer(
                     if (revision != generation || loading || shuttingDown) continue
                     silence.answered()
                     if (controls != controlsRevision) continue
+                    val simpler = state.failed && wanted && media?.let { receiver.refuse(it) } == true
+                    if (revision != generation || loading || shuttingDown) continue
                     unsure = false
                     val observedGain = state.volume?.takeIf { it.isFinite() }
                     volumeKnown = observedGain != null
                     observedGain?.let { gain = it.coerceIn(0f, 1f); if (gain > 0) audibleGain = gain }
-                    if (receiver.ownsQueue) followQueue(state) else followSong(state)
+                    if (receiver.ownsQueue) followQueue(state) else followSong(state, simpler)
                     // left without a reason, one that falls back a little near the end counts as a song that repeats
                     if (jump == null && contentPosition - position >= JUMP_MS) jump = Player.DISCONTINUITY_REASON_INTERNAL
                     invalidateState()
+                    refreshAhead()
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
                     if (revision != generation || loading || shuttingDown) continue
@@ -180,20 +200,41 @@ class NetworkQueuePlayer(
             }
     }
 
-    private fun followSong(state: NetworkReceiverState) {
+    private fun followSong(state: NetworkReceiverState, simpler: Boolean) {
+        if (state.url != null && state.url != media?.url) {
+            val next = ahead?.takeIf { it.file?.url == state.url }
+            // it was taken back too late, and what should play now is another one
+            if (next == null) { advance(); if (ended) command { receiver.stop() }; return }
+            wentOn(next)
+        }
         val over = state.ended || state.failed || state.stopped
         // once it has stopped, only a seek on this side changes where to go on
         if (!over || !stopped) position = state.positionMs.coerceAtLeast(0)
         length = state.durationMs.takeIf { it > 0 } ?: length
         remoteBuffering = state.buffering
         if (over && wanted && state.ended) { advance(); return }
-        if (over && wanted && state.failed) { songFailed(UNPLAYABLE); return }
+        if (over && wanted && state.failed) { if (simpler) { releaseMedia(); load() } else songFailed(UNPLAYABLE); return }
         stopped = over
         if (over) { wanted = false; return }
         ended = false
         if (!state.buffering) state.playWhenReady?.let { wanted = it }
         if (state.playing) recovery.heard(POLL_MS)
         prepareNext()
+    }
+
+    /** the receiver started the [next] song without being asked, right behind the last one. */
+    private fun wentOn(next: Ahead) {
+        val file = checkNotNull(next.file)
+        ahead = null
+        releaseMedia()
+        media = file
+        mediaUid = next.entry.uid
+        index = queue.indexOfFirst { it.uid == next.entry.uid }.coerceAtLeast(0)
+        length = file.durationMs
+        jump = Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+        processingDescription = file.processing
+        recovery.songChanged()
+        report(false, processingDescription, null)
     }
 
     private fun advance() {
@@ -338,7 +379,7 @@ class NetworkQueuePlayer(
         resync = null
         failure = null
         length = 0
-        if (ahead?.uid != entry?.uid) dropAhead()
+        if (ahead?.entry?.uid != entry?.uid) dropAhead()
         report(loading, if (loading) "Preparing audio" else "", null)
         val job = busy {
             try {
@@ -375,15 +416,24 @@ class NetworkQueuePlayer(
 
     private suspend fun sendSong(entry: Entry): NetworkMedia {
         if (entry.uid != mediaUid) recovery.songChanged()
-        val file = songFile(entry)
-        transport.withLock {
-            resync = null
-            retried { receiver.load(entry.item, file, position) }
-            currentCoroutineContext().ensureActive()
-            if (resync == true) { resync = null; optional { receiver.seek(position) } }
-            applyControls()
+        while (true) {
+            val file = songFile(entry)
+            try {
+                transport.withLock {
+                    resync = null
+                    retried { receiver.load(entry.item, file, position) }
+                    currentCoroutineContext().ensureActive()
+                    if (resync == true) { resync = null; optional { receiver.seek(position) } }
+                    applyControls()
+                }
+                return file
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                if (!receiver.refuse(file, e)) throw e
+                currentCoroutineContext().ensureActive()
+                releaseMedia()
+            }
         }
-        return file
     }
 
     /** The end of a load: what was asked for by now, also in the time this takes. From then on commands go out directly. */
@@ -418,10 +468,16 @@ class NetworkQueuePlayer(
     }
 
     // the next song is made while this one plays, or a silence as long as that takes would follow it
-    private inner class Ahead(val uid: String, item: MediaItem) {
+    private inner class Ahead(val entry: Entry) {
         var file: NetworkMedia? = null
+        // the receiver may know of it, and its answer said so
+        var told = false
+        var lined = false
+        var asking = false
+        var tries = 0
+        var polls = 0
         val job = scope.launch {
-            try { file = renderSong(item) }
+            try { file = renderSong(entry.item) }
             catch (e: CancellationException) { throw e }
             // when its turn comes it gets another try, and a message if that fails too
             catch (_: Exception) {}
@@ -430,15 +486,63 @@ class NetworkQueuePlayer(
     }
 
     private fun prepareNext() {
-        val next = followingIndex(index, queue.size, repeat)?.let(queue::get)?.takeIf { it.uid != mediaUid }
-        if (ahead?.uid != next?.uid) dropAhead()
-        if (next == null || ahead != null || !wanted || position < AHEAD_AFTER_MS || length - position > AHEAD_WITHIN_MS) return
-        ahead = Ahead(next.uid, next.item)
+        checkNext()
+        ahead?.let { lineUp(it); return }
+        val next = nextEntry()
+        if (next == null || !wanted || position < AHEAD_AFTER_MS || length - position > AHEAD_WITHIN_MS) return
+        ahead = Ahead(next)
+    }
+
+    private fun nextEntry(): Entry? = followingIndex(index, queue.size, repeat)?.let(queue::getOrNull)?.takeIf { it.uid != mediaUid }
+
+    /** after an edit the receiver mustn't go on to a song that no longer comes next. */
+    private fun checkNext() { if (ahead?.entry?.uid != nextEntry()?.uid) dropAhead() }
+
+    private fun lineUp(next: Ahead) {
+        val file = next.file ?: return
+        if (stopsAfterSong()) { if (next.told) takeBack(next); return }
+        if (next.lined || next.asking || next.tries >= TRIES) return
+        next.asking = true
+        next.tries++
+        val revision = generation
+        busy {
+            try {
+                transport.withLock {
+                    if (revision != generation || ahead !== next || !ready || shuttingDown) return@withLock
+                    // set first, it may arrive although the answer doesn't
+                    next.told = true
+                    next.lined = receiver.follow(next.entry.item, file)
+                    next.told = next.lined
+                }
+                if (next.lined && ahead === next) report(false, processingDescription, null)
+            } catch (e: CancellationException) { throw e }
+            // otherwise it is sent when its turn comes
+            catch (e: Exception) { if (receiver.refuse(file, e) && ahead === next) { ahead = null; next.drop() } }
+            finally { next.asking = false }
+        }.start()
+    }
+
+    /** [drop]: its file goes too, once the receiver has let go of it. */
+    private fun takeBack(old: Ahead, drop: Boolean = false) {
+        old.told = false
+        old.lined = false
+        old.tries = 0
+        val revision = generation
+        busy {
+            try { transport.withLock { if (revision == generation && ready && !shuttingDown) optional { receiver.follow(null, null) } } }
+            finally { if (drop) old.drop() }
+        }.start()
+    }
+
+    /** a song that is lined up already is made again when the processing has changed since. */
+    private suspend fun refreshAhead() {
+        val next = ahead?.takeIf { it.told } ?: return
+        if (++next.polls % REFRESH_POLLS == 0 && next.file?.fits?.invoke() == false && ahead === next) dropAhead()
     }
 
     private suspend fun takeAhead(entry: Entry): NetworkMedia? {
         val started = ahead ?: return null
-        if (started.uid == entry.uid) {
+        if (started.entry.uid == entry.uid) {
             started.job.join()
             if (started.file?.fits?.invoke() == true) { ahead = null; return started.file }
         }
@@ -446,7 +550,11 @@ class NetworkQueuePlayer(
         return null
     }
 
-    private fun dropAhead() { ahead?.drop(); ahead = null }
+    private fun dropAhead() {
+        val old = ahead ?: return
+        ahead = null
+        if (old.told && ready && !shuttingDown) takeBack(old, drop = true) else old.drop()
+    }
 
     /** Sends a receiver with its own queue all of it, with the songs that are added on the way. */
     private suspend fun sendQueue(): NetworkMedia? {
@@ -613,7 +721,7 @@ class NetworkQueuePlayer(
             original = null
         }
         index = queue.indexOf(current).coerceAtLeast(0)
-        syncOwnedQueue()
+        if (receiver.ownsQueue) syncOwnedQueue() else checkNext()
         invalidateState()
     }
 
@@ -709,7 +817,7 @@ class NetworkQueuePlayer(
         else if (receiver.ownsQueue && (ready || loading)) {
             waiting += added.map { it.uid }
             deliver()
-        }
+        } else if (!receiver.ownsQueue) checkNext()
         return Futures.immediateVoidFuture()
     }
 
@@ -736,7 +844,7 @@ class NetworkQueuePlayer(
         queue.subList(fromIndex, toIndex).clear()
         queue.addAll(newIndex.coerceAtMost(queue.size), moved)
         index = queue.indexOf(current).coerceAtLeast(0)
-        syncOwnedQueue()
+        if (receiver.ownsQueue) syncOwnedQueue() else checkNext()
         return Futures.immediateVoidFuture()
     }
 
@@ -753,7 +861,7 @@ class NetworkQueuePlayer(
         val kept = queue.indexOfFirst { it.uid == current?.uid }
         index = if (kept >= 0) kept else replacedAt.coerceAtMost((queue.size - 1).coerceAtLeast(0))
         if (kept < 0) { position = 0; length = 0; ended = false }
-        if (receiver.ownsQueue) syncOwnedQueue(seekCurrent = kept < 0) else if (kept < 0) load()
+        if (receiver.ownsQueue) syncOwnedQueue(seekCurrent = kept < 0) else if (kept < 0) load() else checkNext()
     }
 
     override fun handlePrepare(): ListenableFuture<*> {
@@ -792,8 +900,21 @@ class NetworkQueuePlayer(
         } else if (mediaItemIndex != index) { index = mediaItemIndex; load() }
         else if (ended) load()
         else if (loading) resync = true
-        else if (ready && !stopped) command { receiver.seek(position) }
+        else if (ready && !stopped) seekSong(queue[index])
         return Futures.immediateVoidFuture()
+    }
+
+    private fun seekSong(entry: Entry) {
+        val target = position
+        command {
+            // near its end the receiver may be at the next song by now, which isn't the one that was meant
+            val gone = mediaUid != entry.uid || ahead?.told == true && receiver.status().url.let { it != null && it != media?.url }
+            if (!gone) { receiver.seek(target); return@command }
+            index = queue.indexOf(entry).takeIf { it >= 0 } ?: return@command
+            position = target
+            load()
+            invalidateState()
+        }
     }
 
     override fun handleSetVolume(volume: Float): ListenableFuture<*> {
@@ -831,7 +952,7 @@ class NetworkQueuePlayer(
     override fun handleSetRepeatMode(repeatMode: Int): ListenableFuture<*> {
         controlsRevision++
         repeat = repeatMode
-        if (receiver.ownsQueue) command { receiver.repeat(repeat) }
+        if (receiver.ownsQueue) command { receiver.repeat(repeat) } else checkNext()
         return Futures.immediateVoidFuture()
     }
 
@@ -909,6 +1030,7 @@ class NetworkQueuePlayer(
         const val POLL_MS = 750L
         const val TRIES = 3
         const val RETRY_WITHIN_MS = 30_000L
+        const val REFRESH_POLLS = 8
         // songs in a row that can't be sent before it gives up
         const val MAX_MISSES = 5
         // a song that is only skipped through starts no download of the one after it, and a very long one not hours early

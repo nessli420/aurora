@@ -71,7 +71,12 @@ internal fun LoudnessCard(path: SignalPath, onStartOver: () -> Unit) {
     SettingsGroup {
         if (state == LoudnessState.IDLE || state == LoudnessState.UNAVAILABLE) SettingsCell(16.dp) {
             Title()
-            Quiet(appString(if (state == LoudnessState.IDLE) R.string.live_loudness_idle else R.string.live_loudness_mix))
+            Quiet(appString(when {
+                state == LoudnessState.IDLE -> R.string.live_loudness_idle
+                // only a mix has no measurements at all
+                path.measurements == null -> R.string.live_loudness_mix
+                else -> R.string.live_loudness_unavailable
+            }))
         } else Meter(path, onStartOver)
     }
 }

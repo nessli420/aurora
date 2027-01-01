@@ -1,6 +1,6 @@
 package com.aurora.music.data
 
-import com.aurora.music.desktop.audio.decode.FfmpegDecoder
+import com.aurora.music.desktop.audio.decode.openSong
 import java.util.Base64
 import kotlin.math.PI
 import kotlin.math.abs
@@ -30,7 +30,7 @@ object Chromaprint {
 
     private fun raw(path: String, seconds: Int, cancelled: () -> Boolean = { false },
         http: com.aurora.music.desktop.audio.decode.HttpOptions = com.aurora.music.desktop.audio.decode.HttpOptions()): RawFingerprint? = runCatching {
-        FfmpegDecoder.open(path, http).use { decoder ->
+        openSong(path, http).use { decoder ->
             val rate = decoder.info.sampleRate
             val fingerprinter = Fingerprinter(rate, 2)
             val buffer = DoubleArray(8192)

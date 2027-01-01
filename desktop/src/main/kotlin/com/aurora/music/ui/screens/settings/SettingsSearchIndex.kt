@@ -124,6 +124,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_save_level_samples_c79a47, R.string.text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d, Routes.SETTINGS_LISTENING),
         e(R.string.text_dac_hardware_volume_752c71, R.string.text_aurora_s_volume_sets_the_dac_s_own_volume_when_it_has_one_the_audi_371db5, Routes.SETTINGS_OUTPUT),
         e(R.string.text_exclusive_mode_01d9b2, null, Routes.SETTINGS_OUTPUT),
+        e(R.string.dop_title, R.string.dop_detail, Routes.SETTINGS_OUTPUT),
         e(R.string.text_keep_44_1_48_khz_family_aa509c, null, Routes.SETTINGS_OUTPUT),
         e(R.string.resampler_title, null, Routes.SETTINGS_OUTPUT),
         e(R.string.text_integer_dither_bca696, null, Routes.SETTINGS_OUTPUT),
@@ -224,6 +225,8 @@ internal object SettingsSearchIndex {
         e(R.string.text_copy_diagnostic_report_7c8feb, R.string.text_playback_formats_and_processing_no_account_credentials_9d08c4, Routes.SIGNAL_PATH),
     )
 
+    private val exclusiveOnly = setOf(R.string.text_exclusive_mode_01d9b2, R.string.text_dac_hardware_volume_752c71, R.string.dop_title)
+
     // only what the settings show right now, a result for anything else would lead nowhere
     fun shown(
         simpleMode: Boolean, replay: Boolean, tray: Boolean, mac: Boolean = HostPlatform.isMac, volumeKeys: Boolean = VolumeKeys.supported,
@@ -234,6 +237,7 @@ internal object SettingsSearchIndex {
             row.title == R.string.text_close_to_tray_f91cc6 ->
                 (if (mac) e(R.string.text_close_to_menu_bar_mac, R.string.text_close_to_menu_bar_detail_mac, null) else row).takeIf { tray }
             row.title == R.string.window_mac_floating_player -> row.takeIf { mac }
+            row.title in exclusiveOnly -> row.takeIf { !mac }
             row.title == R.string.volume_shortcuts_everywhere -> row.takeIf { volumeKeys }
             else -> row
         }

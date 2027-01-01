@@ -19,6 +19,12 @@ class TagFileOfTest {
         assertEquals("content://media/1a2b-3c4d/audio/media/9", tagFileOf(song("content://media/1a2b-3c4d/audio/media/9")))
     }
 
+    @Test fun typesWhoseTagsCanNotBeWrittenHaveNoFile() {
+        val address = "content://media/external/audio/media/77"
+        for (type in listOf("ape", "WV", "tta")) assertNull(type, tagFileOf(song(address).copy(suffix = type)))
+        for (type in listOf("aiff", "flac")) assertEquals(address, tagFileOf(song(address).copy(suffix = type)))
+    }
+
     @Test fun songsAndroidGivesNoWriteAccessToHaveNoFile() {
         assertNull(tagFileOf(song("content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2Fa.mp3")))
         assertNull(tagFileOf(song("content://media/external/file/42")))

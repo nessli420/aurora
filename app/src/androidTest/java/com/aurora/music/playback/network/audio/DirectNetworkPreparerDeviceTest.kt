@@ -69,6 +69,28 @@ class DirectNetworkPreparerDeviceTest {
         }
     }
 
+    @Test fun aFlacThatWasCutOffSaysHowMuchIsLeft() = runBlocking {
+        temporary { directory ->
+            val whole = InstrumentationRegistry.getInstrumentation().context.assets.open("gapless/whole.flac").use { it.readBytes() }
+            suspend fun length(source: ByteArray) = DirectNetworkPreparer.prepare(context, MediaItem.fromUri("memory://flac"),
+                DataSource.Factory { ByteArrayDataSource(source) }, directory).durationMs
+            assertEquals(118_051 * 1000L / 48_000, length(whole))
+            assertTrue(length(whole.copyOf(whole.size / 3)) in 500..1_200)
+        }
+    }
+
+    @Test fun aFileThatCannotBeOpenedHereIsKeptForTheDecoder() = runBlocking {
+        temporary { directory ->
+            val source = "OggS".toByteArray() + ByteArray(5_000) { (it * 31).toByte() }
+            suspend fun prepare(limited: Boolean) = DirectNetworkPreparer.prepare(context, MediaItem.fromUri("memory://ogg"),
+                DataSource.Factory { ByteArrayDataSource(source) }, directory, limited = limited)
+            assertTrue(runCatching { prepare(limited = true) }.exceptionOrNull() is NetworkRenderingException)
+            val kept = prepare(limited = false)
+            assertNull(kept.audio)
+            assertArrayEquals(source, kept.file.readBytes())
+        }
+    }
+
     @Test fun directOpusRetainsTheSupportedContainerAndEverySourceByte() = runBlocking {
         temporary { directory ->
             val source = InstrumentationRegistry.getInstrumentation().context.assets.open("network/gapless.opus").use { it.readBytes() }
