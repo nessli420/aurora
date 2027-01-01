@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"\u2067يعمل الإعداد المسبق المحفوظ مع الصدى وتصحيح السماعات الحاليين.\u2069"</string>
     <string name="abx_save_hint" formatted="false">"\u2067احفظ إعدادًا مسبقًا لتقارنه أيضًا.\u2069"</string>
     <string name="abx_pass_mark">"\u2067%1$s إجابة صحيحة أو أكثر من %2$s تُحسب فرقًا يمكنك سماعه.\u2069"</string>
-    <string name="abx_limits" formatted="false">"\u2067حتى 15 ثانية، وأقصر عند معدلات العينات العالية. تُطابق شدة الصوت ضمن 0.1 dB، لذا لا يمكنك مقارنة مستوى الصوت وحده هنا. لا يُطبَّق ReplayGain.\u2069"</string>
+    <string name="abx_limits" formatted="false">"\u2067حتى 15 ثانية، وأقصر عند معدلات العينات العالية. تُطابق شدة الصوت ضمن 0.1 dB، لذا لا يمكنك مقارنة مستوى الصوت وحده هنا. لا يُطبَّق ReplayGain ولا السرعة ولا طبقة الصوت.\u2069"</string>
     <string name="abx_converter_out" formatted="false">"\u2067لا يُطبَّق إعداد محوّل معدل العينات لديك أيضًا.\u2069"</string>
     <string name="abx_float" formatted="false">"\u2067تعمل المقارنة بالفاصلة العائمة، حتى إن كانت أغانيك تعمل بدقة 16 بت.\u2069"</string>
     <string name="abx_preparing" formatted="false">"\u2067جارٍ تجهيز الجانبين…\u2069"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"\u2067لا يمكن استخدام إعدادات الصوت لأحد الجانبين مع هذه الأغنية.\u2069"</string>
     <string name="abx_problem_system" formatted="false">"\u2067معادل النظام مفعّل في أحد الجانبين، ولا يستطيع Aurora إدراجه في المقارنة.\u2069"</string>
     <string name="abx_problem_bypassed" formatted="false">"\u2067على المخرج المستخدم تعمل هذه الأغنية من دون إعدادات الصوت لديك، فلا يوجد صوت خاص بك للمقارنة. اختر بدلًا منه إعدادًا مسبقًا محفوظًا أو مخرجًا آخر.\u2069"</string>
-    <string name="abx_problem_same" formatted="false">"\u2067يعطي الجانبان النتيجة نفسها في هذه المقارنة، فلا يوجد ما تخمنه. لا يُحسب هنا مستوى الصوت ولا ReplayGain، ولا يُحسب اختلاف محوّل معدل العينات دائمًا. اختر صوتًا آخر أو جزءًا آخر.\u2069"</string>
+    <string name="abx_problem_same" formatted="false">"\u2067يعطي الجانبان النتيجة نفسها في هذه المقارنة، فلا يوجد ما تخمنه. لا يُحسب هنا مستوى الصوت ولا ReplayGain ولا السرعة ولا طبقة الصوت، ولا يُحسب اختلاف محوّل معدل العينات دائمًا. اختر صوتًا آخر أو جزءًا آخر.\u2069"</string>
     <string name="abx_problem_output" formatted="false">"\u2067تعذر على المخرج تشغيل المقارنة.\u2069"</string>
     <string name="abx_problem_focus" formatted="false">"\u2067استحوذ تطبيق آخر على الصوت. توقفت المقارنة.\u2069"</string>
 </resources>

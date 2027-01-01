@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"Zapisany preset gra z twoim obecnym pogłosem i korekcją słuchawek."</string>
     <string name="abx_save_hint" formatted="false">"Zapisz preset, aby też go porównać."</string>
     <string name="abx_pass_mark">"Co najmniej %1$s poprawnych odpowiedzi z %2$s liczy się jako różnica, którą słyszysz."</string>
-    <string name="abx_limits" formatted="false">"Do 15 sekund, krócej przy wysokich częstotliwościach próbkowania. Głośność jest wyrównana do 0,1 dB, więc samej głośności tu nie porównasz. ReplayGain jest pominięty."</string>
+    <string name="abx_limits" formatted="false">"Do 15 sekund, krócej przy wysokich częstotliwościach próbkowania. Głośność jest wyrównana do 0,1 dB, więc samej głośności tu nie porównasz. ReplayGain, prędkość i wysokość tonu są pominięte."</string>
     <string name="abx_converter_out" formatted="false">"Twoje ustawienie konwertera częstotliwości próbkowania też jest pominięte."</string>
     <string name="abx_float" formatted="false">"Odtwarzanie odbywa się w formacie zmiennoprzecinkowym, nawet gdy twoje utwory grają w 16 bitach."</string>
     <string name="abx_preparing" formatted="false">"Przygotowywanie obu stron…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"Ustawień dźwięku jednej strony nie można użyć z tym utworem."</string>
     <string name="abx_problem_system" formatted="false">"Po jednej stronie włączony jest korektor systemowy, a Aurora nie może uwzględnić go w porównaniu."</string>
     <string name="abx_problem_bypassed" formatted="false">"Na używanym wyjściu ten utwór gra bez twoich ustawień dźwięku, więc nie ma twojego brzmienia do porównania. Wybierz zamiast tego zapisany preset lub inne wyjście."</string>
-    <string name="abx_problem_same" formatted="false">"W tym porównaniu obie strony dają to samo, więc nie ma czego zgadywać. Głośność i ReplayGain się tu nie liczą, a inny konwerter częstotliwości próbkowania nie zawsze. Wybierz inne brzmienie lub inny fragment."</string>
+    <string name="abx_problem_same" formatted="false">"W tym porównaniu obie strony dają to samo, więc nie ma czego zgadywać. Głośność, ReplayGain, prędkość i wysokość tonu się tu nie liczą, a inny konwerter częstotliwości próbkowania nie zawsze. Wybierz inne brzmienie lub inny fragment."</string>
     <string name="abx_problem_output" formatted="false">"Wyjście nie mogło odtworzyć porównania."</string>
     <string name="abx_problem_focus" formatted="false">"Inna aplikacja przejęła dźwięk. Porównanie zatrzymano."</string>
 </resources>

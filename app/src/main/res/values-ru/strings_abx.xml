@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"Сохранённый пресет звучит с вашими текущими реверберацией и коррекцией наушников."</string>
     <string name="abx_save_hint" formatted="false">"Сохраните пресет, чтобы сравнить и его."</string>
     <string name="abx_pass_mark">"Не меньше %1$s верных ответов из %2$s считается разницей, которую вы слышите."</string>
-    <string name="abx_limits" formatted="false">"До 15 секунд, при высокой частоте дискретизации короче. Громкость выровнена с точностью до 0,1 дБ, поэтому просто громкость здесь не сравнить. ReplayGain не применяется."</string>
+    <string name="abx_limits" formatted="false">"До 15 секунд, при высокой частоте дискретизации короче. Громкость выровнена с точностью до 0,1 дБ, поэтому просто громкость здесь не сравнить. ReplayGain, скорость и высота тона не применяются."</string>
     <string name="abx_converter_out" formatted="false">"Ваша настройка преобразователя частоты дискретизации тоже не применяется."</string>
     <string name="abx_float" formatted="false">"Сравнение звучит в формате с плавающей запятой, даже если ваши треки играют в 16 битах."</string>
     <string name="abx_preparing" formatted="false">"Готовим обе стороны…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"Настройки звука одной из сторон нельзя применить к этому треку."</string>
     <string name="abx_problem_system" formatted="false">"На одной стороне включён системный эквалайзер, и Aurora не может включить его в сравнение."</string>
     <string name="abx_problem_bypassed" formatted="false">"На текущем выходе этот трек играет без ваших настроек звука, поэтому вашего звука для сравнения нет. Выберите вместо него сохранённый пресет или другой выход."</string>
-    <string name="abx_problem_same" formatted="false">"В этом сравнении обе стороны дают одно и то же, угадывать нечего. Громкость и ReplayGain здесь не учитываются, а другой преобразователь частоты дискретизации — не всегда. Выберите другое звучание или другой фрагмент."</string>
+    <string name="abx_problem_same" formatted="false">"В этом сравнении обе стороны дают одно и то же, угадывать нечего. Громкость, ReplayGain, скорость и высота тона здесь не учитываются, а другой преобразователь частоты дискретизации — не всегда. Выберите другое звучание или другой фрагмент."</string>
     <string name="abx_problem_output" formatted="false">"Выход не смог воспроизвести сравнение."</string>
     <string name="abx_problem_focus" formatted="false">"Звук заняло другое приложение. Сравнение остановлено."</string>
 </resources>

@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"Uma predefinição salva toca com a reverberação e a correção de fones atuais."</string>
     <string name="abx_save_hint" formatted="false">"Salve uma predefinição para compará-la também."</string>
     <string name="abx_pass_mark">"%1$s ou mais acertos em %2$s contam como uma diferença que você consegue ouvir."</string>
-    <string name="abx_limits" formatted="false">"Até 15 segundos, menos em taxas de amostragem altas. A sonoridade é igualada em até 0,1 dB, então não dá para comparar só o volume aqui. O ReplayGain fica de fora."</string>
+    <string name="abx_limits" formatted="false">"Até 15 segundos, menos em taxas de amostragem altas. A sonoridade é igualada em até 0,1 dB, então não dá para comparar só o volume aqui. O ReplayGain, a velocidade e o tom ficam de fora."</string>
     <string name="abx_converter_out" formatted="false">"A sua configuração do conversor de taxa de amostragem também fica de fora."</string>
     <string name="abx_float" formatted="false">"A comparação toca em ponto flutuante, mesmo que suas músicas toquem em 16 bits."</string>
     <string name="abx_preparing" formatted="false">"Preparando os dois lados…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"As configurações de som de um lado não podem ser usadas com esta música."</string>
     <string name="abx_problem_system" formatted="false">"O equalizador do sistema está ativo em um lado, e o Aurora não consegue incluí-lo em uma comparação."</string>
     <string name="abx_problem_bypassed" formatted="false">"Na saída em uso, esta música toca sem as suas configurações de som, então não há um som seu para comparar. Escolha uma predefinição salva ou outra saída."</string>
-    <string name="abx_problem_same" formatted="false">"Os dois lados dão o mesmo resultado nesta comparação, então não há o que adivinhar. O volume e o ReplayGain não contam aqui, e outro conversor de taxa de amostragem nem sempre. Escolha outro som ou outro trecho."</string>
+    <string name="abx_problem_same" formatted="false">"Os dois lados dão o mesmo resultado nesta comparação, então não há o que adivinhar. O volume, o ReplayGain, a velocidade e o tom não contam aqui, e outro conversor de taxa de amostragem nem sempre. Escolha outro som ou outro trecho."</string>
     <string name="abx_problem_output" formatted="false">"A saída não conseguiu tocar a comparação."</string>
     <string name="abx_problem_focus" formatted="false">"Outro app assumiu o som. A comparação parou."</string>
 </resources>

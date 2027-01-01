@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"Een opgeslagen preset speelt met je huidige galm en koptelefooncorrectie."</string>
     <string name="abx_save_hint" formatted="false">"Sla een preset op om die ook te vergelijken."</string>
     <string name="abx_pass_mark">"%1$s of meer van de %2$s goed telt als een verschil dat je kunt horen."</string>
-    <string name="abx_limits" formatted="false">"Tot 15 seconden, korter bij hoge samplefrequenties. De luidheid is gelijkgemaakt binnen 0,1 dB, dus alleen volume kun je hier niet vergelijken. ReplayGain blijft weg."</string>
+    <string name="abx_limits" formatted="false">"Tot 15 seconden, korter bij hoge samplefrequenties. De luidheid is gelijkgemaakt binnen 0,1 dB, dus alleen volume kun je hier niet vergelijken. ReplayGain, afspeelsnelheid en toonhoogte blijven weg."</string>
     <string name="abx_converter_out" formatted="false">"Ook je instelling voor de samplefrequentie-omzetter blijft weg."</string>
     <string name="abx_float" formatted="false">"De vergelijking speelt in drijvende komma, ook als je nummers in 16 bits spelen."</string>
     <string name="abx_preparing" formatted="false">"Beide kanten voorbereiden…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"De geluidsinstellingen van een kant werken niet met dit nummer."</string>
     <string name="abx_problem_system" formatted="false">"De systeemequalizer staat aan voor een kant, en Aurora kan die niet in een vergelijking meenemen."</string>
     <string name="abx_problem_bypassed" formatted="false">"Op de gebruikte uitvoer speelt dit nummer zonder je geluidsinstellingen, dus er is geen eigen geluid om te vergelijken. Kies in plaats daarvan een opgeslagen preset of een andere uitvoer."</string>
-    <string name="abx_problem_same" formatted="false">"Beide kanten komen in deze vergelijking op hetzelfde uit, dus er valt niets te raden. Volume en ReplayGain tellen hier niet mee, en een andere samplefrequentie-omzetter niet altijd. Kies een andere klank of een ander stuk."</string>
+    <string name="abx_problem_same" formatted="false">"Beide kanten komen in deze vergelijking op hetzelfde uit, dus er valt niets te raden. Volume, ReplayGain, afspeelsnelheid en toonhoogte tellen hier niet mee, en een andere samplefrequentie-omzetter niet altijd. Kies een andere klank of een ander stuk."</string>
     <string name="abx_problem_output" formatted="false">"De uitvoer kon de vergelijking niet afspelen."</string>
     <string name="abx_problem_focus" formatted="false">"Een andere app nam het geluid over. De vergelijking is gestopt."</string>
 </resources>

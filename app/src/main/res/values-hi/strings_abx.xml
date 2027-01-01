@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"सहेजा गया प्रीसेट आपके मौजूदा रिवर्ब और हेडफ़ोन सुधार के साथ चलता है।"</string>
     <string name="abx_save_hint" formatted="false">"प्रीसेट सहेजें, तो उसकी भी तुलना हो सकेगी।"</string>
     <string name="abx_pass_mark">"%2$s में से %1$s या ज़्यादा सही हों, तो इसे ऐसा फ़र्क माना जाता है जो आप सुन सकते हैं।"</string>
-    <string name="abx_limits" formatted="false">"15 सेकंड तक, ऊँची सैंपल दरों पर कम। लाउडनेस 0.1 dB के भीतर बराबर की जाती है, इसलिए यहाँ सिर्फ़ वॉल्यूम की तुलना नहीं हो सकती। ReplayGain लागू नहीं होता।"</string>
+    <string name="abx_limits" formatted="false">"15 सेकंड तक, ऊँची सैंपल दरों पर कम। लाउडनेस 0.1 dB के भीतर बराबर की जाती है, इसलिए यहाँ सिर्फ़ वॉल्यूम की तुलना नहीं हो सकती। ReplayGain, गति और पिच लागू नहीं होते।"</string>
     <string name="abx_converter_out" formatted="false">"आपकी सैंपल-रेट कन्वर्टर सेटिंग भी लागू नहीं होती।"</string>
     <string name="abx_float" formatted="false">"तुलना फ़्लोटिंग पॉइंट में चलती है, भले ही आपके गाने 16 बिट में चलते हों।"</string>
     <string name="abx_preparing" formatted="false">"दोनों पक्ष तैयार हो रहे हैं…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"एक पक्ष की साउंड सेटिंग इस गाने के साथ इस्तेमाल नहीं हो सकती।"</string>
     <string name="abx_problem_system" formatted="false">"एक पक्ष में सिस्टम इक्वलाइज़र चालू है, और Aurora उसे तुलना में शामिल नहीं कर सकता।"</string>
     <string name="abx_problem_bypassed" formatted="false">"इस्तेमाल हो रहे आउटपुट पर यह गाना आपकी साउंड सेटिंग के बिना चलता है, इसलिए तुलना के लिए आपकी कोई आवाज़ नहीं है। इसकी जगह कोई सहेजा गया प्रीसेट या कोई और आउटपुट चुनें।"</string>
-    <string name="abx_problem_same" formatted="false">"इस तुलना में दोनों पक्षों का नतीजा एक जैसा है, इसलिए पहचानने को कुछ नहीं है। वॉल्यूम और ReplayGain यहाँ नहीं गिने जाते, और अलग सैंपल-रेट कन्वर्टर हमेशा नहीं गिना जाता। कोई और आवाज़ या हिस्सा चुनें।"</string>
+    <string name="abx_problem_same" formatted="false">"इस तुलना में दोनों पक्षों का नतीजा एक जैसा है, इसलिए पहचानने को कुछ नहीं है। वॉल्यूम, ReplayGain, गति और पिच यहाँ नहीं गिने जाते, और अलग सैंपल-रेट कन्वर्टर हमेशा नहीं गिना जाता। कोई और आवाज़ या हिस्सा चुनें।"</string>
     <string name="abx_problem_output" formatted="false">"आउटपुट तुलना नहीं चला सका।"</string>
     <string name="abx_problem_focus" formatted="false">"किसी दूसरे ऐप ने आवाज़ ले ली। तुलना रुक गई।"</string>
 </resources>

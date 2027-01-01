@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"Preset tersimpan diputar dengan reverb dan koreksi headphone Anda saat ini."</string>
     <string name="abx_save_hint" formatted="false">"Simpan preset untuk membandingkannya juga."</string>
     <string name="abx_pass_mark">"%1$s dari %2$s benar atau lebih dihitung sebagai perbedaan yang bisa Anda dengar."</string>
-    <string name="abx_limits" formatted="false">"Hingga 15 detik, lebih pendek pada laju sampel tinggi. Kenyaringan disamakan dalam 0,1 dB, jadi volume saja tidak bisa dibandingkan di sini. ReplayGain tidak dipakai."</string>
+    <string name="abx_limits" formatted="false">"Hingga 15 detik, lebih pendek pada laju sampel tinggi. Kenyaringan disamakan dalam 0,1 dB, jadi volume saja tidak bisa dibandingkan di sini. ReplayGain, kecepatan, dan nada tidak dipakai."</string>
     <string name="abx_converter_out" formatted="false">"Pengaturan konverter laju sampel Anda juga tidak dipakai."</string>
     <string name="abx_float" formatted="false">"Perbandingan diputar dalam floating point, walaupun lagu Anda diputar dalam 16 bit."</string>
     <string name="abx_preparing" formatted="false">"Menyiapkan kedua sisi…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"Pengaturan suara di satu sisi tidak bisa dipakai dengan lagu ini."</string>
     <string name="abx_problem_system" formatted="false">"Equalizer sistem aktif di satu sisi, dan Aurora tidak bisa memasukkannya ke perbandingan."</string>
     <string name="abx_problem_bypassed" formatted="false">"Di output yang dipakai, lagu ini diputar tanpa pengaturan suara Anda, jadi tidak ada suara Anda untuk dibandingkan. Pilih preset tersimpan atau output lain."</string>
-    <string name="abx_problem_same" formatted="false">"Kedua sisi memberi hasil yang sama dalam perbandingan ini, jadi tidak ada yang bisa ditebak. Volume dan ReplayGain tidak dihitung di sini, dan konverter laju sampel yang berbeda tidak selalu dihitung. Pilih suara atau bagian lain."</string>
+    <string name="abx_problem_same" formatted="false">"Kedua sisi memberi hasil yang sama dalam perbandingan ini, jadi tidak ada yang bisa ditebak. Volume, ReplayGain, kecepatan, dan nada tidak dihitung di sini, dan konverter laju sampel yang berbeda tidak selalu dihitung. Pilih suara atau bagian lain."</string>
     <string name="abx_problem_output" formatted="false">"Output tidak bisa memutar perbandingan."</string>
     <string name="abx_problem_focus" formatted="false">"Aplikasi lain mengambil alih suara. Perbandingan berhenti."</string>
 </resources>

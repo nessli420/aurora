@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"A saved preset plays with your current reverb and headphone correction."</string>
     <string name="abx_save_hint" formatted="false">"Save a preset to compare it too."</string>
     <string name="abx_pass_mark">"%1$s or more of %2$s right counts as a difference you can hear."</string>
-    <string name="abx_limits" formatted="false">"Up to 15 seconds, shorter at high sample rates. Loudness is matched within 0.1 dB, so you can\'t compare plain volume here. ReplayGain is left out."</string>
+    <string name="abx_limits" formatted="false">"Up to 15 seconds, shorter at high sample rates. Loudness is matched within 0.1 dB, so you can\'t compare plain volume here. ReplayGain, speed and pitch are left out."</string>
     <string name="abx_converter_out" formatted="false">"Your sample-rate converter setting is left out too."</string>
     <string name="abx_float" formatted="false">"The comparison plays in floating point, also where your songs play in 16 bits."</string>
     <string name="abx_preparing" formatted="false">"Preparing both sides…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"One side\'s sound settings can\'t be used with this song."</string>
     <string name="abx_problem_system" formatted="false">"The system equalizer is on for one side, and Aurora can\'t include it in a comparison."</string>
     <string name="abx_problem_bypassed" formatted="false">"On the output in use, this song plays without your sound settings, so there is no sound of yours to compare. Choose a saved preset instead, or another output."</string>
-    <string name="abx_problem_same" formatted="false">"Both sides come out the same in this comparison, so there is nothing to guess. Volume and ReplayGain don\'t count here, and a different sample-rate converter doesn\'t always. Choose another sound or another part."</string>
+    <string name="abx_problem_same" formatted="false">"Both sides come out the same in this comparison, so there is nothing to guess. Volume, ReplayGain, speed and pitch don\'t count here, and a different sample-rate converter doesn\'t always. Choose another sound or another part."</string>
     <string name="abx_problem_output" formatted="false">"The output could not play the comparison."</string>
     <string name="abx_problem_focus" formatted="false">"Another app took over the sound. The comparison stopped."</string>
 </resources>

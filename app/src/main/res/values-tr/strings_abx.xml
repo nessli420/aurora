@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"Kayıtlı bir ön ayar, şu anki yankınız ve kulaklık düzeltmenizle çalar."</string>
     <string name="abx_save_hint" formatted="false">"Karşılaştırmak için bir ön ayar da kaydedebilirsiniz."</string>
     <string name="abx_pass_mark">"%2$s içinden %1$s veya daha fazla doğru, duyabildiğiniz bir fark sayılır."</string>
-    <string name="abx_limits" formatted="false">"En fazla 15 saniye, yüksek örnekleme hızlarında daha kısa. Ses yüksekliği 0,1 dB içinde eşitlenir, bu yüzden burada yalnızca ses düzeyini karşılaştıramazsınız. ReplayGain uygulanmaz."</string>
+    <string name="abx_limits" formatted="false">"En fazla 15 saniye, yüksek örnekleme hızlarında daha kısa. Ses yüksekliği 0,1 dB içinde eşitlenir, bu yüzden burada yalnızca ses düzeyini karşılaştıramazsınız. ReplayGain, çalma hızı ve perde uygulanmaz."</string>
     <string name="abx_converter_out" formatted="false">"Örnekleme hızı dönüştürücü ayarınız da uygulanmaz."</string>
     <string name="abx_float" formatted="false">"Şarkılarınız 16 bit çalsa bile karşılaştırma kayan noktalı çalar."</string>
     <string name="abx_preparing" formatted="false">"İki taraf hazırlanıyor…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"Bir tarafın ses ayarları bu şarkıyla kullanılamıyor."</string>
     <string name="abx_problem_system" formatted="false">"Bir tarafta sistem ekolayzırı açık ve Aurora onu karşılaştırmaya ekleyemez."</string>
     <string name="abx_problem_bypassed" formatted="false">"Kullanılan çıkışta bu şarkı ses ayarlarınız olmadan çalıyor, bu yüzden karşılaştırılacak bir sesiniz yok. Bunun yerine kayıtlı bir ön ayar veya başka bir çıkış seçin."</string>
-    <string name="abx_problem_same" formatted="false">"Bu karşılaştırmada iki taraf aynı sonucu veriyor, tahmin edilecek bir şey yok. Ses düzeyi ve ReplayGain burada sayılmaz, farklı bir örnekleme hızı dönüştürücü ise her zaman sayılmaz. Başka bir ses veya başka bir bölüm seçin."</string>
+    <string name="abx_problem_same" formatted="false">"Bu karşılaştırmada iki taraf aynı sonucu veriyor, tahmin edilecek bir şey yok. Ses düzeyi, ReplayGain, çalma hızı ve perde burada sayılmaz, farklı bir örnekleme hızı dönüştürücü ise her zaman sayılmaz. Başka bir ses veya başka bir bölüm seçin."</string>
     <string name="abx_problem_output" formatted="false">"Çıkış karşılaştırmayı çalamadı."</string>
     <string name="abx_problem_focus" formatted="false">"Başka bir uygulama sesi devraldı. Karşılaştırma durdu."</string>
 </resources>

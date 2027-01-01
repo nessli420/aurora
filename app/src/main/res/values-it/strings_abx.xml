@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"Un preset salvato suona con il riverbero e la correzione cuffie attuali."</string>
     <string name="abx_save_hint" formatted="false">"Salva un preset per confrontare anche quello."</string>
     <string name="abx_pass_mark">"%1$s risposte giuste su %2$s o più contano come una differenza che puoi sentire."</string>
-    <string name="abx_limits" formatted="false">"Fino a 15 secondi, meno con frequenze di campionamento alte. La loudness è pareggiata entro 0,1 dB, quindi qui non puoi confrontare il solo volume. ReplayGain non viene applicato."</string>
+    <string name="abx_limits" formatted="false">"Fino a 15 secondi, meno con frequenze di campionamento alte. La loudness è pareggiata entro 0,1 dB, quindi qui non puoi confrontare il solo volume. ReplayGain, velocità e intonazione non vengono applicati."</string>
     <string name="abx_converter_out" formatted="false">"Anche la tua impostazione del convertitore della frequenza di campionamento non viene applicata."</string>
     <string name="abx_float" formatted="false">"Il confronto suona in virgola mobile, anche se i tuoi brani vengono riprodotti a 16 bit."</string>
     <string name="abx_preparing" formatted="false">"Preparazione di entrambi i lati…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"Le impostazioni audio di un lato non si possono usare con questo brano."</string>
     <string name="abx_problem_system" formatted="false">"L\'equalizzatore di sistema è attivo per un lato e Aurora non può includerlo in un confronto."</string>
     <string name="abx_problem_bypassed" formatted="false">"Sull\'uscita in uso questo brano suona senza le tue impostazioni audio, quindi non c\'è un tuo suono da confrontare. Scegli invece un preset salvato o un\'altra uscita."</string>
-    <string name="abx_problem_same" formatted="false">"In questo confronto i due lati danno lo stesso risultato, quindi non c\'è niente da indovinare. Il volume e ReplayGain qui non contano, e un altro convertitore della frequenza di campionamento non sempre. Scegli un altro suono o un\'altra parte."</string>
+    <string name="abx_problem_same" formatted="false">"In questo confronto i due lati danno lo stesso risultato, quindi non c\'è niente da indovinare. Il volume, ReplayGain, la velocità e l\'intonazione qui non contano, e un altro convertitore della frequenza di campionamento non sempre. Scegli un altro suono o un\'altra parte."</string>
     <string name="abx_problem_output" formatted="false">"L\'uscita non è riuscita a riprodurre il confronto."</string>
     <string name="abx_problem_focus" formatted="false">"Un\'altra app ha preso il controllo dell\'audio. Il confronto si è fermato."</string>
 </resources>

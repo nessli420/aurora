@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"保存したプリセットは、現在のリバーブとヘッドホン補正を加えて再生します。"</string>
     <string name="abx_save_hint" formatted="false">"プリセットを保存すると、それも比較できます。"</string>
     <string name="abx_pass_mark">"%2$s 問中 %1$s 問以上正解なら、聴き分けられる違いとみなします。"</string>
-    <string name="abx_limits" formatted="false">"最長 15 秒、高いサンプルレートでは短くなります。ラウドネスを 0.1 dB 以内にそろえるため、音量だけの比較はできません。ReplayGain は適用しません。"</string>
+    <string name="abx_limits" formatted="false">"最長 15 秒、高いサンプルレートでは短くなります。ラウドネスを 0.1 dB 以内にそろえるため、音量だけの比較はできません。ReplayGain、再生速度、ピッチは適用しません。"</string>
     <string name="abx_converter_out" formatted="false">"サンプルレート変換の設定も適用しません。"</string>
     <string name="abx_float" formatted="false">"曲を 16 ビットで再生している場合でも、比較は浮動小数点で再生します。"</string>
     <string name="abx_preparing" formatted="false">"両方の音を準備中…"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"一方の音の設定は、この曲では使えません。"</string>
     <string name="abx_problem_system" formatted="false">"一方でシステムのイコライザーがオンになっています。Aurora はそれを比較に含められません。"</string>
     <string name="abx_problem_bypassed" formatted="false">"使用中の出力では、この曲は音の設定なしで再生されるため、比較できる現在の音がありません。代わりに保存したプリセットか、別の出力を選んでください。"</string>
-    <string name="abx_problem_same" formatted="false">"この比較では両方とも同じ結果になるため、当てるものがありません。音量と ReplayGain はここでは対象外で、サンプルレート変換の違いも対象にならないことがあります。別の音か別の部分を選んでください。"</string>
+    <string name="abx_problem_same" formatted="false">"この比較では両方とも同じ結果になるため、当てるものがありません。音量、ReplayGain、再生速度、ピッチはここでは対象外で、サンプルレート変換の違いも対象にならないことがあります。別の音か別の部分を選んでください。"</string>
     <string name="abx_problem_output" formatted="false">"この出力では比較を再生できませんでした。"</string>
     <string name="abx_problem_focus" formatted="false">"別のアプリが音声を使い始めたため、比較を停止しました。"</string>
 </resources>

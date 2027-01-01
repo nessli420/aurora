@@ -11,7 +11,7 @@
     <string name="abx_preset_note" formatted="false">"\u2067محفوظ پری سیٹ آپ کی موجودہ گونج اور ہیڈفون کی درستی کے ساتھ چلتا ہے۔\u2069"</string>
     <string name="abx_save_hint" formatted="false">"\u2067پری سیٹ محفوظ کریں تاکہ اس کا بھی موازنہ ہو سکے۔\u2069"</string>
     <string name="abx_pass_mark">"\u2067%2$s میں سے %1$s یا زیادہ درست ہوں تو اسے ایسا فرق مانا جاتا ہے جو آپ سن سکتے ہیں۔\u2069"</string>
-    <string name="abx_limits" formatted="false">"\u206715 سیکنڈ تک، زیادہ سیمپل ریٹ پر کم۔ بلندی 0.1 dB کے اندر برابر کی جاتی ہے، اس لیے یہاں صرف والیوم کا موازنہ نہیں ہو سکتا۔ ReplayGain شامل نہیں۔\u2069"</string>
+    <string name="abx_limits" formatted="false">"\u206715 سیکنڈ تک، زیادہ سیمپل ریٹ پر کم۔ بلندی 0.1 dB کے اندر برابر کی جاتی ہے، اس لیے یہاں صرف والیوم کا موازنہ نہیں ہو سکتا۔ ReplayGain، رفتار اور پچ شامل نہیں۔\u2069"</string>
     <string name="abx_converter_out" formatted="false">"\u2067آپ کی سیمپل ریٹ کنورٹر کی ترتیب بھی شامل نہیں۔\u2069"</string>
     <string name="abx_float" formatted="false">"\u2067موازنہ فلوٹنگ پوائنٹ میں چلتا ہے، چاہے آپ کے گانے 16 بٹ میں چلتے ہوں۔\u2069"</string>
     <string name="abx_preparing" formatted="false">"\u2067دونوں جانب تیار ہو رہی ہیں…\u2069"</string>
@@ -31,7 +31,7 @@
     <string name="abx_problem_settings" formatted="false">"\u2067ایک جانب کی آواز کی ترتیبات اس گانے کے ساتھ استعمال نہیں ہو سکتیں۔\u2069"</string>
     <string name="abx_problem_system" formatted="false">"\u2067ایک جانب سسٹم ایکولائزر آن ہے، اور Aurora اسے موازنے میں شامل نہیں کر سکتا۔\u2069"</string>
     <string name="abx_problem_bypassed" formatted="false">"\u2067زیر استعمال آؤٹ پٹ پر یہ گانا آپ کی آواز کی ترتیبات کے بغیر چلتا ہے، اس لیے موازنے کے لیے آپ کی کوئی آواز نہیں ہے۔ اس کی جگہ کوئی محفوظ پری سیٹ یا کوئی اور آؤٹ پٹ منتخب کریں۔\u2069"</string>
-    <string name="abx_problem_same" formatted="false">"\u2067اس موازنے میں دونوں جانب کا نتیجہ ایک جیسا ہے، اس لیے اندازہ لگانے کو کچھ نہیں۔ والیوم اور ReplayGain یہاں شمار نہیں ہوتے، اور مختلف سیمپل ریٹ کنورٹر ہمیشہ شمار نہیں ہوتا۔ کوئی اور آواز یا حصہ منتخب کریں۔\u2069"</string>
+    <string name="abx_problem_same" formatted="false">"\u2067اس موازنے میں دونوں جانب کا نتیجہ ایک جیسا ہے، اس لیے اندازہ لگانے کو کچھ نہیں۔ والیوم، ReplayGain، رفتار اور پچ یہاں شمار نہیں ہوتے، اور مختلف سیمپل ریٹ کنورٹر ہمیشہ شمار نہیں ہوتا۔ کوئی اور آواز یا حصہ منتخب کریں۔\u2069"</string>
     <string name="abx_problem_output" formatted="false">"\u2067آؤٹ پٹ موازنہ نہیں چلا سکا۔\u2069"</string>
     <string name="abx_problem_focus" formatted="false">"\u2067کسی اور ایپ نے آواز لے لی۔ موازنہ رک گیا۔\u2069"</string>
 </resources>
