@@ -2,5 +2,5 @@
 <resources>
     <string name="dop_title" formatted="false">"Enviar DSD ao DAC (DoP)"</string>
     <string name="dop_detail" formatted="false">"Reproduz ficheiros DSD sem alterações num DAC compatível com DoP. Outros DAC emitem ruído, por isso baixe o amplificador antes de experimentar."</string>
-    <string name="dop_note" formatted="false">"O equalizador, os efeitos, o ReplayGain e o crossfade não se aplicam a estas músicas. O volume do Aurora tem de estar a 100% ou controlar o do próprio DAC, e a velocidade tem de ser normal. Caso contrário, e acima de DSD256, o Aurora converte-as para PCM."</string>
+    <string name="dop_note" formatted="false">"O equalizador, os efeitos, o ReplayGain e o crossfade não se aplicam a estas músicas. O volume do Aurora tem de estar a 100% ou controlar o do próprio DAC, e a velocidade e o tom têm de ser normais. Caso contrário, e acima de DSD256, o Aurora converte-as para PCM."</string>
 </resources>

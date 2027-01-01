@@ -2,5 +2,5 @@
 <resources>
     <string name="dop_title" formatted="false">"DSD를 DAC로 보내기(DoP)"</string>
     <string name="dop_detail" formatted="false">"DoP를 지원하는 DAC에서 DSD 파일을 그대로 재생합니다. 다른 DAC에서는 잡음이 나므로 시도하기 전에 앰프 볼륨을 줄이세요."</string>
-    <string name="dop_note" formatted="false">"이 곡에는 이퀄라이저, 효과, ReplayGain, 크로스페이드가 적용되지 않습니다. Aurora 볼륨이 100%이거나 DAC 자체 볼륨을 조절해야 하고, 속도는 보통이어야 합니다. 그렇지 않거나 DSD256을 넘으면 Aurora가 PCM으로 변환합니다."</string>
+    <string name="dop_note" formatted="false">"이 곡에는 이퀄라이저, 효과, ReplayGain, 크로스페이드가 적용되지 않습니다. Aurora 볼륨이 100%이거나 DAC 자체 볼륨을 조절해야 하고, 속도와 피치는 보통이어야 합니다. 그렇지 않거나 DSD256을 넘으면 Aurora가 PCM으로 변환합니다."</string>
 </resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pitch_value" formatted="false">"Tom %1$s"</string>
+</resources>

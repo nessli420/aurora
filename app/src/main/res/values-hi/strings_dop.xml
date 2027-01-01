@@ -2,5 +2,5 @@
 <resources>
     <string name="dop_title" formatted="false">"DSD को DAC पर भेजें (DoP)"</string>
     <string name="dop_detail" formatted="false">"DoP वाले DAC पर DSD फ़ाइलें बिना बदलाव के चलाता है। दूसरे DAC शोर करते हैं, इसलिए आज़माने से पहले एम्पलीफ़ायर की आवाज़ कम करें।"</string>
-    <string name="dop_note" formatted="false">"इन गानों पर इक्वलाइज़र, इफ़ेक्ट, ReplayGain और क्रॉसफ़ेड लागू नहीं होते। Aurora का वॉल्यूम 100% पर होना चाहिए या DAC का अपना वॉल्यूम सेट करना चाहिए, और गति सामान्य होनी चाहिए। वरना, और DSD256 से ऊपर, Aurora उन्हें PCM में बदलता है।"</string>
+    <string name="dop_note" formatted="false">"इन गानों पर इक्वलाइज़र, इफ़ेक्ट, ReplayGain और क्रॉसफ़ेड लागू नहीं होते। Aurora का वॉल्यूम 100% पर होना चाहिए या DAC का अपना वॉल्यूम सेट करना चाहिए, और गति और पिच सामान्य होनी चाहिए। वरना, और DSD256 से ऊपर, Aurora उन्हें PCM में बदलता है।"</string>
 </resources>

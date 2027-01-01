@@ -2,5 +2,5 @@
 <resources>
     <string name="dop_title" formatted="false">"将 DSD 发送到 DAC (DoP)"</string>
     <string name="dop_detail" formatted="false">"在支持 DoP 的 DAC 上原样播放 DSD 文件。其他 DAC 会发出噪声，请先调低功放音量再尝试。"</string>
-    <string name="dop_note" formatted="false">"均衡器、音效、ReplayGain 和淡入淡出对这些歌曲不起作用。Aurora 的音量须为 100% 或用于调节 DAC 自身的音量，且播放速度须为正常。否则以及高于 DSD256 时，Aurora 会将其转换为 PCM。"</string>
+    <string name="dop_note" formatted="false">"均衡器、音效、ReplayGain 和淡入淡出对这些歌曲不起作用。Aurora 的音量须为 100% 或用于调节 DAC 自身的音量，且播放速度和音高须为正常。否则以及高于 DSD256 时，Aurora 会将其转换为 PCM。"</string>
 </resources>
