@@ -5,6 +5,8 @@ import androidx.media3.common.BasePlayer
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** what the direct usb sink decides without needing a phone or a dac */
 object UsbSinkRules {
@@ -75,6 +77,19 @@ object UsbSinkRules {
     /** a player that hears the start of the song that waits goes on to it by itself, and that one could not have the engine */
     fun heardUs(engineUs: Long, waitingSongUs: Long): Long =
         if (waitingSongUs == C.TIME_UNSET) engineUs else minOf(engineUs, waitingSongUs - 1_000)
+
+    /** hands [buffer] over in bites until [take] has no room. the player only comes back every 10 ms, too seldom for one bite a visit */
+    inline fun feed(buffer: ByteBuffer, frameBytes: Int, take: (ByteBuffer) -> Boolean): Boolean {
+        val bite = BITE_BYTES / frameBytes * frameBytes
+        while (buffer.hasRemaining()) {
+            val bytes = minOf(buffer.remaining(), bite)
+            if (!take(buffer.slice().order(ByteOrder.LITTLE_ENDIAN).apply { limit(bytes) })) return false
+            buffer.position(buffer.position() + bytes)
+        }
+        return true
+    }
+
+    const val BITE_BYTES = 32_768
 
     fun stereo(mono: FloatArray): FloatArray = FloatArray(mono.size * 2) { mono[it / 2] }
 

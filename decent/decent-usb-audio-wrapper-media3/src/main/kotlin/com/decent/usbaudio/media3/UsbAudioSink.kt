@@ -452,51 +452,28 @@ class UsbAudioSink(
 
             val thread = usbStreamingThread ?: return false
 
-            // Backpressure: if queue is nearly full, tell ExoPlayer to retry later.
-            // This paces the renderer to the USB DAC's consumption rate without
-            // depending on the delegate AudioTrack.
-            if (thread.queueSize() >= QUEUE_BACKPRESSURE_THRESHOLD) {
-                return false
-            }
-
             handleBufferCallCount++
             val frameBytes = PcmUtils.bytesPerSample(currentEncoding) * currentChannelCount
             if (frameBytes <= 0 || buffer.remaining() % frameBytes != 0) {
                 signalUsbFailure("Decoded PCM contains an incomplete frame.")
                 return false
             }
-            val bytes = minOf(buffer.remaining(), 32768 / frameBytes * frameBytes)
-            val snapshot: ByteBuffer = buffer.slice().order(ByteOrder.LITTLE_ENDIAN).apply { limit(bytes) }
             val monoOnStereo = currentChannelCount == 1 && selectedFormat?.channels == 2
-            val accepted: Boolean
-
-            if (currentEncoding == C.ENCODING_PCM_FLOAT) {
-                val totalSamples = snapshot.remaining() / 4
-                if (totalSamples > 0) {
-                    val floatBuf = FloatArray(totalSamples)
-                    snapshot.asFloatBuffer().get(floatBuf)
-                    if (handleBufferCallCount <= 3) {
-                        Log.i(TAG, "handleBuffer #$handleBufferCallCount: FLOAT samples=$totalSamples")
-                    }
-                    accepted = thread.enqueue(if (monoOnStereo) UsbSinkRules.stereo(floatBuf) else floatBuf)
-                } else accepted = true
-            } else {
-                val remaining = snapshot.remaining()
-                if (remaining > 0) {
-                    val rawBytes = ByteArray(remaining)
-                    snapshot.get(rawBytes)
-                    if (handleBufferCallCount <= 3) {
-                        val bps = PcmUtils.bytesPerSample(currentEncoding)
-                        Log.i(TAG, "handleBuffer #$handleBufferCallCount: RAW ${bps*8}bit bytes=$remaining")
-                    }
-                    accepted = thread.enqueueRaw(if (monoOnStereo) UsbSinkRules.stereo(rawBytes, PcmUtils.bytesPerSample(currentEncoding)) else rawBytes, currentEncoding)
-                } else accepted = true
+            return UsbSinkRules.feed(buffer, frameBytes) { bite ->
+                // a full queue sends the player away, which holds it to the dac's pace
+                if (thread.queueSize() >= QUEUE_BACKPRESSURE_THRESHOLD) return@feed false
+                val bytes = bite.remaining()
+                if (handleBufferCallCount <= 3) Log.i(TAG, "handleBuffer #$handleBufferCallCount: encoding=$currentEncoding bytes=$bytes")
+                val accepted = if (currentEncoding == C.ENCODING_PCM_FLOAT) {
+                    val floats = FloatArray(bytes / 4).also { bite.asFloatBuffer().get(it) }
+                    thread.enqueue(if (monoOnStereo) UsbSinkRules.stereo(floats) else floats)
+                } else {
+                    val raw = ByteArray(bytes).also { bite.duplicate().get(it) }
+                    thread.enqueueRaw(if (monoOnStereo) UsbSinkRules.stereo(raw, PcmUtils.bytesPerSample(currentEncoding)) else raw, currentEncoding)
+                }
+                if (accepted) pcmTap?.onPcm(bite, tapEncoding, tapChannelCount, tapSampleRate)
+                accepted
             }
-
-            if (!accepted) return false
-            pcmTap?.onPcm(buffer.duplicate().apply { limit(position() + bytes) }, tapEncoding, tapChannelCount, tapSampleRate)
-            buffer.position(buffer.position() + bytes)
-            return !buffer.hasRemaining()
         }
 
         if (config.bitPerfectEnabled && !config.allowAndroidFallback) {
@@ -770,7 +747,7 @@ class UsbAudioSink(
         val format = usbAudioDevice.selectFormat(sampleRate, channelCount, bits)
             ?.let { if (it.channels == channelCount) it else usbAudioDevice.selectFormat(sampleRate, channelCount, maxOf(bits, sourceBits)) }
         if (format == null) {
-            signalUsbFailure("The USB DAC does not support this PCM format."); return
+            signalUsbFailure("Aurora found no USB format on this DAC for $sampleRate Hz, $channelCount channels and $bits bits."); return
         }
         val clock = usbAudioDevice.configureFormat(format, sampleRate)
         if (!clock.verified) { signalUsbFailure(clock.failure ?: "The USB clock could not be verified."); return }
