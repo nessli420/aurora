@@ -7,9 +7,12 @@ import com.aurora.music.localization.appString
 import com.aurora.music.R
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -49,8 +53,10 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.aurora.music.desktop.audio.MAX_PITCH
 import com.aurora.music.ui.screens.settings.SegmentedChoice
 import com.aurora.music.ui.theme.Motion
+import kotlin.math.roundToInt
 
 // the tab you used last, for as long as the app runs
 private var lastTab = 0
@@ -63,6 +69,8 @@ fun SpeedPitchSheet(
     onReset: () -> Unit,
     keepPitch: Boolean = true,
     onKeepPitch: ((Boolean) -> Unit)? = null,
+    pitch: Int = 0,
+    onPitch: (Int) -> Unit = {},
     onOpenReverbSettings: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
@@ -110,6 +118,24 @@ fun SpeedPitchSheet(
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                                 colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.onPrimary, checkedTrackColor = MaterialTheme.colorScheme.primary),
                             )
+                        }
+                        AnimatedVisibility(keepPitch, enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter()), exit = fadeOut(Motion.exit()) + shrinkVertically(Motion.exit())) {
+                            Column {
+                                Spacer(Modifier.height(16.dp))
+                                ControlBlock(
+                                    icon = { Icon(Icons.Filled.GraphicEq, null, tint = MaterialTheme.colorScheme.tertiary) },
+                                    title = appString(R.string.text_pitch_a6c2d0),
+                                    value = "${"%+d".format(pitch)} st",
+                                ) {
+                                    Slider(
+                                        value = pitch.toFloat(),
+                                        onValueChange = { onPitch(it.roundToInt()) },
+                                        valueRange = -MAX_PITCH.toFloat()..MAX_PITCH.toFloat(),
+                                        steps = MAX_PITCH * 2 - 1,
+                                        colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.tertiary, activeTrackColor = MaterialTheme.colorScheme.tertiary),
+                                    )
+                                }
+                            }
                         }
                     }
 

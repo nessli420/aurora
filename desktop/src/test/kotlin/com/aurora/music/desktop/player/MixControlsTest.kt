@@ -24,7 +24,7 @@ class MixControlsTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val mix = MixController()
     private val controls = MixControls(mix, scope)
-    private val player = song("old").let { ShellPlayer(PlayerUiState(current = it, queue = listOf(it))) }
+    private val player = song("old").let { ShellPlayer(PlayerUiState(current = it, queue = listOf(it), speed = 1.5f, pitch = 3)) }
     private val controlled = controls.over(MutableStateFlow(player))
     private val sent = mutableListOf<MixCommand>().also { sent -> scope.launch { mix.commands.collect { sent += it } } }
 
@@ -42,6 +42,7 @@ class MixControlsTest {
         assertTrue(controls.heard)
         val shown = controlled.value.state.value
         assertTrue(shown.isPlaying)
+        assertEquals(1f to 0, shown.speed to shown.pitch)
         assertEquals("Night drive", shown.current.title)
         assertEquals(100, shown.durationSec)
         assertEquals(25f, shown.positionSec, 0f)

@@ -39,13 +39,15 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
     var playWhenReady = false
     var phase = EnginePhase.IDLE
     var rate = 1f
+    var semitones = 0
+    val paces = CopyOnWriteArrayList<Pair<Float, Int>>()
     var level = 1f
     var closed = false
     var whole = false
 
     fun publish() {
         state.value = EngineState(queue.entries, queue.index, positionMs, 200_000, playWhenReady, phase,
-            shuffle = queue.shuffle, shuffleRestoreIds = queue.restoreIds, repeat = queue.repeat, speed = rate, volume = level)
+            shuffle = queue.shuffle, shuffleRestoreIds = queue.restoreIds, repeat = queue.repeat, speed = rate, pitch = semitones, volume = level)
     }
 
     fun at(positionMs: Long) {
@@ -120,8 +122,10 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
     override fun setRepeat(mode: RepeatMode) = edit { queue.repeat = mode }
     override fun setShuffle(target: ShuffleTarget, originalOrder: List<String>?) = edit { queue.setShuffle(target, originalOrder) }
 
-    override fun setSpeed(speed: Float) {
+    override fun setSpeed(speed: Float, pitch: Int) {
         rate = speed
+        semitones = pitch
+        paces += speed to pitch
         publish()
     }
 

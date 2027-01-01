@@ -97,6 +97,26 @@ class DesktopPlayerTest {
 
     private fun FakeEngine.ids() = state.value.entries.map { it.song.id }
 
+    @Test fun speedAndPitchGoToTheEngineInOneCall() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        on { player.setSpeed(1.27f); player.setPitch(3); player.setPitch(3); player.setPitch(-9) }
+        assertEquals(listOf(1.25f to 0, 1.25f to 3, 1.25f to -6), engine.paces.toList())
+        waitFor { player.state.value.keepPitch }
+        assertEquals(-6, on { player.state.value.heardPitch })
+        on { player.playAll(listOf(song("a")), 0) }
+        assertEquals("a new queue keeps both", 1.25f to -6, engine.paces.last())
+        engine.paces.clear()
+        on { player.resetSpeedPitch() }
+        assertEquals(listOf(1f to 0), engine.paces.toList())
+        assertEquals(0, on { player.state.value.pitch })
+    }
+
+    @Test fun aPitchThatFollowsTheSpeedIsNotCalledSet() {
+        assertEquals(0, PlayerUiState(pitch = 3, keepPitch = false).heardPitch)
+        assertEquals(3, PlayerUiState(pitch = 3).heardPitch)
+    }
+
     private fun DesktopPlayer.queueIds() = on { state.value.queue.map { it.id } }
 
     @Test fun movingOnToAHalfHeardBookGoesOnInTheFileItWasLeftIn() {
