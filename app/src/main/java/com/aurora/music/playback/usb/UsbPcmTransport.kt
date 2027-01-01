@@ -23,10 +23,10 @@ interface UsbPcmTransport {
     fun close()
 }
 
-/** Blocks of 256 frames to queue: the player comes by every 10 ms, and above 192 kHz eight of them are gone long before. */
-internal fun queuedBlocks(rate: Int): Int = if (rate <= 192_000) 8 else rate / 12_800
-
-internal class UsbPcmQueue(private val transport: UsbPcmTransport, private val encoding: Int, private val stride: Int, blocks: Int = 8) {
+internal class UsbPcmQueue(private val transport: UsbPcmTransport, private val encoding: Int, private val stride: Int, rate: Int) {
+    // the player comes by every 10 ms, and above 192 kHz eight blocks are gone long before. so there it's 20 ms, in blocks of any size
+    private val mostBytes = if (rate <= 192_000) Long.MAX_VALUE else rate / 50L * stride
+    private val blocks = if (rate <= 192_000) 8 else rate / 50 / 64
     private val queue = ArrayBlockingQueue<ByteArray>(blocks)
     // written chunks for reuse, room for the queue plus the one being written
     private val spare = ArrayBlockingQueue<ByteArray>(blocks + 1)
@@ -66,16 +66,18 @@ internal class UsbPcmQueue(private val transport: UsbPcmTransport, private val e
     }, "AuroraUsbOutput").apply { priority = Thread.MAX_PRIORITY; start() }
 
     fun offer(input: ByteBuffer): Boolean {
-        if (failure != null || !running || ending || queue.remainingCapacity() == 0) return false
-        val size = minOf(input.remaining(), 8192 - 8192 % stride)
-        require(size % stride == 0)
-        val bytes = spare.poll()?.takeIf { it.size == size } ?: ByteArray(size)
-        input.duplicate().get(bytes)
-        outstanding.addAndGet(size.toLong())
-        if (!queue.offer(bytes)) { outstanding.addAndGet(-size.toLong()); return false }
-        input.position(input.position() + size)
-        submittedFrames += size / stride
-        return !input.hasRemaining()
+        while (input.hasRemaining()) {
+            if (failure != null || !running || ending || queue.remainingCapacity() == 0 || outstanding.get() >= mostBytes) return false
+            val size = minOf(input.remaining(), 8192 - 8192 % stride)
+            require(size % stride == 0)
+            val bytes = spare.poll()?.takeIf { it.size == size } ?: ByteArray(size)
+            input.duplicate().get(bytes)
+            outstanding.addAndGet(size.toLong())
+            if (!queue.offer(bytes)) { outstanding.addAndGet(-size.toLong()); return false }
+            input.position(input.position() + size)
+            submittedFrames += size / stride
+        }
+        return true
     }
 
     fun play() { paused = false; synchronized(lock) { lock.notifyAll() } }

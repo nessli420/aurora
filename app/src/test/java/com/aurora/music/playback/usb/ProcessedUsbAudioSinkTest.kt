@@ -142,8 +142,28 @@ class ProcessedUsbAudioSinkTest {
         }
     }
 
-    @Test fun onlyRatesAbove192QueueMoreBlocks() {
-        assertEquals(listOf(8, 8, 8, 30, 60), listOf(44_100, 176_400, 192_000, 384_000, 768_000).map(::queuedBlocks))
+    // the player comes by every 10 ms, and what is queued longer hears of the volume late
+    @Test fun oneVisitLeavesEnoughMusicForAHighRateAndNotTooMuch() {
+        for ((source, highest) in listOf(44_100 to 352_800, 48_000 to 384_000, 96_000 to 384_000, 192_000 to 384_000, 768_000 to 768_000)) {
+            val dac = Dac(intArrayOf(highest))
+            val sink = GaplessAudioSink(sink(Android(), allowed = false) { dac }, { 0 })
+            try {
+                sink.configure(format(source), 0, null)
+                // nothing plays, so nothing leaves the queue
+                val song = pcm(source / 5, 1)
+                assertFalse(sink.handleBuffer(song, 0, 1))
+                assertEquals(highest, dac.opened)
+                // the volume counts for all that isn't queued yet
+                sink.setVolume(0f)
+                sink.play()
+                feed(sink, song, 0)
+                end(sink)
+                val out = dac.bytes()
+                assertEquals(highest / 5.0, out.size / 6.0, 2.0)
+                val ms = (out.indices step 6).count { kotlin.math.abs(value(out, it)) > 50 } * 1_000.0 / highest
+                assertTrue("$source to $highest: $ms ms", ms in 15.0..35.0)
+            } finally { sink.reset() }
+        }
     }
 
     private fun value(bytes: ByteArray, at: Int) = (bytes[at].toInt() and 255) or (bytes[at + 1].toInt() and 255 shl 8) or (bytes[at + 2].toInt() shl 16)

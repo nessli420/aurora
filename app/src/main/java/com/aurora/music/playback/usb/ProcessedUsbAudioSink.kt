@@ -71,7 +71,7 @@ class ProcessedUsbAudioSink(
             val output = processor.configure(config.format, caps.rates, caps.validBits, trimNext)
             opened.start(output)
             transport = opened
-            queue = UsbPcmQueue(opened, output.pcmEncoding, checkNotNull(UsbGraphProcessor.encoding(output.pcmEncoding)).bytesPerSample * 2, queuedBlocks(output.sampleRate))
+            queue = UsbPcmQueue(opened, output.pcmEncoding, checkNotNull(UsbGraphProcessor.encoding(output.pcmEncoding)).bytesPerSample * 2, output.sampleRate)
                 .also { if (playing) it.play() }
             lastFailure = null
             evidence = ProcessedUsbTelemetry(true, config.format, output, caps.validBits, caps.containerBits)

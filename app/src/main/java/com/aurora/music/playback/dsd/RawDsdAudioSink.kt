@@ -52,7 +52,7 @@ class RawDsdAudioSink(delegate: AudioSink, private val wire: DsdWireFormat,
             candidate.start(next.buildUpon().setSampleRate(rate).build())
             transport = candidate
             packer = DsdUsbPacker(next.channelCount, wire, caps.containerBits / 8)
-            queue = UsbPcmQueue(candidate, C.ENCODING_INVALID, next.channelCount * caps.containerBits / 8).also { if (playing) it.play() }
+            queue = UsbPcmQueue(candidate, C.ENCODING_INVALID, next.channelCount * caps.containerBits / 8, rate).also { if (playing) it.play() }
             evidence = DsdUsbTelemetry(next, wire, rate, caps.containerBits, true, transportDetail = caps.detail)
         } catch (failure: Exception) {
             runCatching { candidate.close() }
