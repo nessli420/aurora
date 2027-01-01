@@ -13,7 +13,7 @@ On Android, Aurora decodes these itself, because neither Android nor the bundled
 | WavPack (`.wv`) | 8 to 32-bit integer, 32-bit float | Versions 4 and 5. Hybrid files play without their `.wvc` correction file, so they stay lossy. DSD in WavPack is rejected. |
 | True Audio (`.tta`) | 8 to 24-bit integer | Version 1. Encrypted files are rejected. |
 
-All of them seek to the exact sample. Eight-bit samples are widened to 16 bits. More than two channels follow the same rules as in other files. Signal Path shows the format and bit depth of the file, not of the decoded samples. ReplayGain scanning, vocal analysis and A/B comparison read these files too. Few renderers and cast devices know these formats, so they get them converted to 48 kHz, 16-bit stereo WAV, also when the original file is chosen. A high-resolution file loses its extra resolution on that way.
+All of them seek to the exact sample. Eight-bit samples are widened to 16 bits. More than two channels follow the same rules as in other files. Signal Path shows the format and bit depth of the file, not of the decoded samples. ReplayGain scanning, vocal analysis and A/B comparison read these files too. Few renderers and cast devices know these formats, so Aurora converts them. DLNA speakers and Chromecast in Processed mode get the sample rate of the file and up to 24 bits, where the device takes that and the song fits in a 512 MB file. Otherwise they get a simpler form. Chromecast in Direct mode and Aurora receivers always get 48 kHz, 16-bit stereo WAV, so a high-resolution file loses its extra resolution there.
 
 A file that was cut off, for example by a broken download, plays and seeks up to the place where it ends.
 
