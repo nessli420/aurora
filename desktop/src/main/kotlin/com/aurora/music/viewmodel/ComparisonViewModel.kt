@@ -2,6 +2,7 @@ package com.aurora.music.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aurora.music.data.SignalPath
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.OutputBackend
 import com.aurora.music.desktop.audio.ResolvedStream
@@ -20,6 +21,7 @@ import com.aurora.music.playback.compare.ComparisonSelection
 import com.aurora.music.playback.compare.ComparisonUiState
 import com.aurora.music.playback.compare.comparisonSides
 import com.aurora.music.playback.compare.whileItMoves
+import com.aurora.music.playback.measure.bypassesSettings
 import com.aurora.music.ui.screens.settings.testVolume
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CancellationException
@@ -69,7 +71,9 @@ class ComparisonViewModel(private val container: DesktopContainer, private val p
                 val path = pathNow()
                 val volume = player.volume.value
                 val (_, listening) = testVolume(path, volumeGain(volume).toDouble(), container.listeningLevels.fullScaleDb())
-                val sides = store.comparisonSides(a, b, path)
+                // only dsd goes out untouched, any other song gets the settings on the same output
+                val untouched = path.bypassesSettings && whileItMoves { ComparisonRenderer.isDsd(source) }
+                val sides = store.comparisonSides(a, b, if (untouched) path else SignalPath())
                 val playing = player.state.value
                 originalId = playing.current.id.takeIf { it.isNotEmpty() }
                 restorePlaying = playing.isPlaying

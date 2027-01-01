@@ -5,6 +5,7 @@ import com.aurora.music.desktop.audio.OutputBackend
 import com.aurora.music.desktop.audio.ResolvedStream
 import com.aurora.music.desktop.audio.decode.openSong
 import com.aurora.music.desktop.audio.decode.HttpOptions
+import com.aurora.music.desktop.audio.decode.SongDecoder
 import com.aurora.music.desktop.audio.openShared
 import com.aurora.music.playback.compare.ComparisonAudio
 import com.aurora.music.playback.compare.ComparisonException
@@ -41,38 +42,41 @@ object ComparisonRenderer {
     private const val DECODING = .1f
 
     // the seconds before the selection settle the processing
-    suspend fun decode(stream: ResolvedStream, startSeconds: Int, outputRate: Int, onProgress: (Float) -> Unit = {}): ComparisonSource = coroutineScope {
+    suspend fun decode(stream: ResolvedStream, startSeconds: Int, outputRate: Int, onProgress: (Float) -> Unit = {}): ComparisonSource =
+        opened(stream) { decode(it, startSeconds, outputRate, onProgress) }
+
+    suspend fun isDsd(stream: ResolvedStream): Boolean = withContext(Dispatchers.IO) { opened(stream) { it.info.dsdRate > 0 } }
+
+    private suspend fun <T> opened(stream: ResolvedStream, block: suspend (SongDecoder) -> T): T = coroutineScope {
         val interrupt = AtomicBoolean()
         // a read that hangs doesn't see that nobody waits for it
         val watch = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { interrupt.set(true) } }
-        try { decode(stream, startSeconds, outputRate, interrupt, onProgress) } finally { watch.cancel() }
+        try {
+            val decoder = openSong(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
+            try { block(decoder) } finally { decoder.close() }
+        } finally { watch.cancel() }
     }
 
-    private suspend fun decode(stream: ResolvedStream, startSeconds: Int, outputRate: Int, interrupt: AtomicBoolean, onProgress: (Float) -> Unit): ComparisonSource {
-        val decoder = openSong(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
-        try {
-            val rate = decoder.info.sampleRate
-            if (rate !in 8_000..384_000) throw ComparisonException(ComparisonProblem.SOURCE_FORMAT)
-            val warmup = minOf(startSeconds, ComparisonLength.WARMUP_SECONDS)
-            if (startSeconds > warmup) decoder.seek((startSeconds - warmup) * 1000L)
-            val wanted = ComparisonLength.frames(rate, outputRate, warmup)
-            val data = DoubleArray(wanted * 2)
-            var frames = 0
-            val block = DoubleArray(4096 * 2)
-            while (frames < wanted) {
-                currentCoroutineContext().ensureActive()
-                val count = decoder.read(block, minOf(4096, wanted - frames))
-                if (count < 0) break
-                block.copyInto(data, frames * 2, 0, count * 2)
-                frames += count
-                if (count > 0) onProgress(frames.toFloat() / wanted)
-            }
-            if (frames < (warmup + 1) * rate) throw ComparisonException(ComparisonProblem.SHORT)
-            if (!data.all { it.isFinite() }) throw ComparisonException(ComparisonProblem.SOURCE)
-            return ComparisonSource(rate, if (frames == wanted) data else data.copyOf(frames * 2), warmup * rate)
-        } finally {
-            decoder.close()
+    private suspend fun decode(decoder: SongDecoder, startSeconds: Int, outputRate: Int, onProgress: (Float) -> Unit): ComparisonSource {
+        val rate = decoder.info.sampleRate
+        if (rate !in 8_000..384_000) throw ComparisonException(ComparisonProblem.SOURCE_FORMAT)
+        val warmup = minOf(startSeconds, ComparisonLength.WARMUP_SECONDS)
+        if (startSeconds > warmup) decoder.seek((startSeconds - warmup) * 1000L)
+        val wanted = ComparisonLength.frames(rate, outputRate, warmup)
+        val data = DoubleArray(wanted * 2)
+        var frames = 0
+        val block = DoubleArray(4096 * 2)
+        while (frames < wanted) {
+            currentCoroutineContext().ensureActive()
+            val count = decoder.read(block, minOf(4096, wanted - frames))
+            if (count < 0) break
+            block.copyInto(data, frames * 2, 0, count * 2)
+            frames += count
+            if (count > 0) onProgress(frames.toFloat() / wanted)
         }
+        if (frames < (warmup + 1) * rate) throw ComparisonException(ComparisonProblem.SHORT)
+        if (!data.all { it.isFinite() }) throw ComparisonException(ComparisonProblem.SOURCE)
+        return ComparisonSource(rate, if (frames == wanted) data else data.copyOf(frames * 2), warmup * rate)
     }
 }
 

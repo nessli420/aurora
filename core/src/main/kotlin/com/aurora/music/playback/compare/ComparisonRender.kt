@@ -52,12 +52,12 @@ class ComparisonSide(val sound: DspChainSettings = DspChainSettings(), private v
     fun policy(other: ComparisonSide): OutputRatePolicy = policy ?: other.policy ?: OutputRatePolicy()
 }
 
-/** [bypassed] is an output that takes songs without any of these settings. */
+/** [bypassed] is a song that goes to the output without any of these settings. */
 class ComparisonSides(val a: ComparisonSide, val b: ComparisonSide, val bypassed: Boolean = false) {
     val followVolume: Boolean get() = a.followsVolume || b.followsVolume
 }
 
-/** Reads both sides at once, [path] while the player still plays. With [systemEffects] the effects of android count, which no render can play. */
+/** Reads both sides at once, [path] is what the song goes through, read while the player still plays. With [systemEffects] the effects of android count, which no render can play. */
 suspend fun SettingsStore.comparisonSides(a: ComparisonChoice, b: ComparisonChoice, path: SignalPath, systemEffects: Boolean = false): ComparisonSides {
     val now = soundNow()
     val bypassed = now.bypassed || path.bypassesSettings

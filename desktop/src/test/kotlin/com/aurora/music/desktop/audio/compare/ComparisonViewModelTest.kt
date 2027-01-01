@@ -8,11 +8,15 @@ import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.RackNodeKind
+import com.aurora.music.data.SignalPath
+import com.aurora.music.data.SignalStage
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.AudioOutput
 import com.aurora.music.desktop.audio.FakeBackend
 import com.aurora.music.desktop.audio.OutputBackend
 import com.aurora.music.desktop.audio.ResolvedStream
+import com.aurora.music.desktop.audio.decode.dsdTone
+import com.aurora.music.desktop.audio.decode.dsf
 import com.aurora.music.desktop.audio.decode.wavBytes
 import com.aurora.music.desktop.audio.eventually
 import com.aurora.music.desktop.closeAndJoin
@@ -61,6 +65,7 @@ class ComparisonViewModelTest {
     }
     private val player = object : PlayerController by FakePlayer(emptyList()) {
         override val state = MutableStateFlow(PlayerUiState(current = song("playing"), isPlaying = true))
+        override val signalPath = MutableStateFlow(SignalPath())
         override fun togglePlay() {
             asked += "toggle"
             state.update { it.copy(isPlaying = !it.isPlaying) }
@@ -132,6 +137,27 @@ class ComparisonViewModelTest {
         eventually(20_000) { asked.lastOrNull() == "toggle" && asked.size == 4 }
         assertTrue("the music goes on", player.state.value.isPlaying)
         assertFalse(container.settingsStore.presetRuleContext.current.frozen)
+    }
+
+    @Test fun onlyADsdSongIsWithoutTheSettingsWhileDsdGoesOutAsItIs() {
+        bass()
+        val dsd = temp.newFile("dsd.dsf").let { file ->
+            val tone = dsdTone(2_822_400, 2_822_400 / 8 * 3)
+            file.writeBytes(dsf(2_822_400, tone, tone)); ResolvedStream(desktopFileUri(file.path))
+        }
+        player.signalPath.value = SignalPath(active = true, processing = SignalStage("Processing", "Bypassed"))
+        val model = edt { ComparisonViewModel(container, player) { backend } }
+        edt { model.start(dsd, "dsd", 0, ComparisonChoice.Original, ComparisonChoice.Now, blind = false) }
+        model.ends()
+        assertEquals(ComparisonProblem.BYPASSED, model.state.value.problem)
+        assertTrue("it never stopped", player.state.value.isPlaying && asked.none { it == "toggle" })
+        val source = selection()
+        edt { model.start(source, "song", 0, ComparisonChoice.Original, ComparisonChoice.Now, blind = false) }
+        model.ends()
+        assertNull(model.state.value.problem)
+        assertTrue(model.state.value.active && !model.state.value.bypassed)
+        edt { model.stop() }
+        eventually(20_000) { !container.settingsStore.presetRuleContext.current.frozen }
     }
 
     @Test fun theMusicGoesOnWhenThereIsNothingToCompare() {
