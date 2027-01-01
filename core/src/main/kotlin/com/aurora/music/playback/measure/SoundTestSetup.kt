@@ -63,7 +63,7 @@ suspend fun SettingsStore.soundTestSetup(path: SignalPath, volume: Double = 1.0,
             ImpulseLibraryFiles.validateAsset(entry, entry.prepared != null).getOrNull()?.let { ImpulseResponse.loadWavResult(it).getOrNull() }?.let { entry.id to it }
         }.toMap()
     }
-    val bypassed = pinned.bypassed || path.active && path.processing.detail.let { "processor chain bypassed" in it || "processing bypassed" in it }
+    val bypassed = pinned.bypassed || path.active && path.processing.detail.let { "processor chain bypassed" in it || "processing bypassed" in it || it.startsWith("Bypassed") }
     val format = if (bypassed) null else soundTestFormat(path)
     val source = format?.sourceRate ?: 44_100
     return SoundTestSetup(

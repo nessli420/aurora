@@ -7,6 +7,7 @@ internal class MasterGain {
     private var current = 1.0
 
     val sleepFinished: Boolean get() = sleep?.done == true
+    val fading: Boolean get() = sleep != null || wake != null
 
     fun sleepFade(frames: Long) {
         sleep = if (frames > 0) Ramp(frames, 1.0, 0.0) else null
@@ -16,6 +17,12 @@ internal class MasterGain {
     fun wakeFade(frames: Long) {
         wake = if (frames > 0) Ramp(frames, 0.0, 1.0) else null
         current = target()
+    }
+
+    /** The output has another rate from here on, and the fades last as long as before. */
+    fun rescale(factor: Double) {
+        sleep = sleep?.at(factor)
+        wake = wake?.at(factor)
     }
 
     fun cancelWake() {
@@ -58,6 +65,7 @@ internal class MasterGain {
     private class Ramp(val frames: Long, val from: Double, val to: Double) {
         var elapsed = 0L
         val done: Boolean get() = elapsed >= frames
+        fun at(factor: Double) = if (done) this else Ramp((frames * factor).toLong().coerceAtLeast(1), from, to).also { it.elapsed = (elapsed * factor).toLong() }
         val value: Double get() = from + (to - from) * (elapsed.toDouble() / frames).coerceIn(0.0, 1.0)
     }
 }

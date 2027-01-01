@@ -38,10 +38,12 @@ void repack24In32(uint8_t* data, size_t bytes) {
 }
 
 int Stream::open(const std::string& device, int rate, int channels, int encoding, int bufferMs, const std::vector<int>& rates,
-    std::shared_ptr<Stream>& stream) {
+    bool dop, std::shared_ptr<Stream>& stream) {
     if (encoding < 0 || encoding >= EncodingCount || channels <= 0 || rate <= 0) return -EINVAL;
+    if (dop && !stream::Dop::fits(encoding)) return -EINVAL;
     std::shared_ptr<Stream> created(new Stream());
     created->device_ = device;
+    created->isDop_ = dop;
     int error = snd_pcm_open(&created->pcm_, device.c_str(), SND_PCM_STREAM_PLAYBACK, SND_PCM_NONBLOCK);
     if (error < 0) {
         created->pcm_ = nullptr;
@@ -79,7 +81,7 @@ int Stream::configure(int rate, int channels, int encoding, int bufferMs) {
     if ((error = snd_pcm_hw_params_set_format(pcm_, params, format)) < 0) return error;
     if ((error = snd_pcm_hw_params_set_channels(pcm_, params, static_cast<unsigned>(channels))) < 0) return error;
     if ((error = snd_pcm_hw_params_set_rate(pcm_, params, static_cast<unsigned>(rate), 0)) < 0) return error;
-    unsigned bufferUs = static_cast<unsigned>(std::clamp(bufferMs / 2, 40, 200)) * 1000;
+    unsigned bufferUs = static_cast<unsigned>(std::clamp(bufferMs / 2, 40, isDop_ ? 60 : 200)) * 1000;
     unsigned periodUs = bufferUs / 4;
     int dir = 0;
     snd_pcm_hw_params_set_buffer_time_near(pcm_, params, &bufferUs, &dir);
@@ -111,6 +113,7 @@ int Stream::configure(int rate, int channels, int encoding, int bufferMs) {
         return -ENOMEM;
     }
     // repacked samples keep their value at the bottom, where they are whole numbers of 32 bits
+    dop_.configure(encoding, channels);
     ramp_.configure(repack24_ ? static_cast<int>(S32) : encoding, channels, rate);
     return 0;
 }
@@ -136,6 +139,7 @@ void Stream::run() {
 }
 
 void Stream::pump() {
+    if (isDop_) return pumpDop();
     snd_pcm_sframes_t avail = snd_pcm_avail_update(pcm_);
     if (avail < 0) {
         if (!recover(static_cast<int>(avail))) return;
@@ -157,6 +161,72 @@ void Stream::pump() {
             return;
         }
         needStart_ = false;
+    }
+}
+
+void Stream::pumpDop() {
+    snd_pcm_sframes_t avail = snd_pcm_avail_update(pcm_);
+    if (avail < 0) {
+        if (!recover(static_cast<int>(avail))) return;
+        avail = snd_pcm_avail_update(pcm_);
+        if (avail < 0) return;
+    }
+    const size_t room = std::min<size_t>(static_cast<size_t>(avail), static_cast<size_t>(bufferFrames_));
+    const size_t queued = static_cast<size_t>(bufferFrames_) - room;
+    const size_t content = held_ ? 0 : std::min(waiting(), room);
+    // no more silence than it takes to stay ahead, bits that are a little late still come soon
+    const size_t least = std::min<size_t>(2 * static_cast<size_t>(periodFrames_), static_cast<size_t>(bufferFrames_));
+    const size_t idle = queued + content < least ? least - queued - content : 0;
+    if (idle && !held_ && !needStart_) {
+        if (!starving_) underruns_.fetch_add(1, std::memory_order_relaxed);
+        starving_ = true;
+    } else if (content) {
+        starving_ = false;
+    }
+    if (content + idle) {
+        ring_->peek(scratch_.data(), content * frameBytes_);
+        dop_.idle(scratch_.data() + content * frameBytes_, idle);
+        stream::Dop marked = dop_;
+        marked.mark(scratch_.data(), content + idle);
+        if (repack24_) repack24In32(scratch_.data(), (content + idle) * frameBytes_);
+        const snd_pcm_sframes_t sent = snd_pcm_writei(pcm_, scratch_.data(), static_cast<snd_pcm_uframes_t>(content + idle));
+        if (sent == -EAGAIN) return;
+        if (sent < 0) {
+            recover(static_cast<int>(sent));
+            return;
+        }
+        const size_t bits = std::min(content, static_cast<size_t>(sent));
+        dop_.skip(static_cast<size_t>(sent));
+        timeline_.add(bits, static_cast<uint64_t>(sent) - bits);
+        ring_->skip(bits * frameBytes_);
+        if (bits) {
+            std::lock_guard space(spaceLock_);
+            space_.notify_all();
+        }
+    }
+    if (!needStart_) return;
+    const int error = snd_pcm_start(pcm_);
+    if (error < 0) recover(error);
+    else needStart_ = false;
+}
+
+void Stream::lookAtDevice() {
+    snd_pcm_sframes_t delay = 0;
+    if (snd_pcm_delay(pcm_, &delay) < 0) delay = 0;
+    const uint64_t total = timeline_.total();
+    timeline_.moveTo(total - std::min<uint64_t>(total, static_cast<uint64_t>(std::max<snd_pcm_sframes_t>(delay, 0))));
+}
+
+// the bits the card has already play out, and silence follows them
+void Stream::idleOut() {
+    held_ = true;
+    if (!playing_ || invalidated_) return;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+    while (!invalidated_ && std::chrono::steady_clock::now() < deadline) {
+        pumpDop();
+        lookAtDevice();
+        if (!timeline_.queued()) return;
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
 }
 
@@ -298,6 +368,13 @@ int Stream::write(size_t size, int timeoutMs, const Copy& copy) {
 int Stream::resume() {
     std::lock_guard lock(lock_);
     if (invalidated_) return -ENODEV;
+    if (isDop_) {
+        held_ = false;
+        playing_ = true;
+        pumpDop();
+        wake_.notify_one();
+        return invalidated_ ? lastError_.load() : 0;
+    }
     if (playing_) return 0;
     if (pausedInHardware_) {
         pausedInHardware_ = false;
@@ -327,6 +404,10 @@ int Stream::pause() {
     std::lock_guard lock(lock_);
     if (invalidated_) return -ENODEV;
     if (!playing_) return 0;
+    if (isDop_) {
+        idleOut();
+        return invalidated_ ? lastError_.load() : 0;
+    }
     const bool faded = fadeOut();
     playing_ = false;
     if (!faded && canPause_ && snd_pcm_state(pcm_) == SND_PCM_STATE_RUNNING && snd_pcm_pause(pcm_, 1) >= 0) {
@@ -349,6 +430,15 @@ int Stream::pause() {
 int Stream::flush() {
     std::lock_guard lock(lock_);
     if (invalidated_) return -ENODEV;
+    if (isDop_) {
+        held_ = true;
+        starving_ = false;
+        ring_->drop();
+        timeline_.restart();
+        std::lock_guard space(spaceLock_);
+        space_.notify_all();
+        return 0;
+    }
     fadeOut();
     playing_ = pausedInHardware_ = false;
     needStart_ = true;
@@ -378,7 +468,8 @@ void Stream::close() {
     if (thread_.joinable()) thread_.join();
     std::lock_guard lock(lock_);
     if (pcm_) {
-        fadeOut();
+        if (isDop_) idleOut();
+        else fadeOut();
         snd_pcm_drop(pcm_);
         snd_pcm_close(pcm_);
         pcm_ = nullptr;
@@ -402,11 +493,15 @@ StreamStatus Stream::status() {
             }
         }
     }
-    const auto queued = static_cast<uint64_t>(std::clamp<int64_t>(delay, 0, static_cast<int64_t>(written_)));
-    status.played = static_cast<int64_t>(written_ - queued);
+    if (isDop_) {
+        const uint64_t total = timeline_.total();
+        timeline_.moveTo(total - static_cast<uint64_t>(std::clamp<int64_t>(delay, 0, static_cast<int64_t>(total))));
+    }
+    const auto queued = isDop_ ? timeline_.queued() : static_cast<uint64_t>(std::clamp<int64_t>(delay, 0, static_cast<int64_t>(written_)));
+    status.played = static_cast<int64_t>(isDop_ ? timeline_.played() : written_ - queued);
     status.buffered = static_cast<int64_t>(waiting() + queued);
     status.underruns = underruns_.load(std::memory_order_relaxed);
-    status.flags = Exclusive | (playing_ ? Playing : 0) | (invalidated_ ? Invalidated : 0) | (realtimeRefused_ ? RealtimeRefused : 0);
+    status.flags = Exclusive | (playing_ && !held_ ? Playing : 0) | (invalidated_ ? Invalidated : 0) | (realtimeRefused_ ? RealtimeRefused : 0);
     status.lastError = lastError_.load();
     status.latencyUs = static_cast<int64_t>(bufferFrames_) * 1'000'000 / std::max(rate_, 1);
     status.positionNanos = monotonicNanos();

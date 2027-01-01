@@ -35,6 +35,7 @@ class WasapiOutput private constructor(
     val sampleRate: Int,
     val channels: Int,
     val encoding: OutputEncoding,
+    val dop: Boolean,
 ) : AutoCloseable {
     val frameBytes: Int = channels * encoding.bytesPerSample
     val deviceId: String? = WasapiNative.streamDevice(id)
@@ -95,10 +96,11 @@ class WasapiOutput private constructor(
             encoding: OutputEncoding = OutputEncoding.F32,
             channels: Int = 2,
             bufferMs: Int = 400,
+            dop: Boolean = false,
         ): WasapiOutput {
-            val handle = WasapiNative.open(deviceId, exclusive, sampleRate, channels, encoding.ordinal, bufferMs)
+            val handle = WasapiNative.open(deviceId, exclusive, sampleRate, channels, encoding.ordinal, bufferMs, dop)
             if (handle <= 0) throw WasapiException(handle.toInt())
-            return WasapiOutput(handle, exclusive, sampleRate, channels, encoding)
+            return WasapiOutput(handle, exclusive, sampleRate, channels, encoding, dop)
         }
     }
 }

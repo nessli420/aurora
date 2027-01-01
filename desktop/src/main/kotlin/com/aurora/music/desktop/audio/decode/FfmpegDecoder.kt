@@ -58,29 +58,26 @@ class FfmpegDecoder private constructor(
     private val codec: AVCodecContext,
     private val interrupt: AtomicBoolean,
     clip: CueClip? = null,
-) : AutoCloseable {
+) : SongDecoder {
     private val rate = playableRate(input.info.sampleRate)
     private val decimates = rate != input.info.sampleRate
     // a cue track is a range of the album file; positions and duration are reported relative to it
     private val clipStart = (clip?.startMs ?: 0L) * rate / 1000
     private val clipEnd = clip?.endMs?.let { it * rate / 1000 } ?: mp4End()
     private val whole = if (decimates) input.info.copy(sampleRate = rate, decimatedFrom = input.info.sampleRate) else input.info
-    val info: StreamInfo = if (clip == null) whole else whole.copy(
+    override val info: StreamInfo = if (clip == null) whole else whole.copy(
         durationMs = ((clip.endMs ?: input.info.durationMs.takeIf { it > 0 } ?: clip.startMs) - clip.startMs).coerceAtLeast(0),
         durationGuessed = clip.endMs == null && input.info.durationGuessed)
-    val tags: AudioTags get() = input.tags
-    val decoderName: String = codec.codec().name().string
-    // what a live stream says it is playing, read as it plays
-    @Volatile var streamTitle: String? = null
+    override val tags: AudioTags get() = input.tags
+    override val decoderName: String = codec.codec().name().string
+    @Volatile override var streamTitle: String? = null
         private set
     // radio streams name their songs in icy metadata, which only comes over http
-    val overHttp: Boolean = input.overHttp
+    override val overHttp: Boolean = input.overHttp
     private var titleCheckedAt = 0L
     private var cursor = 0L
-    val positionFrames: Long get() = cursor - clipStart
-    val positionMs: Long get() = positionFrames * 1000 / rate
-    // the song is a part of an album file that does not begin with it
-    val cutFromAlbum: Boolean get() = clipStart > 0
+    override val positionFrames: Long get() = cursor - clipStart
+    override val cutFromAlbum: Boolean get() = clipStart > 0
 
     private val again = AVERROR_EAGAIN()
     private val timeBaseNum: Long
@@ -126,7 +123,7 @@ class FfmpegDecoder private constructor(
         return duration * rate * base.num() / base.den()
     }
 
-    fun read(target: DoubleArray, maxFrames: Int = target.size / 2): Int {
+    override fun read(target: DoubleArray, maxFrames: Int): Int {
         check(!closed) { "Decoder is closed" }
         require(maxFrames in 0..target.size / 2)
         if (interrupt.get()) throw DecoderInterruptedException()
@@ -141,9 +138,7 @@ class FfmpegDecoder private constructor(
         return count
     }
 
-    fun seek(positionMs: Long) = seekToFrame(positionMs.coerceAtLeast(0) * rate / 1000)
-
-    fun seekToFrame(frame: Long) {
+    override fun seekToFrame(frame: Long) {
         check(!closed) { "Decoder is closed" }
         if (interrupt.get()) throw DecoderInterruptedException()
         val target = frame.coerceAtLeast(0) + clipStart
@@ -364,7 +359,11 @@ class FfmpegDecoder private constructor(
         fun open(source: String, http: HttpOptions = HttpOptions(), interrupt: AtomicBoolean = AtomicBoolean()): FfmpegDecoder {
             FfmpegRuntime.init()
             val clip = CueClip.of(source)
-            val input = FfmpegInput(clip?.source ?: source, http, interrupt)
+            return open(FfmpegInput(clip?.source ?: source, http, interrupt), clip, interrupt)
+        }
+
+        /** Closes [input] when it fails. */
+        internal fun open(input: FfmpegInput, clip: CueClip?, interrupt: AtomicBoolean): FfmpegDecoder {
             try {
                 val decoder = avcodec_find_decoder(input.parameters.codec_id())
                     ?: throw DecoderException("No decoder for ${input.info.codec} in ${input.description}")

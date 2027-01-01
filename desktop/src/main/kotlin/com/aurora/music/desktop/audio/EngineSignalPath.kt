@@ -72,11 +72,13 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
         return SignalPath(active = true, opening = true, note = "Opening the source", reasons = listOf("The decoder or the output is not open yet"))
     }
     val format = info.sampleFormat
-    val fitsOutput = format.kind == SampleKind.INTEGER && format.bits <= out.encoding.validBits && info.channels <= 2 && info.decimatedFrom == 0
+    val dop = info.dop && out.dop
+    val fitsOutput = dop || format.kind == SampleKind.INTEGER && format.bits <= out.encoding.validBits && info.channels <= 2 && info.decimatedFrom == 0 && !info.dsd
     val modified = buildList {
         if (info.channels > 2) add("${info.channels} channels are mixed down to stereo by ITU-R BS.775, a separate bass channel (LFE) is left out")
-        else if (info.channels != 2) add("Channel count changes from ${info.channels} to 2")
-        if (info.dsd) add("DSD converted to PCM at ${info.fileRate} Hz")
+        else if (info.channels != 2 && !dop) add("Channel count changes from ${info.channels} to 2")
+        if (info.dsdRate > 0 && !dop) add("DSD converted to ${info.sampleRate} Hz float PCM with a low-pass decimator")
+        else if (info.dsd && !dop) add("DSD converted to PCM at ${info.fileRate} Hz")
         if (info.decimatedFrom > 0) add("Decimated from ${info.decimatedFrom} Hz to ${info.sampleRate} Hz in the decoder")
         if (processing.dspActive) add("Aurora processing changes samples")
         if (processing.resampling) add("Resampled from ${info.sampleRate} Hz to ${out.sampleRate} Hz")
@@ -89,6 +91,7 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
         }
     }
     val unknown = listOfNotNull(
+        "The DSD bits go out as they are (DoP). Volume in software, equalizer, effects, ReplayGain and crossfade are left out".takeIf { dop },
         out.fallbackReason,
         processing.rateFallbackReason,
         report?.measuredRoomFailure?.let { "The measured room could not be prepared, the modelled one plays instead. $it" },
@@ -100,15 +103,16 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
     val reasons = (modified + unknown).distinct()
     val preserved = modified.isEmpty() && processing.bitPerfect
     val processingDetail = buildList {
+        if (dop) add("Bypassed" + if (info.channels == 1) ". The one channel goes to both sides" else "")
         // a stage that can't run is named even when nothing else changes the samples
-        add(if (processing.dspActive || "(unavailable: " in processing.dspDescription) processing.dspDescription.ifBlank { "Custom DSP" }
+        else add(if (processing.dspActive || "(unavailable: " in processing.dspDescription) processing.dspDescription.ifBlank { "Custom DSP" }
             else "No active Aurora sample-processing node")
         if (processing.gainApplied) add("Gain applied after processing")
         if (crossfading) add("Two decks are crossfading")
     }.joinToString(". ")
     return SignalPath(
-        active = true, codec = info.codec, sampleRateHz = info.fileRate, bitDepth = format.bits, channels = info.channels,
-        output = if (out.exclusive) "${outputApi(true)} exclusive" else "${outputApi(false)} shared", bitPerfect = preserved,
+        active = true, codec = info.codec, sampleRateHz = if (info.dsdRate > 0) info.dsdRate else info.fileRate, bitDepth = format.bits, channels = info.channels,
+        output = if (dop) "DoP · ${outputApi(true)} exclusive" else if (out.exclusive) "${outputApi(true)} exclusive" else "${outputApi(false)} shared", bitPerfect = preserved,
         note = reasons.first(), preservation = when {
             modified.isNotEmpty() -> Preservation.MODIFIED
             preserved -> Preservation.PRESERVED
@@ -116,39 +120,45 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
         },
         reasons = reasons,
         source = SignalStage("Source", listOfNotNull(info.container, info.codec, info.bitrate.takeIf { it > 0 }?.let { "$it bit/s" })
-            .joinToString(" · "), "FFmpeg stream probe; upstream transcoding history may be unknown",
+            .joinToString(" · "), if (info.container == "sacd") "Table of contents of the disc image" else "FFmpeg stream probe; upstream transcoding history may be unknown",
             if (info.dsd) SignalFormat(info.fileRate * 8, 1, info.channels, "DSD")
             else SignalFormat(info.fileRate, format.bits.takeIf { it > 0 }, info.channels, when (format.kind) {
                 SampleKind.INTEGER -> "integer PCM"
                 SampleKind.FLOAT -> "float PCM"
                 SampleKind.LOSSY -> "lossy"
             })),
-        decoder = SignalStage("Decoder", decoderName ?: "Decoder unknown", "FFmpeg decoder output converted to binary64 stereo" + (if (info.decimatedFrom > 0) ", low-pass filtered and decimated" else "") +
+        decoder = if (dop) SignalStage("Decoder", decoderName ?: "Raw DSD", "No PCM conversion", SignalFormat(info.dsdRate, 1, info.channels, "DSD"))
+            else if (info.dsdRate > 0) SignalStage("Decoder", decoderName ?: "Decoder unknown", "The bits go through a low-pass filter with 48 kHz as its corner, straight to binary64 stereo",
+                SignalFormat(info.sampleRate, 64, 2, "float PCM"))
+            else SignalStage("Decoder", decoderName ?: "Decoder unknown", "FFmpeg decoder output converted to binary64 stereo" + (if (info.decimatedFrom > 0) ", low-pass filtered and decimated" else "") +
             if (info.channels > 2) ". The mix is lowered by the power the channels can add up to, and a limiter holds peaks above full scale" else "",
             SignalFormat(info.sampleRate, 64, 2, "float PCM")),
-        processing = SignalStage("Processing", processingDetail, "Current chain configuration and runtime processing state"),
-        resampling = SignalStage("Resampling", listOfNotNull(
+        processing = SignalStage("Processing", processingDetail,
+            if (dop) "Equalizer, effects, ReplayGain, crossfade, volume in software, dither and PCM meters are bypassed" else "Current chain configuration and runtime processing state"),
+        resampling = if (dop) SignalStage("Resampling", "None", "Original DSD bit rate") else SignalStage("Resampling", listOfNotNull(
+            if (info.dsdRate > 0) "DSD${info.dsdRate / 44_100} → ${info.sampleRate} Hz · Decimated in the decoder" else null,
             if (info.decimatedFrom > 0) "${info.decimatedFrom} → ${info.sampleRate} Hz · Decimated in the decoder" else null,
             processing.rateFallbackReason ?: when {
                 processing.resampling -> "${info.sampleRate} → ${out.sampleRate} Hz · Bandlimited SRC" + (report?.resamplerQuality?.let { ", ${it.label}" } ?: "")
-                info.decimatedFrom > 0 -> null
+                info.decimatedFrom > 0 || info.dsdRate > 0 -> null
                 else -> "Following source rate"
             },
         ).joinToString(". "), "Configured chain rates"),
-        outputStage = SignalStage("Output", "${if (out.exclusive) "Exclusive" else "Shared"} ${outputApi(out.exclusive)} stream · ${out.encoding.label}",
+        outputStage = SignalStage("Output", "${if (out.exclusive) "Exclusive" else "Shared"} ${outputApi(out.exclusive)} stream · ${out.encoding.label}" + if (dop) " · DoP" else "",
             "Open ${outputApi(out.exclusive)} stream format" +
                 if (out.realtimeRefused) "; the system refused the output thread realtime priority, so a busy computer can cause dropouts" else "",
-            SignalFormat(out.sampleRate, out.encoding.validBits, 2, if (out.encoding.isFloat) "float PCM" else "integer PCM")),
+            SignalFormat(out.sampleRate, out.encoding.validBits, 2, if (dop) "DoP carrier" else if (out.encoding.isFloat) "float PCM" else "integer PCM")),
         device = SignalStage("Device", listOfNotNull(if (out.followsDefault) "System default output" else "Selected output",
             out.hardwareVolumeDb?.let { "DAC hardware volume " + String.format(Locale.US, "%.1f dB", it) }).joinToString(" · "),
-            "Active ${outputApi(out.exclusive)} endpoint; hardware format and downstream processing unknown"),
-        latency = if (report == null) SignalStage("Latency", "Processor delay unavailable") else SignalStage("Latency",
+            if (dop) "Active ${outputApi(true)} endpoint; whether the DAC recognizes DSD is not reported back"
+            else "Active ${outputApi(out.exclusive)} endpoint; hardware format and downstream processing unknown"),
+        latency = if (report == null || dop) SignalStage("Latency", "Processor delay unavailable") else SignalStage("Latency",
             "Rack: ${report.latencyFrames} frames · SRC: ${report.resamplerLookaheadFrames} frames · Tail: ${report.tailFrames} frames",
             "Compiled processor delay; output buffer and hardware latency are not included"),
         // a dac with its own volume gets the samples at full level
-        measurements = AudioMeasurements(before, after, isPlaying, after != null, crossfading, spectrum, loudness, sourceLoudness,
-            volumeIncluded = out.hardwareVolumeDb == null),
-        opening = after == null,
+        measurements = AudioMeasurements(before.takeUnless { dop }, after.takeUnless { dop }, isPlaying, after != null && !dop, crossfading, spectrum.takeUnless { dop },
+            loudness.takeUnless { dop }, sourceLoudness.takeUnless { dop }, volumeIncluded = out.hardwareVolumeDb == null),
+        opening = after == null && !dop,
         dropouts = dropouts,
         nodeMeters = nodeMeters,
         songId = current?.song?.id,

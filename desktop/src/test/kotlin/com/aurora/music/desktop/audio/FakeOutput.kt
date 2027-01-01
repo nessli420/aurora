@@ -21,10 +21,13 @@ internal class FakeBackend(
     private val ringFrames: Int = 8_192,
     @Volatile var refuseExclusive: Boolean = false,
     private val tailFrames: Int = 0,
+    // the rates at which it takes dop, and how
+    private val dop: Map<Int, OutputEncoding> = emptyMap(),
 ) : OutputBackend {
     val opened = CopyOnWriteArrayList<FakeOutput>()
     @Volatile var hardware: HardwareVolume? = null
     @Volatile var stuck = false
+    @Volatile var refuseDop = false
     val awake = CopyOnWriteArrayList<Boolean>()
     val probes = AtomicInteger()
     val listings = AtomicInteger()
@@ -43,6 +46,14 @@ internal class FakeBackend(
         if (exclusive && refuseExclusive) throw WasapiException(WasapiException.DEVICE_IN_USE).also { refusals.incrementAndGet() }
         val resolved = deviceId ?: devices.firstOrNull { it.isDefault }?.id
         return FakeOutput(ids.incrementAndGet(), resolved, exclusive, sampleRate, encoding, ringFrames, speed, bufferMs, tailFrames).also { it.stuck = stuck; opened += it }
+    }
+
+    override fun dopEncoding(deviceId: String?, sampleRate: Int) = dop[sampleRate]
+
+    override fun openDop(deviceId: String?, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
+        if (refuseDop) throw WasapiException(0x88890008.toInt())
+        val resolved = deviceId ?: devices.firstOrNull { it.isDefault }?.id
+        return FakeOutput(ids.incrementAndGet(), resolved, true, sampleRate, encoding, ringFrames, speed, bufferMs, dop = true).also { opened += it }
     }
 
     override fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable {
@@ -74,6 +85,7 @@ internal class FakeOutput(
     val bufferMs: Int,
     // what the device still plays when it is told to stop
     private val tailFrames: Int = 0,
+    override val dop: Boolean = false,
 ) : AudioOutput {
     private val frameBytes = encoding.bytesPerSample * 2
     private val ring = ByteArray(ringFrames * frameBytes)
@@ -83,6 +95,10 @@ internal class FakeOutput(
     private var played = 0L
     private var playing = false
     private var clock = 0L
+    // a stream of dop goes on with dsd silence in a pause and when it runs dry
+    private var started = false
+    private var marker = 0x05
+    private val written = ByteArrayOutputStream()
     @Volatile var closed = false; private set
     @Volatile var invalidated = false
     @Volatile var stuck = false
@@ -103,6 +119,7 @@ internal class FakeOutput(
                 advance()
                 val count = minOf(length - accepted, ring.size - buffered)
                 for (i in 0 until count) ring[(read + buffered + i) % ring.size] = bytes[offset + accepted + i]
+                if (dop) written.write(bytes, offset + accepted, count)
                 buffered += count
                 accepted += count
             }
@@ -116,6 +133,7 @@ internal class FakeOutput(
         if (resumeFailure != 0) throw WasapiException(resumeFailure)
         advance()
         playing = true
+        started = true
         clock = System.nanoTime()
     }
 
@@ -155,6 +173,10 @@ internal class FakeOutput(
     @Synchronized
     fun heardBytes(): ByteArray = heard.toByteArray()
 
+    /** All that dop was handed, also what a jump threw away. */
+    @Synchronized
+    fun writtenBytes(): ByteArray = written.toByteArray()
+
     fun heardFrames(): Long = synchronized(this) { heard.size() / frameBytes.toLong() }
 
     fun heardFloats(): FloatArray {
@@ -168,6 +190,7 @@ internal class FakeOutput(
     }
 
     private fun advance() {
+        if (dop) return advanceDop()
         if (!playing || stuck) return
         val now = System.nanoTime()
         val frames = if (speed.isInfinite()) buffered / frameBytes
@@ -175,6 +198,27 @@ internal class FakeOutput(
         if (frames <= 0) return
         clock = if (speed.isInfinite() || frames == buffered / frameBytes) now else clock + (frames * 1e9 / sampleRate / speed).toLong()
         play(frames)
+    }
+
+    private fun advanceDop() {
+        if (!started || closed) return
+        val now = System.nanoTime()
+        val waiting = if (playing) buffered / frameBytes else 0
+        val due = if (speed.isInfinite()) waiting + 3 else ((now - clock) * sampleRate * speed / 1e9).toInt()
+        clock = now
+        val idle = byteArrayOf(0, 0x69, 0x69, 0).takeLast(encoding.bytesPerSample)
+        val bytes = ByteArray(due.coerceAtLeast(0) * frameBytes) { idle[it % idle.size] }
+        val count = minOf(due, waiting)
+        for (i in 0 until count * frameBytes) bytes[i] = ring[(read + i) % ring.size]
+        for (at in bytes.indices step frameBytes) {
+            bytes[at + frameBytes / 2 - 1] = marker.toByte()
+            bytes[at + frameBytes - 1] = marker.toByte()
+            marker = marker xor 0xff
+        }
+        heard.write(bytes)
+        read = (read + count * frameBytes) % ring.size
+        buffered -= count * frameBytes
+        played += count
     }
 
     private fun playOut() {

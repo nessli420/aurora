@@ -149,6 +149,15 @@ class Timeline {
 public:
     void reset() { *this = Timeline(); }
 
+    // counts from here on, while the device still plays what it was handed before
+    void restart() {
+        const uint64_t before = total();
+        reset();
+        base_ = before;
+    }
+
+    uint64_t total() const { return base_ + handed_; }
+
     void add(uint64_t content, uint64_t silence) {
         handed_ += content;
         if (silence) addGap(handed_, silence);
@@ -157,7 +166,7 @@ public:
 
     // the device stands at this frame of all it was handed
     void moveTo(uint64_t frame) {
-        position_ = std::min(frame, handed_);
+        position_ = std::min(frame - std::min(frame, base_), handed_);
         while (count_ && gaps_[head_].start + gaps_[head_].length <= position_) {
             passed_ += gaps_[head_].length;
             head_ = (head_ + 1) % gaps_.size();
@@ -194,6 +203,7 @@ private:
     std::array<Gap, 64> gaps_{};
     size_t head_ = 0;
     size_t count_ = 0;
+    uint64_t base_ = 0;
     uint64_t handed_ = 0;
     uint64_t silence_ = 0;
     uint64_t passed_ = 0;
@@ -205,12 +215,50 @@ inline uint64_t clockFrames(uint64_t position, uint64_t frequency, uint64_t rate
     return position / frequency * rate + position % frequency * rate / frequency;
 }
 
+// dsd that looks like pcm: under a marker that changes with every frame lie 16 bits of each channel. A dac takes frames
+// without the right marker for sound, so they are marked last, whatever was put between them
+class Dop {
+public:
+    static constexpr uint8_t kIdle = 0x69;
+
+    static bool fits(int encoding) { return encoding == S24 || encoding == S24In32 || encoding == S32; }
+
+    void configure(int encoding, int channels) {
+        channels_ = static_cast<size_t>(channels);
+        bytes_ = sampleBytes(encoding);
+    }
+
+    // the silence of dsd, still without markers
+    void idle(uint8_t* data, size_t frames) const {
+        std::memset(data, kIdle, frames * channels_ * bytes_);
+        if (bytes_ == 4) for (size_t i = 0; i < frames * channels_; ++i) data[i * 4] = 0;
+    }
+
+    void mark(uint8_t* data, size_t frames) {
+        for (size_t frame = 0; frame < frames; ++frame) {
+            for (size_t channel = 0; channel < channels_; ++channel) data[(frame * channels_ + channel + 1) * bytes_ - 1] = marker_;
+            marker_ ^= 0xFF;
+        }
+    }
+
+    // moves on as mark does
+    void skip(size_t frames) {
+        if (frames % 2) marker_ ^= 0xFF;
+    }
+
+private:
+    size_t channels_ = 2;
+    size_t bytes_ = 4;
+    uint8_t marker_ = 0x05;
+};
+
 // fills a device buffer from the ring, and with silence where the ring has nothing
 class Feed {
 public:
-    Feed(size_t capacityFrames, int encoding, int channels, int rate)
-        : frameBytes_(sampleBytes(encoding) * static_cast<size_t>(channels)), ring_(capacityFrames * frameBytes_) {
+    Feed(size_t capacityFrames, int encoding, int channels, int rate, bool dop = false)
+        : frameBytes_(sampleBytes(encoding) * static_cast<size_t>(channels)), ring_(capacityFrames * frameBytes_), isDop_(dop) {
         ramp_.configure(encoding, channels, rate);
+        dop_.configure(encoding, channels);
     }
 
     ByteRing& ring() { return ring_; }
@@ -221,8 +269,13 @@ public:
     // a fall ends with its ramp, or before when nothing is left to play
     bool fallen() const { return ramp_.falling() && (!ramp_.left() || !waiting()); }
 
+    // dop has no fades: in a pause the device goes on with dsd silence instead
+    void hold(bool on) { held_ = on; }
+    bool held() const { return held_; }
+
     // returns how many frames of content went in; the ones behind a fall stay for later
     uint32_t fill(uint8_t* data, uint32_t frames) {
+        if (isDop_) return fillDop(data, frames);
         uint32_t content = std::min(waiting(), frames);
         if (ramp_.falling()) content = std::min(content, ramp_.left());
         if (content) {
@@ -240,9 +293,27 @@ public:
         timeline_.reset();
     }
 
+    // forgets what is waiting while the device plays on
+    void restart() {
+        ring_.drop();
+        timeline_.restart();
+    }
+
 private:
+    uint32_t fillDop(uint8_t* data, uint32_t frames) {
+        const uint32_t content = held_ ? 0 : std::min(waiting(), frames);
+        if (content) ring_.read(data, content * frameBytes_);
+        dop_.idle(data + content * frameBytes_, frames - content);
+        dop_.mark(data, frames);
+        timeline_.add(content, frames - content);
+        return content;
+    }
+
     size_t frameBytes_;
     ByteRing ring_;
+    Dop dop_;
+    bool isDop_;
+    bool held_ = false;
     Ramp ramp_;
     Timeline timeline_;
 };

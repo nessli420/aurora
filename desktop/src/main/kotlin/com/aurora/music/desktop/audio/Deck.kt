@@ -1,9 +1,11 @@
 package com.aurora.music.desktop.audio
 
 import com.aurora.music.desktop.audio.decode.AudioTags
-import com.aurora.music.desktop.audio.decode.FfmpegDecoder
+import com.aurora.music.desktop.audio.decode.DSD_IDLE
 import com.aurora.music.desktop.audio.decode.SampleKind
+import com.aurora.music.desktop.audio.decode.SongDecoder
 import com.aurora.music.desktop.audio.decode.StreamInfo
+import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.ai.isDjSpeech
 import com.aurora.music.data.isPodcast
 import com.aurora.music.data.isRadio
@@ -32,9 +34,17 @@ internal val AudioTags.gainTags: GainTags get() = GainTags(trackGainDb ?: r128Tr
 // the dj's spoken lines carry the radio prefix too, but they are short files
 internal fun Song.isStation() = isRadio() && !isDjSpeech()
 
-internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val interrupt: AtomicBoolean,
-    readers: Executor = Executor { Thread(it).start() }) {
+// a frame of dsd silence, 16 bits of each channel as in the frames of a raw song
+internal const val IDLE_WORD = (DSD_IDLE shl 8) or DSD_IDLE
+
+/** The device that said it takes a raw song, and the format it takes it in. */
+internal class DopTarget(val deviceId: String?, val encoding: OutputEncoding)
+
+internal class OpenTrack(val entry: QueueEntry, val decoder: SongDecoder, val interrupt: AtomicBoolean,
+    readers: Executor = Executor { Thread(it).start() }, val dop: DopTarget? = null) {
     val info: StreamInfo = decoder.info
+    // its frames are bits, which nothing may touch
+    val raw: Boolean get() = info.dop
     val tags: AudioTags = decoder.tags
     val rate: Int = info.sampleRate
     private val ahead = ReadAhead(decoder, rate, interrupt, readers)
@@ -47,7 +57,7 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
     val precision: SamplePrecision = info.sampleFormat.let { format ->
         when {
             // a downmix and a decimation both leave values between the file's steps
-            info.channels > 2 || info.decimatedFrom > 0 -> SamplePrecision.FLOAT_64
+            info.channels > 2 || info.decimatedFrom > 0 || info.dsdRate > 0 -> SamplePrecision.FLOAT_64
             format.kind == SampleKind.INTEGER && format.bits in 1..8 -> SamplePrecision.PCM_SIGNED_8
             format.kind == SampleKind.INTEGER && format.bits in 9..16 -> SamplePrecision.PCM_SIGNED_16
             format.kind == SampleKind.INTEGER && format.bits in 17..24 -> SamplePrecision.PCM_SIGNED_24
@@ -121,7 +131,7 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
     fun close() = ahead.close()
 }
 
-internal class PendingStart(val track: OpenTrack, val reason: TransitionReason, val format: ChainFormat)
+internal class PendingStart(val track: OpenTrack, val reason: TransitionReason, val format: ChainFormat?)
 
 internal class ReadWatch {
     // the song whose next sound is not there yet
@@ -157,6 +167,8 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
     private var decodedCount = 0
     private var decodedOffset = 0
     private var configuredAt = 0L
+    // its song goes past the chain
+    var raw = false; private set
     // the part of the chain's delay that trackStart includes
     private var delay = 0
     var track: OpenTrack? = null; private set
@@ -172,12 +184,14 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
     var trackStart = 0L; private set
     var tap: FloatTap? = null
 
-    val finished: Boolean get() = draining && pending == null && chain.isEnded
+    val finished: Boolean get() = draining && pending == null && (raw || chain.isEnded)
     val remainingFrames: Long?
         get() = track?.takeIf { it.durationFrames > 0 }?.let { trackStart + outputFrames(it.durationFrames - it.startFrame) - mixed }
 
-    fun start(track: OpenTrack, format: ChainFormat, streamStart: Long): Long {
-        chain.configure(format)
+    /** Without a [format] the bits of a raw song come out as they are. */
+    fun start(track: OpenTrack, format: ChainFormat?, streamStart: Long): Long {
+        raw = format == null
+        if (format != null) chain.configure(format)
         this.track = track
         this.streamStart = streamStart
         produced = 0
@@ -186,19 +200,35 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         fill = 0
         draining = false
         resetInput()
-        prepareStretcher(track.rate)
-        startLevel(track)
-        delay = chain.latencyFrames
+        if (raw) {
+            stretching = false
+            delay = 0
+        } else {
+            prepareStretcher(track.rate)
+            startLevel(track)
+            delay = chain.latencyFrames
+        }
         trackStart = delay.toLong()
         return trackStart
     }
 
     /** How many frames later the sound comes since the last call, as a new graph may look further ahead. */
     fun takeDelay(): Int {
+        if (raw) return 0
         val added = chain.latencyFrames - delay
         delay += added
         trackStart += added
         return added
+    }
+
+    /** The next raw song at the same rate. */
+    fun switchRaw(track: OpenTrack, gap: Int = 0): Long {
+        this.track?.close()
+        this.track = track
+        resetInput()
+        gapLeft = gap
+        trackStart = produced + gap
+        return trackStart
     }
 
     fun switchTo(track: OpenTrack, format: ChainFormat, gap: Int = 0): Long {
@@ -217,7 +247,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
     fun restartAfterDrain(gap: Int = 0): Long {
         val next = checkNotNull(pending)
         pending = null
-        chain.configure(next.format)
+        chain.configure(checkNotNull(next.format))
         configuredAt = produced
         draining = false
         track?.close()
@@ -235,11 +265,12 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
     fun endInput() {
         if (draining) return
         // what is still being stretched goes through the chain before its end
-        if (stretching) checkNotNull(stretcher).finish() else chain.queueEndOfStream()
+        if (stretching) checkNotNull(stretcher).finish() else if (!raw) chain.queueEndOfStream()
         draining = true
     }
 
     fun fill(max: Int = BLOCK_FRAMES): Boolean {
+        if (raw) return fillRaw(max)
         var progress = false
         while (fill < max) {
             val count = chain.readOutput(out, fill, max - fill)
@@ -273,6 +304,27 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
             progress = true
         }
         return progress
+    }
+
+    private fun fillRaw(max: Int): Boolean {
+        val before = fill
+        while (fill < max) {
+            val track = track ?: break
+            val count = if (gapLeft > 0) minOf(gapLeft, max - fill).also {
+                out.fill(IDLE_WORD.toDouble(), fill * 2, (fill + it) * 2)
+                gapLeft -= it
+            } else {
+                if (draining || decoderEnded || decodedOffset == decodedCount && !read(track)) break
+                minOf(decodedCount - decodedOffset, max - fill).also {
+                    System.arraycopy(decoded, decodedOffset * 2, out, fill * 2, it * 2)
+                    decodedOffset += it
+                    trackFed += it
+                }
+            }
+            fill += count
+            produced += count
+        }
+        return fill > before
     }
 
     // the same as in fill, with the sound going through the stretcher first
@@ -331,6 +383,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
     }
 
     fun outputFrames(sourceFrames: Long): Long {
+        if (raw) return sourceFrames
         val format = chain.format ?: return 0
         val frames = if (stretching) ceil(sourceFrames / checkNotNull(stretcher).tempo).toLong() else sourceFrames
         return ceilDiv(frames * format.outputRate, format.resampleRate.toLong())
@@ -356,6 +409,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         track = null
         pending = null
         chain.flush()
+        raw = false
         fill = 0
         draining = false
         tap = null
@@ -377,7 +431,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
             decoderEnded = true
             return false
         }
-        tap?.observe(decoded, count, (track.startFrame + trackFed) * 1_000_000L / track.rate)
+        if (!raw) tap?.observe(decoded, count, (track.startFrame + trackFed) * 1_000_000L / track.rate)
         decodedCount = count
         decodedOffset = 0
         return true

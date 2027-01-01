@@ -1,12 +1,12 @@
 package com.aurora.music.mix
 
 import com.aurora.music.data.diskBytes
-import com.aurora.music.data.CueClip
+import com.aurora.music.data.wholeFile
 import com.aurora.music.data.UnusableAudio
 import com.aurora.music.data.persistBackupFileAtomically
 import com.aurora.music.data.streamAnswers
 import com.aurora.music.desktop.audio.ResolvedStream
-import com.aurora.music.desktop.audio.decode.FfmpegDecoder
+import com.aurora.music.desktop.audio.decode.openSong
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.desktop.audio.decode.localPath
 import com.aurora.music.model.Song
@@ -100,7 +100,7 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
             var binSquare = 0.0
             var lastProgress = -1
             var complete = false
-            val decoder = try { FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt) }
+            val decoder = try { openSong(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt) }
                 catch (e: Exception) { throw failure(e) }
             val sr = decoder.info.sampleRate.coerceAtLeast(1)
             val slice = (sr * 0.02f).toInt().coerceAtLeast(1)
@@ -168,7 +168,7 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
 
     // the scan does not try a song again soon whose source opens but cannot be analysed; a lost connection says nothing about the song
     private fun opens(stream: ResolvedStream): Boolean {
-        val source = CueClip.source(stream.url)
+        val source = wholeFile(stream.url)
         return if (source.startsWith("http")) streamAnswers(source, stream.headers + listOfNotNull(stream.userAgent?.let { "User-Agent" to it }))
             else File(localPath(source)).canRead()
     }

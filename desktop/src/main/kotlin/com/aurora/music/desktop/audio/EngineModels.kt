@@ -31,6 +31,8 @@ data class OutputInfo(
     val fallbackReason: String? = null,
     val hardwareVolumeDb: Double? = null,
     val realtimeRefused: Boolean = false,
+    // the stream carries dsd, which only looks like pcm
+    val dop: Boolean = false,
 )
 
 data class ProcessingFacts(
@@ -109,4 +111,6 @@ data class EngineConfig(
     val maxConsecutiveFailures: Int = 5,
     val silentOutputMs: Long = 5_000,
     val hardwareVolume: Boolean = true,
+    // dsd goes to an exclusive output as it is, for a dac that knows dop
+    val dop: Boolean = false,
 )

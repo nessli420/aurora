@@ -315,7 +315,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 val target = prefs.deviceId to exclusive
                 if (target != applied) applyOutput()
                 applied = target
-                if (engine.config.bufferMs != prefs.bufferMs) engine.configure(engine.config.copy(bufferMs = prefs.bufferMs))
+                if (engine.config.bufferMs != prefs.bufferMs || engine.config.dop != prefs.dop) engine.configure(engine.config.copy(bufferMs = prefs.bufferMs, dop = prefs.dop))
             }
         }
         scope.launch {

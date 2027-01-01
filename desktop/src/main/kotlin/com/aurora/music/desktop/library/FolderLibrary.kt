@@ -5,6 +5,8 @@ import com.aurora.music.data.CueSheets
 import com.aurora.music.data.LocalArtistIndex
 import com.aurora.music.data.LocalCatalog
 import com.aurora.music.data.LocalCatalogIndex
+import com.aurora.music.data.SacdLink
+import com.aurora.music.data.songs
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.ProbeResult
 import com.aurora.music.desktop.audio.decode.SampleKind
@@ -16,6 +18,8 @@ import com.aurora.music.model.Song
 import com.aurora.music.desktop.audio.gainTags
 import com.aurora.music.playback.loudness.GainTags
 import com.aurora.music.playback.loudness.withGain
+import com.aurora.music.playback.sacd.SacdFileInput
+import com.aurora.music.playback.sacd.SacdImage
 import com.aurora.music.util.AppLog
 import com.aurora.music.util.accentArgbFor
 import kotlinx.coroutines.CancellationException
@@ -34,6 +38,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.nio.channels.FileChannel
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.Path
@@ -161,7 +166,7 @@ class FolderLibrary(
     private suspend fun scan(previous: List<IndexedTrack>, previousCues: List<IndexedCue>, separators: ArtistSeparators,
         indexedFolders: List<String>? = null, quiet: Boolean = false) = withContext(Dispatchers.IO) {
         val roots = configured()
-        val known = previous.associateBy { pathKey(it.path) }
+        val known = previous.groupBy { pathKey(it.path) }
         if (!quiet) _scan.value = LibraryScan(running = true)
         try {
             val (available, missing) = roots.partition { isThere(it, previous) }
@@ -172,10 +177,10 @@ class FolderLibrary(
             val found = coroutineScope {
                 files.songs.map { (file, attributes) ->
                     async(prober) {
-                        entry(file, attributes, known[pathKey(file.path)], present).also { if (!quiet) _scan.update { it.copy(scanned = it.scanned + 1) } }
+                        entries(file, attributes, known[pathKey(file.path)].orEmpty(), present).also { if (!quiet) _scan.update { it.copy(scanned = it.scanned + 1) } }
                     }
                 }.awaitAll()
-            }.filterNotNull()
+            }.flatten()
             scannedAt = System.nanoTime()
             // keep what is on unplugged drives and in folders that can't be read right now until they return
             val away = (missing + files.unread).mapTo(HashSet(), ::pathKey)
@@ -277,6 +282,30 @@ class FolderLibrary(
         return out
     }
 
+    private fun entries(file: File, attributes: BasicFileAttributes, previous: List<IndexedTrack>, present: Set<String>): List<IndexedTrack> =
+        if (!file.extension.equals(IMAGE, ignoreCase = true)) listOfNotNull(entry(file, attributes, previous.firstOrNull(), present))
+        else image(file, attributes, previous)
+
+    private fun image(file: File, attributes: BasicFileAttributes, previous: List<IndexedTrack>): List<IndexedTrack> {
+        val size = attributes.size()
+        val modified = attributes.lastModifiedTime().toMillis()
+        if (previous.isNotEmpty() && previous.all { it.size == size && it.modifiedMs == modified }) return previous.map { it.copy(path = file.path) }
+        val disc = try { FileChannel.open(file.toPath()).use { SacdImage(SacdFileInput(it)).disc } } catch (e: Exception) {
+            if (closed) throw CancellationException("Library closed")
+            // most images hold something else than a disc's music
+            if (e !is IllegalArgumentException) AppLog.w(TAG, "Skipping ${file.path}", e)
+            return previous.takeIf { !file.isFile }.orEmpty()
+        }
+        return disc.songs("", file.name) { "" }.mapIndexed { i, song ->
+            val track = disc.tracks[i]
+            IndexedTrack(path = file.path, size = size, modifiedMs = modified,
+                addedSec = previous.firstOrNull()?.addedSec ?: (attributes.creationTime().toMillis() / 1000),
+                title = song.title, artist = song.artist, album = song.album, albumArtist = disc.artist.ifBlank { null }, track = track.number,
+                durationMs = track.frames * 1000L / 75, codec = if (disc.frameFormat == 0) "dst" else "dsd_msbf", sampleRate = 352_800, channels = 2,
+                bitDepth = 1, bitrate = 5_644_800, sacd = track.number)
+        }
+    }
+
     private fun entry(file: File, attributes: BasicFileAttributes, previous: IndexedTrack?, present: Set<String>): IndexedTrack? {
         val size = attributes.size()
         val modified = attributes.lastModifiedTime().toMillis()
@@ -354,8 +383,8 @@ class FolderLibrary(
     private fun publish(entries: List<IndexedTrack>, sheets: List<IndexedCue>, separators: ArtistSeparators) {
         val folderArt = HashMap<String, String>()
         val ids = songIds(entries.map { it.path })
-        val whole = entries.map { it to song(it, ids.getValue(it.path), folderArt) }
-        val parts = CueSheets.split(whole.map { it.second }, sheets.groupBy({ CueSheets.dirKey(File(it.path).parent.orEmpty()) }) { CueSheets.parse(it.text) }, byTitle = true)
+        val whole = entries.map { it to song(it, ids.getValue(it.path) + if (it.sacd > 0) "-sacd-${it.sacd}" else "", folderArt) }
+        val parts = CueSheets.split(whole.filter { it.first.sacd == 0 }.map { it.second }, sheets.groupBy({ CueSheets.dirKey(File(it.path).parent.orEmpty()) }) { CueSheets.parse(it.text) }, byTitle = true)
         val split = parts.mapTo(HashSet()) { it.whole.id }
         val trackOf = whole.filter { it.second.id in split }.associate { it.second.id to it.first }
         val built = (whole.filter { it.second.id !in split } + parts.map { part ->
@@ -401,7 +430,7 @@ class FolderLibrary(
         val folder = file.parent.orEmpty()
         val album = track.album.clean() ?: file.parentFile?.name.clean() ?: UNKNOWN_ALBUM
         val owner = track.albumArtist.clean()?.lowercase(Locale.ROOT) ?: key(albumFolder(file))
-        val dsd = track.codec.startsWith("dsd_")
+        val dsd = track.codec.startsWith("dsd_") || track.codec == "dst"
         val sampleRate = if (dsd) track.sampleRate * 8 else track.sampleRate
         val own = GainTags(track.trackGainDb, track.albumGainDb, track.trackPeak, track.albumPeak)
         val stored = gainProvider(track.path)
@@ -415,7 +444,7 @@ class FolderLibrary(
             artworkUrl = if (track.cover.isNotEmpty()) fileUri(File(covers, track.cover).path) else folderArt.getOrPut(folder) { folderImage(folder) },
             durationSec = ((track.durationMs + 500) / 1000).toInt(),
             accentArgb = accentArgbFor(id),
-            streamUrl = fileUri(track.path),
+            streamUrl = fileUri(track.path).let { if (track.sacd > 0) SacdLink(it, track.sacd).url else it },
             albumId = "local-album-" + sha1("${album.lowercase(Locale.ROOT)}\u0000$owner".toByteArray()),
             suffix = file.extension.lowercase(Locale.ROOT),
             bitrateKbps = when {
@@ -460,9 +489,10 @@ class FolderLibrary(
         const val ROOT = "Computer"
         const val UNKNOWN_ARTIST = "Unknown Artist"
         const val UNKNOWN_ALBUM = "Unknown Album"
+        const val IMAGE = "iso"
         val EXTENSIONS = setOf(
             "flac", "mp3", "m4a", "aac", "alac", "ogg", "oga", "opus", "wav", "wave", "aif", "aiff", "aifc",
-            "wv", "ape", "dsf", "dff", "wma", "mpc", "tta", "mka",
+            "wv", "ape", "dsf", "dff", "wma", "mpc", "tta", "mka", IMAGE,
         )
         val FOLDER_IMAGES = listOf("cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "front.png", "album.jpg", "album.png")
         val YEAR = Regex("\\d{4}")

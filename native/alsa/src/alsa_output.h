@@ -64,7 +64,7 @@ public:
     using Copy = std::function<void(uint8_t* target, size_t offset, size_t count)>;
 
     static int open(const std::string& device, int rate, int channels, int encoding, int bufferMs, const std::vector<int>& rates,
-        std::shared_ptr<Stream>& stream);
+        bool dop, std::shared_ptr<Stream>& stream);
     ~Stream();
     Stream(const Stream&) = delete;
     Stream& operator=(const Stream&) = delete;
@@ -83,6 +83,9 @@ private:
     int configure(int rate, int channels, int encoding, int bufferMs);
     void run();
     void pump();
+    void pumpDop();
+    void idleOut();
+    void lookAtDevice();
     int prefillAndStart();
     void transfer(snd_pcm_uframes_t frames);
     bool fadeOut();
@@ -107,6 +110,12 @@ private:
     uint64_t sentFrames_ = 0;
     uint64_t again_ = 0;
     stream::Ramp ramp_;
+    // a stream of dop never stops between its songs: it gets dsd silence while it is held or has nothing to play
+    bool isDop_ = false;
+    bool held_ = false;
+    bool starving_ = false;
+    stream::Dop dop_;
+    stream::Timeline timeline_;
     std::thread thread_;
 
     std::mutex lock_;

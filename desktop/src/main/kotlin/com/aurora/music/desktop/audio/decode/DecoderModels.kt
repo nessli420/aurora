@@ -23,8 +23,13 @@ data class StreamInfo(
     val durationGuessed: Boolean = false,
     // the rate it decodes at when that is more than the chain takes, else 0
     val decimatedFrom: Int = 0,
+    // the rate of a dsd file's bits where aurora reads them itself, else 0
+    val dsdRate: Int = 0,
+    // its frames are bits for a dac and no samples
+    val dop: Boolean = false,
 ) {
-    val fileRate: Int get() = if (decimatedFrom > 0) decimatedFrom else sampleRate
+    // dsd counts in bytes here
+    val fileRate: Int get() = if (dsdRate > 0) dsdRate / 8 else if (decimatedFrom > 0) decimatedFrom else sampleRate
     val dsd: Boolean get() = codec.startsWith("dsd_") || codec == "dst"
 }
 

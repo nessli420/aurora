@@ -40,6 +40,7 @@ HRESULT Stream::open(const StreamConfig& config, std::function<void(const std::w
     std::shared_ptr<Stream>& stream) {
     std::shared_ptr<Stream> created(new Stream(config));
     if (!makeFormat(config.rate, config.channels, config.encoding, created->format_)) return E_INVALIDARG;
+    if (config.dop && (!config.exclusive || !stream::Dop::fits(config.encoding))) return E_INVALIDARG;
     if (!created->audioEvent_ || !created->commandEvent_ || !created->ackEvent_ || !created->spaceEvent_) {
         return HRESULT_FROM_WIN32(GetLastError());
     }
@@ -106,7 +107,7 @@ HRESULT Stream::initialize() {
     refreshLatency();
     const uint64_t frames = std::max<uint64_t>(static_cast<uint64_t>(config_.rate) * config_.bufferMs / 1000, 2ull * bufferFrames_);
     try {
-        feed_ = std::make_unique<stream::Feed>(static_cast<size_t>(frames), config_.encoding, config_.channels, config_.rate);
+        feed_ = std::make_unique<stream::Feed>(static_cast<size_t>(frames), config_.encoding, config_.channels, config_.rate, config_.dop);
     } catch (const std::bad_alloc&) {
         return E_OUTOFMEMORY;
     }
@@ -141,7 +142,11 @@ void Stream::loop() {
         const uint32_t seq = commandSeq_.load(std::memory_order_acquire);
         if (seq != handled) {
             const auto command = static_cast<Command>(pending_.load(std::memory_order_acquire));
-            if (command != Command::Resume) fadeOut();
+            if (config_.dop) {
+                if (command == Command::Pause || command == Command::Close) idleOut();
+            } else if (command != Command::Resume) {
+                fadeOut();
+            }
             const HRESULT hr = execute(command);
             if (command != Command::Close) publish();
             handled = seq;
@@ -172,7 +177,7 @@ HRESULT Stream::execute(Command command) {
     case Command::Resume:
         return start();
     case Command::Pause:
-        if (playing_) {
+        if (playing_ && !config_.dop) {
             const HRESULT hr = client_->Stop();
             if (FAILED(hr)) {
                 fail(hr);
@@ -182,6 +187,13 @@ HRESULT Stream::execute(Command command) {
         }
         return S_OK;
     case Command::Flush: {
+        if (config_.dop) {
+            feed_->hold(true);
+            feed_->restart();
+            starving_ = false;
+            SetEvent(spaceEvent_);
+            return S_OK;
+        }
         if (playing_) client_->Stop();
         playing_ = starving_ = false;
         prefill_ = true;
@@ -197,6 +209,7 @@ HRESULT Stream::execute(Command command) {
 }
 
 HRESULT Stream::start() {
+    feed_->hold(false);
     if (playing_) return S_OK;
     // a song from its first sample stays as it is, only what was paused comes back softly
     if (prefill_) feed_->ramp().stop();
@@ -239,7 +252,7 @@ bool Stream::fill(bool prefill) {
     }
     const UINT32 content = feed_->fill(data, frames);
     if (content < frames) {
-        if (!prefill && !feed_->ramp().falling()) {
+        if (!prefill && !feed_->ramp().falling() && !feed_->held()) {
             if (!starving_) underruns_.fetch_add(1, std::memory_order_relaxed);
             starving_ = true;
         }
@@ -277,6 +290,18 @@ void Stream::fadeOut() {
     }
 }
 
+// a dac that loses the markers would play the bits as noise, so it keeps getting frames of silence, and the bits it has play out
+void Stream::idleOut() {
+    if (!playing_ || invalidated_) return;
+    feed_->hold(true);
+    const ULONGLONG deadline = GetTickCount64() + kFadeTimeout;
+    for (int periods = 0; periods < 3 && !invalidated_ && GetTickCount64() < deadline;) {
+        if (WaitForSingleObject(audioEvent_, 20) != WAIT_OBJECT_0) continue;
+        fill(false);
+        ++periods;
+    }
+}
+
 void Stream::probe() {
     UINT32 padding = 0;
     const HRESULT hr = client_->GetCurrentPadding(&padding);
@@ -307,7 +332,7 @@ void Stream::publish() {
     qpc_.store(positionQpc_, std::memory_order_relaxed);
     sequence_.store(seq + 2, std::memory_order_release);
     int flags = config_.exclusive ? Exclusive : 0;
-    if (playing_) flags |= Playing;
+    if (playing_ && !feed_->held()) flags |= Playing;
     if (invalidated_) flags |= Invalidated;
     flags_.store(flags);
 }

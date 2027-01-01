@@ -55,6 +55,7 @@ struct StreamConfig {
     int channels = 0;
     int encoding = 0;
     int bufferMs = 0;
+    bool dop = false;
 };
 
 struct StreamStatus {
@@ -99,6 +100,7 @@ private:
     void fail(HRESULT hr);
     void publish();
     void fadeOut();
+    void idleOut();
     void refreshLatency();
 
     StreamConfig config_;

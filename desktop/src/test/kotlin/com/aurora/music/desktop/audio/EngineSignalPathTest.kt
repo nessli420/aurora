@@ -1,11 +1,13 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.data.LoudnessState
 import com.aurora.music.data.Preservation
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.RackMultiband
 import com.aurora.music.data.RackNodeKind
 import com.aurora.music.data.SignalPath
+import com.aurora.music.data.loudnessState
 import com.aurora.music.desktop.audio.decode.SampleKind
 import com.aurora.music.desktop.audio.decode.SourceSampleFormat
 import com.aurora.music.desktop.audio.decode.StreamInfo
@@ -102,6 +104,29 @@ class EngineSignalPathTest {
         assertEquals("DSD converted to PCM at 352800 Hz", dsd64.note)
         assertTrue(dsd64.reasons.none { "Decimated" in it })
         assertEquals("Following source rate", dsd64.resampling.detail)
+    }
+
+    @Test fun ownDecimatorAndDopSayWhatIsSent() {
+        val dsd = flac.copy(container = "dff", codec = "dsd_msbf", sampleRate = 176_400, sampleFormat = SourceSampleFormat(SampleKind.INTEGER, 1), dsdRate = 5_644_800)
+        val pcm = state(OutputInfo("dac", "DAC", true, 176_400, OutputEncoding.S24_IN_32, false), info = dsd).signalPath(null, null, null, emptyList())
+        assertEquals("DSD converted to 176400 Hz float PCM with a low-pass decimator", pcm.note)
+        assertEquals(Preservation.MODIFIED, pcm.preservation)
+        assertEquals(5_644_800, pcm.source.format?.rateHz)
+        assertEquals("DSD128 → 176400 Hz · Decimated in the decoder", pcm.resampling.detail)
+        assertFalse("FFmpeg" in pcm.decoder.toString())
+
+        val output = OutputInfo("dac", "DAC", true, 352_800, OutputEncoding.S32, false, dop = true)
+        val dop = state(output, ProcessingFacts(bitPerfect = true), dsd.copy(sampleRate = 352_800, dop = true)).signalPath(null, null, null, emptyList())
+        assertTrue(dop.bitPerfect && dop.preservation == Preservation.PRESERVED)
+        assertEquals("DoP · ${outputApi(true)} exclusive", dop.output)
+        assertTrue(dop.reasons.any { "DSD bits go out as they are (DoP)" in it && "equalizer" in it })
+        assertEquals("Bypassed", dop.processing.detail)
+        assertEquals("No PCM conversion", dop.decoder.evidence)
+        assertEquals("DoP carrier", dop.outputStage.format?.encoding)
+        assertEquals(352_800, dop.outputStage.format?.rateHz)
+        assertEquals(5_644_800, dop.sampleRateHz)
+        assertNull(dop.measurements?.before)
+        assertEquals("the bits are no samples to measure", LoudnessState.UNAVAILABLE, dop.loudnessState)
     }
 
     @Test fun dropoutsReachThePathAndItsReport() {

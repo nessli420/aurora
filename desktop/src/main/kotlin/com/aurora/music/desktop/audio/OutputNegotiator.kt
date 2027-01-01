@@ -15,6 +15,7 @@ data class NegotiatedOutput(
     val encoding: OutputEncoding,
     val rateFallbackReason: String? = null,
     val fallbackReason: String? = null,
+    val dop: Boolean = false,
 )
 
 class OutputNegotiator(private val backend: OutputBackend) {

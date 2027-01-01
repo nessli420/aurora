@@ -5,11 +5,11 @@ import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.data.remote.isUntrustedCertificate
 import com.aurora.music.desktop.audio.decode.DecoderException
 import com.aurora.music.desktop.audio.decode.DecoderInterruptedException
-import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.desktop.audio.decode.StreamCutException
 import com.aurora.music.desktop.audio.decode.StreamInfo
 import com.aurora.music.desktop.audio.decode.isServerBusy
+import com.aurora.music.desktop.audio.decode.openSong
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.desktop.natives.OutputEncoding
@@ -102,11 +102,15 @@ class DesktopPlaybackEngine(
     private val vizChunk = FloatArray(512)
     private val master = MasterGain()
     @Volatile private var hardwareDb: Double? = null
-    private val hardwareVolume = HardwareVolumeDriver(
+    private val hardwareVolume: HardwareVolumeDriver = HardwareVolumeDriver(
         softwareGain = { master.volume = it },
         onLevel = { db ->
             hardwareDb = db
-            deliver { publish() }
+            deliver {
+                // a dac that took longer to answer than the music waited
+                if (dopAtFullOnly && hardwareVolume.active) askDopAgain()
+                publish()
+            }
         },
         onDacChange = { gain ->
             chains.forEach { it.engine.relativeVolume = gain }
@@ -133,6 +137,12 @@ class DesktopPlaybackEngine(
     // when exclusive mode was refused last, 0 once it worked or another device was chosen
     private var refusedAt = 0L
     private var lastFallback: String? = null
+    // the device would not take dsd as it is, or its volume is only turned down in the samples, until something about it changes
+    private var dopRefused = false
+    private var dopAtFullOnly = false
+    // the next load asks anew whether a song that is open already goes out as dsd
+    private var dopAsksAgain = false
+    private var dopMarker = FIRST_MARKER
     @Volatile private var output: AudioOutput? = null
     private var negotiated: NegotiatedOutput? = null
     private var openedFor: String? = null
@@ -190,6 +200,8 @@ class DesktopPlaybackEngine(
     private var lastQuantized = false
     private var sleepPauseAt = -1L
     private var beforeRate = 0
+    // the fades of the volume are counted in frames of this rate
+    private var fadeRate = 48_000
     private var vizFill = 0
     private var publishedAt = 0L
     private var awake = false
@@ -397,7 +409,10 @@ class DesktopPlaybackEngine(
     }
 
     override fun sleepFade(fadeMs: Int) = post {
-        if (fadeMs > 0 && playWhenReady && phase != EnginePhase.IDLE && phase != EnginePhase.ENDED) master.sleepFade(framesFor(fadeMs))
+        if (fadeMs > 0 && playWhenReady && phase != EnginePhase.IDLE && phase != EnginePhase.ENDED) {
+            fadeRate = outputRate()
+            master.sleepFade(framesFor(fadeMs))
+        }
         else {
             sleepPauseAt = -1
             master.endSleep()
@@ -406,6 +421,7 @@ class DesktopPlaybackEngine(
     }
 
     override fun wakeFade(fadeMs: Int) = post {
+        fadeRate = outputRate()
         master.wakeFade(if (fadeMs <= 0) 0 else framesFor(fadeMs))
         publish()
     }
@@ -420,19 +436,25 @@ class DesktopPlaybackEngine(
             val reopen = output?.exclusive == true
             if (reopen) closeOutput()
             if (!config.hardwareVolume) hardwareVolume.release()
+            dopAtFullOnly = false
             if (reopen) restartAtHeard()
+        }
+        if (previous.dop != config.dop) post {
+            askDopAgain()
+            if (((primary?.track ?: held?.track)?.info?.dsdRate ?: 0) > 0) restartAtHeard()
         }
         if (previous.outputRatePolicy == config.outputRatePolicy && previous.bufferMs == config.bufferMs) return
         post {
             val deck = primary
             val track = deck?.track
+            val format = deck?.takeUnless { it.raw }?.chain?.format
             if (output != null && track != null && (previous.bufferMs != config.bufferMs || !compatibleOutput(track))) {
                 closeOutput()
                 restartAtHeard()
-            } else if (deck?.chain?.format?.let { it.resampling && it.policy.resampler != config.outputRatePolicy.resampler } == true) {
+            } else if (format?.let { it.resampling && it.policy.resampler != config.outputRatePolicy.resampler } == true) {
                 restartAtHeard()
             } else {
-                deck?.chain?.format?.let { deck.chain.continueWith(it.copy(policy = config.outputRatePolicy)) }
+                format?.let { deck.chain.continueWith(it.copy(policy = config.outputRatePolicy)) }
                 publish()
             }
         }
@@ -520,6 +542,7 @@ class DesktopPlaybackEngine(
                 askAgain(now)
                 openAgain(now)
                 letGo(now)
+                if (phase == EnginePhase.READY && primary?.takeIf { it.raw }?.track?.let(::staysRaw) == false) restartAtHeard()
                 val busy = pump()
                 if (playWhenReady) maybePrefetch(now)
                 if (playWhenReady && phase != EnginePhase.IDLE && now - publishedAt >= PUBLISH_NANOS) publish()
@@ -708,10 +731,14 @@ class DesktopPlaybackEngine(
 
     private fun startLoad(entry: QueueEntry, positionMs: Long, reuse: OpenTrack?, goesOn: Boolean, afterMs: Long) {
         cancelLoad()
-        val request = Load(entry, positionMs, reuse, goesOn)
+        val dop = offersDop()
+        val stale = if (reuse == null) false else if (reuse.raw) !goesRaw(reuse) else dopAsksAgain && dop && reuse.info.dsdRate > 0
+        dopAsksAgain = false
+        if (stale) reuse?.close()
+        val request = Load(entry, positionMs, reuse.takeUnless { stale }, goesOn, dop)
         load = request
         phase = EnginePhase.BUFFERING
-        if (afterMs > 0 && reuse == null) request.askIn(afterMs) else submit(request)
+        if (afterMs > 0 && request.track == null) request.askIn(afterMs) else submit(request)
     }
 
     private fun cancelLoad() {
@@ -749,7 +776,7 @@ class DesktopPlaybackEngine(
             reuse.close()
         }
         while (true) {
-            val track = open(request.entry, request.renewed())
+            val track = open(request.entry, request.renewed(), request.dop)
             try {
                 if (track.position { frameOf(request.positionMs, track.rate) }) {
                     // the song played there before, so this time the connection broke on the way
@@ -765,10 +792,46 @@ class DesktopPlaybackEngine(
         }
     }
 
-    private fun open(entry: QueueEntry, interrupt: AtomicBoolean): OpenTrack {
+    private fun open(entry: QueueEntry, interrupt: AtomicBoolean, dop: Boolean): OpenTrack {
         val stream = resolver.resolve(entry.song)
         val http = HttpOptions(stream.headers, stream.userAgent, patient = false, live = entry.song.isStation())
-        return OpenTrack(entry, FfmpegDecoder.open(stream.url, http, interrupt), interrupt, loader)
+        var target: DopTarget? = null
+        val decoder = openSong(stream.url, http, interrupt) { bitRate ->
+            if (dop && bitRate <= DOP_MAX_BIT_RATE) {
+                val deviceId = activeDeviceId()
+                target = runCatching { backend.dopEncoding(deviceId, bitRate / 16) }.getOrNull()?.let { DopTarget(deviceId, it) }
+            }
+            target != null
+        }
+        return OpenTrack(entry, decoder, interrupt, loader, target)
+    }
+
+    // whether dsd may go out as it is as far as the engine knows. The volume may turn out to be the device's own
+    private fun offersDop(): Boolean = config.dop && exclusive && exclusiveBlocked == null && !dopRefused && speed == 1.0 && !master.fading &&
+        hardwareVolume.gain.let { it == 1.0 || it > 0 && config.hardwareVolume && !dopAtFullOnly }
+
+    private fun goesRaw(track: OpenTrack) = offersDop() && track.dop?.deviceId == activeDeviceId()
+
+    // what is in the way of the bits is remembered, so that the song comes back as pcm
+    private fun staysRaw(track: OpenTrack): Boolean {
+        if (output != null && master.volume != 1.0) if (hardwareVolume.gain == 1.0) dopRefused = true else dopAtFullOnly = true
+        return goesRaw(track)
+    }
+
+    private fun askDopAgain() {
+        dopRefused = false
+        dopAtFullOnly = false
+        dopAsksAgain = true
+        // one that is still being opened may turn out to be dsd
+        if (config.dop && prepared?.result?.getOrNull()?.info?.dsdRate != 0) cancelPrefetch()
+    }
+
+    // opened for a device that takes its bits, and now they can't go there
+    private fun openAnew(track: OpenTrack, reason: TransitionReason?) {
+        val index = queue.indexOf(track.entry.uid)
+        val positionMs = track.startFrame * 1000 / track.rate
+        track.close()
+        if (index < 0) publish() else restart(index, positionMs, reason)
     }
 
     private fun onLoaded(request: Load, online: Boolean, result: Result<OpenTrack>) {
@@ -790,6 +853,8 @@ class DesktopPlaybackEngine(
         request.track = track
         if (!track.isAt(frameOf(request.positionMs, track.rate))) return submit(request)
         load = null
+        // dop was allowed while the song was being opened for pcm
+        if (dopAsksAgain && !track.raw && track.info.dsdRate > 0 && offersDop()) return startLoad(request.entry, request.positionMs, track, request.goesOn, 0)
         begin(track, null)
     }
 
@@ -829,20 +894,22 @@ class DesktopPlaybackEngine(
         for (deck in decks) deck.release()
         crossfade = null
         fading = null
+        if (track.raw && !goesRaw(track)) return openAnew(track, reason)
         if (!ensureOutput(track)) {
+            if (track.raw && !offersDop()) return openAnew(track, reason)
             if (heldSince == 0L) return track.close()
             held = Held(track, reason, System.nanoTime() + OPEN_AGAIN_NANOS)
             phase = EnginePhase.BUFFERING
             return publish()
         }
-        val format = chainFormatOrNull(track)
-        if (format == null) {
+        if (track.raw && !staysRaw(track)) return openAnew(track, reason)
+        val format = if (track.raw) null else chainFormatOrNull(track)
+        if (format == null && !track.raw) {
             track.close()
             return loadFailed(track.entry, UnsupportedStreamException(unsupportedRate()))
         }
         resetStream()
         val deck = decks[0]
-        setPrimary(deck)
         deck.tap = beforeTap
         if (settles) {
             settles = false
@@ -850,8 +917,11 @@ class DesktopPlaybackEngine(
             silenceLeft = soundFrom
         }
         val latency = deck.start(track, format, soundFrom)
-        if (track.startsInside && times.rampMs > 0) rampFrom = soundFrom + latency
-        decks[1].chain.configure(format)
+        setPrimary(deck)
+        if (format != null) {
+            if (track.startsInside && times.rampMs > 0) rampFrom = soundFrom + latency
+            decks[1].chain.configure(format)
+        }
         addMarker(deck, latency, track, reason)
         phase = EnginePhase.READY
         publish()
@@ -901,6 +971,7 @@ class DesktopPlaybackEngine(
 
     private fun negotiate(deviceId: String?, track: OpenTrack): NegotiatedOutput {
         val blocked = exclusiveBlocked
+        track.dop?.let { return NegotiatedOutput(deviceId, true, track.rate, it.encoding, dop = true) }
         return if (exclusive && blocked != null) negotiator.shared(deviceId, blocked)
         else negotiator.negotiate(deviceId, exclusive, track.rate, config.outputRatePolicy, deep = track.precision == SamplePrecision.PCM_SIGNED_32)
     }
@@ -911,14 +982,20 @@ class DesktopPlaybackEngine(
     }
 
     // an exclusive stream stays for a song of another depth, opening it again would cost a gap
-    private fun fits(current: AudioOutput, wanted: NegotiatedOutput) = current.exclusive == wanted.exclusive &&
+    private fun fits(current: AudioOutput, wanted: NegotiatedOutput) = current.exclusive == wanted.exclusive && current.dop == wanted.dop &&
         current.sampleRate == wanted.sampleRate && (current.exclusive || current.encoding == wanted.encoding)
 
     private fun openOutput(wanted: NegotiatedOutput, deviceId: String?, track: OpenTrack): Boolean {
         closeOutput()
         var chosen = wanted
         val bufferMs = config.bufferMs
-        fun open(format: NegotiatedOutput) = backend.open(format.deviceId, format.exclusive, format.sampleRate, format.encoding, bufferMs)
+        fun open(format: NegotiatedOutput) = if (!format.dop) backend.open(format.deviceId, format.exclusive, format.sampleRate, format.encoding, bufferMs)
+            else backend.openDop(format.deviceId, format.sampleRate, format.encoding, bufferMs).also {
+                // in any other format the bits would be noise
+                if (it.dop && it.sampleRate == format.sampleRate && it.encoding == format.encoding) return@also
+                it.close()
+                throw OutputException("The device changed the format of a DSD stream", false)
+            }
         val opened = try {
             open(wanted)
         } catch (e: Exception) {
@@ -928,6 +1005,11 @@ class DesktopPlaybackEngine(
                 return false
             }
             if (worthWaiting(e, wanted)) return false
+            if (wanted.dop) {
+                // in use by another program it takes nothing at all, and the song needn't wait for it a second time
+                if (backend.busyMs(e) > 0) blockExclusive(e) else dopRefused = true
+                return false
+            }
             if (!wanted.exclusive) return outputMissing(e, wanted)
             // while another program had the device its formats were only a guess
             negotiator.forget(deviceId)
@@ -938,10 +1020,7 @@ class DesktopPlaybackEngine(
                 chosen = other
                 second
             } else {
-                val reason = appString(R.string.text_exclusive_mode_is_unavailable_0de552, e.message)
-                exclusiveBlocked = reason
-                refusedAt = System.nanoTime()
-                chosen = negotiator.shared(deviceId, reason)
+                chosen = negotiator.shared(deviceId, blockExclusive(e))
                 try { open(chosen) } catch (shared: Exception) {
                     return if (worthWaiting(shared, chosen)) false else outputMissing(shared, chosen)
                 }
@@ -959,6 +1038,9 @@ class DesktopPlaybackEngine(
             negotiated = chosen.copy(sampleRate = opened.sampleRate, encoding = opened.encoding)
             negotiator.forget(deviceId)
         }
+        dopMarker = FIRST_MARKER
+        master.rescale(opened.sampleRate.toDouble() / fadeRate)
+        fadeRate = opened.sampleRate
         openedFor = deviceId
         openedBufferMs = bufferMs
         frameBytes = opened.encoding.bytesPerSample * 2
@@ -997,9 +1079,15 @@ class DesktopPlaybackEngine(
         return true
     }
 
+    private fun blockExclusive(error: Exception): String {
+        refusedAt = System.nanoTime()
+        return appString(R.string.text_exclusive_mode_is_unavailable_0de552, error.message).also { exclusiveBlocked = it }
+    }
+
     private fun unblockExclusive() {
         exclusiveBlocked = null
         refusedAt = 0
+        askDopAgain()
     }
 
     // the program that had the device may be done with it. Only asked when the listener starts something, since a
@@ -1007,6 +1095,7 @@ class DesktopPlaybackEngine(
     private fun allowExclusiveAgain(): Boolean {
         if (exclusiveBlocked == null || System.nanoTime() - refusedAt < times.refusedMs * 1_000_000) return false
         exclusiveBlocked = null
+        askDopAgain()
         return true
     }
 
@@ -1210,7 +1299,8 @@ class DesktopPlaybackEngine(
         val frames = minOf(silenceLeft, BLOCK_FRAMES.toLong()).toInt()
         pendingOffset = 0
         pendingLength = frames * frameBytes
-        bytes.fill(0, 0, pendingLength)
+        if (negotiated?.dop == true) for (frame in 0 until frames) putBits(frame, IDLE_WORD, IDLE_WORD)
+        else bytes.fill(0, 0, pendingLength)
         streamFrames += frames
         silenceLeft -= frames
     }
@@ -1255,7 +1345,7 @@ class DesktopPlaybackEngine(
             return 0
         }
         starvedSince = 0
-        mix(frames, known)
+        if (lead.raw) carry(lead, frames) else mix(frames, known)
         return frames
     }
 
@@ -1279,7 +1369,7 @@ class DesktopPlaybackEngine(
             if (deck.draining) {
                 val next = deck.pending
                 if (next == null || !deck.chain.isEnded) return
-                addMarker(deck, deck.restartAfterDrain(gapFrames(next.format.sourceRate)), next.track, next.reason)
+                addMarker(deck, deck.restartAfterDrain(gapFrames(next.track.rate)), next.track, next.reason)
                 return@repeat
             }
             if (!deck.decoderEnded || !advance(deck)) return
@@ -1348,20 +1438,26 @@ class DesktopPlaybackEngine(
                 else PlaybackFailure.Kind.SOURCE_UNAVAILABLE, it.message ?: appString(R.string.text_the_track_could_not_be_opened_5719af)))
             return true
         }
-        val format = chainFormatOrNull(incoming)
-        if (format == null) {
+        if (incoming.raw && !goesRaw(incoming)) {
+            incoming.close()
+            prefetch(next)
+            return false
+        }
+        val format = if (incoming.raw) null else chainFormatOrNull(incoming)
+        if (format == null && !incoming.raw) {
             incoming.close()
             failed(next, PlaybackFailure(PlaybackFailure.Kind.UNSUPPORTED_SOURCE, unsupportedRate()))
             return true
         }
         val reason = if (next.uid == track.entry.uid) TransitionReason.REPEAT else TransitionReason.AUTO
-        val current = checkNotNull(deck.chain.format)
+        val current = deck.chain.format
         when {
             !compatibleOutput(incoming) -> {
                 pendingReopen = PendingStart(incoming, reason, format)
                 deck.endInput()
             }
-            current.sourceRate == format.sourceRate && current.resampleRate == format.resampleRate && current.outputRate == format.outputRate &&
+            format == null -> addMarker(deck, deck.switchRaw(incoming, gapFrames(incoming.rate)), incoming, reason)
+            checkNotNull(current).sourceRate == format.sourceRate && current.resampleRate == format.resampleRate && current.outputRate == format.outputRate &&
                 (!format.resampling || current.policy.resampler == format.policy.resampler) ->
                 addMarker(deck, deck.switchTo(incoming, format, gapFrames(format.sourceRate)), incoming, reason)
             else -> {
@@ -1374,7 +1470,7 @@ class DesktopPlaybackEngine(
 
     private fun maybeBeginCrossfade(lead: Deck) {
         val settings = config
-        if (settings.crossfadeMs <= 0 || wholeSongs || lead.draining || lead.decoderEnded || pendingReopen != null) return
+        if (settings.crossfadeMs <= 0 || wholeSongs || lead.raw || lead.draining || lead.decoderEnded || pendingReopen != null) return
         val track = lead.track ?: return
         val remaining = lead.remainingFrames ?: return
         val fade = minOf(framesFor(settings.crossfadeMs), lead.outputFrames(track.durationFrames) / 2)
@@ -1398,6 +1494,29 @@ class DesktopPlaybackEngine(
         crossfade = Crossfade(remaining, settings.crossfadeCurve, settings.crossfadeHeadroom)
         guard = if (settings.crossfadeHeadroom) OverlapGuard(outputRate(), BLOCK_FRAMES) else null
         addMarker(incoming, latency, incomingTrack, if (next.uid == track.entry.uid) TransitionReason.REPEAT else TransitionReason.AUTO)
+    }
+
+    private fun carry(deck: Deck, frames: Int) {
+        for (frame in 0 until frames) putBits(frame, deck.out[frame * 2].toInt(), deck.out[frame * 2 + 1].toInt())
+        deck.consume(frames)
+        blockUnity = true
+        lastQuantized = false
+        pendingLength = frames * frameBytes
+        pendingOffset = 0
+    }
+
+    // a frame of dop has a marker on top that changes with every frame, and the oldest bits come next
+    private fun putBits(frame: Int, left: Int, right: Int) {
+        val size = frameBytes / 2
+        for (channel in 0..1) {
+            val word = if (channel == 0) left else right
+            val end = frame * frameBytes + (channel + 1) * size
+            bytes[end - 1] = dopMarker.toByte()
+            bytes[end - 2] = (word shr 8).toByte()
+            bytes[end - 3] = word.toByte()
+            if (size == 4) bytes[end - 4] = 0
+        }
+        dopMarker = dopMarker xor 0xff
     }
 
     // what lies between frames and known is only looked at
@@ -1490,6 +1609,10 @@ class DesktopPlaybackEngine(
     }
 
     private fun encode(frames: Int) {
+        if (primary?.raw == true) {
+            streamFrames += frames
+            return
+        }
         val format = checkNotNull(negotiated)
         val quantize = !blockUnity || fading != null || primary?.chain?.needsQuantization() == true
         lastQuantized = quantize
@@ -1532,8 +1655,9 @@ class DesktopPlaybackEngine(
         cancelPrefetch()
         val slot = Prefetch(entry, tries)
         prepared = slot
+        val dop = offersDop()
         loader.execute {
-            val result = runCatching { open(entry, slot.interrupt).apply { readAhead() } }
+            val result = runCatching { open(entry, slot.interrupt, dop).apply { readAhead() } }
             if (closed) result.getOrNull()?.close()
             else deliver { if (prepared === slot) slot.finish(result) else result.getOrNull()?.close() }
         }
@@ -1565,7 +1689,7 @@ class DesktopPlaybackEngine(
         markers.addLast(marker)
         if (deck !== primary) return
         renderMarker = marker
-        if (beforeRate != track.rate) {
+        if (beforeRate != track.rate && !track.raw) {
             beforeRate = track.rate
             beforeMeter.configure(PcmConstants.ENCODING_PCM_FLOAT, 2, track.rate)
         }
@@ -1671,7 +1795,7 @@ class DesktopPlaybackEngine(
 
     private fun setPrimary(deck: Deck?) {
         primary = deck
-        reportChain = deck?.chain
+        reportChain = deck?.takeUnless { it.raw }?.chain
     }
 
     private fun resetFailures() {
@@ -1721,7 +1845,8 @@ class DesktopPlaybackEngine(
         // since presets and profiles are bound to it as the system output
         val current = output
         val deviceId = if (current != null) current.deviceId else format?.let { backend.reportedId(activeDeviceId(), it.exclusive, mutableOutputs.value) }
-        val report = primary?.chain?.report()
+        val raw = primary?.raw == true
+        val report = primary?.takeUnless { raw }?.chain?.report()
         val integer = format != null && format.encoding != OutputEncoding.F32
         val waiting = playWhenReady && phase == EnginePhase.READY && stalled && !contentEnded &&
             pendingLength == 0 && (lastStatus?.framesBuffered ?: 0L) == 0L
@@ -1747,17 +1872,17 @@ class DesktopPlaybackEngine(
             output = if (format == null) null else OutputInfo(deviceId,
                 mutableOutputs.value.firstOrNull { it.id == deviceId }?.name, format.exclusive, format.sampleRate,
                 format.encoding, activeDeviceId() == null, deviceFallback ?: format.fallbackReason,
-                hardwareVolumeDb = hardwareDb?.takeIf { format.exclusive }, realtimeRefused = realtimeRefused && output != null),
+                hardwareVolumeDb = hardwareDb?.takeIf { format.exclusive }, realtimeRefused = realtimeRefused && output != null, dop = format.dop),
             processing = ProcessingFacts(
                 dspActive = report?.processingChangesSamples == true,
                 dspDescription = listOfNotNull(report?.correction, report?.description).joinToString(" → "),
                 preparation = report?.preparation ?: ConvolutionPreparationState.IDLE,
                 resampling = report?.resampling == true,
                 gainApplied = !blockUnity,
-                level = marker?.let { m -> primary?.track?.takeIf { it.entry.uid == m.entry.uid }?.level(config.replayGain) ?: config.replayGain.level(m.entry.song.gainTags) },
+                level = marker?.takeUnless { raw }?.let { m -> primary?.track?.takeIf { it.entry.uid == m.entry.uid }?.level(config.replayGain) ?: config.replayGain.level(m.entry.song.gainTags) },
                 quantized = integer && lastQuantized,
                 ditherLabel = if (integer && lastQuantized) policy.ditherLabel(format!!.encoding.pcm, format.sampleRate) else null,
-                bitPerfect = integer && format!!.exclusive && !lastQuantized && report?.bitExact == true,
+                bitPerfect = integer && format!!.exclusive && !lastQuantized && (raw || report?.bitExact == true),
                 rateFallbackReason = format?.rateFallbackReason,
             ),
             dropouts = dropouts,
@@ -1789,7 +1914,9 @@ class DesktopPlaybackEngine(
             Marker(frame + frames, entry, startMs, msPerFrame, durationMs, info, decoderName, null, from, positionMs)
     }
 
-    private class Load(val entry: QueueEntry, @Volatile var positionMs: Long, @Volatile var track: OpenTrack?, @Volatile var goesOn: Boolean) {
+    private class Load(val entry: QueueEntry, @Volatile var positionMs: Long, @Volatile var track: OpenTrack?, @Volatile var goesOn: Boolean,
+        // the device may get its bits as they are
+        val dop: Boolean) {
         @Volatile private var interrupt = AtomicBoolean()
         @Volatile private var cancelled = false
         // when a stream out of reach is asked for again, 0 while the loader works on it
@@ -1868,6 +1995,9 @@ class DesktopPlaybackEngine(
         const val MIN_CROSSFADE_MS = 150
         const val SERVICE_ROUNDS = 8
         const val DEVICE_STATE_ACTIVE = 1
+        const val FIRST_MARKER = 0x05
+        // dsd256, which takes 705.6 khz
+        const val DOP_MAX_BIT_RATE = 11_289_600
 
         fun daemon(name: String) = ThreadFactory { task -> Thread(task, name).apply { isDaemon = true } }
 
