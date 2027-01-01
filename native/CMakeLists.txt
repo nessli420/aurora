@@ -31,10 +31,12 @@ target_compile_definitions(aurora_native PRIVATE UNICODE _UNICODE NOMINMAX WIN32
 target_compile_options(aurora_native PRIVATE /W4 /permissive- /EHsc /Zc:__cplusplus)
 target_link_libraries(aurora_native PRIVATE JNI::JNI ole32 avrt ksuser dwmapi crypt32 shell32 runtimeobject sapi)
 
-add_executable(stream_core_test tests/stream_core_test.cpp)
-set_target_properties(stream_core_test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
-target_include_directories(stream_core_test PRIVATE common)
-target_compile_definitions(stream_core_test PRIVATE NOMINMAX)
-target_compile_options(stream_core_test PRIVATE /W4 /permissive- /EHsc)
+foreach(test IN ITEMS stream_core_test usb_packets_test)
+    add_executable(${test} tests/${test}.cpp)
+    set_target_properties(${test} PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    target_include_directories(${test} PRIVATE common)
+    target_compile_definitions(${test} PRIVATE NOMINMAX)
+    target_compile_options(${test} PRIVATE /W4 /permissive- /EHsc)
+endforeach()
 
 add_subdirectory(llm)

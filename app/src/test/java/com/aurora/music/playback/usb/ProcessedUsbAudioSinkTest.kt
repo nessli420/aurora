@@ -127,6 +127,25 @@ class ProcessedUsbAudioSinkTest {
         } finally { sink.reset() }
     }
 
+    @Test fun theHighestRatesReachADacThatHasThemUntouched() {
+        for (rate in listOf(705_600, 768_000)) for (highest in listOf(rate, rate / 2)) {
+            val dac = Dac(intArrayOf(48_000, rate / 2, highest))
+            val sink = sink(Android(), allowed = false) { dac }
+            try {
+                sink.configure(format(rate), 0, null); sink.play()
+                feed(sink, pcm(rate / 100, 1), 0)
+                end(sink)
+                assertEquals(highest, dac.opened)
+                if (highest == rate) assertArrayEquals(pcm(rate / 100, 1).array(), dac.bytes())
+                else assertEquals(rate / 200.0, dac.bytes().size / 6.0, 1.0)
+            } finally { sink.reset() }
+        }
+    }
+
+    @Test fun onlyRatesAbove192QueueMoreBlocks() {
+        assertEquals(listOf(8, 8, 8, 30, 60), listOf(44_100, 176_400, 192_000, 384_000, 768_000).map(::queuedBlocks))
+    }
+
     private fun value(bytes: ByteArray, at: Int) = (bytes[at].toInt() and 255) or (bytes[at + 1].toInt() and 255 shl 8) or (bytes[at + 2].toInt() shl 16)
 
     private fun sink(android: Android, allowed: Boolean, factory: () -> UsbPcmTransport) =
@@ -147,11 +166,12 @@ class ProcessedUsbAudioSinkTest {
         while (!check()) { assertTrue("the sink must go on", System.nanoTime() < until); Thread.sleep(1) }
     }
 
-    private class Dac : UsbPcmTransport {
+    private class Dac(private val rates: IntArray = intArrayOf(48_000)) : UsbPcmTransport {
+        @Volatile var opened = 0
         private val written = ByteArrayOutputStream()
         fun bytes(): ByteArray = synchronized(written) { written.toByteArray() }
-        override fun capabilities(source: Format) = UsbPcmCapabilities(intArrayOf(48_000), 24, 32)
-        override fun start(format: Format) = Unit
+        override fun capabilities(source: Format) = UsbPcmCapabilities(rates, 24, 32)
+        override fun start(format: Format) { opened = format.sampleRate }
         override fun write(bytes: ByteArray, encoding: Int) = synchronized(written) { written.write(bytes) }
         override fun finish() = Unit
         override fun status() = UsbPcmStatus(bytes().size / 6L)

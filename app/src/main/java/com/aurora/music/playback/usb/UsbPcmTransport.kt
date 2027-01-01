@@ -23,10 +23,13 @@ interface UsbPcmTransport {
     fun close()
 }
 
-internal class UsbPcmQueue(private val transport: UsbPcmTransport, private val encoding: Int, private val stride: Int) {
-    private val queue = ArrayBlockingQueue<ByteArray>(8)
+/** Blocks of 256 frames to queue: the player comes by every 10 ms, and above 192 kHz eight of them are gone long before. */
+internal fun queuedBlocks(rate: Int): Int = if (rate <= 192_000) 8 else rate / 12_800
+
+internal class UsbPcmQueue(private val transport: UsbPcmTransport, private val encoding: Int, private val stride: Int, blocks: Int = 8) {
+    private val queue = ArrayBlockingQueue<ByteArray>(blocks)
     // written chunks for reuse, room for the queue plus the one being written
-    private val spare = ArrayBlockingQueue<ByteArray>(9)
+    private val spare = ArrayBlockingQueue<ByteArray>(blocks + 1)
     private val lock = java.lang.Object()
     private val outstanding = AtomicLong()
     @Volatile private var running = true

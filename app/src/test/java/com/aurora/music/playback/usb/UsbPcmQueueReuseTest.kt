@@ -7,7 +7,10 @@ import org.junit.Test
 import java.nio.ByteBuffer
 
 class UsbPcmQueueReuseTest {
-    @Test fun writtenChunksAreReusedWithoutCorruptingLaterWrites() {
+    @Test fun writtenChunksAreReusedWithoutCorruptingLaterWrites() = reused(8)
+    @Test fun aLongerQueueReusesThemToo() = reused(60)
+
+    private fun reused(blocks: Int) {
         val copies = mutableListOf<ByteArray>()
         val arrays = mutableListOf<ByteArray>()
         val transport = object : UsbPcmTransport {
@@ -21,7 +24,7 @@ class UsbPcmQueueReuseTest {
             override fun interrupt() = Unit
             override fun close() = Unit
         }
-        val queue = UsbPcmQueue(transport, C.ENCODING_PCM_24BIT, 6)
+        val queue = UsbPcmQueue(transport, C.ENCODING_PCM_24BIT, 6, blocks)
         try {
             queue.play()
             val inputs = List(3) { round -> ByteArray(600) { (round * 31 + it).toByte() } }

@@ -56,7 +56,7 @@ class UsbDriverDeviceTest {
                 }
             }
         }
-        assertNull(UsbDriverTestSupport.packetize(ByteArray(8), 705600, 2, 32, 1, 0))
+        assertNull(UsbDriverTestSupport.packetize(ByteArray(8), 768001, 2, 32, 1, 0))
         assertNull(UsbDriverTestSupport.packetize(ByteArray(8), 2822400, 2, 32, 1, 2))
     }
 
@@ -169,7 +169,7 @@ class UsbDriverDeviceTest {
         assertEquals(0, UsbDriverTestSupport.feedbackRate(8000, 48_000, value(0, 4)))
     }
     @Test fun nativePacketizationPreservesEveryFrameAcrossArbitraryWriteBoundariesAndEos() {
-        for (rate in listOf(44100, 48000, 96000, 192000, 384000)) for (bits in listOf(16, 24, 32)) {
+        for (rate in listOf(44100, 48000, 96000, 192000, 384000, 705600, 768000)) for (bits in listOf(16, 24, 32)) {
             val bytesPerFrame = 2 * bits / 8
             val input = ByteArray(997 * bytesPerFrame) { (it * 73 + 19).toByte() }
             val whole = requireNotNull(UsbDriverTestSupport.packetize(input, rate, 2, bits, 65536))
