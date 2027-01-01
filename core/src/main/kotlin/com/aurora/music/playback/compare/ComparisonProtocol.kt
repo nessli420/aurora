@@ -38,7 +38,7 @@ data class ComparisonAudio(val rate: Int, val a: FloatArray, val b: FloatArray,
     }
     val frames: Int get() = a.size / 2
     /** what is left between them is 120 dB below the music, which nobody can hear. */
-    val same: Boolean by lazy { a.indices.maxOf { abs(a[it] - b[it]) } <= levels.peak * 1e-6 }
+    val same: Boolean = a.indices.all { abs(a[it] - b[it]) <= levels.peak * 1e-6 }
 }
 
 object ComparisonMatching {
