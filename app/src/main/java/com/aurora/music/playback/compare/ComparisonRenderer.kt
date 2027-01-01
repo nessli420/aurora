@@ -10,6 +10,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.HeadphoneCorrection
+import com.aurora.music.data.LosslessFile
 import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingPresetAssets
@@ -20,6 +21,8 @@ import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
 import com.aurora.music.playback.engine.ProductionSerialRack
+import com.aurora.music.playback.lossless.LosslessReader
+import com.aurora.music.playback.lossless.pcmEncoding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -97,6 +100,7 @@ object ComparisonRenderer {
     }
 
     suspend fun decode(context: Context, uri: Uri, startSeconds: Int): ComparisonSource {
+        runCatching { LosslessFile.open(context, uri.toString()) }.getOrNull()?.use { return selection(it.reader, startSeconds) }
         val extractor = MediaExtractor()
         var decoder: MediaCodec? = null
         try {
@@ -203,6 +207,31 @@ object ComparisonRenderer {
             decoder?.let { runCatching { it.stop() }; it.release() }
             extractor.release()
         }
+    }
+
+    private suspend fun selection(reader: LosslessReader, startSeconds: Int): ComparisonSource {
+        val info = reader.info
+        require(info.sampleRate in 8_000..192_000 && info.channels in 1..2) { "Comparison supports mono or stereo audio up to 192 kHz." }
+        val requested = info.frameAt(startSeconds * 1_000_000L)
+        reader.seek(requested - 2L * info.sampleRate)
+        val first = reader.frame
+        val data = DoubleArray(minOf(requested + 15L * info.sampleRate - first, info.frames - first, MAX_SOURCE_FRAMES.toLong()).coerceAtLeast(0).toInt() * 2)
+        val bytes = ByteArray(4096 * info.frameBytes)
+        var count = 0
+        while (count < data.size) {
+            currentCoroutineContext().ensureActive()
+            val frames = reader.read(bytes)
+            if (frames == 0) break
+            val buffer = ByteBuffer.wrap(bytes, 0, frames * info.frameBytes).order(ByteOrder.LITTLE_ENDIAN)
+            while (buffer.hasRemaining() && count < data.size) {
+                val left = sample(buffer, info.pcmEncoding)
+                val right = if (info.channels == 2) sample(buffer, info.pcmEncoding) else left
+                require(left.isFinite() && right.isFinite()) { "The source contains invalid audio samples." }
+                data[count++] = left; data[count++] = right
+            }
+        }
+        require(count >= info.sampleRate * 2) { "The selection needs at least one second of audio." }
+        return ComparisonSource(info.sampleRate, data.copyOf(count), (requested - first).toInt(), info.pcmEncoding)
     }
 
     private fun bytesPerSample(encoding: Int): Int = when (encoding) {

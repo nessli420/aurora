@@ -2,12 +2,18 @@ package com.aurora.music.playback
 
 import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.DataReader
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
+import androidx.media3.exoplayer.source.BundledExtractorsAdapter
+import androidx.media3.exoplayer.source.ClippingMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaExtractor
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.ExtractorInput
@@ -32,17 +38,64 @@ class KnownLengthSources(private val data: DataSource.Factory, private val extra
     private var errors: LoadErrorHandlingPolicy? = null
 
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        val file = checkNotNull(mediaItem.localConfiguration)
+        if (Util.inferContentTypeForUriAndMimeType(file.uri, file.mimeType) != C.CONTENT_TYPE_OTHER) return plain.createMediaSource(mediaItem)
         val seconds = mediaItem.mediaMetadata.extras?.getInt("aurora.durationSec") ?: 0
-        if (seconds <= 0) return plain.createMediaSource(mediaItem)
-        return DefaultMediaSourceFactory(data, KnownLengthExtractors(extractors, seconds * C.MICROS_PER_SECOND)).apply {
+        val known = if (seconds > 0) KnownLengthExtractors(extractors, seconds * C.MICROS_PER_SECOND) else extractors
+        // the default factory makes the same source and the same clip, but takes no extractor that counts
+        val source = ProgressiveMediaSource.Factory(data, ProgressiveMediaExtractor.Factory { CountedExtractor(BundledExtractorsAdapter(known)) }).apply {
             drm?.let(::setDrmSessionManagerProvider)
             errors?.let(::setLoadErrorHandlingPolicy)
         }.createMediaSource(mediaItem)
+        val clip = mediaItem.clippingConfiguration
+        return if (clip == MediaItem.ClippingConfiguration.UNSET) source else ClippingMediaSource(source, clip.startPositionUs, clip.endPositionUs,
+            !clip.startsAtKeyFrame, clip.relativeToLiveWindow, clip.relativeToDefaultPosition)
     }
 
     override fun getSupportedTypes(): IntArray = plain.supportedTypes
     override fun setDrmSessionManagerProvider(provider: DrmSessionManagerProvider) = apply { drm = provider; plain.setDrmSessionManagerProvider(provider) }
     override fun setLoadErrorHandlingPolicy(policy: LoadErrorHandlingPolicy) = apply { errors = policy; plain.setLoadErrorHandlingPolicy(policy) }
+}
+
+/**
+ * Media3 asks whether there is room for more after each mebibyte that it has read. Silence in a lossless file unpacks to
+ * a thousand times its size, so half an hour of it would be in memory before the first question. Here what comes out counts too.
+ */
+@UnstableApi
+internal class CountedExtractor(private val inner: ProgressiveMediaExtractor) : ProgressiveMediaExtractor by inner {
+    private var queued = 0L
+    private var queuedBefore = 0L
+    private var openedAt = 0L
+    // the loader looks once after each read, and once more for the place to go on from, which has to be the real one
+    private var looking = false
+
+    override fun init(reader: DataReader, uri: Uri, headers: Map<String, List<String>>, position: Long, length: Long, output: ExtractorOutput) =
+        inner.init(reader, uri, headers, position, length, opened(position, output))
+
+    internal fun opened(position: Long, output: ExtractorOutput): ExtractorOutput {
+        openedAt = position
+        queuedBefore = queued
+        looking = false
+        return object : ExtractorOutput by output {
+            override fun track(id: Int, type: Int): TrackOutput = Counted(output.track(id, type))
+        }
+    }
+
+    override fun read(position: PositionHolder): Int = inner.read(position).also { looking = true }
+
+    override fun getCurrentInputPosition(): Long {
+        val at = inner.currentInputPosition
+        if (!looking || at == C.INDEX_UNSET.toLong()) return at
+        looking = false
+        return maxOf(at, openedAt + queued - queuedBefore)
+    }
+
+    private inner class Counted(output: TrackOutput) : ForwardingTrackOutput(output) {
+        override fun sampleMetadata(timeUs: Long, flags: Int, size: Int, offset: Int, cryptoData: TrackOutput.CryptoData?) {
+            queued += size
+            super.sampleMetadata(timeUs, flags, size, offset, cryptoData)
+        }
+    }
 }
 
 @UnstableApi

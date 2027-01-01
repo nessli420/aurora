@@ -8,6 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import com.aurora.music.playback.engine.PcmEncoding
+import com.aurora.music.playback.lossless.LosslessFormats
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -89,6 +90,7 @@ object DirectNetworkPreparer {
             value.indices.all { prefix[it] == value[it].code.toByte() }
         if (starts("#EXTM3U") || starts("<")) throw NetworkRenderingException("Live and segmented sources cannot be shared.")
         if (starts("DSD ") || starts("FRM8")) throw NetworkRenderingException("DSD network output is not supported.")
+        if (isLossless(file)) throw NetworkRenderingException("Receivers rarely play this file type.", asWave = true)
         val mp4 = prefix.size >= 8 && String(prefix, 4, 4, Charsets.US_ASCII) == "ftyp"
         val flac = starts("fLaC")
         if (flac) return inspectFlac(file)
@@ -123,6 +125,17 @@ object DirectNetworkPreparer {
             val duration = if (audio.containsKey(MediaFormat.KEY_DURATION)) audio.getLong(MediaFormat.KEY_DURATION).coerceAtLeast(0) / 1000 else 0
             return mime to duration
         } finally { extractor.release() }
+    }
+
+    private fun isLossless(file: File) = RandomAccessFile(file, "r").use { input ->
+        val head = ByteArray(LosslessFormats.HEAD_BYTES)
+        if (input.length() < head.size) return false
+        input.readFully(head)
+        val tag = LosslessFormats.id3Bytes(head).toLong()
+        if (input.length() < tag + head.size) return false
+        input.seek(tag)
+        input.readFully(head)
+        LosslessFormats.knows(head)
     }
 
     private fun inspectFlac(file: File): Pair<String, Long> = RandomAccessFile(file, "r").use { input ->

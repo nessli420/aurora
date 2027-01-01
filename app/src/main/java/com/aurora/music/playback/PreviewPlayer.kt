@@ -27,7 +27,7 @@ class PreviewPlayer(private val context: Context, private val container: AppCont
 
     override suspend fun play(song: Song, startMs: suspend (Long) -> Long, onPlaying: (Long) -> Unit) = withContext(Dispatchers.Main.immediate) {
         val attributes = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
-        val player = ExoPlayer.Builder(context).setMediaSourceFactory(sideSources(context, container))
+        val player = ExoPlayer.Builder(context, sideRenderers(context)).setMediaSourceFactory(sideSources(context, container))
             .setAudioAttributes(attributes, false).setHandleAudioBecomingNoisy(true).build()
         val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attributes.audioAttributesV21.audioAttributes)
             .setOnAudioFocusChangeListener { if (it < 0) player.pause() }.build()

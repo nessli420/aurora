@@ -16,6 +16,8 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Song
 import com.aurora.music.playback.dsd.DsdMetadataReader
+import com.aurora.music.playback.lossless.LosslessFormats
+import com.aurora.music.playback.lossless.UnsupportedLosslessException
 import com.aurora.music.util.AppLog
 import com.aurora.music.util.accentArgbFor
 import kotlinx.coroutines.CancellationException
@@ -73,7 +75,7 @@ class LocalLibrary(
     @Volatile private var reading: Job? = null
     private val grantedMusic = GrantedMusicScanner(context)
     @Volatile private var indexedSignature: List<Long>? = null
-    // dsd tags outlive the process so a cold start does not reopen every dsf and dff
+    // tags that only aurora reads outlive the process so a cold start does not reopen every such file
     private val dsdFile by lazy { AtomicFile(File(context.noBackupFilesDir, "dsd_tags.bin")) }
     private val dsdCache by lazy {
         ConcurrentHashMap<String, Pair<String, DsdTags>>(runCatching { dsdFile.openRead().use { readDsdTags(it) } }.getOrDefault(emptyMap()))
@@ -299,6 +301,11 @@ class LocalLibrary(
         val m = mime?.lowercase() ?: return ""
         return when {
             m.contains("flac") -> "flac"
+            m.contains("wavpack") -> "wv"
+            m.contains("monkey") || m.contains("x-ape") -> "ape"
+            m.contains("tta") -> "tta"
+            m.contains("wma") || m.contains("ms-asf") -> "wma"
+            m.contains("musepack") -> "mpc"
             m.contains("mpeg") || m.contains("mp3") -> "mp3"
             m.contains("aac") || m.contains("mp4") || m.contains("m4a") -> "m4a"
             m.contains("opus") -> "opus"
@@ -315,7 +322,11 @@ class LocalLibrary(
 
     @androidx.annotation.OptIn(UnstableApi::class)
     private fun readDsdMetadata(song: Song, stamp: String?): DsdTags? {
-        val read = DsdMetadataReader.read(context, Uri.parse(song.streamUrl))?.let { file ->
+        val read = if (song.suffix != "dsf" && song.suffix != "dff") {
+            try { LosslessFile.open(context, song.streamUrl)?.use { it.tags() } }
+            catch (_: UnsupportedLosslessException) { DsdTags.UNPLAYABLE }
+            catch (_: Exception) { null }
+        } else DsdMetadataReader.read(context, Uri.parse(song.streamUrl))?.let { file ->
             val tags = file.metadata
             DsdTags(tags.title?.toString(), tags.artist?.toString(), tags.albumTitle?.toString(), tags.albumArtist?.toString(),
                 tags.genre?.toString(), tags.trackNumber, tags.discNumber, tags.releaseYear ?: tags.recordingYear,
@@ -427,7 +438,8 @@ class LocalLibrary(
                     val added = runCatching { c.getLong(addedCol) }.getOrDefault(0L)
                     val mime = if (mimeCol >= 0) c.getString(mimeCol) else null
                     val suffix = suffixFrom(display, mime)
-                    if ((suffix == "dsf" || suffix == "dff") && modifiedCol >= 0 && sizeCol >= 0)
+                    if (suffix in LocalRescan.UNPLAYABLE) continue
+                    if (suffix in LocalRescan.OWN_TAGS && modifiedCol >= 0 && sizeCol >= 0)
                         stamps[id.toString()] = "${c.getLong(modifiedCol)}:${c.getLong(sizeCol)}"
                     val bitrateKbps = if (bitrateCol >= 0) (runCatching { c.getInt(bitrateCol) }.getOrDefault(0) / 1000) else 0
                     val art = albumArtUri(albumId)
@@ -489,14 +501,16 @@ class LocalLibrary(
         val queried = SystemClock.elapsedRealtime()
         // only a complete list tells which files are gone
         if (!missed && dsdFiles != null && unread == 0 &&
-            dsdCache.keys.retainAll(out.filter { it.suffix == "dsf" || it.suffix == "dff" }.mapTo(HashSet()) { it.streamUrl })) dsdChanged = true
+            dsdCache.keys.retainAll(out.filter { it.suffix in LocalRescan.OWN_TAGS }.mapTo(HashSet()) { it.streamUrl })) dsdChanged = true
+        val unplayable = HashSet<String>()
         for (index in out.indices) {
             currentCoroutineContext().ensureActive()
             val song = out[index]
-            if (song.suffix != "dsf" && song.suffix != "dff") continue
+            if (song.suffix !in LocalRescan.OWN_TAGS) continue
             val known = knownDsdTags(song, stamps[song.id])
             if (known == null && SystemClock.elapsedRealtime() - queried > readFor) { unread++; continue }
             val tags = known ?: readDsdMetadata(song, stamps[song.id]) ?: continue
+            if (tags == DsdTags.UNPLAYABLE) { unplayable += song.id; continue }
             tags.albumArtist?.let { albumArtists[song.id] = it }
             val artist = tags.artist?.takeIf(String::isNotBlank) ?: song.artist
             val album = tags.album?.takeIf(String::isNotBlank) ?: song.album
@@ -510,8 +524,8 @@ class LocalLibrary(
                 albumId = albumId,
                 durationSec = (tags.durationUs / 1_000_000).toInt(),
                 sampleRateHz = tags.bitRate,
-                bitDepth = 1,
-                bitrateKbps = tags.bitRate * tags.channels / 1000,
+                bitDepth = tags.bitDepth,
+                bitrateKbps = tags.bitrateKbps,
                 genre = tags.genre?.takeIf(String::isNotBlank) ?: song.genre,
                 year = tags.year ?: song.year,
             )
@@ -519,6 +533,7 @@ class LocalLibrary(
             albumDateAdded[albumId] = maxOf(albumDateAdded[albumId] ?: 0, song.dateAddedSec)
             tags.year?.takeIf { it > 0 }?.let { albumYear[albumId] = it }
         }
+        if (unplayable.isNotEmpty()) out.removeAll { it.id in unplayable }
         if (dsdChanged) saveDsdTags()
         val tagged = SystemClock.elapsedRealtime()
         val albumFiles = out.filter { it.durationSec >= CUE_MIN_SEC }.mapNotNull { dirs[it.id] }
@@ -567,7 +582,7 @@ class LocalLibrary(
             loaded = !missed && canReadLibrary()
         }
         AppLog.d(TAG, "scanned ${out.size} songs (${fromTrees.size} from folder grants) in ${SystemClock.elapsedRealtime() - started} ms: query ${queried - started}, " +
-            "dsd ${tagged - queried}, cue ${split - tagged}, sacd ${imported - split}")
+            "own tags ${tagged - queried}, cue ${split - tagged}, sacd ${imported - split}")
         unread
     }
 
@@ -577,7 +592,7 @@ class LocalLibrary(
         val collection = MediaStore.Files.getContentUri("external")
         val columns = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.DATE_ADDED,
-            MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.SIZE, MediaStore.Files.FileColumns.MEDIA_TYPE,
             @Suppress("DEPRECATION") MediaStore.MediaColumns.DATA)
         val files = ArrayList<Song>()
         return runCatching {
@@ -588,13 +603,16 @@ class LocalLibrary(
                 val addedColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
                 val modifiedColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
                 val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+                val typeColumn = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
                 @Suppress("DEPRECATION") val pathColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA)
                 while (cursor.moveToNext()) {
                     val mediaId = cursor.getLong(idColumn)
                     if (mediaId.toString() in indexed) continue
                     val name = cursor.getString(nameColumn).orEmpty()
                     val suffix = suffixFrom(name, cursor.getString(mimeColumn))
-                    if (suffix != "dsf" && suffix != "dff") continue
+                    if (suffix !in LocalRescan.OWN_TAGS) continue
+                    // android knows this one as sound and not as music, so it is a ringtone or a recording
+                    if (suffix in LosslessFormats.EXTENSIONS && cursor.getInt(typeColumn) == MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO) continue
                     val path = cursor.getString(pathColumn).orEmpty()
                     if (!keep(path)) continue
                     val id = "local-dsd-$mediaId"
@@ -642,17 +660,24 @@ class LocalLibrary(
         const val STEP_MS = 40_000L
         // a whole album in one file; shorter files are not worth a folder lookup
         const val CUE_MIN_SEC = 600
-        val DSD_SELECTION = "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? OR ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?"
-        val DSD_ARGS = arrayOf("%.dsf", "%.dff")
+        val DSD_ARGS = LocalRescan.OWN_TAGS.map { "%.$it" }.toTypedArray()
+        val DSD_SELECTION = DSD_ARGS.joinToString(" OR ") { "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?" }
     }
 }
 
+// of dsd files, and of the lossless ones that android does not know either
 internal data class DsdTags(
     val title: String?, val artist: String?, val album: String?, val albumArtist: String?, val genre: String?,
     val track: Int?, val disc: Int?, val year: Int?, val durationUs: Long, val bitRate: Int, val channels: Int,
-)
+    val bitDepth: Int = 1, val bitrateKbps: Int = (bitRate.toLong() * channels / 1000).toInt(),
+) {
+    companion object {
+        // the right name, but a kind of the format that does not play
+        val UNPLAYABLE = DsdTags(null, null, null, null, null, null, null, null, 0, 0, 0)
+    }
+}
 
-private const val DSD_TAGS_VERSION = 1
+private const val DSD_TAGS_VERSION = 2
 
 internal fun writeDsdTags(entries: Map<String, Pair<String, DsdTags>>, output: OutputStream) {
     val out = DataOutputStream(BufferedOutputStream(output))
@@ -667,6 +692,7 @@ internal fun writeDsdTags(entries: Map<String, Pair<String, DsdTags>>, output: O
         text(tags.title); text(tags.artist); text(tags.album); text(tags.albumArtist); text(tags.genre)
         number(tags.track); number(tags.disc); number(tags.year)
         out.writeLong(tags.durationUs); out.writeInt(tags.bitRate); out.writeInt(tags.channels)
+        out.writeInt(tags.bitDepth); out.writeInt(tags.bitrateKbps)
     }
     out.flush()
 }
@@ -680,7 +706,8 @@ internal fun readDsdTags(input: InputStream): Map<String, Pair<String, DsdTags>>
         repeat(data.readInt()) {
             val url = text().orEmpty()
             val stamp = text().orEmpty()
-            put(url, stamp to DsdTags(text(), text(), text(), text(), text(), number(), number(), number(), data.readLong(), data.readInt(), data.readInt()))
+            put(url, stamp to DsdTags(text(), text(), text(), text(), text(), number(), number(), number(), data.readLong(), data.readInt(), data.readInt(),
+                data.readInt(), data.readInt()))
         }
     }
 }

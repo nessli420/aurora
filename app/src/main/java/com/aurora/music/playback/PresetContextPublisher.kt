@@ -81,6 +81,7 @@ object PresetContextPublisher {
     private fun container(mimeOrExtension: String): String? = when (val value = mimeOrExtension.lowercase(Locale.ROOT).substringAfter('/')) {
         "x-wav", "wave", "vnd.wave" -> "wav"
         "x-flac" -> "flac"
+        "x-aiff", "x-ape", "x-wavpack", "x-tta" -> value.removePrefix("x-")
         "mpeg" -> "mp3"
         "m4a", "m4b", "m4p", "mp4a-latm" -> "mp4"
         "x-matroska" -> "matroska"

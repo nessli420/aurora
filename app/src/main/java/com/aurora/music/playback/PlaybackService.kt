@@ -21,6 +21,7 @@ import com.aurora.music.data.caughtUp
 import com.aurora.music.model.Song
 import com.aurora.music.data.UsbFallbackPolicy
 import com.aurora.music.playback.dsd.DsdExtractorsFactory
+import com.aurora.music.playback.lossless.LosslessExtractorsFactory
 import com.aurora.music.data.SignalPath
 import com.aurora.music.data.SignalPathFacts
 import com.aurora.music.data.PlaybackPathKind
@@ -207,7 +208,7 @@ class PlaybackService : MediaLibraryService() {
             },
             { container.networkUp }, { networkDisposed })
         val mediaSourceFactory = YoutubeMediaSourceFactory(
-            KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output::rawDsd))
+            KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LosslessExtractorsFactory(LocalMp3ExtractorsFactory()), rawOutput = output::rawDsd))
                 .setLoadErrorHandlingPolicy(PatientLoadErrors { container.networkUp }), resolver,
             preferred = { PreferredPlayback.resolve(this, container.repository, it, container::localCopy, container.serverMedia::signed) }, prepare = { container.audioCache.prepare(cueClipped(it)) },
             soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn, online = { container.networkUp }, choices = container.trackChoices)
@@ -733,6 +734,8 @@ class PlaybackService : MediaLibraryService() {
             val sending = remote.receiver.kind != "Aurora"
             // a very long song goes out as it is, whatever was chosen
             val original = networkOriginalStream || remote.processingDescription == com.aurora.music.playback.network.audio.DirectNetworkPreparer.SUMMARY
+            // parts of an album file and types that receivers do not know leave as wav all the same
+            val asFile = original && "WAV" !in remote.processingDescription
             container.settingsStore.processingRoutes.publish(com.aurora.music.data.routes.ProcessingRoute(
                 com.aurora.music.data.routes.ProcessingRouteKind.CAST, label = remote.receiver.name,
                 detail = "Network output uses a processing snapshot per track.", bypassesProcessing = original || !sending,
@@ -740,14 +743,14 @@ class PlaybackService : MediaLibraryService() {
             container.signalPath.value = SignalPath(active = active.currentMediaItem != null, correction = processing.correction.correction?.title,
                 output = "${remote.receiver.kind} · ${remote.receiver.name}", preservation = if (original) com.aurora.music.data.Preservation.UNKNOWN else com.aurora.music.data.Preservation.MODIFIED,
                 note = container.networkOutput.state.value.error ?: if (!sending) "Receiver owns DSP and audio output." else if (original) "Direct Cast; Aurora DSP is bypassed." else "Processed audio; receiver output is unmeasured.",
-                reasons = listOf(if (original) "The original audio file is shared without sample processing." else "Network audio is converted to 48 kHz stereo PCM16.", "Receiver decoding, volume and hardware output are not measured by the sender."),
-                source = com.aurora.music.data.SignalStage("Source", if (original) "Private copy of the original audio file" else "Private source decoded on this device"),
-                decoder = com.aurora.music.data.SignalStage("Decoder", if (original) "${remote.receiver.kind} receiver; decoder is remote" else "Local PCM reader or FFmpeg decoder"),
+                reasons = listOf(if (asFile) "The original audio file is shared without sample processing." else "Network audio is converted to 48 kHz stereo PCM16.", "Receiver decoding, volume and hardware output are not measured by the sender."),
+                source = com.aurora.music.data.SignalStage("Source", if (asFile) "Private copy of the original audio file" else "Private source decoded on this device"),
+                decoder = com.aurora.music.data.SignalStage("Decoder", if (asFile) "${remote.receiver.kind} receiver; decoder is remote" else "Local PCM reader or FFmpeg decoder"),
                 processing = com.aurora.music.data.SignalStage("Processing", remote.processingDescription,
                     "Track preparation snapshot; later edits apply to the next prepared track"),
-                resampling = com.aurora.music.data.SignalStage("Resampling", if (original) "Bypassed on sender" else "Bandlimited conversion to 48000 Hz when required"),
-                outputStage = com.aurora.music.data.SignalStage("Output", if (original) "Original container; receiver format unmeasured" else "WAV · 48000 Hz · 16-bit · stereo", "Scoped HTTP media stream",
-                    if (original) null else com.aurora.music.data.SignalFormat(48000, 16, 2, "PCM")),
+                resampling = com.aurora.music.data.SignalStage("Resampling", if (asFile) "Bypassed on sender" else "Bandlimited conversion to 48000 Hz when required"),
+                outputStage = com.aurora.music.data.SignalStage("Output", if (asFile) "Original container; receiver format unmeasured" else "WAV · 48000 Hz · 16-bit · stereo", "Scoped HTTP media stream",
+                    if (asFile) null else com.aurora.music.data.SignalFormat(48000, 16, 2, "PCM")),
                 device = com.aurora.music.data.SignalStage("Device", remote.receiver.name, "Remote transport status"),
                 latency = com.aurora.music.data.SignalStage("Latency", "Full-track preparation plus receiver buffering; gapless playback is not guaranteed"))
             return

@@ -14,6 +14,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.aurora.music.data.AppContainer
 import com.aurora.music.model.Song
+import com.aurora.music.playback.sideRenderers
 import com.aurora.music.playback.sideSources
 import com.aurora.music.playback.songMediaItem
 import com.aurora.music.viewmodel.PlayerViewModel
@@ -215,7 +216,7 @@ private class StorySoundtrack(private val context: Context, private val containe
 
     // starts inside the song rather than at its intro, and loops so a long story never runs out of music
     private fun playerFor(song: Song): ExoPlayer = players.getOrPut(song.id) {
-        ExoPlayer.Builder(context).setMediaSourceFactory(sources).setAudioAttributes(attributes, false).build().apply {
+        ExoPlayer.Builder(context, sideRenderers(context)).setMediaSourceFactory(sources).setAudioAttributes(attributes, false).build().apply {
             volume = 0f
             repeatMode = Player.REPEAT_MODE_ONE
             setMediaItem(songMediaItem(song, container.repository), song.durationSec * 400L)

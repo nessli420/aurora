@@ -35,7 +35,8 @@ import java.util.UUID
 /** [SONG]: only this one can't be made ready, [CONNECTION]: it may work in a moment, [SETUP]: no other song would do either. */
 enum class RenderingProblem { SONG, CONNECTION, SETUP }
 
-class NetworkRenderingException(message: String, val problem: RenderingProblem = RenderingProblem.SONG) : Exception(message)
+/** [asWave]: the file itself is of no use to a receiver, but a wav made of it is. */
+class NetworkRenderingException(message: String, val problem: RenderingProblem = RenderingProblem.SONG, val asWave: Boolean = false) : Exception(message)
 
 data class RenderedNetworkAudio(
     val file: File,

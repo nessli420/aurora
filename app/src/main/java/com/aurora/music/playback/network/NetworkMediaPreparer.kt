@@ -112,7 +112,7 @@ internal class NetworkMediaPreparer(
         val durationMs = (extras?.getInt("aurora.durationSec") ?: 0) * 1000L
         val original = !processed || receiver.kind == "Aurora"
         val clip = CueClip.of(item.localConfiguration?.uri.toString())
-        val summary = when {
+        var summary = when {
             receiver.kind == "Aurora" -> (if (clip == null) "Original audio file" else "Part of an album file as WAV") +
                 "; the Aurora receiver applies its own settings"
             clip == null -> DirectNetworkPreparer.SUMMARY
@@ -121,8 +121,11 @@ internal class NetworkMediaPreparer(
         val form = sharedForm(processed = !original, part = clip != null, durationMs)
             ?: throw NetworkRenderingException("Processed audio exceeds the 512 MB limit.")
         if (form == SharedForm.FILE) {
-            val direct = DirectNetworkPreparer.prepare(context, item, dataSource)
-            return Prepared(direct.file, direct.mimeType, direct.durationMs.takeIf { it > 0 } ?: durationMs, summary)
+            val direct = try { DirectNetworkPreparer.prepare(context, item, dataSource) }
+            catch (e: NetworkRenderingException) { if (e.asWave && NetworkWaveWriter.fits(durationMs)) null else throw e }
+            if (direct != null) return Prepared(direct.file, direct.mimeType, direct.durationMs.takeIf { it > 0 } ?: durationMs, summary)
+            summary = "Converted to 48 kHz, 16-bit stereo WAV, receivers rarely play this file type" +
+                if (receiver.kind == "Aurora") "; the Aurora receiver applies its own settings" else ". Aurora DSP is bypassed."
         }
         val settings = processingSettings.first()
         val snapshot = if (original) ProcessedNetworkRenderer.drySnapshot else snapshotOf(settings)
@@ -141,7 +144,7 @@ internal class NetworkMediaPreparer(
                 clip = clip, reverb = reverb, correction = pinned)
         } catch (e: NetworkAudioSizeException) {
             // feeds often leave out how long an episode is, or say it wrong
-            if (clip == null) return convert(item, receiver, processed = false)
+            if (form != SharedForm.FILE && clip == null) return convert(item, receiver, processed = false)
             throw NetworkRenderingException(e.message.orEmpty())
         }
         return Prepared(rendered.file, rendered.mimeType, rendered.durationMs, if (original) summary else rendered.processingSummary) {

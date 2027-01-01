@@ -25,6 +25,7 @@ import com.aurora.music.data.UsbOutputMode
 import com.aurora.music.data.buildSignalPath
 import com.aurora.music.data.monoProcessingLocation
 import com.aurora.music.playback.dsd.DsdSourceInfo
+import com.aurora.music.playback.lossless.LosslessSourceInfo
 import com.aurora.music.playback.engine.DitherChoice
 import com.aurora.music.playback.engine.OutputRatePolicy
 import com.aurora.music.playback.engine.PcmEncoding
@@ -618,9 +619,12 @@ internal class PlaybackAudioOutput(
             else raw?.let { if (downmix != null) state?.unfolded ?: it else it }?.let { pcmFormat(it.sampleRate, it.pcmEncoding, it.channelCount) }
         val source = state?.sources?.get(item.mediaId)
         val dsd = DsdSourceInfo.from(source) ?: DsdSourceInfo.from(raw)
+        // decoded before the player saw it, so the format says pcm
+        val lossless = LosslessSourceInfo.from(source) ?: LosslessSourceInfo.from(raw)
         val sourceFormat = if (dsd != null) SignalFormat(dsd.bitRate, 1, dsd.channels, "DSD")
+            else if (lossless != null) source?.let { pcmFormat(it.sampleRate, it.pcmEncoding, it.channelCount).copy(bitDepth = lossless.bits) }
             else if (nativeFlac) decoded else source?.let { pcmFormat(it.sampleRate, it.pcmEncoding, it.channelCount) }
-        val codec = if (dsd != null) "${dsd.container} / DSD" else if (nativeFlac) "FLAC" else source?.sampleMimeType?.substringAfter('/')?.uppercase()
+        val codec = if (dsd != null) "${dsd.container} / DSD" else if (lossless != null) lossless.label else if (nativeFlac) "FLAC" else source?.sampleMimeType?.substringAfter('/')?.uppercase()
             ?.takeIf { it.matches(CODEC_NAME) }.orEmpty()
         val track = state?.track
         val trackFormat = track?.let { pcmFormat(it.sampleRate, it.encoding, Integer.bitCount(it.channelConfig)) }
