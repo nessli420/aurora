@@ -195,7 +195,7 @@ internal class PresetSettingsStore(private val dataStore: DataStore<Preferences>
                 } else {
                     val preset = presetList(p).firstOrNull { it.id == winner.presetId }
                         ?: error("The rule's preset was deleted.")
-                    val effective = preset.copy(audio = if (preset.rack.enabled) preset.audio.copy(dspMode = DspMode.CUSTOM) else preset.audio)
+                    val effective = preset.copy(audio = preset.appliedAudio)
                     if (saved?.ruleId == winner.id && saved.presetId == preset.id && sameProcessing(now, effective)) {
                         result = PresetRuleTransition(RuleTransitionAction.RETAINED, winner.id, preset.id, preset.name)
                         return@edit
@@ -316,7 +316,7 @@ internal class PresetSettingsStore(private val dataStore: DataStore<Preferences>
         val old = readPlaybackPrefs(p)
         val restart = old.preferHighRes != preset.playback.preferHighRes || old.bitPerfectUsb != preset.playback.bitPerfectUsb ||
             old.usbOutputMode != preset.playback.usbOutputMode || old.usbFallbackPolicy != preset.playback.usbFallbackPolicy
-        writeProcessingAudio(p, if (preset.rack.enabled) preset.audio.copy(dspMode = DspMode.CUSTOM) else preset.audio)
+        writeProcessingAudio(p, preset.appliedAudio)
         writeProcessingPlayback(p, preset.playback)
         p[Keys.PROCESSING_RACK] = ProcessingRackCodec.encode(preset.rack)
         p[Keys.ACTIVE_RACK_IMPULSES] = ImpulseLibraryCodec.encodeLibrary(preset.rackImpulseAssets)

@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">\u2067لن يمكن تقدير مستوى الصوت بها بعد الآن. يبقى السجل محفوظًا.\u2069</string>
     <string name="audio_levels_amplifier">\u2067DAC والمضخم\u2069</string>
     <string name="audio_levels_origin">\u2067المصدر والدقة\u2069</string>
-    <string name="audio_compare_about">\u2067استمع إلى الجزء نفسه من أغنية بإعدادين مسبقين وبمستوى الصوت نفسه.\u2069</string>
-    <string name="audio_compare_preset">\u2067الإعداد المسبق %1$s\u2069</string>
     <string name="audio_compare_no_song">\u2067لم يتم اختيار أغنية\u2069</string>
     <string name="audio_compare_blind_hint">\u2067X هو A أو B. عليك أن تخمّن أيهما، 16 مرة.\u2069</string>
     <string name="audio_compare_steps">\u2067انقر على A أو B للتبديل أثناء تشغيل الموسيقى.\u2069</string>

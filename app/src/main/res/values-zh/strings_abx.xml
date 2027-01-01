@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"对比声音"</string>
+    <string name="abx_about" formatted="false">"用两种声音以相同响度聆听歌曲的同一段，例如原声和您的设置。"</string>
+    <string name="abx_side">"%1$s 侧"</string>
+    <string name="abx_sides">"A：%1$s，B：%2$s"</string>
+    <string name="abx_original" formatted="false">"原声"</string>
+    <string name="abx_now" formatted="false">"您当前的声音"</string>
+    <string name="abx_original_note" formatted="false">"原声是不带任何声音设置的歌曲。它的采样率转换方式与另一侧相同。"</string>
+    <string name="abx_now_note" formatted="false">"您当前的声音包含均衡器、效果、混响和耳机校正。"</string>
+    <string name="abx_preset_note" formatted="false">"已保存的预设会使用您当前的混响和耳机校正播放。"</string>
+    <string name="abx_save_hint" formatted="false">"保存预设后也可以对比它。"</string>
+    <string name="abx_pass_mark">"%2$s 次中答对 %1$s 次或更多，即算作您能听出的差别。"</string>
+    <string name="abx_limits" formatted="false">"最长 15 秒，高采样率下更短。响度匹配在 0.1 dB 以内，因此这里无法对比单纯的音量。不应用 ReplayGain、播放速度和音高。"</string>
+    <string name="abx_converter_out" formatted="false">"您的采样率转换器设置也不应用。"</string>
+    <string name="abx_float" formatted="false">"对比以浮点格式播放，即使您的歌曲以 16 位播放。"</string>
+    <string name="abx_preparing" formatted="false">"正在准备两侧…"</string>
+    <string name="abx_format">"%1$s，%2$s 秒"</string>
+    <string name="abx_same" formatted="false">"在这次对比中，两侧的结果相同。"</string>
+    <string name="abx_heard">"这算作您能听出的差别。靠猜测达到这个结果，大约每 %1$s 次测试只有 1 次。"</string>
+    <string name="abx_heard_repeated">"在 %1$s 次测试中，靠猜测至少有一次达到这个结果的概率为 %2$s。"</string>
+    <string name="abx_miss">"靠猜测也有 %1$s 的测试能达到或超过这个结果。这并不能证明没有差别。"</string>
+    <string name="abx_repeated">"这项测试您已做了 %1$s 次。重复越多，就越容易凭运气通过。"</string>
+    <string name="abx_runs">"本次会话中这一组合的测试次数：%1$s"</string>
+    <string name="abx_bypassed_note" formatted="false">"在当前输出上，这首歌曲播放时不使用您的声音设置。这里听到的是它们在其他输出上的效果。"</string>
+    <string name="abx_problem_short" formatted="false">"这一段太短。请选择更早的起点或更长的歌曲。"</string>
+    <string name="abx_problem_format" formatted="false">"无法对比此文件。它需要有一个或两个声道以及支持的采样率。"</string>
+    <string name="abx_problem_silent" formatted="false">"至少有一种声音在这一段是静音。请选择其他段落。"</string>
+    <string name="abx_problem_level" formatted="false">"无法匹配两种声音的响度。"</string>
+    <string name="abx_problem_impulse" formatted="false">"某一侧的脉冲响应缺失或无法读取。"</string>
+    <string name="abx_problem_settings" formatted="false">"某一侧的声音设置无法用于这首歌。"</string>
+    <string name="abx_problem_system" formatted="false">"某一侧开启了系统均衡器，Aurora 无法将其纳入对比。"</string>
+    <string name="abx_problem_bypassed" formatted="false">"在当前输出上，这首歌曲播放时不使用您的声音设置，因此没有您的声音可供对比。请改选已保存的预设或其他输出。"</string>
+    <string name="abx_problem_same" formatted="false">"在这次对比中，两侧的结果相同，没有可猜的内容。音量、ReplayGain、播放速度和音高在这里不计入，不同的采样率转换器也不一定计入。请选择其他声音或其他段落。"</string>
+    <string name="abx_problem_output" formatted="false">"输出无法播放对比。"</string>
+    <string name="abx_problem_focus" formatted="false">"其他应用占用了声音，对比已停止。"</string>
+</resources>

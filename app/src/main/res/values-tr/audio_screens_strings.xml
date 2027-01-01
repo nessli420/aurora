@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">Ses düzeyi artık bununla tahmin edilemez. Geçmişiniz kalır.</string>
     <string name="audio_levels_amplifier">DAC ve amplifikatör</string>
     <string name="audio_levels_origin">Kaynak ve doğruluk</string>
-    <string name="audio_compare_about">Bir şarkının aynı bölümünü iki ön ayarla, aynı ses yüksekliğinde dinleyin.</string>
-    <string name="audio_compare_preset">Ön ayar %1$s</string>
     <string name="audio_compare_no_song">Şarkı seçilmedi</string>
     <string name="audio_compare_blind_hint">X, A veya B\'dir. Hangisi olduğunu 16 kez tahmin edersiniz.</string>
     <string name="audio_compare_steps">Müzik çalarken geçiş yapmak için A veya B\'ye dokunun.</string>

@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">Het geluidsniveau kan er niet meer mee worden geschat. Je geschiedenis blijft bewaard.</string>
     <string name="audio_levels_amplifier">DAC en versterker</string>
     <string name="audio_levels_origin">Bron en nauwkeurigheid</string>
-    <string name="audio_compare_about">Luister naar hetzelfde stuk van een nummer met twee presets op hetzelfde volume.</string>
-    <string name="audio_compare_preset">Preset %1$s</string>
     <string name="audio_compare_no_song">Geen nummer gekozen</string>
     <string name="audio_compare_blind_hint">X is A of B. Je raadt 16 keer welke van de twee.</string>
     <string name="audio_compare_steps">Tik op A of B om te wisselen terwijl de muziek speelt.</string>

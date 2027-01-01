@@ -81,7 +81,6 @@
         <item quantity="one">%1$d ölçü</item>
         <item quantity="other">%1$d ölçü</item>
     </plurals>
-    <string name="text_save_a_preset_first_0d40db">"Önce bir ön ayar kaydedin"</string>
     <string name="text_the_dac_05159b">"DAC"</string>
     <string name="text_active_945637">" · etkin"</string>
     <string name="text_navidrome_or_subsonic_4e1c18">"Navidrome veya Subsonic"</string>

@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">С ней больше нельзя будет оценить уровень звука. История останется.</string>
     <string name="audio_levels_amplifier">ЦАП и усилитель</string>
     <string name="audio_levels_origin">Источник и точность</string>
-    <string name="audio_compare_about">Послушайте один и тот же фрагмент трека с двумя пресетами на одинаковой громкости.</string>
-    <string name="audio_compare_preset">Пресет %1$s</string>
     <string name="audio_compare_no_song">Трек не выбран</string>
     <string name="audio_compare_blind_hint">X — это A или B. Нужно 16 раз угадать, что именно.</string>
     <string name="audio_compare_steps">Нажимайте A или B, чтобы переключаться во время воспроизведения.</string>

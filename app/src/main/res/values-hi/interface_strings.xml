@@ -297,7 +297,6 @@
     <string name="text_ceiling_e29db9" formatted="false">"सीलिंग"</string>
     <string name="text_ceiling_ef2e49">"सीलिंग %1$s"</string>
     <string name="text_center_a23911" formatted="false">"केंद्र"</string>
-    <string name="text_chance_probability_4f_3166a5" formatted="false">"संयोग की संभावना: %.4f"</string>
     <string name="text_change_coefficient_sign_8ad3f7" formatted="false">"गुणांक का चिह्न बदलें"</string>
     <string name="text_change_sign_d00c6c" formatted="false">"चिह्न बदलें"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"बदलाव बंद हैं। लाइब्रेरी वापस पाने के लिए बैकअप रीस्टोर करें।"</string>
@@ -349,7 +348,6 @@
     <string name="text_combo_dcae58" formatted="false">"कॉम्बो"</string>
     <string name="text_comedy_11381a" formatted="false">"कॉमेडी"</string>
     <string name="text_compact_1df39a" formatted="false">"कॉम्पैक्ट"</string>
-    <string name="text_compare_presets_b7d8ea" formatted="false">"प्रीसेट की तुलना करें"</string>
     <string name="text_compatible_maximum_932602" formatted="false">"संगत अधिकतम"</string>
     <string name="text_compilation_aad755" formatted="false">"संकलन"</string>
     <string name="text_complete_google_verification_if_the_page_stops_responding_tap_con_a561de" formatted="false">"Google सत्यापन पूरा करें। अगर पेज जवाब देना बंद कर दे, तो YouTube Music पर जारी रखें पर टैप करें।"</string>
@@ -1356,7 +1354,6 @@
     <string name="text_prepared_19d34e" formatted="false">" · तैयार"</string>
     <string name="text_preparing_and_validating_backup_d53752" formatted="false">"बैकअप तैयार और सत्यापित हो रहा है…"</string>
     <string name="text_preparing_audio_63cde6" formatted="false">"ऑडियो तैयार हो रहा है…"</string>
-    <string name="text_preparing_both_presets_04bd1f" formatted="false">"दोनों प्रीसेट तैयार हो रहे हैं…"</string>
     <string name="text_preparing_mix_83b489" formatted="false">"मिक्स तैयार हो रहा है"</string>
     <string name="text_preparing_the_comparison_timed_out_fe2312" formatted="false">"तुलना तैयार करने का समय समाप्त हो गया।"</string>
     <string name="text_preparing_update_4a0bb6" formatted="false">"अपडेट तैयार हो रहा है"</string>

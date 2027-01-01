@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">\u2067اب اس سے آواز کی سطح کا اندازہ نہیں لگایا جا سکے گا۔ آپ کی ہسٹری باقی رہے گی۔\u2069</string>
     <string name="audio_levels_amplifier">\u2067DAC اور ایمپلیفائر\u2069</string>
     <string name="audio_levels_origin">\u2067ماخذ اور درستگی\u2069</string>
-    <string name="audio_compare_about">\u2067گانے کا ایک ہی حصہ دو پری سیٹس کے ساتھ برابر آواز پر سنیں۔\u2069</string>
-    <string name="audio_compare_preset">\u2067پری سیٹ %1$s\u2069</string>
     <string name="audio_compare_no_song">\u2067کوئی گانا منتخب نہیں\u2069</string>
     <string name="audio_compare_blind_hint">\u2067X یا تو A ہے یا B۔ آپ 16 بار اندازہ لگاتے ہیں کہ کون سا۔\u2069</string>
     <string name="audio_compare_steps">\u2067موسیقی چلتے ہوئے بدلنے کے لیے A یا B کو تھپتھپائیں۔\u2069</string>

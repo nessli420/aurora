@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"Geluid vergelijken"</string>
+    <string name="abx_about" formatted="false">"Luister naar hetzelfde stuk van een nummer met twee klanken op dezelfde luidheid, bijvoorbeeld het origineel en je instellingen."</string>
+    <string name="abx_side">"Kant %1$s"</string>
+    <string name="abx_sides">"A: %1$s, B: %2$s"</string>
+    <string name="abx_original" formatted="false">"Origineel"</string>
+    <string name="abx_now" formatted="false">"Je geluid nu"</string>
+    <string name="abx_original_note" formatted="false">"Het origineel is het nummer zonder je geluidsinstellingen. De samplefrequentie wordt net zo omgezet als die van de andere kant."</string>
+    <string name="abx_now_note" formatted="false">"Je geluid nu heeft je equalizer, effecten, galm en koptelefooncorrectie."</string>
+    <string name="abx_preset_note" formatted="false">"Een opgeslagen preset speelt met je huidige galm en koptelefooncorrectie."</string>
+    <string name="abx_save_hint" formatted="false">"Sla een preset op om die ook te vergelijken."</string>
+    <string name="abx_pass_mark">"%1$s of meer van de %2$s goed telt als een verschil dat je kunt horen."</string>
+    <string name="abx_limits" formatted="false">"Tot 15 seconden, korter bij hoge samplefrequenties. De luidheid is gelijkgemaakt binnen 0,1 dB, dus alleen volume kun je hier niet vergelijken. ReplayGain, afspeelsnelheid en toonhoogte blijven weg."</string>
+    <string name="abx_converter_out" formatted="false">"Ook je instelling voor de samplefrequentie-omzetter blijft weg."</string>
+    <string name="abx_float" formatted="false">"De vergelijking speelt in drijvende komma, ook als je nummers in 16 bits spelen."</string>
+    <string name="abx_preparing" formatted="false">"Beide kanten voorbereiden…"</string>
+    <string name="abx_format">"%1$s, %2$s seconden"</string>
+    <string name="abx_same" formatted="false">"Beide kanten komen in deze vergelijking op hetzelfde uit."</string>
+    <string name="abx_heard">"Dit telt als een verschil dat je kunt horen. Met gokken kom je in ongeveer 1 van de %1$s tests zo ver."</string>
+    <string name="abx_heard_repeated">"Bij %1$s tests is de kans dat je met gokken minstens één keer zo ver komt %2$s."</string>
+    <string name="abx_miss">"Met gokken haal je deze score of beter in %1$s van de tests. Dat bewijst niet dat er geen verschil is."</string>
+    <string name="abx_repeated">"Je hebt deze test %1$s keer gedaan. Hoe vaker je hem herhaalt, hoe eerder geluk hem haalt."</string>
+    <string name="abx_runs">"Tests van dit paar in deze sessie: %1$s"</string>
+    <string name="abx_bypassed_note" formatted="false">"Op de gebruikte uitvoer speelt dit nummer zonder je geluidsinstellingen. Je hoort hier wat ze op andere uitvoer doen."</string>
+    <string name="abx_problem_short" formatted="false">"Dit stuk is te kort. Kies een eerder begin of een langer nummer."</string>
+    <string name="abx_problem_format" formatted="false">"Dit bestand kan niet worden vergeleken. Het heeft een of twee kanalen en een ondersteunde samplefrequentie nodig."</string>
+    <string name="abx_problem_silent" formatted="false">"Dit stuk is stil met minstens een van de twee klanken. Kies een ander stuk."</string>
+    <string name="abx_problem_level" formatted="false">"De twee klanken konden niet even luid worden gemaakt."</string>
+    <string name="abx_problem_impulse" formatted="false">"Een impulsrespons van een kant ontbreekt of is niet te lezen."</string>
+    <string name="abx_problem_settings" formatted="false">"De geluidsinstellingen van een kant werken niet met dit nummer."</string>
+    <string name="abx_problem_system" formatted="false">"De systeemequalizer staat aan voor een kant, en Aurora kan die niet in een vergelijking meenemen."</string>
+    <string name="abx_problem_bypassed" formatted="false">"Op de gebruikte uitvoer speelt dit nummer zonder je geluidsinstellingen, dus er is geen eigen geluid om te vergelijken. Kies in plaats daarvan een opgeslagen preset of een andere uitvoer."</string>
+    <string name="abx_problem_same" formatted="false">"Beide kanten komen in deze vergelijking op hetzelfde uit, dus er valt niets te raden. Volume, ReplayGain, afspeelsnelheid en toonhoogte tellen hier niet mee, en een andere samplefrequentie-omzetter niet altijd. Kies een andere klank of een ander stuk."</string>
+    <string name="abx_problem_output" formatted="false">"De uitvoer kon de vergelijking niet afspelen."</string>
+    <string name="abx_problem_focus" formatted="false">"Een andere app nam het geluid over. De vergelijking is gestopt."</string>
+</resources>

@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">Nie będzie już można szacować z nią poziomu dźwięku. Historia pozostanie.</string>
     <string name="audio_levels_amplifier">DAC i wzmacniacz</string>
     <string name="audio_levels_origin">Źródło i dokładność</string>
-    <string name="audio_compare_about">Posłuchaj tego samego fragmentu utworu z dwoma presetami przy tej samej głośności.</string>
-    <string name="audio_compare_preset">Preset %1$s</string>
     <string name="audio_compare_no_song">Nie wybrano utworu</string>
     <string name="audio_compare_blind_hint">X to A albo B. Zgadujesz 16 razy, które z nich.</string>
     <string name="audio_compare_steps">Dotknij A lub B, aby przełączać podczas odtwarzania.</string>

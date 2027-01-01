@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">このキャリブレーションでは音量を推定できなくなります。履歴は残ります。</string>
     <string name="audio_levels_amplifier">DAC とアンプ</string>
     <string name="audio_levels_origin">ソースと精度</string>
-    <string name="audio_compare_about">曲の同じ部分を、2 つのプリセットで音の大きさをそろえて聴き比べます。</string>
-    <string name="audio_compare_preset">プリセット %1$s</string>
     <string name="audio_compare_no_song">曲が選ばれていません</string>
     <string name="audio_compare_blind_hint">X は A か B のどちらかです。どちらかを 16 回当てます。</string>
     <string name="audio_compare_steps">再生中に A か B をタップして切り替えます。</string>

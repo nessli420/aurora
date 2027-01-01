@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"音を比較"</string>
+    <string name="abx_about" formatted="false">"曲の同じ部分を、オリジナルと現在の設定など 2 つの音で、ラウドネスをそろえて聴き比べます。"</string>
+    <string name="abx_side">"%1$s 側"</string>
+    <string name="abx_sides">"A: %1$s、B: %2$s"</string>
+    <string name="abx_original" formatted="false">"オリジナル"</string>
+    <string name="abx_now" formatted="false">"現在の音"</string>
+    <string name="abx_original_note" formatted="false">"オリジナルは、音の設定を何も加えていない曲です。サンプルレートはもう一方と同じように変換します。"</string>
+    <string name="abx_now_note" formatted="false">"現在の音には、イコライザー、エフェクト、リバーブ、ヘッドホン補正が含まれます。"</string>
+    <string name="abx_preset_note" formatted="false">"保存したプリセットは、現在のリバーブとヘッドホン補正を加えて再生します。"</string>
+    <string name="abx_save_hint" formatted="false">"プリセットを保存すると、それも比較できます。"</string>
+    <string name="abx_pass_mark">"%2$s 問中 %1$s 問以上正解なら、聴き分けられる違いとみなします。"</string>
+    <string name="abx_limits" formatted="false">"最長 15 秒、高いサンプルレートでは短くなります。ラウドネスを 0.1 dB 以内にそろえるため、音量だけの比較はできません。ReplayGain、再生速度、ピッチは適用しません。"</string>
+    <string name="abx_converter_out" formatted="false">"サンプルレート変換の設定も適用しません。"</string>
+    <string name="abx_float" formatted="false">"曲を 16 ビットで再生している場合でも、比較は浮動小数点で再生します。"</string>
+    <string name="abx_preparing" formatted="false">"両方の音を準備中…"</string>
+    <string name="abx_format">"%1$s、%2$s 秒"</string>
+    <string name="abx_same" formatted="false">"この比較では両方とも同じ結果になります。"</string>
+    <string name="abx_heard">"聴き分けられる違いとみなします。当てずっぽうでここまで届くのは、約 %1$s 回に 1 回のテストです。"</string>
+    <string name="abx_heard_repeated">"%1$s 回のテストで、当てずっぽうで少なくとも 1 回ここまで届く確率は %2$s です。"</string>
+    <string name="abx_miss">"当てずっぽうでも %1$s のテストでこれ以上の結果になります。違いがないという証明にはなりません。"</string>
+    <string name="abx_repeated">"このテストは %1$s 回目です。繰り返すほど、偶然に合格しやすくなります。"</string>
+    <string name="abx_runs">"このセッションでのこの組み合わせのテスト: %1$s 回"</string>
+    <string name="abx_bypassed_note" formatted="false">"使用中の出力では、この曲は音の設定なしで再生されます。ここでは、ほかの出力での効果が聴こえます。"</string>
+    <string name="abx_problem_short" formatted="false">"この部分は短すぎます。もっと前から始めるか、長い曲を選んでください。"</string>
+    <string name="abx_problem_format" formatted="false">"このファイルは比較できません。1 または 2 チャンネルで、対応しているサンプルレートが必要です。"</string>
+    <string name="abx_problem_silent" formatted="false">"少なくとも一方の音で、この部分が無音です。別の部分を選んでください。"</string>
+    <string name="abx_problem_level" formatted="false">"2 つの音のラウドネスをそろえられませんでした。"</string>
+    <string name="abx_problem_impulse" formatted="false">"一方のインパルス応答がないか、読み込めません。"</string>
+    <string name="abx_problem_settings" formatted="false">"一方の音の設定は、この曲では使えません。"</string>
+    <string name="abx_problem_system" formatted="false">"一方でシステムのイコライザーがオンになっています。Aurora はそれを比較に含められません。"</string>
+    <string name="abx_problem_bypassed" formatted="false">"使用中の出力では、この曲は音の設定なしで再生されるため、比較できる現在の音がありません。代わりに保存したプリセットか、別の出力を選んでください。"</string>
+    <string name="abx_problem_same" formatted="false">"この比較では両方とも同じ結果になるため、当てるものがありません。音量、ReplayGain、再生速度、ピッチはここでは対象外で、サンプルレート変換の違いも対象にならないことがあります。別の音か別の部分を選んでください。"</string>
+    <string name="abx_problem_output" formatted="false">"この出力では比較を再生できませんでした。"</string>
+    <string name="abx_problem_focus" formatted="false">"別のアプリが音声を使い始めたため、比較を停止しました。"</string>
+</resources>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comparison_selection_hint" formatted="false">"Hasta 15 segundos, con la sonoridad igualada a 0,1 dB. Menos con frecuencias de muestreo altas. La corrección de auriculares suena en ambos."</string>
     <string name="comparison_match_loudness" formatted="false">"Igualación: sonoridad con puerta (ITU-R BS.1770) sobre la misma selección, a 0,1 dB"</string>
     <string name="comparison_match_rms" formatted="false">"Igualación: RMS estéreo sobre la misma selección, a 0,1 dB, porque es demasiado baja para medir la sonoridad"</string>
     <string name="comparison_levels_loudness">"Sonoridad tras la igualación: A %1$s LUFS, B %2$s LUFS, diferencia %3$s dB"</string>

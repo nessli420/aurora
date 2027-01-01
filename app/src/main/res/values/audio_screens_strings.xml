@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">The sound level can no longer be estimated with it. Your history stays.</string>
     <string name="audio_levels_amplifier">DAC and amplifier</string>
     <string name="audio_levels_origin">Source and accuracy</string>
-    <string name="audio_compare_about">Listen to the same part of a song with two presets at the same loudness.</string>
-    <string name="audio_compare_preset">Preset %1$s</string>
     <string name="audio_compare_no_song">No song chosen</string>
     <string name="audio_compare_blind_hint">X is either A or B. You guess which one, 16 times.</string>
     <string name="audio_compare_steps">Tap A or B to switch while the music plays.</string>

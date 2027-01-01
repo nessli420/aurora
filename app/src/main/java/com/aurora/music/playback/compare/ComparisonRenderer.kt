@@ -6,101 +6,31 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
-import androidx.annotation.OptIn
-import androidx.media3.common.util.UnstableApi
-import com.aurora.music.data.DspMode
-import com.aurora.music.data.HeadphoneCorrection
 import com.aurora.music.data.LosslessFile
-import com.aurora.music.data.ProcessingPreset
-import com.aurora.music.data.ProcessingRack
-import com.aurora.music.data.ProcessingPresetAssets
-import com.aurora.music.data.ProcessingPresetBundle
-import com.aurora.music.data.requiresImpulseResponse
-import com.aurora.music.playback.ImpulseResponse
-import com.aurora.music.playback.engine.AudioBlock
-import com.aurora.music.playback.engine.AudioStreamFormat
-import com.aurora.music.playback.engine.ChannelLayout
-import com.aurora.music.playback.engine.ProductionSerialRack
 import com.aurora.music.playback.lossless.LosslessReader
 import com.aurora.music.playback.lossless.pcmEncoding
+import com.aurora.music.playback.measure.ListeningVolume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-data class ComparisonSource(val rate: Int, val samples: DoubleArray, val warmupFrames: Int, val encoding: Int)
-
 object ComparisonRenderer {
-    private const val MAX_SOURCE_FRAMES = 1_000_000
-    suspend fun prepare(context: Context, uri: Uri, startSeconds: Int,
-        presetA: ProcessingPreset, presetB: ProcessingPreset, relativeVolume: Double = 1.0,
-        // what the output keeps in front of either preset
-        correction: HeadphoneCorrection? = null, fullScaleDb: Double = Double.NaN, volumeFraction: Double = Double.NaN): ComparisonAudio = withContext(Dispatchers.Default) {
-        require(startSeconds in 0..86_400) { "Invalid selection start." }
-        val source = withContext(Dispatchers.IO) { decode(context, uri, startSeconds) }
-        currentCoroutineContext().ensureActive()
-        val first = render(source, presetA, relativeVolume, correction, fullScaleDb, volumeFraction)
-        currentCoroutineContext().ensureActive()
-        val second = render(source, presetB, relativeVolume, correction, fullScaleDb, volumeFraction)
-        ComparisonMatching.match(source.rate, first.first, second.first, first.second, second.second, source.warmupFrames)
+    private const val DECODING = .1f
+    private val RATES = 8_000..192_000
+
+    suspend fun prepare(context: Context, uri: Uri, startSeconds: Int, sides: ComparisonSides,
+        volume: ListeningVolume = ListeningVolume(), onProgress: (Float) -> Unit = {}): ComparisonAudio {
+        val source = withContext(Dispatchers.IO) { decode(context, uri, startSeconds) { onProgress(it * DECODING) } }
+        return ComparisonRender.prepare(source, source.rate, sides.a, sides.b, volume) { onProgress(DECODING + it * (1 - DECODING)) }
     }
 
-    @OptIn(UnstableApi::class)
-    suspend fun render(source: ComparisonSource, preset: ProcessingPreset, relativeVolume: Double = 1.0,
-        correction: HeadphoneCorrection? = null, fullScaleDb: Double = Double.NaN, volumeFraction: Double = Double.NaN): Pair<DoubleArray, Int> {
-        require(preset.rack.enabled || preset.audio.dspMode != DspMode.SYSTEM) {
-            "Save a processing rack or software DSP preset for comparison."
-        }
-        val rack = if (preset.rack.enabled) preset.rack else ProcessingRack.legacy(preset.audio, preset.playback.monoAudio).copy(enabled = true)
-        val impulse = if (preset.requiresImpulseResponse()) {
-            require(preset.audio.dspConvIrPath.isNotBlank()) { "A preset impulse response is missing." }
-            val file = File(preset.audio.dspConvIrPath)
-            require(ProcessingPresetBundle.sha256(file) == preset.irSha256) { "A preset impulse response has changed." }
-            ImpulseResponse.loadWavResult(file).getOrThrow()
-        } else null
-        ProcessingPresetAssets.validateFiles(preset.rackImpulseAssets)
-        val impulses = preset.rackImpulseAssets.associate { entry ->
-            entry.id to ImpulseResponse.loadWavResult(File(entry.prepared?.path ?: entry.sourcePath)).getOrThrow()
-        }
-        val graph = ProductionSerialRack.compile(rack, source.rate, impulse, impulses, relativeVolume, correction, fullScaleDb, volumeFraction)
-        require(graph.convolutionUnavailableReason == null) { "A preset impulse response is unavailable." }
-        val block = AudioBlock(AudioStreamFormat(source.rate, ChannelLayout.STEREO), ProductionSerialRack.INPUT_FRAMES)
-        val result = DoubleArray(source.samples.size + graph.tailFrames * 2 + graph.latencyFrames * 2 + 4096)
-        var written = 0
-        fun drain(): Boolean {
-            var progress = false
-            while (true) {
-                val output = graph.getOutput() ?: break
-                require(written + output.sampleCount <= result.size) { "Preset tail exceeds the comparison limit." }
-                output.samples.copyInto(result, written, 0, output.sampleCount)
-                written += output.sampleCount
-                progress = true
-            }
-            return progress
-        }
-        var frame = 0
-        while (frame * 2 < source.samples.size) {
-            currentCoroutineContext().ensureActive()
-            val count = minOf(block.capacityFrames, source.samples.size / 2 - frame)
-            block.begin(count, frame * 1_000_000L / source.rate, frame.toLong())
-            source.samples.copyInto(block.samples, 0, frame * 2, (frame + count) * 2)
-            while (!graph.queueInput(block)) check(drain()) { "Comparison processing stalled." }
-            frame += count
-            drain()
-        }
-        graph.queueEndOfStream()
-        while (!graph.isEnded) {
-            currentCoroutineContext().ensureActive()
-            check(drain() || graph.isEnded) { "Comparison tail did not drain." }
-        }
-        return result.copyOf(minOf(written, source.samples.size + graph.latencyFrames * 2)) to graph.latencyFrames
-    }
+    private fun need(met: Boolean, problem: ComparisonProblem) { if (!met) throw ComparisonException(problem) }
 
-    suspend fun decode(context: Context, uri: Uri, startSeconds: Int): ComparisonSource {
-        runCatching { LosslessFile.open(context, uri.toString()) }.getOrNull()?.use { return selection(it.reader, startSeconds) }
+    suspend fun decode(context: Context, uri: Uri, startSeconds: Int, onProgress: (Float) -> Unit = {}): ComparisonSource {
+        runCatching { LosslessFile.open(context, uri.toString()) }.getOrNull()?.use { return selection(it.reader, startSeconds, onProgress) }
         val extractor = MediaExtractor()
         var decoder: MediaCodec? = null
         try {
@@ -112,21 +42,23 @@ object ComparisonRenderer {
             val input = extractor.getTrackFormat(track)
             val mime = requireNotNull(input.getString(MediaFormat.KEY_MIME))
             val requestedStartUs = startSeconds * 1_000_000L
-            val decodeStartUs = maxOf(0L, requestedStartUs - 2_000_000L)
+            val warmupSeconds = minOf(startSeconds, ComparisonLength.WARMUP_SECONDS)
+            val decodeStartUs = requestedStartUs - warmupSeconds * 1_000_000L
             extractor.seekTo(decodeStartUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             var rate = input.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var channels = input.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             var encoding = if (input.containsKey(MediaFormat.KEY_PCM_ENCODING)) input.getInteger(MediaFormat.KEY_PCM_ENCODING)
                 else AudioFormat.ENCODING_PCM_16BIT
-            require(rate in 8_000..192_000 && channels in 1..2) { "Comparison supports mono or stereo audio up to 192 kHz." }
-            var data = DoubleArray(minOf(rate * 20, MAX_SOURCE_FRAMES) * 2)
+            need(rate in RATES && channels in 1..2, ComparisonProblem.SOURCE_FORMAT)
+            var wanted = ComparisonLength.frames(rate, rate, warmupSeconds)
+            var data = DoubleArray(wanted * 2)
             var count = 0
             var firstUs = Long.MIN_VALUE
             var lastProgress = System.nanoTime()
-            var untilUs = minOf(requestedStartUs + 15_000_000L, decodeStartUs + MAX_SOURCE_FRAMES * 1_000_000L / rate)
+            var untilUs = decodeStartUs + wanted * 1_000_000L / rate
             fun accept(buffer: ByteBuffer, timeUs: Long) {
                 val bytes = bytesPerSample(encoding)
-                require(bytes > 0 && buffer.remaining() % (bytes * channels) == 0) { "Unsupported decoded PCM format." }
+                need(bytes > 0 && buffer.remaining() % (bytes * channels) == 0, ComparisonProblem.SOURCE_FORMAT)
                 buffer.order(ByteOrder.LITTLE_ENDIAN)
                 val frames = buffer.remaining() / (bytes * channels)
                 for (frame in 0 until frames) {
@@ -135,10 +67,12 @@ object ComparisonRenderer {
                     val right = if (channels == 2) sample(buffer, encoding) else left
                     if (sampleUs < decodeStartUs || sampleUs >= untilUs) continue
                     if (firstUs == Long.MIN_VALUE) firstUs = sampleUs
-                    require(count + 2 <= data.size) { "Audio timestamps exceed the selection limit." }
-                    require(left.isFinite() && right.isFinite()) { "The source contains invalid audio samples." }
+                    // a rounded timestamp can give one frame more
+                    if (count == data.size) continue
+                    need(left.isFinite() && right.isFinite(), ComparisonProblem.SOURCE)
                     data[count++] = left; data[count++] = right
                 }
+                onProgress(count.toFloat() / data.size)
             }
             if (mime == "audio/raw") {
                 val packet = ByteBuffer.allocateDirect(2 * 1024 * 1024)
@@ -160,7 +94,7 @@ object ComparisonRenderer {
                 var inputEnded = false; var outputEnded = false
                 while (!outputEnded) {
                     currentCoroutineContext().ensureActive()
-                    require(System.nanoTime() - lastProgress < 15_000_000_000L) { "Audio decoding timed out." }
+                    need(System.nanoTime() - lastProgress < 15_000_000_000L, ComparisonProblem.SLOW)
                     if (!inputEnded) {
                         val index = codec.dequeueInputBuffer(10_000)
                         if (index >= 0) {
@@ -179,15 +113,16 @@ object ComparisonRenderer {
                     }
                     when (val index = codec.dequeueOutputBuffer(info, 10_000)) {
                         MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                            require(count == 0) { "The source changes format during the selection." }
+                            need(count == 0, ComparisonProblem.SOURCE_FORMAT)
                             val output = codec.outputFormat
                             rate = output.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                             channels = output.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                             encoding = if (output.containsKey(MediaFormat.KEY_PCM_ENCODING)) output.getInteger(MediaFormat.KEY_PCM_ENCODING)
                                 else AudioFormat.ENCODING_PCM_16BIT
-                            require(rate in 8_000..192_000 && channels in 1..2) { "Unsupported comparison format." }
-                            data = DoubleArray(minOf(rate * 20, MAX_SOURCE_FRAMES) * 2)
-                            untilUs = minOf(requestedStartUs + 15_000_000L, decodeStartUs + MAX_SOURCE_FRAMES * 1_000_000L / rate)
+                            need(rate in RATES && channels in 1..2, ComparisonProblem.SOURCE_FORMAT)
+                            wanted = ComparisonLength.frames(rate, rate, warmupSeconds)
+                            data = DoubleArray(wanted * 2)
+                            untilUs = decodeStartUs + wanted * 1_000_000L / rate
                         }
                         in 0..Int.MAX_VALUE -> {
                             val buffer = requireNotNull(codec.getOutputBuffer(index))
@@ -200,22 +135,24 @@ object ComparisonRenderer {
                     }
                 }
             }
-            require(count >= rate * 2) { "The selection needs at least one second of audio." }
+            need(count > 0, ComparisonProblem.SHORT)
             val warmup = (((requestedStartUs - firstUs).coerceAtLeast(0) * rate + 500_000) / 1_000_000).toInt()
-            return ComparisonSource(rate, data.copyOf(count), warmup, encoding)
+            need(count / 2 - warmup >= rate, ComparisonProblem.SHORT)
+            return ComparisonSource(rate, if (count == data.size) data else data.copyOf(count), warmup)
         } finally {
             decoder?.let { runCatching { it.stop() }; it.release() }
             extractor.release()
         }
     }
 
-    private suspend fun selection(reader: LosslessReader, startSeconds: Int): ComparisonSource {
+    private suspend fun selection(reader: LosslessReader, startSeconds: Int, onProgress: (Float) -> Unit): ComparisonSource {
         val info = reader.info
-        require(info.sampleRate in 8_000..192_000 && info.channels in 1..2) { "Comparison supports mono or stereo audio up to 192 kHz." }
+        need(info.sampleRate in RATES && info.channels in 1..2, ComparisonProblem.SOURCE_FORMAT)
+        val warmupSeconds = minOf(startSeconds, ComparisonLength.WARMUP_SECONDS)
         val requested = info.frameAt(startSeconds * 1_000_000L)
-        reader.seek(requested - 2L * info.sampleRate)
+        reader.seek(requested - warmupSeconds.toLong() * info.sampleRate)
         val first = reader.frame
-        val data = DoubleArray(minOf(requested + 15L * info.sampleRate - first, info.frames - first, MAX_SOURCE_FRAMES.toLong()).coerceAtLeast(0).toInt() * 2)
+        val data = DoubleArray(minOf(ComparisonLength.frames(info.sampleRate, info.sampleRate, warmupSeconds).toLong(), info.frames - first).coerceAtLeast(0).toInt() * 2)
         val bytes = ByteArray(4096 * info.frameBytes)
         var count = 0
         while (count < data.size) {
@@ -226,12 +163,14 @@ object ComparisonRenderer {
             while (buffer.hasRemaining() && count < data.size) {
                 val left = sample(buffer, info.pcmEncoding)
                 val right = if (info.channels == 2) sample(buffer, info.pcmEncoding) else left
-                require(left.isFinite() && right.isFinite()) { "The source contains invalid audio samples." }
+                need(left.isFinite() && right.isFinite(), ComparisonProblem.SOURCE)
                 data[count++] = left; data[count++] = right
             }
+            onProgress(count.toFloat() / data.size)
         }
-        require(count >= info.sampleRate * 2) { "The selection needs at least one second of audio." }
-        return ComparisonSource(info.sampleRate, data.copyOf(count), (requested - first).toInt(), info.pcmEncoding)
+        val warmup = (requested - first).coerceAtLeast(0).toInt()
+        need(count / 2 - warmup >= info.sampleRate, ComparisonProblem.SHORT)
+        return ComparisonSource(info.sampleRate, if (count == data.size) data else data.copyOf(count), warmup)
     }
 
     private fun bytesPerSample(encoding: Int): Int = when (encoding) {

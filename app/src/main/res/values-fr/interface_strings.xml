@@ -297,7 +297,6 @@
     <string name="text_ceiling_e29db9" formatted="false">"Plafond"</string>
     <string name="text_ceiling_ef2e49">"Plafond %1$s"</string>
     <string name="text_center_a23911" formatted="false">"Centre"</string>
-    <string name="text_chance_probability_4f_3166a5" formatted="false">"Probabilité due au hasard : %.4f"</string>
     <string name="text_change_coefficient_sign_8ad3f7" formatted="false">"Changer le signe du coefficient"</string>
     <string name="text_change_sign_d00c6c" formatted="false">"Changer le signe"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"Les modifications sont désactivées. Restaurez une sauvegarde pour récupérer la bibliothèque."</string>
@@ -349,7 +348,6 @@
     <string name="text_combo_dcae58" formatted="false">"Combiné"</string>
     <string name="text_comedy_11381a" formatted="false">"Humour"</string>
     <string name="text_compact_1df39a" formatted="false">"Compact"</string>
-    <string name="text_compare_presets_b7d8ea" formatted="false">"Comparer les préréglages"</string>
     <string name="text_compatible_maximum_932602" formatted="false">"Maximum compatible"</string>
     <string name="text_compilation_aad755" formatted="false">"Compilation"</string>
     <string name="text_complete_google_verification_if_the_page_stops_responding_tap_con_a561de" formatted="false">"Terminez la vérification Google. Si la page ne répond plus, touchez Continuer vers YouTube Music."</string>
@@ -1356,7 +1354,6 @@
     <string name="text_prepared_19d34e" formatted="false">" · Préparé"</string>
     <string name="text_preparing_and_validating_backup_d53752" formatted="false">"Préparation et validation de la sauvegarde…"</string>
     <string name="text_preparing_audio_63cde6" formatted="false">"Préparation de l\'audio…"</string>
-    <string name="text_preparing_both_presets_04bd1f" formatted="false">"Préparation des deux préréglages…"</string>
     <string name="text_preparing_mix_83b489" formatted="false">"Préparation du mix"</string>
     <string name="text_preparing_the_comparison_timed_out_fe2312" formatted="false">"La préparation de la comparaison a expiré."</string>
     <string name="text_preparing_update_4a0bb6" formatted="false">"Préparation de la mise à jour"</string>

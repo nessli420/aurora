@@ -81,7 +81,6 @@
         <item quantity="one">막대 %1$d개</item>
         <item quantity="other">막대 %1$d개</item>
     </plurals>
-    <string name="text_save_a_preset_first_0d40db">"먼저 프리셋을 저장하세요"</string>
     <string name="text_the_dac_05159b">"DAC"</string>
     <string name="text_active_945637">" · 활성"</string>
     <string name="text_navidrome_or_subsonic_4e1c18">"Navidrome 또는 Subsonic"</string>

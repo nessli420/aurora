@@ -61,6 +61,8 @@ class PrecisionBlockProcessor {
     private var measuredNow: Pair<ImpulseResponse, Int>? = null
     val reverbActive: Boolean get() = reverb.active
     val measuredRoomLoaded: Boolean get() = reverb.measured != null
+    /** the modelled room plays until the wanted one is ready. */
+    val measuredRoomPreparing: Boolean get() = synchronized(roomLock) { measuredFor != null && measuredFor != measuredNow && measuredRoomFailure == null }
     /** why the wanted room is not the one that plays. */
     @Volatile var measuredRoomFailure: String? = null
         private set
@@ -100,7 +102,8 @@ class PrecisionBlockProcessor {
         if (measuredFor.isWanted()) return
         val wanted = impulse to rate
         measuredFor = wanted
-        if (measuredNow.isWanted()) { measuredRoomFailure = null; return }
+        measuredRoomFailure = null
+        if (measuredNow.isWanted()) return
         PREPARATION.execute {
             val prepared = runCatching { com.aurora.music.playback.engine.MeasuredRoom.prepare(impulse, rate) }
             synchronized(roomLock) {

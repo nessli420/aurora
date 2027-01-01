@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">अब इससे साउंड लेवल का अनुमान नहीं लगेगा। आपका इतिहास बना रहेगा।</string>
     <string name="audio_levels_amplifier">DAC और एम्पलीफ़ायर</string>
     <string name="audio_levels_origin">स्रोत और सटीकता</string>
-    <string name="audio_compare_about">गाने का एक ही हिस्सा दो प्रीसेट के साथ बराबर आवाज़ पर सुनें।</string>
-    <string name="audio_compare_preset">प्रीसेट %1$s</string>
     <string name="audio_compare_no_song">कोई गाना नहीं चुना गया</string>
     <string name="audio_compare_blind_hint">X या तो A है या B। आप 16 बार अंदाज़ा लगाते हैं कि कौन सा।</string>
     <string name="audio_compare_steps">संगीत चलते समय बदलने के लिए A या B पर टैप करें।</string>

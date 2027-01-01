@@ -1,8 +1,5 @@
 package com.aurora.music.viewmodel
 
-import com.aurora.music.localization.appString
-import com.aurora.music.R
-
 import android.app.Application
 import android.content.ComponentName
 import android.media.AudioManager
@@ -15,31 +12,25 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.aurora.music.AuroraApplication
-import com.aurora.music.data.HeadphoneCorrection
-import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.playback.PlaybackService
 import com.aurora.music.playback.compare.*
+import com.aurora.music.playback.measure.ListeningVolume
+import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-
-data class ComparisonUiState(val preparing: Boolean = false, val active: Boolean = false,
-    val blind: Boolean = false, val selection: ComparisonSelection = ComparisonSelection.A,
-    val answered: Int = 0, val planned: Int = 16, val result: AbxResult? = null,
-    val levels: ComparisonLevels? = null, val rate: Int = 0, val selectionFrames: Int = 0, val error: String? = null)
 
 class ComparisonViewModel internal constructor(app: Application,
-    private val prepareAudio: suspend (Application, Uri, Int, ProcessingPreset, ProcessingPreset, Double, HeadphoneCorrection?, Double, Double) -> ComparisonAudio,
+    private val prepareAudio: suspend (Application, Uri, Int, ComparisonSides, ListeningVolume, (Float) -> Unit) -> ComparisonAudio,
 ) : AndroidViewModel(app) {
-    constructor(app: Application) : this(app, ComparisonRenderer::prepare)
+    constructor(app: Application) : this(app, { context, uri, start, sides, volume, progress -> ComparisonRenderer.prepare(context, uri, start, sides, volume, progress) })
     private val container = (app as AuroraApplication).container
     private val store = container.settingsStore
     private val manager = app.getSystemService(AudioManager::class.java)
@@ -60,29 +51,31 @@ class ComparisonViewModel internal constructor(app: Application,
     private var cleared = false
     private var controllerReleased = false
     private var measuredLevels: ComparisonLevels? = null
+    private val runs = container.comparisonRuns
+    private var pair: Any? = null
 
     init {
         controllerFuture.addListener({ runCatching { controller = controllerFuture.get() } }, ContextCompat.getMainExecutor(app))
     }
 
-    fun start(uri: Uri, startSeconds: Int, a: ProcessingPreset, b: ProcessingPreset, blind: Boolean) {
+    fun start(uri: Uri, startSeconds: Int, a: ComparisonChoice, b: ComparisonChoice, blind: Boolean) {
         if (mutable.value.active || mutable.value.preparing || closing || cleared) return
         val session = ++generation
         trial = null
         measuredLevels = null
-        mutable.value = ComparisonUiState(preparing = true, blind = blind)
+        mutable.value = ComparisonUiState(preparing = true, blind = blind, a = a, b = b)
         task = viewModelScope.launch {
             try {
-                val player = controller ?: error(appString(R.string.text_the_player_is_still_connecting_e52aa9))
+                val player = controller ?: throw ComparisonException(ComparisonProblem.CONNECTING)
                 val route = store.processingRoutes.current.route
-                require(route.kind == ProcessingRouteKind.ANDROID || route.kind == ProcessingRouteKind.IDLE) {
-                    appString(R.string.text_use_android_audio_output_for_comparison_9b13e7)
-                }
+                if (route.kind != ProcessingRouteKind.ANDROID && route.kind != ProcessingRouteKind.IDLE) throw ComparisonException(ComparisonProblem.OTHER_OUTPUT)
                 val expectedDeviceId = route.androidDeviceId
                 val preferredDeviceId = container.preferredAudioDeviceId.value
-                require(route.kind != ProcessingRouteKind.ANDROID || expectedDeviceId != null) { appString(R.string.text_wait_for_the_playback_output_to_be_confirmed_b517cb) }
-                require(!store.presetRuleContext.current.frozen) { appString(R.string.text_another_comparison_is_active_48df0f) }
+                if (route.kind == ProcessingRouteKind.ANDROID && expectedDeviceId == null) throw ComparisonException(ComparisonProblem.UNCONFIRMED_OUTPUT)
+                if (store.presetRuleContext.current.frozen) throw ComparisonException(ComparisonProblem.BUSY)
                 store.presetRuleContext.setFrozen(true); frozen = true
+                // read before the player pauses, what it plays with is not known any more then
+                val sides = store.comparisonSides(a, b, container.signalPath.value, systemEffects = true)
                 originalId = player.currentMediaItem?.mediaId
                 restorePlaying = player.playWhenReady
                 player.pause()
@@ -95,16 +88,21 @@ class ComparisonViewModel internal constructor(app: Application,
                     if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) != volume || player.currentMediaItem?.mediaId != originalId ||
                         player.playWhenReady || container.preferredAudioDeviceId.value != preferredDeviceId) {
                         restorePlaying = false
-                        error(appString(R.string.text_playback_output_or_volume_changed_prepare_the_comparison_again_f65441))
+                        throw ComparisonException(ComparisonProblem.CHANGED)
                     }
                 }
-                val audio = withTimeoutOrNull(120_000) {
+                val listening = ListeningVolume(relativeVolume, volume.toDouble() / maximum.coerceAtLeast(1), fullScaleDb)
+                val audio = whileItMoves { moved ->
                     val source = withContext(Dispatchers.IO) { Uri.parse(container.serverMedia.signed(uri.toString())) }
-                    prepareAudio(getApplication(), source, startSeconds, a, b, relativeVolume,
-                        store.pinnedCorrection.first().playing, fullScaleDb, volume.toDouble() / maximum.coerceAtLeast(1))
-                } ?: error(appString(R.string.text_preparing_the_comparison_timed_out_fe2312))
+                    prepareAudio(getApplication(), source, startSeconds, sides, listening) { progress ->
+                        moved()
+                        mutable.update { if (generation == session && it.preparing) it.copy(progress = progress) else it }
+                    }
+                }
                 checkContext()
+                if (blind && audio.same) throw ComparisonException(ComparisonProblem.SAME)
                 measuredLevels = audio.levels
+                pair = runs.pair(sides, uri.toString(), startSeconds)
                 val output = ComparisonPlayback(getApplication(), audio, expectedDeviceId,
                     preferredDeviceId) { reason -> viewModelScope.launch {
                     if (generation == session) stop(reason)
@@ -115,25 +113,26 @@ class ComparisonViewModel internal constructor(app: Application,
                 checkContext()
                 trial = if (blind) AbxTrial() else null
                 mutable.value = ComparisonUiState(active = true, blind = blind, levels = if (blind) null else audio.levels,
-                    rate = audio.rate, selectionFrames = audio.frames)
+                    rate = audio.rate, selectionFrames = audio.frames, a = a, b = b, same = audio.same, bypassed = sides.bypassed)
                 while (mutable.value.active) {
                     delay(250)
                     if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) != volume) {
-                        stop(appString(R.string.text_volume_changed_the_comparison_stopped_09aa40)); break
+                        stop(ComparisonProblem.VOLUME_CHANGED); break
                     }
                     if (container.preferredAudioDeviceId.value != preferredDeviceId) {
-                        stop(appString(R.string.text_the_selected_output_changed_the_comparison_stopped_602724)); break
+                        stop(ComparisonProblem.OUTPUT_CHANGED); break
                     }
                     if (player.currentMediaItem?.mediaId != originalId || player.playWhenReady) {
                         restorePlaying = false
-                        stop(appString(R.string.text_playback_changed_the_comparison_stopped_2af425)); break
+                        stop(ComparisonProblem.PLAYBACK_CHANGED); break
                     }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                if (failure !is ComparisonException || failure.cause != null) AppLog.w("AuroraComparison", "A comparison could not be prepared", failure)
                 if (generation == session) mutable.value = mutable.value.copy(preparing = false, active = false,
-                    error = failure.message?.takeUnless { it.contains("://") } ?: appString(R.string.text_could_not_prepare_this_audio_selection_814b67))
+                    problem = (failure as? ComparisonException)?.problem ?: ComparisonProblem.SOURCE)
             } finally {
                 if (generation == session) {
                     releaseOutput()
@@ -160,7 +159,8 @@ class ComparisonViewModel internal constructor(app: Application,
         if (current.complete) {
             generation++
             task?.cancel(); task = null
-            mutable.value = mutable.value.copy(active = false, answered = current.answered, result = current.result(), levels = measuredLevels)
+            mutable.value = mutable.value.copy(active = false, answered = current.answered, result = current.result(), levels = measuredLevels,
+                runs = pair?.let(runs::finish) ?: 0)
             releaseOutput()
         } else {
             mutable.value = mutable.value.copy(answered = current.answered)
@@ -168,11 +168,11 @@ class ComparisonViewModel internal constructor(app: Application,
         }
     }
 
-    fun stop(reason: String? = null) {
+    fun stop(reason: ComparisonProblem? = null) {
         generation++
         if (reason != null) restorePlaying = false
         trial?.takeIf { it.active }?.interrupt()
-        mutable.value = mutable.value.copy(active = false, preparing = false, error = reason,
+        mutable.value = mutable.value.copy(active = false, preparing = false, problem = reason,
             result = trial?.takeIf { !it.active }?.result(), levels = measuredLevels)
         task?.cancel(); task = null
         releaseOutput()
@@ -184,7 +184,7 @@ class ComparisonViewModel internal constructor(app: Application,
         playback = null
         val unfreeze = frozen
         frozen = false
-        val resume = restorePlaying && output?.invalidationReason == null
+        val resume = restorePlaying && output?.invalidation == null
         val mediaId = originalId
         restorePlaying = false
         fun complete() {

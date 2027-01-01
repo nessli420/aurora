@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comparison_selection_hint" formatted="false">"Hingga 15 detik, kenyaringan disamakan dalam 0,1 dB. Lebih pendek pada laju sampel tinggi. Koreksi headphone ikut diputar di keduanya."</string>
     <string name="comparison_match_loudness" formatted="false">"Penyamaan: kenyaringan dengan gate (ITU-R BS.1770) pada bagian yang sama, dalam 0,1 dB"</string>
     <string name="comparison_match_rms" formatted="false">"Penyamaan: RMS stereo pada bagian yang sama, dalam 0,1 dB, karena terlalu pelan untuk mengukur kenyaringan"</string>
     <string name="comparison_levels_loudness">"Kenyaringan setelah disamakan: A %1$s LUFS, B %2$s LUFS, selisih %3$s dB"</string>

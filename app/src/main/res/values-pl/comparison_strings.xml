@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comparison_selection_hint" formatted="false">"Do 15 sekund, z głośnością wyrównaną do 0,1 dB. Krócej przy wysokich częstotliwościach próbkowania. Korekcja słuchawek działa w obu."</string>
     <string name="comparison_match_loudness" formatted="false">"Wyrównanie: głośność bramkowana (ITU-R BS.1770) dla tego samego fragmentu, do 0,1 dB"</string>
     <string name="comparison_match_rms" formatted="false">"Wyrównanie: RMS stereo dla tego samego fragmentu, do 0,1 dB, bo jest za cichy, by zmierzyć głośność"</string>
     <string name="comparison_levels_loudness">"Głośność po wyrównaniu: A %1$s LUFS, B %2$s LUFS, różnica %3$s dB"</string>

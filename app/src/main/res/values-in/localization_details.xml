@@ -81,7 +81,6 @@
         <item quantity="one">%1$d batang</item>
         <item quantity="other">%1$d batang</item>
     </plurals>
-    <string name="text_save_a_preset_first_0d40db">"Simpan preset terlebih dahulu"</string>
     <string name="text_the_dac_05159b">"DAC"</string>
     <string name="text_active_945637">" · aktif"</string>
     <string name="text_navidrome_or_subsonic_4e1c18">"Navidrome atau Subsonic"</string>

@@ -1,168 +1,88 @@
 package com.aurora.music.desktop.audio.compare
 
-import com.aurora.music.data.DspMode
-import com.aurora.music.data.HeadphoneCorrection
-import com.aurora.music.data.ProcessingPreset
-import com.aurora.music.data.ProcessingPresetAssets
-import com.aurora.music.data.ProcessingPresetBundle
-import com.aurora.music.data.ProcessingRack
-import com.aurora.music.data.requiresImpulseResponse
 import com.aurora.music.desktop.audio.AudioOutput
 import com.aurora.music.desktop.audio.OutputBackend
 import com.aurora.music.desktop.audio.ResolvedStream
 import com.aurora.music.desktop.audio.decode.openSong
 import com.aurora.music.desktop.audio.decode.HttpOptions
+import com.aurora.music.desktop.audio.decode.SongDecoder
 import com.aurora.music.desktop.audio.openShared
-import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.compare.ComparisonAudio
-import com.aurora.music.playback.compare.ComparisonMatching
+import com.aurora.music.playback.compare.ComparisonException
+import com.aurora.music.playback.compare.ComparisonLength
 import com.aurora.music.playback.compare.ComparisonMixer
-import com.aurora.music.playback.engine.AudioBlock
-import com.aurora.music.playback.engine.AudioStreamFormat
-import com.aurora.music.playback.engine.BandlimitedResampler
-import com.aurora.music.playback.engine.ChannelLayout
-import com.aurora.music.playback.engine.ProductionSerialRack
-import com.aurora.music.playback.engine.ResamplerQuality
+import com.aurora.music.playback.compare.ComparisonProblem
+import com.aurora.music.playback.compare.ComparisonRender
+import com.aurora.music.playback.compare.ComparisonSides
+import com.aurora.music.playback.compare.ComparisonSource
+import com.aurora.music.playback.measure.ListeningVolume
+import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 
-class ComparisonSource(val rate: Int, val samples: DoubleArray, val warmupFrames: Int)
-
-// both presets render the same selection offline at the output's own rate, so switching is instant and sample aligned
+// both sides play the same selection at the output's own rate, rendered before, so switching is instant and sample aligned
 object ComparisonRenderer {
-    private const val MAX_SOURCE_FRAMES = 1_000_000
-
-    suspend fun prepare(stream: ResolvedStream, startSeconds: Int, presetA: ProcessingPreset, presetB: ProcessingPreset,
-        outputRate: Int, relativeVolume: Double = 1.0,
-        // what the output keeps in front of either preset
-        correction: HeadphoneCorrection? = null): ComparisonAudio = withContext(Dispatchers.Default) {
-        require(startSeconds in 0..86_400) { "Invalid selection start." }
-        val decoded = withContext(Dispatchers.IO) { decode(stream, startSeconds) }
-        currentCoroutineContext().ensureActive()
-        val qualityA = presetA.playback.outputRatePolicy.resampler
-        val qualityB = presetB.playback.outputRatePolicy.resampler
-        val sourceA = convert(decoded, outputRate, qualityA)
-        val first = render(sourceA, presetA, relativeVolume, correction)
-        currentCoroutineContext().ensureActive()
-        val sourceB = if (qualityB == qualityA) sourceA else convert(decoded, outputRate, qualityB)
-        val second = render(sourceB, presetB, relativeVolume, correction)
-        ComparisonMatching.match(sourceA.rate, first.first, second.first, first.second, second.second, sourceA.warmupFrames)
+    suspend fun prepare(stream: ResolvedStream, startSeconds: Int, sides: ComparisonSides, outputRate: Int,
+        volume: ListeningVolume = ListeningVolume(), onProgress: (Float) -> Unit = {}): ComparisonAudio {
+        val decoded = withContext(Dispatchers.IO) { decode(stream, startSeconds, outputRate) { onProgress(it * DECODING) } }
+        return ComparisonRender.prepare(decoded, outputRate, sides.a, sides.b, volume) { onProgress(DECODING + it * (1 - DECODING)) }
     }
 
-    suspend fun render(source: ComparisonSource, preset: ProcessingPreset, relativeVolume: Double = 1.0,
-        correction: HeadphoneCorrection? = null): Pair<DoubleArray, Int> {
-        require(preset.rack.enabled || preset.audio.dspMode != DspMode.SYSTEM) {
-            "Save a processing rack or software DSP preset for comparison."
-        }
-        val rack = if (preset.rack.enabled) preset.rack else ProcessingRack.legacy(preset.audio, preset.playback.monoAudio).copy(enabled = true)
-        val impulse = if (preset.requiresImpulseResponse()) {
-            require(preset.audio.dspConvIrPath.isNotBlank()) { "A preset impulse response is missing." }
-            val file = File(preset.audio.dspConvIrPath)
-            require(ProcessingPresetBundle.sha256(file) == preset.irSha256) { "A preset impulse response has changed." }
-            ImpulseResponse.loadWavResult(file).getOrThrow()
-        } else null
-        ProcessingPresetAssets.validateFiles(preset.rackImpulseAssets)
-        val impulses = preset.rackImpulseAssets.associate { entry ->
-            entry.id to ImpulseResponse.loadWavResult(File(entry.prepared?.path ?: entry.sourcePath)).getOrThrow()
-        }
-        val graph = ProductionSerialRack.compile(rack, source.rate, impulse, impulses, relativeVolume, correction)
-        require(graph.convolutionUnavailableReason == null) { "A preset impulse response is unavailable." }
-        val block = AudioBlock(AudioStreamFormat(source.rate, ChannelLayout.STEREO), ProductionSerialRack.INPUT_FRAMES)
-        val result = DoubleArray(source.samples.size + graph.tailFrames * 2 + graph.latencyFrames * 2 + 4096)
-        var written = 0
-        fun drain(): Boolean {
-            var progress = false
-            while (true) {
-                val output = graph.getOutput() ?: break
-                require(written + output.sampleCount <= result.size) { "Preset tail exceeds the comparison limit." }
-                output.samples.copyInto(result, written, 0, output.sampleCount)
-                written += output.sampleCount
-                progress = true
-            }
-            return progress
-        }
-        var frame = 0
-        while (frame * 2 < source.samples.size) {
-            currentCoroutineContext().ensureActive()
-            val count = minOf(block.capacityFrames, source.samples.size / 2 - frame)
-            block.begin(count, frame * 1_000_000L / source.rate, frame.toLong())
-            source.samples.copyInto(block.samples, 0, frame * 2, (frame + count) * 2)
-            while (!graph.queueInput(block)) check(drain()) { "Comparison processing stalled." }
-            frame += count
-            drain()
-        }
-        graph.queueEndOfStream()
-        while (!graph.isEnded) {
-            currentCoroutineContext().ensureActive()
-            check(drain() || graph.isEnded) { "Comparison tail did not drain." }
-        }
-        return result.copyOf(minOf(written, source.samples.size + graph.latencyFrames * 2)) to graph.latencyFrames
-    }
+    private const val DECODING = .1f
 
-    // two seconds before the selection settle the processing; the selection itself runs fifteen seconds
-    suspend fun decode(stream: ResolvedStream, startSeconds: Int): ComparisonSource {
+    // the seconds before the selection settle the processing
+    suspend fun decode(stream: ResolvedStream, startSeconds: Int, outputRate: Int, onProgress: (Float) -> Unit = {}): ComparisonSource =
+        opened(stream) { decode(it, startSeconds, outputRate, onProgress) }
+
+    suspend fun isDsd(stream: ResolvedStream): Boolean = withContext(Dispatchers.IO) { opened(stream) { it.info.dsdRate > 0 } }
+
+    private suspend fun <T> opened(stream: ResolvedStream, block: suspend (SongDecoder) -> T): T = coroutineScope {
         val interrupt = AtomicBoolean()
-        val decoder = openSong(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
+        // a read that hangs doesn't see that nobody waits for it
+        val watch = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { interrupt.set(true) } }
         try {
-            val rate = decoder.info.sampleRate
-            require(rate in 8_000..384_000) { "Comparison supports audio up to 384 kHz." }
-            val decodeStart = maxOf(0, startSeconds - 2)
-            if (decodeStart > 0) decoder.seek(decodeStart * 1000L)
-            val wanted = minOf((startSeconds - decodeStart + 15) * rate, MAX_SOURCE_FRAMES)
-            val data = DoubleArray(wanted * 2)
-            var frames = 0
-            val block = DoubleArray(4096 * 2)
-            while (frames < wanted) {
-                currentCoroutineContext().ensureActive()
-                val count = decoder.read(block, minOf(4096, wanted - frames))
-                if (count < 0) break
-                block.copyInto(data, frames * 2, 0, count * 2)
-                frames += count
-            }
-            require(frames >= rate * 2) { "The selection needs at least one second of audio." }
-            require(data.all { it.isFinite() }) { "The source contains invalid audio samples." }
-            return ComparisonSource(rate, data.copyOf(frames * 2), (startSeconds - decodeStart) * rate)
-        } finally {
-            decoder.close()
-        }
+            val decoder = openSong(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
+            try { block(decoder) } finally { decoder.close() }
+        } finally { watch.cancel() }
     }
 
-    private fun convert(source: ComparisonSource, rate: Int, quality: ResamplerQuality): ComparisonSource =
-        if (source.rate == rate) source
-        else ComparisonSource(rate, resample(source.samples, source.rate, rate, quality), (source.warmupFrames.toLong() * rate / source.rate).toInt())
-
-    private fun resample(samples: DoubleArray, from: Int, to: Int, quality: ResamplerQuality): DoubleArray {
-        val resampler = BandlimitedResampler(from, to, quality = quality)
-        val frames = samples.size / 2
-        val out = DoubleArray(((frames.toLong() * to / from) + 16).toInt() * 2)
-        var offset = 0
-        var produced = 0
-        val chunk = DoubleArray(4096 * 2)
-        while (offset < frames || !resampler.isEnded) {
-            if (offset < frames) {
-                offset += resampler.queueInput(samples, offset, frames - offset)
-                if (offset >= frames) resampler.queueEndOfInput()
-            }
-            val read = resampler.readOutput(chunk, 0, minOf(4096, out.size / 2 - produced))
-            if (read <= 0 && offset >= frames && (resampler.isEnded || produced >= out.size / 2)) break
-            chunk.copyInto(out, produced * 2, 0, read * 2)
-            produced += read
+    private suspend fun decode(decoder: SongDecoder, startSeconds: Int, outputRate: Int, onProgress: (Float) -> Unit): ComparisonSource {
+        val rate = decoder.info.sampleRate
+        if (rate !in 8_000..384_000) throw ComparisonException(ComparisonProblem.SOURCE_FORMAT)
+        val warmup = minOf(startSeconds, ComparisonLength.WARMUP_SECONDS)
+        if (startSeconds > warmup) decoder.seek((startSeconds - warmup) * 1000L)
+        val wanted = ComparisonLength.frames(rate, outputRate, warmup)
+        val data = DoubleArray(wanted * 2)
+        var frames = 0
+        val block = DoubleArray(4096 * 2)
+        while (frames < wanted) {
+            currentCoroutineContext().ensureActive()
+            val count = decoder.read(block, minOf(4096, wanted - frames))
+            if (count < 0) break
+            block.copyInto(data, frames * 2, 0, count * 2)
+            frames += count
+            if (count > 0) onProgress(frames.toFloat() / wanted)
         }
-        return out.copyOf(produced * 2)
+        if (frames < (warmup + 1) * rate) throw ComparisonException(ComparisonProblem.SHORT)
+        if (!data.all { it.isFinite() }) throw ComparisonException(ComparisonProblem.SOURCE)
+        return ComparisonSource(rate, if (frames == wanted) data else data.copyOf(frames * 2), warmup * rate)
     }
 }
 
 // gain is the player's volume, as nothing else turns this output down
 class ComparisonPlayback(private val backend: OutputBackend, private val deviceId: String?, private val audio: ComparisonAudio,
-    private val gain: () -> Float = { 1f }, private val onInvalidated: (String) -> Unit) : AutoCloseable {
+    private val gain: () -> Float = { 1f }, private val onInvalidated: (ComparisonProblem) -> Unit) : AutoCloseable {
     private val running = AtomicBoolean(false)
     private val mixer = ComparisonMixer(audio)
     @Volatile private var requestedA = true
@@ -170,7 +90,7 @@ class ComparisonPlayback(private val backend: OutputBackend, private val deviceI
     private var worker: Thread? = null
     private val ready = CompletableDeferred<Unit>()
     private val closed = CompletableDeferred<Unit>()
-    @Volatile var invalidationReason: String? = null
+    @Volatile var invalidation: ComparisonProblem? = null
         private set
 
     fun start() {
@@ -197,15 +117,15 @@ class ComparisonPlayback(private val backend: OutputBackend, private val deviceI
                     var written = 0
                     while (written < bytes.capacity() && running.get()) {
                         val count = output.write(bytes.array(), written, bytes.capacity() - written, 200)
-                        check(count >= 0) { "Comparison output stopped accepting audio." }
+                        check(count >= 0) { "The output takes no more audio" }
                         written += count
                     }
                 }
             } catch (failure: Exception) {
-                if (running.get()) invalidate(failure.message ?: "Comparison output failed.")
+                if (running.get()) { AppLog.w("AuroraComparison", "The output of a comparison failed", failure); invalidate(ComparisonProblem.OUTPUT) }
             } finally {
                 output?.let { runCatching { it.pause(); it.flush() }; runCatching { it.close() } }
-                if (!ready.isCompleted) ready.completeExceptionally(IllegalStateException(invalidationReason ?: "Comparison output stopped."))
+                if (!ready.isCompleted) ready.completeExceptionally(ComparisonException(invalidation ?: ComparisonProblem.OUTPUT))
                 closed.complete(Unit)
             }
         }, "aurora-comparison").apply { isDaemon = true; start() }
@@ -214,17 +134,17 @@ class ComparisonPlayback(private val backend: OutputBackend, private val deviceI
     fun select(a: Boolean) { requestedA = a; revision++ }
 
     suspend fun awaitReady() {
-        withTimeoutOrNull(5000) { ready.await(); true } ?: error("The comparison output did not become ready.")
+        withTimeoutOrNull(5000) { ready.await(); true } ?: throw ComparisonException(ComparisonProblem.OUTPUT)
     }
 
     fun whenClosed(action: () -> Unit) {
         closed.invokeOnCompletion { java.awt.EventQueue.invokeLater(action) }
     }
 
-    private fun invalidate(reason: String) {
+    private fun invalidate(reason: ComparisonProblem) {
         if (running.compareAndSet(true, false)) {
-            invalidationReason = reason
-            ready.completeExceptionally(IllegalStateException(reason))
+            invalidation = reason
+            ready.completeExceptionally(ComparisonException(reason))
             onInvalidated(reason)
         }
     }

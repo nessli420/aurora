@@ -160,6 +160,8 @@ internal object SettingsSearchIndex {
         e(R.string.text_keep_current_sound_6e3bdc, R.string.text_keep_manual_settings_after_reconnecting_2f0892, Routes.SETTINGS_PROCESSING_PRESETS),
         e(R.string.text_output_presets_8523fd, R.string.audio_output_presets_hint, Routes.SETTINGS_PROCESSING_PRESETS),
         e(R.string.text_blind_abx_16_trials_eab67b, R.string.audio_compare_blind_hint, Routes.SETTINGS_COMPARISON),
+        e(R.string.abx_original, R.string.abx_original_note, Routes.SETTINGS_COMPARISON),
+        e(R.string.abx_now, R.string.abx_now_note, Routes.SETTINGS_COMPARISON),
         e(R.string.text_apply_output_presets_a03e14, null, Routes.SETTINGS_PROCESSING_PRESETS),
         e(R.string.text_right_delay_ca7838, null, Routes.SETTINGS_PROCESSING_RACK),
         e(R.string.text_impulse_library_ff955d, null, Routes.SETTINGS_PROCESSING_RACK),

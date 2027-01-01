@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comparison_selection_hint" formatted="false">"\u2067حتى 15 ثانية، مع مطابقة شدة الصوت ضمن 0.1 dB. أقصر عند معدلات العينات العالية. يعمل تصحيح السماعات مع كليهما.\u2069"</string>
     <string name="comparison_match_loudness" formatted="false">"\u2067المطابقة: شدة الصوت المبوّبة (ITU-R BS.1770) على المقطع نفسه، ضمن 0.1 dB\u2069"</string>
     <string name="comparison_match_rms" formatted="false">"\u2067المطابقة: RMS ستيريو على المقطع نفسه، ضمن 0.1 dB، لأنه أهدأ من أن تُقاس شدة صوته\u2069"</string>
     <string name="comparison_levels_loudness">"\u2067شدة الصوت بعد المطابقة: A %1$s LUFS، B %2$s LUFS، الفرق %3$s dB\u2069"</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comparison_selection_hint" formatted="false">"最長 15 秒、ラウドネスを 0.1 dB 以内に揃えます。高いサンプルレートでは短くなります。ヘッドホン補正は両方に適用されます。"</string>
     <string name="comparison_match_loudness" formatted="false">"マッチング：同じ範囲のゲート付きラウドネス（ITU-R BS.1770）、0.1 dB 以内"</string>
     <string name="comparison_match_rms" formatted="false">"マッチング：同じ範囲のステレオ RMS、0.1 dB 以内（ラウドネスを測るには音が小さすぎるため）"</string>
     <string name="comparison_levels_loudness">"マッチング後のラウドネス：A %1$s LUFS、B %2$s LUFS、差 %3$s dB"</string>

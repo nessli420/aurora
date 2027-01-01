@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.media.AudioDeviceInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.data.*
+import com.aurora.music.playback.chain.DspChainSettings
 import com.aurora.music.playback.compare.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
@@ -24,11 +25,10 @@ class ComparisonDeviceTest {
     @Before fun setup() = fixture.keepTargetForegroundForAudioFocus()
     @After fun cleanup() = fixture.removeFixturesAndFinishActivity()
 
-    private fun preset(gain: Float): ProcessingPreset {
+    private fun side(gain: Float): ComparisonSide {
         val rack = ProcessingRack(enabled = true, nodes = listOf(ProcessingRackNode(UUID.randomUUID().toString(),
             "Gain", RackNodeKind.GAIN, audio = AudioPrefs(dspPreampDb = gain))))
-        return ProcessingPreset(UUID.randomUUID().toString(), "Compare $gain", createdAtMs = 0,
-            audio = AudioPrefs(dspMode = DspMode.CUSTOM), playback = ProcessingPlaybackPrefs(), rack = rack)
+        return ComparisonSide(DspChainSettings(AudioPrefs(dspMode = DspMode.CUSTOM), rack = rack))
     }
 
     @Test fun decoderAndBothProductionGraphsUseTheSameSourceThenMatchLevels() = runBlocking {
@@ -40,12 +40,11 @@ class ComparisonDeviceTest {
         assertEquals(rate, source.rate)
         assertEquals(rate * 4 * 2, source.samples.size)
         assertEquals(rate, source.warmupFrames)
-        val a = ComparisonRenderer.render(source, preset(0f))
-        val b = ComparisonRenderer.render(source, preset(-12f))
-        val match = ComparisonMatching.match(rate, a.first, b.first, a.second, b.second, source.warmupFrames)
+        val match = ComparisonRender.prepare(source, rate, ComparisonSide(), side(-12f))
         assertEquals(rate * 3, match.frames)
         assertArrayEquals(match.a, match.b, 1e-7f)
         assertEquals(0.0, match.levels.residualDb, 1e-5)
+        assertTrue(match.same)
     }
 
     @Test fun highRateSelectionsStayBoundedAndRetainUsefulMatchedAudio() = runBlocking {
@@ -55,11 +54,9 @@ class ComparisonDeviceTest {
         }
         val source = ComparisonRenderer.decode(context, Uri.fromFile(wave), 3)
         assertEquals(rate, source.rate)
-        assertTrue(source.samples.size <= 2_000_000)
-        assertTrue(source.samples.size / 2 - source.warmupFrames >= rate)
-        val first = ComparisonRenderer.render(source, preset(0f))
-        val second = ComparisonRenderer.render(source, preset(-6f))
-        val matched = ComparisonMatching.match(rate, first.first, second.first, first.second, second.second, source.warmupFrames)
+        assertTrue(source.samples.size <= rate * 6 * 2)
+        assertTrue(source.samples.size / 2 - source.warmupFrames >= rate * 4 - 1)
+        val matched = ComparisonRender.prepare(source, rate, side(0f), side(-6f))
         assertEquals(source.samples.size / 2 - source.warmupFrames, matched.frames)
         assertArrayEquals(matched.a, matched.b, 1e-7f)
     }
@@ -70,7 +67,7 @@ class ComparisonDeviceTest {
             val rate = 48000
             val samples = DoubleArray(rate * 4) { i -> .02 * sin(2 * PI * 440 * (i / 2) / rate) }
             val audio = ComparisonMatching.match(rate, samples, samples)
-            val failure = AtomicReference<String?>()
+            val failure = AtomicReference<ComparisonProblem?>()
             val output = ComparisonPlayback(context, audio) { failure.set(it) }
             try {
                 fixture.main { output.start() }
@@ -92,7 +89,7 @@ class ComparisonDeviceTest {
             val device = context.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS)
                 .first { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
             val samples = DoubleArray(48000 * 4) { i -> .01 * sin(2 * PI * 440 * (i / 2) / 48000) }
-            val failure = AtomicReference<String?>()
+            val failure = AtomicReference<ComparisonProblem?>()
             val output = ComparisonPlayback(context, ComparisonMatching.match(48000, samples, samples), device.id) { failure.set(it) }
             try {
                 fixture.main { output.start() }
@@ -112,7 +109,7 @@ class ComparisonDeviceTest {
                 fixture.main { output.start() }
                 assertTrue(runCatching { runBlocking { output.awaitReady() } }.isFailure)
                 assertNull(output.confirmedDeviceId)
-                assertNotNull(output.invalidationReason)
+                assertNotNull(output.invalidation)
             } finally { closeAndWait(output) }
         }
     }

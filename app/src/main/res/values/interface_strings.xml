@@ -297,7 +297,6 @@
     <string name="text_ceiling_e29db9" formatted="false">"Ceiling"</string>
     <string name="text_ceiling_ef2e49">"Ceiling %1$s"</string>
     <string name="text_center_a23911" formatted="false">"Center"</string>
-    <string name="text_chance_probability_4f_3166a5" formatted="false">"Chance probability: %.4f"</string>
     <string name="text_change_coefficient_sign_8ad3f7" formatted="false">"Change coefficient sign"</string>
     <string name="text_change_sign_d00c6c" formatted="false">"Change sign"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"Changes are disabled. Restore a backup to recover the library."</string>
@@ -349,7 +348,6 @@
     <string name="text_combo_dcae58" formatted="false">"Combo"</string>
     <string name="text_comedy_11381a" formatted="false">"Comedy"</string>
     <string name="text_compact_1df39a" formatted="false">"Compact"</string>
-    <string name="text_compare_presets_b7d8ea" formatted="false">"Compare presets"</string>
     <string name="text_compatible_maximum_932602" formatted="false">"Compatible maximum"</string>
     <string name="text_compilation_aad755" formatted="false">"Compilation"</string>
     <string name="text_complete_google_verification_if_the_page_stops_responding_tap_con_a561de" formatted="false">"Complete Google verification. If the page stops responding, tap Continue to YouTube Music."</string>
@@ -1356,7 +1354,6 @@
     <string name="text_prepared_19d34e" formatted="false">" · Prepared"</string>
     <string name="text_preparing_and_validating_backup_d53752" formatted="false">"Preparing and validating backup…"</string>
     <string name="text_preparing_audio_63cde6" formatted="false">"Preparing audio…"</string>
-    <string name="text_preparing_both_presets_04bd1f" formatted="false">"Preparing both presets…"</string>
     <string name="text_preparing_mix_83b489" formatted="false">"Preparing mix"</string>
     <string name="text_preparing_the_comparison_timed_out_fe2312" formatted="false">"Preparing the comparison timed out."</string>
     <string name="text_preparing_update_4a0bb6" formatted="false">"Preparing update"</string>
