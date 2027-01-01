@@ -184,7 +184,7 @@ The language model, speech recognition and natural voice are optional downloads.
 
 On Android, Direct mode sends music straight to your USB DAC without effects or software volume, and the phone's volume buttons control the DAC's hardware volume. On desktop, exclusive mode does the same through WASAPI on Windows and ALSA on Linux. Signal Path shows what happens to the sound on the way out.
 
-DSF and DFF files can play as native DSD or DoP. The FiiO KA13 has been tested up to DSD256. Rates up to DSD1024 are available as an experimental option.
+DSF and DFF files and SACD images play on Android and on the desktop. Android can send DSD to a USB DAC as native DSD or DoP: the FiiO KA13 has been tested up to DSD256, and rates up to DSD1024 are an experimental option. The desktop app converts DSD to PCM. On Windows and Linux, DoP up to DSD256 can be turned on for exclusive mode, but it hasn't been tested with a DAC yet. [Audio formats](docs/audio-formats.md) has the details.
 
 You can also play on other devices with Chromecast, DLNA or Aurora Connect.
 
