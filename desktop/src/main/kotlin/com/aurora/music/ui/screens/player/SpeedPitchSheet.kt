@@ -125,7 +125,8 @@ fun SpeedPitchSheet(
                                 ControlBlock(
                                     icon = { Icon(Icons.Filled.GraphicEq, null, tint = MaterialTheme.colorScheme.tertiary) },
                                     title = appString(R.string.text_pitch_a6c2d0),
-                                    value = "${"%+d".format(pitch)} st",
+                                    // a sign would move to the other end in arabic
+                                    value = "\u2066${"%+d".format(pitch)} st\u2069",
                                 ) {
                                     Slider(
                                         value = pitch.toFloat(),

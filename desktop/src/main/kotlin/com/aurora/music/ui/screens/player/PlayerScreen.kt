@@ -1159,7 +1159,7 @@ private fun speedLabel(state: PlayerUiState): String {
 
 // the same in the little room under the controls
 private fun shortPace(state: PlayerUiState): String? = state.heardPitch.takeIf { it != 0 }?.let {
-    (if (state.speed == 1f) "" else "${speedText(state.speed)}x · ") + "%+d st".format(it)
+    "\u2066" + (if (state.speed == 1f) "" else "${speedText(state.speed)}x · ") + "%+d st".format(it) + "\u2069"
 }
 
 @Composable
