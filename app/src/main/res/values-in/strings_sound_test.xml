@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"Tidak ada yang diputar, jadi format umum dipakai. Putar sebuah lagu lalu uji lagi untuk memakai formatnya."</string>
     <string name="sound_test_unknown" formatted="false">"Format yang sedang diputar tidak diketahui, jadi format umum dipakai."</string>
     <string name="sound_test_bypassed" formatted="false">"Output yang dipakai memutar lagu tanpa pengaturan suara ini. Pengujian menunjukkan pengaruhnya di output lain."</string>
-    <string name="sound_test_scope" formatted="false">"Ini mencakup bagian Aurora sampai ke output, bukan driver, DAC, atau headphone. ReplayGain, kecepatan, dan fade tidak disertakan."</string>
+    <string name="sound_test_scope" formatted="false">"Ini mencakup bagian Aurora sampai ke output, bukan driver, DAC, atau headphone. ReplayGain, kecepatan, nada, dan fade tidak disertakan."</string>
     <string name="sound_test_exact_yes" formatted="false">"Setiap sampel uji keluar tanpa perubahan, bit demi bit"</string>
     <string name="sound_test_exact_no" formatted="false">"Sampel berubah di perjalanan"</string>
     <string name="sound_test_change_rate" formatted="false">"Laju sampel berubah"</string>

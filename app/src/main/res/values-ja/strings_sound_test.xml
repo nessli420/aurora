@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"何も再生されていなかったため、一般的な形式を使いました。曲を再生してもう一度テストすると、その形式を使います。"</string>
     <string name="sound_test_unknown" formatted="false">"再生中の音の形式がわからないため、一般的な形式を使いました。"</string>
     <string name="sound_test_bypassed" formatted="false">"使用中の出力は、これらのサウンド設定を通さずに再生します。テストは、ほかの出力での働きを示します。"</string>
-    <string name="sound_test_scope" formatted="false">"対象は出力までの Aurora の処理で、ドライバー、DAC、ヘッドホンは含みません。ReplayGain、再生速度、フェードも含みません。"</string>
+    <string name="sound_test_scope" formatted="false">"対象は出力までの Aurora の処理で、ドライバー、DAC、ヘッドホンは含みません。ReplayGain、再生速度、ピッチ、フェードも含みません。"</string>
     <string name="sound_test_exact_yes" formatted="false">"すべてのテストサンプルがビット単位で変わらずに出力されました"</string>
     <string name="sound_test_exact_no" formatted="false">"サンプルは途中で変わります"</string>
     <string name="sound_test_change_rate" formatted="false">"サンプルレートが変わります"</string>

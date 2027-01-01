@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"Nada estava tocando, então foi usado um formato comum. Toque uma música e teste de novo para usar o formato dela."</string>
     <string name="sound_test_unknown" formatted="false">"O formato do que está tocando agora não é conhecido, então foi usado um formato comum."</string>
     <string name="sound_test_bypassed" formatted="false">"A saída em uso toca as músicas sem estes ajustes de som. O teste mostra o que eles fazem em outras saídas."</string>
-    <string name="sound_test_scope" formatted="false">"Isto cobre a parte do Aurora até a saída, não o driver, o DAC nem os fones. ReplayGain, velocidade e fades ficam de fora."</string>
+    <string name="sound_test_scope" formatted="false">"Isto cobre a parte do Aurora até a saída, não o driver, o DAC nem os fones. ReplayGain, velocidade, tom e fades ficam de fora."</string>
     <string name="sound_test_exact_yes" formatted="false">"Cada amostra de teste saiu sem mudanças, bit a bit"</string>
     <string name="sound_test_exact_no" formatted="false">"As amostras mudam no caminho"</string>
     <string name="sound_test_change_rate" formatted="false">"A taxa de amostragem muda"</string>

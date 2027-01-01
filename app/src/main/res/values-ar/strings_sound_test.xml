@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"\u2067لم يكن هناك شيء قيد التشغيل، لذا استُخدم تنسيق شائع. شغّل أغنية ثم أعد الاختبار لاستخدام تنسيقها.\u2069"</string>
     <string name="sound_test_unknown" formatted="false">"\u2067تنسيق ما يُشغَّل الآن غير معروف، لذا استُخدم تنسيق شائع.\u2069"</string>
     <string name="sound_test_bypassed" formatted="false">"\u2067يشغّل المخرج المستخدم الأغاني من دون إعدادات الصوت هذه. يوضح الاختبار ما تفعله على المخارج الأخرى.\u2069"</string>
-    <string name="sound_test_scope" formatted="false">"\u2067يشمل هذا جزء Aurora حتى المخرج، لا برنامج التشغيل ولا DAC ولا سماعاتك. لا يشمل ReplayGain وسرعة التشغيل والتلاشي.\u2069"</string>
+    <string name="sound_test_scope" formatted="false">"\u2067يشمل هذا جزء Aurora حتى المخرج، لا برنامج التشغيل ولا DAC ولا سماعاتك. لا يشمل ReplayGain وسرعة التشغيل وطبقة الصوت والتلاشي.\u2069"</string>
     <string name="sound_test_exact_yes" formatted="false">"\u2067خرجت كل عينة اختبار من دون تغيير، بتًا ببت\u2069"</string>
     <string name="sound_test_exact_no" formatted="false">"\u2067تتغير العينات في الطريق\u2069"</string>
     <string name="sound_test_change_rate" formatted="false">"\u2067يتغير معدل العينات\u2069"</string>

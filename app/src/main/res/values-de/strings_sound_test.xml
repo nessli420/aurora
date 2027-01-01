@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"Es lief nichts, darum wurde ein übliches Format benutzt. Spiel einen Song ab und teste noch mal, um sein Format zu nehmen."</string>
     <string name="sound_test_unknown" formatted="false">"Das Format von dem, was gerade läuft, ist nicht bekannt, darum wurde ein übliches Format benutzt."</string>
     <string name="sound_test_bypassed" formatted="false">"Der verwendete Ausgang spielt Songs ohne diese Klangeinstellungen. Der Test zeigt, was sie an anderen Ausgängen tun."</string>
-    <string name="sound_test_scope" formatted="false">"Das betrifft Auroras Anteil bis zum Ausgang, nicht den Treiber, den DAC oder deine Kopfhörer. ReplayGain, Geschwindigkeit und Blenden bleiben außen vor."</string>
+    <string name="sound_test_scope" formatted="false">"Das betrifft Auroras Anteil bis zum Ausgang, nicht den Treiber, den DAC oder deine Kopfhörer. ReplayGain, Geschwindigkeit, Tonhöhe und Blenden bleiben außen vor."</string>
     <string name="sound_test_exact_yes" formatted="false">"Jedes Test-Sample kam unverändert an, Bit für Bit"</string>
     <string name="sound_test_exact_no" formatted="false">"Die Samples werden unterwegs verändert"</string>
     <string name="sound_test_change_rate" formatted="false">"Die Abtastrate ändert sich"</string>
