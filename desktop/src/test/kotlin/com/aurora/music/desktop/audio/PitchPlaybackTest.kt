@@ -163,6 +163,28 @@ class PitchPlaybackTest {
         test(backend, engine)
     }
 
+    // the filters that are built, by the ratio they are for
+    private fun filters(): MutableMap<Triple<Int, Int, ResamplerQuality?>, *> {
+        val kept = Class.forName("com.aurora.music.playback.engine.ResamplerKernel").getDeclaredField("kept").apply { isAccessible = true }.get(null)
+        @Suppress("UNCHECKED_CAST") return kept as MutableMap<Triple<Int, Int, ResamplerQuality?>, *>
+    }
+
+    @Test fun theFilterOfTheNextSongIsBuiltBeforeItsTurn() {
+        val kept = filters()
+        synchronized(kept) { kept.clear() }
+        fun waitFor(up: Int, down: Int) = eventually { synchronized(kept) { Triple(up, down, ResamplerQuality.HIGH) in kept.keys } }
+        val engine = engine(FakeBackend(speed = 1.0))
+        engine.setKeepPitch(true)
+        engine.setSpeed(1f, 3)
+        val first = tracks.song(tone("first", 440.0, rate = 44_100, seconds = 18.0))
+        engine.setQueue(listOf(first, tracks.song(tone("low", 440.0, rate = 22_050))))
+        waitFor(1_280, 761)
+        engine.setSpeed(1f, 5)
+        waitFor(2_560, 1_709)
+        assertEquals(first.id, engine.state.value.current?.song?.id)
+        assertTrue(engine.state.value.positionMs < 15_000)
+    }
+
     @Test fun matchingThePitchTakesASetPitchAwayAtOnce() = slow { backend, engine ->
         assertNotNull(engine.state.value.processing.stage)
         engine.setKeepPitch(false)

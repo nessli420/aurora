@@ -401,6 +401,7 @@ class DesktopPlaybackEngine(
         pace = Pace.of(speed.toDouble(), pitch, keepPitch)
         if (pace != before && pace == Pace.NONE) offerDopAgain()
         if (pace != before && primary != null) restartAtHeard() else publish()
+        prepareNextStage()
     }
 
     override val volume: Float get() = hardwareVolume.gain.toFloat()
@@ -1667,11 +1668,21 @@ class DesktopPlaybackEngine(
         val slot = Prefetch(entry, tries)
         prepared = slot
         val dop = offersDop()
+        val pace = pace
         loader.execute {
-            val result = runCatching { open(entry, slot.interrupt, dop).apply { readAhead() } }
+            val result = runCatching { open(entry, slot.interrupt, dop).apply { readAhead() }.also { PaceStage.prepare(it.rate, pace, config.outputRatePolicy.resampler) } }
             if (closed) result.getOrNull()?.close()
-            else deliver { if (prepared === slot) slot.finish(result) else result.getOrNull()?.close() }
+            else deliver {
+                if (prepared === slot) slot.finish(result) else result.getOrNull()?.close()
+                if (this.pace != pace) prepareNextStage()
+            }
         }
+    }
+
+    private fun prepareNextStage() {
+        val next = prepared?.result?.getOrNull() ?: return
+        val pace = pace
+        loader.execute { PaceStage.prepare(next.rate, pace, config.outputRatePolicy.resampler) }
     }
 
     private fun cancelPrefetch() {
