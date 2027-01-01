@@ -28,8 +28,8 @@ import java.nio.ByteOrder
 
 @OptIn(UnstableApi::class)
 internal object NetworkCompressedDecoder {
-    /** [onLength] gets the length the file gives itself, in ms. Stops early once [finished], when the rest of it isn't needed. */
-    fun decode(file: File, checkCancelled: () -> Unit, onFormat: (Format) -> Unit, onPcm: (ByteBuffer) -> Unit,
+    /** [onFormat] also gets the depth of a lossless file, or 0, as the decoder always gives float. [onLength] gets the length the file gives itself, in ms. Stops early once [finished], when the rest of it isn't needed. */
+    fun decode(file: File, checkCancelled: () -> Unit, onFormat: (Format, Int) -> Unit, onPcm: (ByteBuffer) -> Unit,
         onLength: (Long) -> Unit, finished: () -> Boolean) {
         var extractor: Extractor? = null
         var candidates = emptyArray<Extractor>()
@@ -54,8 +54,10 @@ internal object NetworkCompressedDecoder {
                     val bytes = output.data
                     if (!output.isEndOfStream && bytes != null && bytes.hasRemaining()) {
                         if (!outputConfigured) {
-                            onFormat(checkNotNull(sourceFormat).buildUpon().setSampleMimeType("audio/raw")
-                                .setSampleRate(active.sampleRate()).setChannelCount(active.channels()).setPcmEncoding(active.encoding()).build())
+                            val coded = checkNotNull(sourceFormat)
+                            onFormat(coded.buildUpon().setSampleMimeType("audio/raw")
+                                .setSampleRate(active.sampleRate()).setChannelCount(active.channels()).setPcmEncoding(active.encoding()).build(),
+                                CodedAudio.losslessBits(coded.sampleMimeType.orEmpty(), coded.initializationData.firstOrNull() ?: ByteArray(0)))
                             outputConfigured = true
                         }
                         onPcm(bytes)
@@ -83,7 +85,7 @@ internal object NetworkCompressedDecoder {
                 }
                 if (extractor is LosslessExtractor) {
                     check(!outputConfigured) { "The source changes audio format." }
-                    onFormat(format)
+                    onFormat(format, 0)
                     outputConfigured = true
                     return
                 }

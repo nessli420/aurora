@@ -734,25 +734,16 @@ class PlaybackService : MediaLibraryService() {
             val sending = remote.receiver.kind != "Aurora"
             // a very long song goes out as it is, whatever was chosen
             val original = networkOriginalStream || remote.processingDescription == com.aurora.music.playback.network.audio.DirectNetworkPreparer.SUMMARY
-            // parts of an album file and types that receivers do not know leave as wav all the same
-            val asFile = original && "WAV" !in remote.processingDescription
             container.settingsStore.processingRoutes.publish(com.aurora.music.data.routes.ProcessingRoute(
                 com.aurora.music.data.routes.ProcessingRouteKind.CAST, label = remote.receiver.name,
                 detail = "Network output uses a processing snapshot per track.", bypassesProcessing = original || !sending,
                 correctionKey = com.aurora.music.data.routes.RouteIdentity.receiver(remote.receiver.kind, remote.receiver.name)))
-            container.signalPath.value = SignalPath(active = active.currentMediaItem != null, correction = processing.correction.correction?.title,
-                output = "${remote.receiver.kind} · ${remote.receiver.name}", preservation = if (original) com.aurora.music.data.Preservation.UNKNOWN else com.aurora.music.data.Preservation.MODIFIED,
-                note = container.networkOutput.state.value.error ?: if (!sending) "Receiver owns DSP and audio output." else if (original) "Direct Cast; Aurora DSP is bypassed." else "Processed audio; receiver output is unmeasured.",
-                reasons = listOf(if (asFile) "The original audio file is shared without sample processing." else "Network audio is converted to 48 kHz stereo PCM16.", "Receiver decoding, volume and hardware output are not measured by the sender."),
-                source = com.aurora.music.data.SignalStage("Source", if (asFile) "Private copy of the original audio file" else "Private source decoded on this device"),
-                decoder = com.aurora.music.data.SignalStage("Decoder", if (asFile) "${remote.receiver.kind} receiver; decoder is remote" else "Local PCM reader or FFmpeg decoder"),
-                processing = com.aurora.music.data.SignalStage("Processing", remote.processingDescription,
-                    "Track preparation snapshot; later edits apply to the next prepared track"),
-                resampling = com.aurora.music.data.SignalStage("Resampling", if (asFile) "Bypassed on sender" else "Bandlimited conversion to 48000 Hz when required"),
-                outputStage = com.aurora.music.data.SignalStage("Output", if (asFile) "Original container; receiver format unmeasured" else "WAV · 48000 Hz · 16-bit · stereo", "Scoped HTTP media stream",
-                    if (asFile) null else com.aurora.music.data.SignalFormat(48000, 16, 2, "PCM")),
-                device = com.aurora.music.data.SignalStage("Device", remote.receiver.name, "Remote transport status"),
-                latency = com.aurora.music.data.SignalStage("Latency", "Full-track preparation plus receiver buffering; gapless playback is not guaranteed"))
+            val sent = remote.sent
+            container.signalPath.value = com.aurora.music.data.networkSignalPath(com.aurora.music.data.NetworkPathFacts(
+                remote.receiver.kind, remote.receiver.name, active = active.currentMediaItem != null, audio = sent?.audio,
+                changed = sent?.changed == true, processing = remote.processingDescription, sourceRate = sent?.sourceRate ?: 0,
+                takesNext = remote.receiver.takesNext, error = container.networkOutput.state.value.error,
+                correction = processing.correction.correction?.title))
             return
         }
         if (chromecast.player != null && active === chromecast.player) {
@@ -1116,10 +1107,12 @@ class PlaybackService : MediaLibraryService() {
             keepAwake = com.aurora.music.playback.network.NetworkAwake(this),
             skipped = { item -> container.report(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_song_skipped,
                 item.mediaMetadata.title?.toString().orEmpty())) },
-            notice = { container.report(com.aurora.music.localization.appString(it)) }) { preparing, detail, error ->
+            notice = { container.report(com.aurora.music.localization.appString(it)) },
+            stopsAfterSong = { container.sleepAtEndOfTrack.value }) { preparing, detail, error ->
             if (networkPlayer?.receiver === receiver) container.networkOutput.update {
                 it.copy(preparing = preparing, detail = detail, error = error)
             }
+            if (!preparing) scope.launch { updateSignalPath() }
         }
         networkPlayer = remote
         attach(remote, items.size)

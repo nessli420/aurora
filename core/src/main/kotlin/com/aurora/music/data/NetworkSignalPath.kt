@@ -24,9 +24,9 @@ private val FILE_NAMES = mapOf("audio/wav" to "WAV", "audio/flac" to "FLAC", "au
 /** tells what left this device. What the receiver makes of it can't be seen from here. */
 fun networkSignalPath(f: NetworkPathFacts): SignalPath {
     val audio = f.audio
-    // another aurora gets the songs' own files, whatever they are
+    // another aurora gets the songs' own files, apart from parts of an album file and types an older one can't play
     val own = f.kind == "Aurora"
-    val original = own || audio?.original == true
+    val original = audio?.original ?: own
     val file = audio?.let { FILE_NAMES[it.mimeType] ?: it.mimeType.substringAfter('/') }.orEmpty()
     val format = audio?.takeIf { it.sampleRate > 0 || it.bits > 0 }?.let {
         SignalFormat(it.sampleRate.takeIf { rate -> rate > 0 }, it.bits.takeIf { bits -> bits > 0 }, it.channels.takeIf { count -> count > 0 },
@@ -34,7 +34,7 @@ fun networkSignalPath(f: NetworkPathFacts): SignalPath {
     }
     val resampled = audio != null && !original && f.sourceRate > 0 && f.sourceRate != audio.sampleRate
     val sent = when {
-        own -> "The original audio file is sent, and the receiver applies its own settings."
+        own && original -> "The original audio file is sent, and the receiver applies its own settings."
         audio == null -> "The song is still being prepared."
         original -> "The original $file file is sent without any change."
         f.changed -> "Sent as ${audio.sampleRate} Hz, ${audio.bits}-bit stereo $file made on this device."
@@ -54,7 +54,7 @@ fun networkSignalPath(f: NetworkPathFacts): SignalPath {
             else -> "Not needed; the song's own rate is sent"
         }),
         outputStage = SignalStage("Output", when {
-            own -> "Original audio file; receiver output unmeasured"
+            own && original -> "Original audio file; receiver output unmeasured"
             audio == null -> "Unknown"
             original -> "Original $file file; receiver output unmeasured"
             else -> "$file · ${audio.sampleRate} Hz · ${audio.bits}-bit · stereo"

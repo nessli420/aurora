@@ -19,6 +19,9 @@ import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.ProcessingSnapshot
 import com.aurora.music.data.RackNodeKind
+import com.aurora.music.playback.engine.DitherChoice
+import com.aurora.music.playback.engine.OutputRatePolicy
+import com.aurora.music.playback.network.PcmForm
 import com.aurora.music.playback.network.ScopedMediaServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -84,6 +87,40 @@ class ProcessedNetworkRendererDeviceTest {
         }
     }
 
+    @Test fun aFormOf24BitsAtTheSongsRateKeepsWhat16BitsWouldRound() = runBlocking {
+        temporary { directory ->
+            val source = wave24(96_000, 4_800) { frame, channel -> (frame + channel) % 1_001 - 500 }
+            for (raw in listOf(false, true)) {
+                var asked: Triple<Int, Int, Long>? = null
+                val result = ProcessedNetworkRenderer.render(context, item, DataSource.Factory { ByteArrayDataSource(source) },
+                    snapshot(-12f), outputDirectory = directory, choose = { rate, bits, length ->
+                        asked = Triple(rate, bits, length)
+                        PcmForm(96_000, 24, if (raw) "audio/L24;rate=96000;channels=2" else "audio/wav", raw)
+                    })
+                assertEquals(Triple(96_000, 24, 50L), asked)
+                assertEquals(50L, result.durationMs)
+                val bytes = result.file.readBytes().let { if (raw) it else it.copyOfRange(68, it.size) }
+                assertEquals(4_800 * 6, bytes.size)
+                for (frame in 0 until 4_800) for (channel in 0..1) {
+                    val three = bytes.copyOfRange((frame * 2 + channel) * 3, (frame * 2 + channel) * 3 + 3).let { if (raw) it else it.reversedArray() }
+                    assertEquals(floor(((frame + channel) % 1_001 - 500) * 10.0.pow(-12.0 / 20) + .5).toInt(), java.math.BigInteger(three).toInt())
+                }
+            }
+        }
+    }
+
+    @Test fun aFlacOf16BitsLeavesAsItWasEncoded() = runBlocking {
+        temporary { directory ->
+            val source = InstrumentationRegistry.getInstrumentation().context.assets.open("gapless/part1.flac").use { it.readBytes() }
+            val result = ProcessedNetworkRenderer.render(context, item, DataSource.Factory { ByteArrayDataSource(source) },
+                ProcessedNetworkRenderer.drySnapshot, outputDirectory = directory)
+            assertFalse(result.modified)
+            val samples = result.file.readBytes().let { it.copyOfRange(44, it.size) }
+            // the encoder left the checksum of its samples in the file
+            assertArrayEquals(source.copyOfRange(26, 42), java.security.MessageDigest.getInstance("MD5").digest(samples))
+        }
+    }
+
     @Test fun flac24LowBitsSurviveCompressedDecodingAndTheSharedGraph() = runBlocking {
         temporary { directory ->
             val source = InstrumentationRegistry.getInstrumentation().context.assets.open("network/lowbits-24.flac").use { it.readBytes() }
@@ -103,7 +140,7 @@ class ProcessedNetworkRendererDeviceTest {
         temporary { directory ->
             val album = wave24(48_000, 96_000) { frame, channel -> (frame % 51 - 25) * (if (channel == 0) 8192 else -4096) }
             val track = ProcessedNetworkRenderer.render(context, item, DataSource.Factory { ByteArrayDataSource(album) },
-                ProcessedNetworkRenderer.drySnapshot, outputDirectory = directory, clip = CueClip("album.wav", 500, 1_250))
+                ProcessedNetworkRenderer.drySnapshot.copy(playback = plain), outputDirectory = directory, clip = CueClip("album.wav", 500, 1_250))
             assertEquals(36_000L, track.sourceFrames)
             assertEquals(750L, track.durationMs)
             val samples = pcm(track.file)
@@ -238,8 +275,11 @@ class ProcessedNetworkRendererDeviceTest {
         try { block(directory) } finally { directory.deleteRecursively() }
     }
 
+    // without noise every sample can be told
+    private val plain = ProcessingPlaybackPrefs(outputRatePolicy = OutputRatePolicy(dither = DitherChoice.OFF))
+
     private fun snapshot(gain: Float) = ProcessingSnapshot(
-        AudioPrefs(dspMode = DspMode.CUSTOM), ProcessingPlaybackPrefs(),
+        AudioPrefs(dspMode = DspMode.CUSTOM), plain,
         rack = ProcessingRack(enabled = true, nodes = listOf(ProcessingRackNode(UUID.randomUUID().toString(), "Gain",
             RackNodeKind.GAIN, audio = AudioPrefs(dspPreampDb = gain)))),
     )

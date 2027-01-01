@@ -41,5 +41,8 @@ class NetworkSignalPathTest {
         val aurora = path(SharedAudio("audio/flac", 44_100, 16, 2, original = true), kind = "Aurora")
         assertEquals("Receiver owns DSP and audio output.", aurora.note)
         assertEquals("before it has a file of its own to tell of", "Original audio file; receiver output unmeasured", path(null, kind = "Aurora").outputStage.detail)
+        val part = path(SharedAudio("audio/wav", 48_000, 16, 2), kind = "Aurora")
+        assertEquals("WAV · 48000 Hz · 16-bit · stereo", part.outputStage.detail)
+        assertEquals("Private source decoded on this device", part.source.detail)
     }
 }

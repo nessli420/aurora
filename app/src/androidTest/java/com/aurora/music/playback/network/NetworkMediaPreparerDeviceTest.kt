@@ -97,9 +97,10 @@ class NetworkMediaPreparerDeviceTest {
             assertEquals("audio/flac", media.mimeType)
             assertEquals(DirectNetworkPreparer.SUMMARY, media.processing)
             media.release()
-            assertTrue("a speaker that only takes wav", failure(preparer, mix, Speaker("DLNA") { it == "audio/wav" }) is UnplayableSongException)
-            val nothing = failure(preparer, item("https://media.invalid/song"), Speaker("DLNA") { false })
-            assertTrue("a speaker that takes nothing at all", nothing is NetworkOutputException && nothing !is UnplayableSongException)
+            assertTrue("a speaker that only takes wav", failure(preparer, mix, Speaker("DLNA", "http-get:*:audio/wav:*")) is UnplayableSongException)
+            val unknown = preparer.prepare(mix, Speaker("DLNA", ""), processed = true)
+            assertEquals("one that says nothing gets it all the same", "audio/flac", unknown.mimeType)
+            unknown.release()
         }
     }
 
@@ -115,6 +116,27 @@ class NetworkMediaPreparerDeviceTest {
                 assertEquals(DirectNetworkPreparer.SUMMARY, media.processing)
                 media.release()
             }
+        }
+    }
+
+    @Test fun aSpeakerGetsTheFileItselfUntilSomethingIsProcessed() = runBlocking {
+        val song = NetworkWaveWriter.header(8_820 * 4L, 44_100) + ByteArray(8_820 * 4) { (it * 41).toByte() }
+        preparer(source = song).use { preparer ->
+            val original = preparer.prepare(item("https://media.invalid/song"), Speaker("DLNA"), processed = true)
+            assertArrayEquals(song, read(original.url))
+            assertEquals(SharedAudio("audio/wav", 44_100, 16, 2, original = true), original.audio)
+            assertEquals(DirectNetworkPreparer.UNTOUCHED, original.processing)
+            assertFalse(original.changed)
+            settings.value = settings.value.copy(audio = settings.value.audio.copy(dspMode = DspMode.CUSTOM, dspPreampDb = -3f))
+            val deep = preparer.prepare(item("https://media.invalid/song"), Speaker("DLNA"), processed = true)
+            assertEquals(SharedAudio("audio/wav", 44_100, 24, 2), deep.audio)
+            assertEquals(NetworkWaveWriter.header(0, bits = 24).size + 8_820 * 6, read(deep.url).size)
+            assertTrue(deep.changed)
+            val plain = preparer.prepare(item("https://media.invalid/song"), Speaker("DLNA", ""), processed = true)
+            assertEquals("what a speaker that says nothing has always got", SharedAudio("audio/wav", 48_000, 16, 2), plain.audio)
+            assertEquals(44_100, plain.sourceRate)
+            assertTrue(plain.processing, "44100 to 48000 Hz" in plain.processing && "TPDF" in plain.processing)
+            original.release(); deep.release(); plain.release()
         }
     }
 
@@ -183,11 +205,11 @@ class NetworkMediaPreparerDeviceTest {
 
     private fun read(url: String): ByteArray = URL(url).openStream().use { it.readBytes() }
 
-    private class Speaker(override val kind: String, private val accepts: (String) -> Boolean = { true }) : NetworkReceiver {
+    private class Speaker(override val kind: String,
+        private val takes: String = "http-get:*:audio/wav:*,http-get:*:audio/flac:*,http-get:*:audio/mpeg:*") : NetworkReceiver {
         override val name = "Test speaker"
         override val host = "127.0.0.1"
-        override suspend fun contentType(mimeType: String) =
-            if (accepts(mimeType)) mimeType else throw NetworkOutputException("Test speaker refuses this format.")
+        override suspend fun formats() = ReceiverFormats(DlnaClient.parseProtocols(takes))
         override suspend fun load(item: MediaItem, media: NetworkMedia, positionMs: Long) = Unit
         override suspend fun playing(value: Boolean) = Unit
         override suspend fun seek(positionMs: Long) = Unit

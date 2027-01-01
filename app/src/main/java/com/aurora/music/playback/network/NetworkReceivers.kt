@@ -13,71 +13,50 @@ import java.net.URI
 import java.util.UUID
 import kotlin.math.roundToInt
 
-/** Only the requests run on io threads, what is known about the song is kept on the caller's. */
 @UnstableApi
-class DlnaNetworkReceiver(private val renderer: DlnaRenderer, private val client: DlnaClient = DlnaClient()) : NetworkReceiver {
+class DlnaNetworkReceiver(private val renderer: DlnaRenderer, client: DlnaClient = DlnaClient()) : NetworkReceiver {
     override val name = renderer.name
     override val kind = "DLNA"
     override val host: String = URI(renderer.location).host
     override val supportsVolume: Boolean get() = renderer.renderingControl != null
-    private var song: DlnaSong? = null
-    private var duration = 0L
-    private suspend fun <T> ask(request: DlnaClient.() -> T): T = withContext(Dispatchers.IO) { client.request() }
+    override val takesNext: Boolean get() = speaker.takesNext
+    private val speaker = DlnaSpeaker(renderer, client, clock = SystemClock::elapsedRealtime)
+    // the song it was given last, and the one behind that
+    private var item: MediaItem? = null
+    private var next: Pair<String, MediaItem>? = null
 
-    override suspend fun contentType(mimeType: String): String = ask { chooseFormat(renderer, listOf(mimeType)) }
-        ?: throw NetworkOutputException("This receiver does not advertise a compatible audio format.")
+    private suspend fun <T> ask(request: DlnaSpeaker.() -> T): T = withContext(Dispatchers.IO) {
+        // asking again wouldn't change what it can play
+        try { speaker.request() } catch (e: DlnaException) { throw if (e.aboutFormat) UnplayableSongException(e.message.orEmpty(), e) else e }
+    }
+    private fun shared(item: MediaItem, media: NetworkMedia) = DlnaMedia(media.url, item.mediaMetadata.title?.toString().orEmpty(),
+        media.mimeType, media.audio, media.durationMs, media.sizeBytes)
+
+    override suspend fun formats(): ReceiverFormats = ask { formats() }
+    override suspend fun refuse(media: NetworkMedia, error: Exception?): Boolean =
+        ask { refuse(media.audio, error?.let { it.cause as? DlnaException ?: it }) }
     override suspend fun load(item: MediaItem, media: NetworkMedia, positionMs: Long) {
-        ask {
-            val mime = chooseFormat(renderer, listOf(media.mimeType))
-                ?: throw NetworkOutputException("This receiver does not advertise WAV support.")
-            setUri(renderer, media.url, item.mediaMetadata.title?.toString().orEmpty(), mime, media.durationMs)
-        }
-        song = DlnaSong(positionMs, media.durationMs, SystemClock::elapsedRealtime)
-        duration = media.durationMs
+        val again = this.item === item
+        this.item = item
+        next = null
+        ask { load(shared(item, media), positionMs, again) }
     }
-    override suspend fun playing(value: Boolean) {
-        if (value) {
-            ask { play(renderer) }
-            song?.played()
-            seekWhenDue()
-        } else if (song?.started == true) {
-            ask { pause(renderer) }
-            song?.paused()
-        }
+    override suspend fun follow(item: MediaItem?, media: NetworkMedia?): Boolean {
+        if (item == null || media == null) return ask { follow(null) }
+        next = media.url to item
+        return ask { follow(shared(item, media)) }
     }
-    override suspend fun seek(positionMs: Long) {
-        song?.seekTo(positionMs)
-        if (song?.started == true) seekWhenDue()
-    }
-    private suspend fun seekWhenDue() {
-        val song = song ?: return
-        val position = song.seek ?: return
-        song.sought(accepted = try { ask { seek(renderer, position) }; true } catch (_: DlnaException) { false })
-    }
-    override suspend fun volume(value: Float) {
-        if (renderer.renderingControl != null) ask { setVolume(renderer, (value * 100).roundToInt().coerceIn(0, 100)) }
-    }
+    override suspend fun playing(value: Boolean) = ask { playing(value) }
+    override suspend fun seek(positionMs: Long) = ask { seek(positionMs) }
+    override suspend fun volume(value: Float) = ask { volume((value * 100).roundToInt().coerceIn(0, 100)) }
     override suspend fun status(): NetworkReceiverState {
-        // an answer that comes late is about the song that was there when it was asked
-        val asked = song
-        val status = ask { status(renderer) }
-        asked?.update(status)
-        val playing = status.transportState == "PLAYING"
-        if (playing && asked === song) seekWhenDue()
-        return NetworkReceiverState(playing, asked?.positionMs ?: 0, duration.takeIf { it > 0 } ?: status.durationMillis,
-            ended = asked?.end == SongEnd.FINISHED, volume = status.volume?.div(100f),
-            playWhenReady = when (status.transportState) { "PLAYING" -> true; "PAUSED_PLAYBACK" -> false; else -> null },
-            buffering = status.transportState == "TRANSITIONING" || asked?.starting == true,
-            failed = asked?.end == SongEnd.FAILED, stopped = asked?.end == SongEnd.TAKEN)
+        val state = ask { status() }
+        next?.takeIf { it.first == state.url }?.let { item = it.second; next = null }
+        return NetworkReceiverState(state.playing, state.positionMs, state.durationMs, ended = state.end == SongEnd.FINISHED,
+            volume = state.volume?.div(100f), playWhenReady = state.playWhenReady, buffering = state.buffering,
+            failed = state.end == SongEnd.FAILED, stopped = state.end == SongEnd.TAKEN, url = state.url)
     }
-    override suspend fun stop() {
-        try { ask { stop(renderer) } }
-        catch (e: DlnaException) {
-            // some refuse it when they have stopped already
-            if (ask { status(renderer) }.transportState !in setOf("STOPPED", "NO_MEDIA_PRESENT")) throw e
-        }
-        song = null
-    }
+    override suspend fun stop() = ask { stop() }
 }
 
 @UnstableApi

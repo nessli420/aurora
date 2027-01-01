@@ -24,6 +24,7 @@ import com.aurora.music.playback.network.audio.NetworkRenderingException
 import com.aurora.music.playback.network.audio.NetworkSourceCopy
 import com.aurora.music.playback.network.audio.NetworkWaveWriter
 import com.aurora.music.playback.network.audio.ProcessedNetworkRenderer
+import com.aurora.music.playback.network.audio.RenderedNetworkAudio
 import com.aurora.music.playback.network.audio.RenderingProblem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +57,7 @@ internal class NetworkMediaPreparer(
 ) : java.io.Closeable {
     // current: it would come out the same if it was made again now
     private class Prepared(val file: File, val mimeType: String, val durationMs: Long, val summary: String,
-        val current: suspend () -> Boolean = { true })
+        val audio: SharedAudio, val changed: Boolean = false, val sourceRate: Int = audio.sampleRate, val current: suspend () -> Boolean = { true })
 
     private var networkServer: ScopedMediaServer? = null
 
@@ -108,50 +109,92 @@ internal class NetworkMediaPreparer(
     }
 
     private suspend fun convert(item: MediaItem, receiver: NetworkReceiver, processed: Boolean): Prepared {
-        val extras = item.mediaMetadata.extras
-        val durationMs = (extras?.getInt("aurora.durationSec") ?: 0) * 1000L
-        val original = !processed || receiver.kind == "Aurora"
+        val durationMs = (item.mediaMetadata.extras?.getInt("aurora.durationSec") ?: 0) * 1000L
         val clip = CueClip.of(item.localConfiguration?.uri.toString())
-        var summary = when {
-            receiver.kind == "Aurora" -> (if (clip == null) "Original audio file" else "Part of an album file as WAV") +
-                "; the Aurora receiver applies its own settings"
-            clip == null -> DirectNetworkPreparer.SUMMARY
-            else -> "Part of an album file as WAV. Aurora DSP is bypassed."
-        }
-        val form = sharedForm(processed = !original, part = clip != null, durationMs)
+        val own = receiver.kind == "Aurora"
+        val shape = sharedForm(processed = processed && !own, part = clip != null, durationMs)
             ?: throw NetworkRenderingException("Processed audio exceeds the 512 MB limit.")
-        if (form == SharedForm.FILE) {
+        if (processed && !own) {
+            val formats = receiver.formats() ?: ReceiverFormats(emptyList())
+            return if (shape == SharedForm.FILE) whole(item, formats, durationMs) else process(item, receiver, formats, clip, durationMs)
+        }
+        if (shape == SharedForm.FILE) {
             val direct = try { DirectNetworkPreparer.prepare(context, item, dataSource) }
             catch (e: NetworkRenderingException) { if (e.asWave && NetworkWaveWriter.fits(durationMs)) null else throw e }
-            if (direct != null) return Prepared(direct.file, direct.mimeType, direct.durationMs.takeIf { it > 0 } ?: durationMs, summary)
-            summary = "Converted to 48 kHz, 16-bit stereo WAV, receivers rarely play this file type" +
-                if (receiver.kind == "Aurora") "; the Aurora receiver applies its own settings" else ". Aurora DSP is bypassed."
+            if (direct != null) return Prepared(direct.file, direct.mimeType, direct.durationMs.takeIf { it > 0 } ?: durationMs,
+                if (own) "Original audio file$OWN_SETTINGS" else direct.summary, checkNotNull(direct.audio))
         }
+        val wave = try { ProcessedNetworkRenderer.render(context, item, dataSource, ProcessedNetworkRenderer.drySnapshot, clip = clip) }
+        catch (e: NetworkAudioSizeException) { throw NetworkRenderingException(e.message.orEmpty()) }
+        return prepared(wave, (if (clip != null) "Part of an album file as WAV" else "Converted to 48 kHz, 16-bit stereo WAV, receivers rarely play this file type") +
+            if (own) OWN_SETTINGS else ". Aurora DSP is bypassed.")
+    }
+
+    /** a song that is too long to be converted. */
+    private suspend fun whole(item: MediaItem, formats: ReceiverFormats, durationMs: Long): Prepared {
+        val direct = DirectNetworkPreparer.prepare(context, item, dataSource, limited = false)
+        val audio = direct.audio
+        val name = audio?.let(formats::whole)
+        if (audio == null || name == null) {
+            direct.file.delete()
+            throw NetworkRenderingException("The song is too long to be converted, and its own file can't be sent to this receiver.")
+        }
+        return Prepared(direct.file, name, direct.durationMs.takeIf { it > 0 } ?: durationMs, direct.summary, audio)
+    }
+
+    /** the song's own file where nothing would change it and the receiver takes it, otherwise samples in a form that it takes. */
+    private suspend fun process(item: MediaItem, receiver: NetworkReceiver, formats: ReceiverFormats, clip: CueClip?, durationMs: Long): Prepared {
         val settings = processingSettings.first()
-        val snapshot = if (original) ProcessedNetworkRenderer.drySnapshot else snapshotOf(settings)
-        val reverb = if (original) ReverbPrefs() else reverbPrefs.first()
+        val snapshot = snapshotOf(settings)
+        val reverb = reverbPrefs.first()
         val ir = impulse()
         val impulses = rackImpulses().toMap()
-        val pinned = if (original) null else correction(receiver)
+        val pinned = correction(receiver)
         val policy = GainPolicy.of(settings.audio, settings.playback)
-        val gain = if (original) 1.0 else policy.level(item.gainTags).linear
-        val volume = if (original) 1.0 else try { receiver.status().volume?.toDouble() ?: 1.0 }
+        val gain = policy.level(item.gainTags).linear
+        val volume = try { receiver.status().volume?.toDouble() ?: 1.0 }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { 1.0 }
-        val rendered = try {
-            ProcessedNetworkRenderer.render(context, item, dataSource, snapshot,
-                impulses = impulses, legacyImpulse = ir, inputGain = gain, relativeVolume = VolumeSteps.gain(volume), volumeFraction = volume,
-                clip = clip, reverb = reverb, correction = pinned)
-        } catch (e: NetworkAudioSizeException) {
-            // feeds often leave out how long an episode is, or say it wrong
-            if (form != SharedForm.FILE && clip == null) return convert(item, receiver, processed = false)
-            throw NetworkRenderingException(e.message.orEmpty())
-        }
-        return Prepared(rendered.file, rendered.mimeType, rendered.durationMs, if (original) summary else rendered.processingSummary) {
-            original || processingSettings.first().let { snapshotOf(it) == snapshot && GainPolicy.of(it.audio, it.playback) == policy } && reverbPrefs.first() == reverb &&
+        val current: suspend () -> Boolean = {
+            processingSettings.first().let { snapshotOf(it) == snapshot && GainPolicy.of(it.audio, it.playback) == policy } && reverbPrefs.first() == reverb &&
                 correction(receiver) == pinned && impulse() === ir && rackImpulses() == impulses
         }
+        var source = item
+        var copy: File? = null
+        try {
+            if (clip == null && ProcessedNetworkRenderer.leavesUntouched(snapshot, impulses, ir, VolumeSteps.gain(volume), volume, gain, reverb, pinned)) {
+                val direct = DirectNetworkPreparer.prepare(context, item, dataSource, limited = false)
+                val audio = direct.audio
+                val name = audio?.let(formats::original)
+                if (audio != null && name != null) return Prepared(direct.file, name, direct.durationMs.takeIf { it > 0 } ?: durationMs,
+                    DirectNetworkPreparer.UNTOUCHED, audio, current = current)
+                // it has been fetched, so it is converted from there
+                copy = direct.file
+                source = item.buildUpon().setUri(Uri.fromFile(direct.file)).build()
+            }
+            var smallest = false
+            while (true) {
+                var form = formats.simplest
+                try {
+                    val rendered = ProcessedNetworkRenderer.render(context, source, dataSource, snapshot,
+                        impulses = impulses, legacyImpulse = ir, inputGain = gain, relativeVolume = VolumeSteps.gain(volume), volumeFraction = volume,
+                        clip = clip, reverb = reverb, correction = pinned, choose = { rate, bits, lengthMs ->
+                            if (!smallest) form = formats.pcm(rate, bits, lengthMs.takeIf { it > 0 } ?: durationMs)
+                            form
+                        })
+                    return prepared(rendered, rendered.processingSummary, current)
+                } catch (e: NetworkAudioSizeException) {
+                    // feeds often leave out how long an episode is, or say it wrong
+                    if (form != formats.simplest) smallest = true
+                    else if (clip == null) return whole(source, formats, durationMs)
+                    else throw NetworkRenderingException(e.message.orEmpty())
+                }
+            }
+        } finally { copy?.delete() }
     }
+
+    private fun prepared(rendered: RenderedNetworkAudio, summary: String, current: suspend () -> Boolean = { true }) = Prepared(rendered.file,
+        rendered.mimeType, rendered.durationMs, summary, rendered.audio, rendered.modified, rendered.sourceSampleRate, current)
 
     private fun snapshotOf(settings: ProcessingSettings) =
         ProcessingSnapshot(settings.audio, ProcessingPlaybackPrefs.from(settings.playback), rack = settings.rack)
@@ -171,23 +214,18 @@ internal class NetworkMediaPreparer(
         val file = prepared.file
         var release: (() -> Unit)? = null
         try {
-            val negotiatedMime = try { receiver.contentType(prepared.mimeType) }
-            catch (e: NetworkOutputException) {
-                // one that doesn't even take wav can't play anything, any other type is a matter of this song
-                throw if (prepared.mimeType == NetworkWaveWriter.MIME_TYPE) e else UnplayableSongException(e.message.orEmpty(), e)
-            }
             return withContext(Dispatchers.IO) {
                 val address = java.net.InetAddress.getByName(receiver.host)
                 val localAddress = java.net.DatagramSocket().use { socket -> socket.connect(address, 9); socket.localAddress.hostAddress!! }
                 synchronized(this@NetworkMediaPreparer) {
                     check(!disposed())
                     val server = networkServer ?: ScopedMediaServer().also { it.start(); networkServer = it }
-                    val grant = server.grant(file, negotiatedMime, 4 * 60 * 60 * 1000L, allowedClient = address)
+                    val grant = server.grant(file, prepared.mimeType, 4 * 60 * 60 * 1000L, allowedClient = address, audio = prepared.audio)
                     val sharedAt = SystemClock.elapsedRealtime()
                     val cleanup = { server.revoke(grant.token); file.delete(); Unit }
                     release = cleanup
-                    NetworkMedia(grant.url(localAddress, server.port), negotiatedMime, prepared.durationMs, prepared.summary,
-                        sizeBytes = file.length(),
+                    NetworkMedia(grant.url(localAddress, server.port), prepared.mimeType, prepared.durationMs, prepared.summary,
+                        file.length(), prepared.audio, prepared.changed, prepared.sourceRate,
                         // the grant has to last for the whole song and its pauses
                         fits = { SystemClock.elapsedRealtime() - sharedAt < REUSE_MS && file.isFile && prepared.current() },
                         release = cleanup)
@@ -200,6 +238,7 @@ internal class NetworkMediaPreparer(
 
     private companion object {
         const val SHARE_TRIES = 3
+        const val OWN_SETTINGS = "; the Aurora receiver applies its own settings"
         const val REUSE_MS = 2 * 60 * 60_000L
     }
 }
