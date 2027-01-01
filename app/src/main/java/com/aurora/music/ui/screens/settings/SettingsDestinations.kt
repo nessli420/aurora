@@ -32,7 +32,7 @@ object SettingsDestinations {
     val processingRack = SettingsDestination(Routes.SETTINGS_PROCESSING_RACK, R.string.text_processing_rack_f7dff1, R.string.text_arrange_and_tune_your_audio_processing_stages_67b15f)
     val tuning = SettingsDestination(Routes.SETTINGS_TUNING, R.string.text_measurement_tuning_815052, R.string.text_measurements_targets_and_saved_correction_projects_d6f94e)
     val impulses = SettingsDestination(Routes.SETTINGS_IMPULSES, R.string.text_impulse_responses_b2ac6e, R.string.text_saved_wavs_trimming_and_normalization_732c0c)
-    val comparison = SettingsDestination(Routes.SETTINGS_COMPARISON, R.string.text_compare_presets_b7d8ea, R.string.text_level_matched_a_b_and_blind_abx_611108)
+    val comparison = SettingsDestination(Routes.SETTINGS_COMPARISON, R.string.abx_title, R.string.text_level_matched_a_b_and_blind_abx_611108)
     val presetRules = SettingsDestination(Routes.SETTINGS_PRESET_RULES, R.string.text_preset_rules_c9d4d1, R.string.text_switch_presets_by_track_and_output_546392)
     val reverb = SettingsDestination(Routes.SETTINGS_REVERB, R.string.reverb_title, R.string.reverb_summary)
     val loudness = SettingsDestination(Routes.SETTINGS_LOUDNESS, R.string.text_volume_loudness_0e8ee1, R.string.text_replaygain_and_volume_leveling_39af19)

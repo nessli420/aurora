@@ -11,14 +11,17 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
+import com.aurora.music.data.ParamBand
 import com.aurora.music.data.ProcessingPlaybackPrefs
 import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.RackNodeKind
 import com.aurora.music.data.routes.ProcessingRouteKind
-import com.aurora.music.playback.compare.ComparisonSelection
+import com.aurora.music.playback.compare.ComparisonChoice
+import com.aurora.music.playback.compare.ComparisonProblem
 import com.aurora.music.playback.compare.ComparisonRenderer
+import com.aurora.music.playback.compare.ComparisonSelection
 import com.aurora.music.viewmodel.ComparisonViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -42,8 +45,8 @@ class ComparisonViewModelDeviceTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val app get() = context.applicationContext as AuroraApplication
     private val rules get() = app.container.settingsStore.presetRuleContext
-    private val a = preset(0f)
-    private val b = preset(-6f)
+    private val a = ComparisonChoice.Original
+    private val b = ComparisonChoice.Saved(preset(6f))
 
     @Before fun setup() = fixture.keepTargetForegroundForAudioFocus()
     @After fun cleanup() = fixture.removeFixturesAndFinishActivity()
@@ -64,7 +67,7 @@ class ComparisonViewModelDeviceTest {
         SystemClock.sleep(400)
         assertTrue(vm.state.value.active)
         assertTrue(rules.current.frozen)
-        assertNull(vm.state.value.error)
+        assertNull(vm.state.value.problem)
         assertNull(vm.state.value.result)
         assertNull(vm.state.value.levels)
         fixture.main { assertFalse(controller.playWhenReady); vm.stop() }
@@ -77,7 +80,7 @@ class ComparisonViewModelDeviceTest {
         val release = CountDownLatch(1)
         val failed = CountDownLatch(1)
         withComparison(createViewModel = { application ->
-            ComparisonViewModel(application) { app, uri, start, a, b, volume, _, _, _ ->
+            ComparisonViewModel(application) { app, uri, start, sides, volume, progress ->
                 if (calls.incrementAndGet() == 2) withContext(Dispatchers.IO) {
                     entered.countDown()
                     try {
@@ -85,7 +88,7 @@ class ComparisonViewModelDeviceTest {
                         throw IOException("Late cancelled source failure")
                     } finally { failed.countDown() }
                 }
-                ComparisonRenderer.prepare(app, uri, start, a, b, volume)
+                ComparisonRenderer.prepare(app, uri, start, sides, volume, progress)
             }
         }) { vm, controller, uri, _ ->
             try {
@@ -101,7 +104,7 @@ class ComparisonViewModelDeviceTest {
                 repeat(10) {
                     SystemClock.sleep(40)
                     assertTrue(vm.state.value.active)
-                    assertNull(vm.state.value.error)
+                    assertNull(vm.state.value.problem)
                     assertTrue(rules.current.frozen)
                 }
                 fixture.main { vm.stop() }
@@ -121,7 +124,7 @@ class ComparisonViewModelDeviceTest {
             startReady(vm, uri)
             fixture.main { manager.setStreamVolume(AudioManager.STREAM_MUSIC, changed, 0) }
             fixture.await("volume change interrupts the comparison", controller) {
-                !vm.state.value.active && vm.state.value.error == "Volume changed. The comparison stopped." && !rules.current.frozen
+                !vm.state.value.active && vm.state.value.problem == ComparisonProblem.VOLUME_CHANGED && !rules.current.frozen
             }
             SystemClock.sleep(400)
             fixture.main { assertFalse(controller.playWhenReady); assertFalse(controller.isPlaying) }
@@ -173,6 +176,7 @@ class ComparisonViewModelDeviceTest {
         assertEquals(48_000 * 4, completed.selectionFrames)
         assertNotNull(completed.levels)
         val result = requireNotNull(completed.result)
+        assertEquals(1, completed.runs)
         assertEquals(16, result.planned)
         assertEquals(16, result.answered)
         assertFalse(result.interrupted)
@@ -182,6 +186,21 @@ class ComparisonViewModelDeviceTest {
         assertEquals(result.trials.count { it.guessA == it.xIsA }, result.correct)
         fixture.main { vm.guess(true); vm.select(ComparisonSelection.B) }
         assertEquals(completed, vm.state.value)
+    }
+
+    @Test fun theOriginalAgainstTheSoundOfNowNeedsNoPreset() = withComparison { vm, controller, uri, _ ->
+        startReady(vm, uri, ComparisonChoice.Now, blind = false)
+        assertNotNull(vm.state.value.levels)
+        fixture.main { vm.select(ComparisonSelection.B); vm.stop() }
+        awaitRestored(controller)
+    }
+
+    @Test fun theSameSoundIsNotTested() = withComparison { vm, controller, uri, _ ->
+        val plain = ComparisonChoice.Saved(preset(0f).let { it.copy(audio = it.audio.copy(dspMode = DspMode.OFF), rack = ProcessingRack()) })
+        awaitConnected(vm, uri, plain, blind = true)
+        fixture.await("the same sound is refused", controller) { vm.state.value.problem == ComparisonProblem.SAME }
+        assertNull(vm.state.value.result)
+        awaitRestored(controller)
     }
 
     @Test fun clearingAnActiveViewModelClosesAudioBeforeRestoringPlayback() = withComparison { vm, controller, uri, lifecycle ->
@@ -222,18 +241,22 @@ class ComparisonViewModelDeviceTest {
         }
     }
 
-    private fun startReady(vm: ComparisonViewModel, uri: Uri) {
-        fixture.main { vm.start(uri, 0, a, b, true) }
-        fixture.await("comparison controller connects") {
-            if (vm.state.value.error == "The player is still connecting.") fixture.main { vm.start(uri, 0, a, b, true) }
-            vm.state.value.preparing || vm.state.value.active || vm.state.value.error != "The player is still connecting."
-        }
+    private fun startReady(vm: ComparisonViewModel, uri: Uri, other: ComparisonChoice = b, blind: Boolean = true) {
+        awaitConnected(vm, uri, other, blind)
         awaitReady(vm)
+    }
+
+    private fun awaitConnected(vm: ComparisonViewModel, uri: Uri, other: ComparisonChoice, blind: Boolean) {
+        fixture.main { vm.start(uri, 0, a, other, blind) }
+        fixture.await("comparison controller connects") {
+            if (vm.state.value.problem == ComparisonProblem.CONNECTING) fixture.main { vm.start(uri, 0, a, other, blind) }
+            vm.state.value.preparing || vm.state.value.active || vm.state.value.problem != ComparisonProblem.CONNECTING
+        }
     }
 
     private fun awaitReady(vm: ComparisonViewModel) {
         fixture.await("comparison becomes ready") {
-            assertNull(vm.state.value.error)
+            assertNull(vm.state.value.problem)
             vm.state.value.active
         }
     }
@@ -244,10 +267,10 @@ class ComparisonViewModelDeviceTest {
             fixture.main { controller.isPlaying && controller.currentMediaItem?.mediaId == "comparison-original" }
     }
 
-    private fun preset(gain: Float): ProcessingPreset = ProcessingPreset(UUID.randomUUID().toString(), "Comparison $gain",
+    private fun preset(gain: Float) = ProcessingPreset(UUID.randomUUID().toString(), "Comparison $gain",
         createdAtMs = 0, audio = AudioPrefs(dspMode = DspMode.CUSTOM), playback = ProcessingPlaybackPrefs(),
-        rack = ProcessingRack(enabled = true, nodes = listOf(ProcessingRackNode(UUID.randomUUID().toString(), "Gain",
-            RackNodeKind.GAIN, audio = AudioPrefs(dspPreampDb = gain)))))
+        rack = ProcessingRack(enabled = true, nodes = listOf(ProcessingRackNode(UUID.randomUUID().toString(), "EQ",
+            RackNodeKind.EQ, audio = AudioPrefs(dspParametric = listOf(ParamBand(900f, gain, 1f)))))))
 
     private fun sample(frame: Int, channel: Int): Int =
         (900 * sin(2 * PI * (if (channel == 0) 613 else 947) * frame / 48_000)).toInt()

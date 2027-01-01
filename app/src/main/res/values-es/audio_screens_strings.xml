@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">Ya no se podrá estimar el nivel de sonido con ella. Tu historial se conserva.</string>
     <string name="audio_levels_amplifier">DAC y amplificador</string>
     <string name="audio_levels_origin">Fuente y precisión</string>
-    <string name="audio_compare_about">Escucha la misma parte de una canción con dos preajustes al mismo volumen.</string>
-    <string name="audio_compare_preset">Preajuste %1$s</string>
     <string name="audio_compare_no_song">Ninguna canción elegida</string>
     <string name="audio_compare_blind_hint">X es A o B. Tienes que adivinar cuál, 16 veces.</string>
     <string name="audio_compare_steps">Toca A o B para cambiar mientras suena la música.</string>

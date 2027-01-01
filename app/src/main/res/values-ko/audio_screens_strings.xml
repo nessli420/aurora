@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">더 이상 이 보정으로 소리 크기를 추정할 수 없습니다. 기록은 남습니다.</string>
     <string name="audio_levels_amplifier">DAC와 앰프</string>
     <string name="audio_levels_origin">출처와 정확도</string>
-    <string name="audio_compare_about">노래의 같은 부분을 두 프리셋으로, 같은 음량으로 들어 보세요.</string>
-    <string name="audio_compare_preset">프리셋 %1$s</string>
     <string name="audio_compare_no_song">선택한 노래 없음</string>
     <string name="audio_compare_blind_hint">X는 A 또는 B입니다. 어느 쪽인지 16번 맞힙니다.</string>
     <string name="audio_compare_steps">음악이 재생되는 동안 A 또는 B를 탭해 바꾸세요.</string>

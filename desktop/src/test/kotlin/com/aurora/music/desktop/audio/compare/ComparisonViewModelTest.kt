@@ -1,6 +1,8 @@
 package com.aurora.music.desktop.audio.compare
 
 import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.DspMode
+import com.aurora.music.data.ParamBand
 import com.aurora.music.data.ProcessingPlaybackPrefs
 import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.ProcessingRack
@@ -20,14 +22,21 @@ import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.player.song
+import com.aurora.music.playback.compare.ComparisonChoice
+import com.aurora.music.playback.compare.ComparisonChoice.Saved
+import com.aurora.music.playback.compare.ComparisonProblem
 import com.aurora.music.ui.settings.general.FakePlayer
 import com.aurora.music.ui.testing.edt
 import com.aurora.music.viewmodel.ComparisonViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -68,13 +77,23 @@ class ComparisonViewModelTest {
         playback = ProcessingPlaybackPrefs(), rack = ProcessingRack(enabled = true,
             nodes = listOf(ProcessingRackNode(UUID.randomUUID().toString(), name, RackNodeKind.GAIN, audio = AudioPrefs()))))
 
-    @Test fun aComparisonBorrowsTheDeviceAndGivesItBackBeforeTheMusicGoesOn() {
-        val file = temp.newFile("selection.wav")
+    private fun selection() = temp.newFile("selection.wav").let { file ->
         file.writeBytes(wavBytes(48_000, 2, 16, 48_000 * 5) { frame, _ -> if (frame / 100 % 2 == 0) 12_000 else -12_000 })
+        ResolvedStream(desktopFileUri(file.path))
+    }
+    private fun ComparisonViewModel.ends() = eventually(30_000) { state.value.active || state.value.problem != null }
+    private fun bass() = runBlocking {
+        container.settingsStore.setDspMode(DspMode.CUSTOM)
+        container.settingsStore.setDspParametric(listOf(ParamBand(100f, 6f, 1f)))
+    }
+
+    @Test fun aComparisonBorrowsTheDeviceAndGivesItBackBeforeTheMusicGoesOn() {
         val model = edt { ComparisonViewModel(container, player) { backend } }
-        edt { model.start(ResolvedStream(desktopFileUri(file.path)), 0, preset("one"), preset("two"), blind = false) }
-        eventually(20_000) { model.state.value.active || model.state.value.error != null }
-        assertNull(model.state.value.error)
+        val source = selection()
+        edt { model.start(source, 0, Saved(preset("one")), Saved(preset("two")), blind = false) }
+        model.ends()
+        assertNull(model.state.value.problem)
+        assertTrue("only their names differ", model.state.value.same)
         assertEquals(listOf("toggle", "share true, 0 open"), asked.toList())
         eventually(20_000) { fake.last.heardFrames() > 4_800 }
         edt { model.stop() }
@@ -82,5 +101,46 @@ class ComparisonViewModelTest {
         assertEquals(listOf("share false, 0 open", "toggle"), asked.takeLast(2))
         edt { model.stop() }
         assertEquals(4, asked.size)
+    }
+
+    @Test fun theOriginalAgainstTheSoundOfNowNeedsNoPresetAndCountsItsTests() {
+        bass()
+        val model = edt { ComparisonViewModel(container, player) { backend } }
+        val source = selection()
+        for (run in 1..2) {
+            val (a, b) = if (run == 1) ComparisonChoice.Original to ComparisonChoice.Now else ComparisonChoice.Now to ComparisonChoice.Original
+            edt { model.start(source, 0, a, b, blind = true) }
+            model.ends()
+            assertNull(model.state.value.problem)
+            assertTrue(model.state.value.active && !model.state.value.same)
+            assertNull("the levels would tell what X is", model.state.value.levels)
+            edt { repeat(16) { model.guess(true) } }
+            val state = model.state.value
+            assertEquals(16, state.result!!.answered); assertEquals(run, state.runs); assertEquals(a, state.a); assertNotNull(state.levels)
+            eventually(20_000) { asked.size == run * 4 }
+        }
+    }
+
+    @Test fun nobodyIsAskedToTellTheSameSoundsApart() {
+        val model = edt { ComparisonViewModel(container, player) { backend } }
+        val source = selection()
+        edt { model.start(source, 0, ComparisonChoice.Original, Saved(preset("one")), blind = true) }
+        model.ends()
+        assertEquals(ComparisonProblem.SAME, model.state.value.problem)
+        assertNull(model.state.value.result)
+        eventually(20_000) { asked.lastOrNull() == "toggle" && asked.size == 4 }
+        assertTrue("the music goes on", player.state.value.isPlaying)
+        assertFalse(container.settingsStore.presetRuleContext.current.frozen)
+    }
+
+    @Test fun theMusicGoesOnWhenThereIsNothingToCompare() {
+        runBlocking { container.settingsStore.setDspMode(DspMode.CUSTOM); container.settingsStore.setDspConvIr("gone.wav", "Gone"); container.settingsStore.setDspConvEnabled(true) }
+        val model = edt { ComparisonViewModel(container, player) { backend } }
+        val source = selection()
+        edt { model.start(source, 0, ComparisonChoice.Original, ComparisonChoice.Now, blind = false) }
+        model.ends()
+        assertEquals(ComparisonProblem.IMPULSE, model.state.value.problem)
+        assertTrue("it never stopped", player.state.value.isPlaying && asked.none { it == "toggle" })
+        assertFalse(container.settingsStore.presetRuleContext.current.frozen)
     }
 }

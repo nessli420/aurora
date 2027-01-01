@@ -81,7 +81,6 @@
         <item quantity="one">\u2067%1$d بار\u2069</item>
         <item quantity="other">\u2067%1$d بارز\u2069</item>
     </plurals>
-    <string name="text_save_a_preset_first_0d40db">"\u2067پہلے ایک پری سیٹ محفوظ کریں\u2069"</string>
     <string name="text_the_dac_05159b">"DAC"</string>
     <string name="text_active_945637">" \u2067· فعال\u2069"</string>
     <string name="text_navidrome_or_subsonic_4e1c18">"\u2067Navidrome یا Subsonic\u2069"</string>

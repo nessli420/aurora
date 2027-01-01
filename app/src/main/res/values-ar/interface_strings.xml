@@ -297,7 +297,6 @@
     <string name="text_ceiling_e29db9" formatted="false">"\u2067السقف\u2069"</string>
     <string name="text_ceiling_ef2e49">"\u2067السقف %1$s\u2069"</string>
     <string name="text_center_a23911" formatted="false">"\u2067المنتصف\u2069"</string>
-    <string name="text_chance_probability_4f_3166a5" formatted="false">"\u2067احتمال الصدفة: %.4f\u2069"</string>
     <string name="text_change_coefficient_sign_8ad3f7" formatted="false">"\u2067تغيير إشارة المعامل\u2069"</string>
     <string name="text_change_sign_d00c6c" formatted="false">"\u2067تغيير الإشارة\u2069"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"\u2067التغييرات معطّلة. استعد نسخة احتياطية لاسترجاع المكتبة.\u2069"</string>
@@ -349,7 +348,6 @@
     <string name="text_combo_dcae58" formatted="false">"\u2067مزيج\u2069"</string>
     <string name="text_comedy_11381a" formatted="false">"\u2067كوميديا\u2069"</string>
     <string name="text_compact_1df39a" formatted="false">"\u2067مضغوط\u2069"</string>
-    <string name="text_compare_presets_b7d8ea" formatted="false">"\u2067مقارنة الإعدادات المسبقة\u2069"</string>
     <string name="text_compatible_maximum_932602" formatted="false">"\u2067الحد الأقصى المتوافق\u2069"</string>
     <string name="text_compilation_aad755" formatted="false">"\u2067تجميعة\u2069"</string>
     <string name="text_complete_google_verification_if_the_page_stops_responding_tap_con_a561de" formatted="false">"\u2067أكمل التحقق من Google. إذا توقفت الصفحة عن الاستجابة، فانقر على المتابعة إلى YouTube Music.\u2069"</string>
@@ -1356,7 +1354,6 @@
     <string name="text_prepared_19d34e" formatted="false">" \u2067· مُجهَّز\u2069"</string>
     <string name="text_preparing_and_validating_backup_d53752" formatted="false">"\u2067جارٍ تجهيز النسخة الاحتياطية والتحقق منها…\u2069"</string>
     <string name="text_preparing_audio_63cde6" formatted="false">"\u2067جارٍ تجهيز الصوت…\u2069"</string>
-    <string name="text_preparing_both_presets_04bd1f" formatted="false">"\u2067جارٍ تجهيز الإعدادين المسبقين…\u2069"</string>
     <string name="text_preparing_mix_83b489" formatted="false">"\u2067جارٍ تجهيز المزيج\u2069"</string>
     <string name="text_preparing_the_comparison_timed_out_fe2312" formatted="false">"\u2067انتهت مهلة تجهيز المقارنة.\u2069"</string>
     <string name="text_preparing_update_4a0bb6" formatted="false">"\u2067جارٍ تجهيز التحديث\u2069"</string>

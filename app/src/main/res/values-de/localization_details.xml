@@ -81,7 +81,6 @@
         <item quantity="one">%1$d Balken</item>
         <item quantity="other">%1$d Balken</item>
     </plurals>
-    <string name="text_save_a_preset_first_0d40db">"Speichere zuerst ein Preset"</string>
     <string name="text_the_dac_05159b">"den DAC"</string>
     <string name="text_active_945637">" · aktiv"</string>
     <string name="text_navidrome_or_subsonic_4e1c18">"Navidrome oder Subsonic"</string>

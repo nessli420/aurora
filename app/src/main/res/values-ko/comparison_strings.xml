@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comparison_selection_hint" formatted="false">"최대 15초, 라우드니스를 0.1 dB 이내로 맞춥니다. 샘플레이트가 높으면 더 짧습니다. 헤드폰 보정은 양쪽 모두에 적용됩니다."</string>
     <string name="comparison_match_loudness" formatted="false">"매칭: 같은 구간의 게이트 라우드니스(ITU-R BS.1770), 0.1 dB 이내"</string>
     <string name="comparison_match_rms" formatted="false">"매칭: 같은 구간의 스테레오 RMS, 0.1 dB 이내. 라우드니스를 재기에는 소리가 너무 작습니다"</string>
     <string name="comparison_levels_loudness">"매칭 후 라우드니스: A %1$s LUFS, B %2$s LUFS, 차이 %3$s dB"</string>

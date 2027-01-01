@@ -27,13 +27,13 @@ internal class SoundTestRow(val labels: List<String>, val value: String?, val re
     constructor(label: String, value: String?, reason: String? = null) : this(listOf(label), value, reason)
 }
 
-private fun number(value: Double, digits: Int) = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+internal fun number(value: Double, digits: Int) = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
     minimumFractionDigits = 0; maximumFractionDigits = digits; isGroupingUsed = false
 }.format(value)
 // nothing is shown as minus zero
 private fun decibels(value: Double) = String.format(Locale.getDefault(), appString(R.string.text_1f_db_02557a), if (abs(value) < .05) 0.0 else value)
-private fun kilohertz(hz: Double) = appString(R.string.text_khz_dd177d, number(hz / 1000, 2))
-private fun share(value: Double) = NumberFormat.getPercentInstance(Locale.getDefault()).apply { maximumFractionDigits = if (value < .1) 1 else 0 }
+internal fun kilohertz(hz: Double) = appString(R.string.text_khz_dd177d, number(hz / 1000, 2))
+internal fun share(value: Double) = NumberFormat.getPercentInstance(Locale.getDefault()).apply { maximumFractionDigits = if (value < .1) 1 else 0 }
     .format(if (value <= 0) 0.0 else value.coerceAtLeast(.001))
 
 internal fun LeftOut.words(): String = appString(when (this) {

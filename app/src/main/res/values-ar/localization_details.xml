@@ -125,7 +125,6 @@
         <item quantity="few">\u2067الأشرطة: %1$d\u2069</item>
         <item quantity="many">\u2067الأشرطة: %1$d\u2069</item>
     </plurals>
-    <string name="text_save_a_preset_first_0d40db">"\u2067احفظ إعدادًا مسبقًا أولًا\u2069"</string>
     <string name="text_the_dac_05159b">"DAC"</string>
     <string name="text_active_945637">" \u2067· نشط\u2069"</string>
     <string name="text_navidrome_or_subsonic_4e1c18">"\u2067Navidrome أو Subsonic\u2069"</string>

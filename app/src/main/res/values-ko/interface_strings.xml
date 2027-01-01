@@ -297,7 +297,6 @@
     <string name="text_ceiling_e29db9" formatted="false">"상한"</string>
     <string name="text_ceiling_ef2e49">"상한 %1$s"</string>
     <string name="text_center_a23911" formatted="false">"가운데"</string>
-    <string name="text_chance_probability_4f_3166a5" formatted="false">"우연 확률: %.4f"</string>
     <string name="text_change_coefficient_sign_8ad3f7" formatted="false">"계수 부호 변경"</string>
     <string name="text_change_sign_d00c6c" formatted="false">"부호 변경"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"변경이 비활성화되었습니다. 보관함을 되살리려면 백업을 복원하세요."</string>
@@ -349,7 +348,6 @@
     <string name="text_combo_dcae58" formatted="false">"콤보"</string>
     <string name="text_comedy_11381a" formatted="false">"코미디"</string>
     <string name="text_compact_1df39a" formatted="false">"간결하게"</string>
-    <string name="text_compare_presets_b7d8ea" formatted="false">"프리셋 비교"</string>
     <string name="text_compatible_maximum_932602" formatted="false">"호환 최댓값"</string>
     <string name="text_compilation_aad755" formatted="false">"컴필레이션"</string>
     <string name="text_complete_google_verification_if_the_page_stops_responding_tap_con_a561de" formatted="false">"Google 인증을 완료하세요. 페이지가 응답하지 않으면 YouTube Music으로 계속을 탭하세요."</string>
@@ -1356,7 +1354,6 @@
     <string name="text_prepared_19d34e" formatted="false">" · 준비됨"</string>
     <string name="text_preparing_and_validating_backup_d53752" formatted="false">"백업 준비 및 검증 중…"</string>
     <string name="text_preparing_audio_63cde6" formatted="false">"오디오 준비 중…"</string>
-    <string name="text_preparing_both_presets_04bd1f" formatted="false">"두 프리셋 준비 중…"</string>
     <string name="text_preparing_mix_83b489" formatted="false">"믹스 준비 중"</string>
     <string name="text_preparing_the_comparison_timed_out_fe2312" formatted="false">"비교 준비 시간이 초과되었습니다."</string>
     <string name="text_preparing_update_4a0bb6" formatted="false">"업데이트 준비 중"</string>

@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">将无法再用它估算声级。历史记录会保留。</string>
     <string name="audio_levels_amplifier">DAC 和放大器</string>
     <string name="audio_levels_origin">来源和精度</string>
-    <string name="audio_compare_about">用两个预设以相同响度聆听歌曲的同一段。</string>
-    <string name="audio_compare_preset">预设 %1$s</string>
     <string name="audio_compare_no_song">未选择歌曲</string>
     <string name="audio_compare_blind_hint">X 是 A 或 B。您要猜 16 次是哪一个。</string>
     <string name="audio_compare_steps">播放音乐时点按 A 或 B 进行切换。</string>

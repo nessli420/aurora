@@ -7,11 +7,22 @@ import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 enum class ComparisonSelection { A, B, X }
 
 enum class ComparisonMethod { LOUDNESS, RMS }
+
+/** Why there is nothing to compare, or not any more. Both apps have a text for each. */
+enum class ComparisonProblem {
+    SHORT, SOURCE_FORMAT, SOURCE, SILENT, LEVEL, IMPULSE, SETTINGS, SYSTEM_EFFECTS, BYPASSED, SLOW, SAME,
+    BUSY, CONNECTING, OTHER_OUTPUT, UNCONFIRMED_OUTPUT, OUTPUT, OUTPUT_CHANGED, FOCUS, VOLUME_CHANGED, PLAYBACK_CHANGED, CHANGED,
+}
+
+class ComparisonException(val problem: ComparisonProblem, cause: Throwable? = null) : Exception(problem.name, cause)
+
+internal fun expect(met: Boolean, problem: ComparisonProblem) { if (!met) throw ComparisonException(problem) }
 
 /** The levels after matching, in LUFS or as RMS in dBFS, as [method] says. */
 data class ComparisonLevels(val gainA: Double, val gainB: Double, val levelA: Double,
@@ -22,25 +33,27 @@ data class ComparisonLevels(val gainA: Double, val gainB: Double, val levelA: Do
 data class ComparisonAudio(val rate: Int, val a: FloatArray, val b: FloatArray,
     val levels: ComparisonLevels, val latencyA: Int = 0, val latencyB: Int = 0) {
     init {
-        require(rate in 8_000..192_000 && a.size == b.size && a.size % 2 == 0 && a.size >= rate * 2)
+        require(rate in 8_000..768_000 && a.size == b.size && a.size % 2 == 0 && a.size >= rate * 2)
         require(a.all { it.isFinite() } && b.all { it.isFinite() })
     }
     val frames: Int get() = a.size / 2
+    /** what is left between them is 120 dB below the music, which nobody can hear. */
+    val same: Boolean by lazy { a.indices.maxOf { abs(a[it] - b[it]) } <= levels.peak * 1e-6 }
 }
 
 object ComparisonMatching {
     fun match(rate: Int, a: DoubleArray, b: DoubleArray, latencyA: Int = 0,
         latencyB: Int = 0, warmupFrames: Int = 0): ComparisonAudio {
         require(a.size % 2 == 0 && b.size % 2 == 0 && latencyA >= 0 && latencyB >= 0 && warmupFrames >= 0)
-        require(a.all { it.isFinite() } && b.all { it.isFinite() }) { "A preset produced invalid samples." }
+        expect(a.all { it.isFinite() } && b.all { it.isFinite() }, ComparisonProblem.LEVEL)
         val startA = latencyA + warmupFrames
         val startB = latencyB + warmupFrames
         val frames = min(a.size / 2 - startA, b.size / 2 - startB)
-        require(frames >= rate) { "Choose a longer audio selection." }
+        expect(frames >= rate, ComparisonProblem.SHORT)
         val rmsA = rms(frames) { a[startA * 2 + it] }; val rmsB = rms(frames) { b[startB * 2 + it] }
-        require(rmsA > 1e-9 && rmsB > 1e-9) { "Both presets need an audible selection." }
-        require(rmsA.isFinite() && rmsB.isFinite()) { "Preset gain is too high." }
-        val loudA = loudness(rate, a, startA, frames); val loudB = loudness(rate, b, startB, frames)
+        expect(rmsA > 1e-9 && rmsB > 1e-9, ComparisonProblem.SILENT)
+        expect(rmsA.isFinite() && rmsB.isFinite(), ComparisonProblem.LEVEL)
+        val loudA = loudness(rate, frames) { a[startA * 2 + it] }; val loudB = loudness(rate, frames) { b[startB * 2 + it] }
         // near the gate of the standard hardly any of the music would count
         val method = if (loudA != null && loudB != null && min(loudA, loudB) > QUIETEST_LUFS) ComparisonMethod.LOUDNESS else ComparisonMethod.RMS
         val levelA = if (method == ComparisonMethod.LOUDNESS) checkNotNull(loudA) else 20 * log10(rmsA)
@@ -55,16 +68,24 @@ object ComparisonMatching {
         val outA = FloatArray(frames * 2) { (a[startA * 2 + it] * gainA).toFloat() }
         val outB = FloatArray(frames * 2) { (b[startB * 2 + it] * gainB).toFloat() }
         fun measured(out: FloatArray) = if (method == ComparisonMethod.RMS) 20 * log10(rms(frames) { out[it].toDouble() })
-            else requireNotNull(loudness(rate, DoubleArray(out.size) { out[it].toDouble() }, 0, frames)) { "Both presets need an audible selection." }
+            else loudness(rate, frames) { out[it].toDouble() } ?: throw ComparisonException(ComparisonProblem.SILENT)
         val levels = ComparisonLevels(gainA, gainB, measured(outA), measured(outB), peak * headroom, method)
-        require(abs(levels.residualDb) <= .1) { "Level matching exceeds 0.1 dB." }
+        expect(abs(levels.residualDb) <= .1, ComparisonProblem.LEVEL)
         return ComparisonAudio(rate, outA, outB, levels, latencyA, latencyB)
     }
 
     private const val QUIETEST_LUFS = -60.0
 
-    private fun loudness(rate: Int, samples: DoubleArray, start: Int, frames: Int): Double? =
-        LoudnessMeter(rate, 2).also { it.add(samples, frames, start) }.integrated
+    // in small parts, a second copy of a long render is too much for a phone
+    private inline fun loudness(rate: Int, frames: Int, sample: (Int) -> Double): Double? {
+        val meter = LoudnessMeter(rate, 2); val part = DoubleArray(4_096 * 2); var at = 0
+        while (at < frames) {
+            val count = min(4_096, frames - at)
+            for (i in 0 until count * 2) part[i] = sample(at * 2 + i)
+            meter.add(part, count); at += count
+        }
+        return meter.integrated
+    }
 
     private inline fun rms(frames: Int, sample: (Int) -> Double): Double {
         var sum = 0.0
@@ -75,9 +96,15 @@ object ComparisonMatching {
 
 data class AbxAnswer(val number: Int, val guessA: Boolean, val xIsA: Boolean)
 data class AbxResult(val planned: Int, val answered: Int, val correct: Int, val interrupted: Boolean,
-    val probability: Double?, val trials: List<AbxAnswer> = emptyList())
+    val probability: Double?, val trials: List<AbxAnswer> = emptyList()) {
+    val passMark: Int get() = AbxTrial.passMark(planned)
+    /** a finished test with enough right answers. */
+    val heard: Boolean get() = probability != null && correct >= passMark
+    /** one in how many tests gets this far by guessing, only said for a test that passed. */
+    val oneIn: Int? get() = probability?.takeIf { heard }?.let { (1 / it).roundToInt() }
+}
 
-class AbxTrial(assignments: BooleanArray = BooleanArray(16) { SecureRandomHolder.random.nextBoolean() }) {
+class AbxTrial(assignments: BooleanArray = BooleanArray(TRIALS) { SecureRandomHolder.random.nextBoolean() }) {
     private val assignments = assignments.copyOf()
     init { require(assignments.size in 8..32) }
     private val answers = mutableListOf<Boolean>()
@@ -98,6 +125,11 @@ class AbxTrial(assignments: BooleanArray = BooleanArray(16) { SecureRandomHolder
     }
 
     companion object {
+        const val TRIALS = 16
+
+        /** the fewest right answers that guessing reaches in no more than one of 20 tests. */
+        fun passMark(trials: Int): Int = (0..trials).first { chanceProbability(trials, it) <= .05 }
+
         fun chanceProbability(trials: Int, correct: Int): Double {
             require(trials in 1..32 && correct in 0..trials)
             var combination = 1.0; var sum = 0.0

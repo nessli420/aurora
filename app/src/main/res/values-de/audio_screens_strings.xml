@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">Der Schallpegel kann damit nicht mehr geschätzt werden. Dein Verlauf bleibt erhalten.</string>
     <string name="audio_levels_amplifier">DAC und Verstärker</string>
     <string name="audio_levels_origin">Quelle und Genauigkeit</string>
-    <string name="audio_compare_about">Höre dieselbe Stelle eines Titels mit zwei Presets bei gleicher Lautstärke.</string>
-    <string name="audio_compare_preset">Preset %1$s</string>
     <string name="audio_compare_no_song">Kein Titel ausgewählt</string>
     <string name="audio_compare_blind_hint">X ist entweder A oder B. Du rätst 16-mal, welches es ist.</string>
     <string name="audio_compare_steps">Tippe auf A oder B, um während der Wiedergabe zu wechseln.</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comparison_selection_hint" formatted="false">"En fazla 15 saniye, ses yüksekliği 0,1 dB içinde eşitlenir. Yüksek örnekleme hızlarında daha kısadır. Kulaklık düzeltmesi ikisinde de çalar."</string>
     <string name="comparison_match_loudness" formatted="false">"Eşitleme: aynı bölümde kapılı ses yüksekliği (ITU-R BS.1770), 0,1 dB içinde"</string>
     <string name="comparison_match_rms" formatted="false">"Eşitleme: aynı bölümde stereo RMS, 0,1 dB içinde, çünkü ses yüksekliğini ölçmek için fazla sessiz"</string>
     <string name="comparison_levels_loudness">"Eşitlemeden sonra ses yüksekliği: A %1$s LUFS, B %2$s LUFS, fark %3$s dB"</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comparison_selection_hint" formatted="false">"Jusqu’à 15 secondes, sonie égalisée à 0,1 dB près. Plus court aux fréquences d’échantillonnage élevées. Une correction de casque s’applique aux deux."</string>
     <string name="comparison_match_loudness" formatted="false">"Égalisation : sonie avec porte (ITU-R BS.1770) sur la même sélection, à 0,1 dB près"</string>
     <string name="comparison_match_rms" formatted="false">"Égalisation : RMS stéréo sur la même sélection, à 0,1 dB près, car elle est trop faible pour mesurer la sonie"</string>
     <string name="comparison_levels_loudness">"Sonie après égalisation : A %1$s LUFS, B %2$s LUFS, différence %3$s dB"</string>

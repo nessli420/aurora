@@ -297,7 +297,6 @@
     <string name="text_ceiling_e29db9" formatted="false">"\u2067سیلنگ\u2069"</string>
     <string name="text_ceiling_ef2e49">"\u2067سیلنگ %1$s\u2069"</string>
     <string name="text_center_a23911" formatted="false">"\u2067مرکز\u2069"</string>
-    <string name="text_chance_probability_4f_3166a5" formatted="false">"\u2067اتفاق کا امکان: %.4f\u2069"</string>
     <string name="text_change_coefficient_sign_8ad3f7" formatted="false">"\u2067کوایفیشنٹ کی علامت بدلیں\u2069"</string>
     <string name="text_change_sign_d00c6c" formatted="false">"\u2067علامت بدلیں\u2069"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"\u2067تبدیلیاں غیر فعال ہیں۔ لائبریری واپس پانے کے لیے بیک اپ بحال کریں۔\u2069"</string>
@@ -349,7 +348,6 @@
     <string name="text_combo_dcae58" formatted="false">"\u2067کومبو\u2069"</string>
     <string name="text_comedy_11381a" formatted="false">"\u2067مزاح\u2069"</string>
     <string name="text_compact_1df39a" formatted="false">"\u2067کمپیکٹ\u2069"</string>
-    <string name="text_compare_presets_b7d8ea" formatted="false">"\u2067پری سیٹس کا موازنہ کریں\u2069"</string>
     <string name="text_compatible_maximum_932602" formatted="false">"\u2067موافق زیادہ سے زیادہ\u2069"</string>
     <string name="text_compilation_aad755" formatted="false">"\u2067انتخاب\u2069"</string>
     <string name="text_complete_google_verification_if_the_page_stops_responding_tap_con_a561de" formatted="false">"\u2067Google تصدیق مکمل کریں۔ اگر صفحہ جواب دینا بند کر دے تو YouTube Music پر جاری رکھیں کو تھپتھپائیں۔\u2069"</string>
@@ -1356,7 +1354,6 @@
     <string name="text_prepared_19d34e" formatted="false">" \u2067· تیار\u2069"</string>
     <string name="text_preparing_and_validating_backup_d53752" formatted="false">"\u2067بیک اپ تیار اور تصدیق ہو رہا ہے…\u2069"</string>
     <string name="text_preparing_audio_63cde6" formatted="false">"\u2067آڈیو تیار ہو رہی ہے…\u2069"</string>
-    <string name="text_preparing_both_presets_04bd1f" formatted="false">"\u2067دونوں پری سیٹس تیار ہو رہے ہیں…\u2069"</string>
     <string name="text_preparing_mix_83b489" formatted="false">"\u2067مکس تیار ہو رہا ہے\u2069"</string>
     <string name="text_preparing_the_comparison_timed_out_fe2312" formatted="false">"\u2067موازنہ تیار کرنے کا وقت ختم ہو گیا۔\u2069"</string>
     <string name="text_preparing_update_4a0bb6" formatted="false">"\u2067اپ ڈیٹ تیار ہو رہی ہے\u2069"</string>

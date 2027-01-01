@@ -103,7 +103,6 @@
         <item quantity="other">%1$d słupków</item>
         <item quantity="many">%1$d słupków</item>
     </plurals>
-    <string name="text_save_a_preset_first_0d40db">"Najpierw zapisz preset"</string>
     <string name="text_the_dac_05159b">"przetwornika DAC"</string>
     <string name="text_active_945637">" · aktywny"</string>
     <string name="text_navidrome_or_subsonic_4e1c18">"Navidrome lub Subsonic"</string>

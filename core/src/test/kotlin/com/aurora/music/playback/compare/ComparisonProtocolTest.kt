@@ -47,10 +47,10 @@ class ComparisonProtocolTest {
     }
 
     @Test fun silenceAndNonfiniteOutputCannotProduceAnApparentlyValidMatch() {
-        assertThrows(IllegalArgumentException::class.java) { ComparisonMatching.match(8000, DoubleArray(16000), DoubleArray(16000)) }
-        assertThrows(IllegalArgumentException::class.java) {
+        assertEquals(ComparisonProblem.SILENT, assertThrows(ComparisonException::class.java) { ComparisonMatching.match(8000, DoubleArray(16000), DoubleArray(16000)) }.problem)
+        assertEquals(ComparisonProblem.LEVEL, assertThrows(ComparisonException::class.java) {
             ComparisonMatching.match(8000, DoubleArray(16000) { .1 }, DoubleArray(16000) { Double.NaN })
-        }
+        }.problem)
     }
 
     @Test fun binomialResultsMatchExactKnownCases() {

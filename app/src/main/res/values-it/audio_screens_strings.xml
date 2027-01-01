@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">Il livello sonoro non potrà più essere stimato con questa calibrazione. La cronologia resta.</string>
     <string name="audio_levels_amplifier">DAC e amplificatore</string>
     <string name="audio_levels_origin">Fonte e precisione</string>
-    <string name="audio_compare_about">Ascolta la stessa parte di un brano con due preset allo stesso volume.</string>
-    <string name="audio_compare_preset">Preset %1$s</string>
     <string name="audio_compare_no_song">Nessun brano scelto</string>
     <string name="audio_compare_blind_hint">X è A oppure B. Devi indovinare quale, 16 volte.</string>
     <string name="audio_compare_steps">Tocca A o B per cambiare mentre la musica suona.</string>

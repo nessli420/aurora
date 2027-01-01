@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comparison_selection_hint" formatted="false">"Tot 15 seconden, in luidheid gelijkgemaakt binnen 0,1 dB. Korter bij hoge samplefrequenties. Een koptelefooncorrectie speelt bij beide mee."</string>
     <string name="comparison_match_loudness" formatted="false">"Gelijkmaken: luidheid met gate (ITU-R BS.1770) over dezelfde selectie, binnen 0,1 dB"</string>
     <string name="comparison_match_rms" formatted="false">"Gelijkmaken: stereo-RMS over dezelfde selectie, binnen 0,1 dB, omdat die te zacht is om luidheid te meten"</string>
     <string name="comparison_levels_loudness">"Luidheid na gelijkmaken: A %1$s LUFS, B %2$s LUFS, verschil %3$s dB"</string>

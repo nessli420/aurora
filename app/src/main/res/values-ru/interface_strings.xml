@@ -297,7 +297,6 @@
     <string name="text_ceiling_e29db9" formatted="false">"Потолок"</string>
     <string name="text_ceiling_ef2e49">"Потолок %1$s"</string>
     <string name="text_center_a23911" formatted="false">"По центру"</string>
-    <string name="text_chance_probability_4f_3166a5" formatted="false">"Вероятность случайного результата: %.4f"</string>
     <string name="text_change_coefficient_sign_8ad3f7" formatted="false">"Изменить знак коэффициента"</string>
     <string name="text_change_sign_d00c6c" formatted="false">"Изменить знак"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"Изменения недоступны. Восстановите библиотеку из резервной копии."</string>
@@ -349,7 +348,6 @@
     <string name="text_combo_dcae58" formatted="false">"Комбинация"</string>
     <string name="text_comedy_11381a" formatted="false">"Юмор"</string>
     <string name="text_compact_1df39a" formatted="false">"Компактный"</string>
-    <string name="text_compare_presets_b7d8ea" formatted="false">"Сравнение пресетов"</string>
     <string name="text_compatible_maximum_932602" formatted="false">"Максимальная совместимая"</string>
     <string name="text_compilation_aad755" formatted="false">"Сборник"</string>
     <string name="text_complete_google_verification_if_the_page_stops_responding_tap_con_a561de" formatted="false">"Пройдите проверку Google. Если страница не отвечает, нажмите «Перейти в YouTube Music»."</string>
@@ -1356,7 +1354,6 @@
     <string name="text_prepared_19d34e" formatted="false">" · Подготовленный"</string>
     <string name="text_preparing_and_validating_backup_d53752" formatted="false">"Готовим и проверяем резервную копию…"</string>
     <string name="text_preparing_audio_63cde6" formatted="false">"Готовим аудио…"</string>
-    <string name="text_preparing_both_presets_04bd1f" formatted="false">"Готовим оба пресета…"</string>
     <string name="text_preparing_mix_83b489" formatted="false">"Готовим микс"</string>
     <string name="text_preparing_the_comparison_timed_out_fe2312" formatted="false">"Время подготовки сравнения истекло."</string>
     <string name="text_preparing_update_4a0bb6" formatted="false">"Подготовка обновления"</string>

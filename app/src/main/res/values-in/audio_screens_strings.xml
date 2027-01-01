@@ -31,8 +31,6 @@
     <string name="audio_levels_remove_note">Tingkat suara tidak bisa lagi diperkirakan dengannya. Riwayatmu tetap ada.</string>
     <string name="audio_levels_amplifier">DAC dan amplifier</string>
     <string name="audio_levels_origin">Sumber dan ketelitian</string>
-    <string name="audio_compare_about">Dengarkan bagian lagu yang sama dengan dua preset pada kenyaringan yang sama.</string>
-    <string name="audio_compare_preset">Preset %1$s</string>
     <string name="audio_compare_no_song">Belum ada lagu dipilih</string>
     <string name="audio_compare_blind_hint">X adalah A atau B. Kamu menebak yang mana, 16 kali.</string>
     <string name="audio_compare_steps">Ketuk A atau B untuk beralih saat musik diputar.</string>

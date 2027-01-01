@@ -297,7 +297,6 @@
     <string name="text_ceiling_e29db9" formatted="false">"上限"</string>
     <string name="text_ceiling_ef2e49">"上限 %1$s"</string>
     <string name="text_center_a23911" formatted="false">"居中"</string>
-    <string name="text_chance_probability_4f_3166a5" formatted="false">"随机概率：%.4f"</string>
     <string name="text_change_coefficient_sign_8ad3f7" formatted="false">"更改系数符号"</string>
     <string name="text_change_sign_d00c6c" formatted="false">"更改符号"</string>
     <string name="text_changes_are_disabled_restore_a_backup_to_recover_the_library_8962a5" formatted="false">"更改已停用。请恢复备份以找回音乐库。"</string>
@@ -349,7 +348,6 @@
     <string name="text_combo_dcae58" formatted="false">"组合"</string>
     <string name="text_comedy_11381a" formatted="false">"喜剧"</string>
     <string name="text_compact_1df39a" formatted="false">"紧凑"</string>
-    <string name="text_compare_presets_b7d8ea" formatted="false">"对比预设"</string>
     <string name="text_compatible_maximum_932602" formatted="false">"兼容的最大值"</string>
     <string name="text_compilation_aad755" formatted="false">"合辑"</string>
     <string name="text_complete_google_verification_if_the_page_stops_responding_tap_con_a561de" formatted="false">"请完成 Google 验证。如果页面停止响应，请点按“继续前往 YouTube Music”。"</string>
@@ -1356,7 +1354,6 @@
     <string name="text_prepared_19d34e" formatted="false">" · 已准备"</string>
     <string name="text_preparing_and_validating_backup_d53752" formatted="false">"正在准备并验证备份…"</string>
     <string name="text_preparing_audio_63cde6" formatted="false">"正在准备音频…"</string>
-    <string name="text_preparing_both_presets_04bd1f" formatted="false">"正在准备两个预设…"</string>
     <string name="text_preparing_mix_83b489" formatted="false">"正在准备混音"</string>
     <string name="text_preparing_the_comparison_timed_out_fe2312" formatted="false">"准备对比超时。"</string>
     <string name="text_preparing_update_4a0bb6" formatted="false">"正在准备更新"</string>
