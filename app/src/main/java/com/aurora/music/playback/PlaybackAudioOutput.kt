@@ -642,8 +642,7 @@ internal class PlaybackAudioOutput(
         if (dsd != null) modifications += "DSD converted to 176400 Hz float PCM with a low-pass decimator"
         outputFailure?.let { unknown += "USB: $it" }
         if (downmix != null) {
-            nodes += "Stereo downmix of ${downmix.channels} channels (binary64, ITU-R BS.775, bass channel left out, " +
-                String.format(java.util.Locale.US, "%.1f dB", downmix.gainDb) + " so it can't clip)"
+            nodes += com.aurora.music.playback.engine.StereoDownmix.describe(downmix.channels, downmix) + " (binary64)"
             modifications += "More than two channels are folded into stereo"
         } else if (!untouched && (raw?.channelCount ?: 0) > 2) nodes += "All ${raw?.channelCount} channels kept, PCM16 transport without Aurora processing"
         if (!usb && !exact && androidBitPerfectPref) state?.exactSink?.reason?.let { unknown += "Bit-perfect output is on but can't be used: $it" }
@@ -723,7 +722,7 @@ internal class PlaybackAudioOutput(
             // an enabled effect may not be attached to a reused or changed player session
             unknown += "System effects report enabled (${systemEffects.joinToString()}); attachment and processing on the current AudioTrack are not independently measured"
         }
-        val level = gainPolicy.level(item.gainTags)
+        val level = gainPolicy.level(item.gainTags, downmix?.rise ?: 1.0, surround = !untouched && downmix == null && (raw?.channelCount ?: 0) > 2)
         val pace = state?.exactSink?.askedParameters ?: player.playbackParameters
         if (exact) {
             if (level.db != 0.0) bypassed += "ReplayGain (bit-perfect output keeps the samples of the file)"
