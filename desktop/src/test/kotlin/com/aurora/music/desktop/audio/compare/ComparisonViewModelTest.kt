@@ -78,9 +78,9 @@ class ComparisonViewModelTest {
 
     @After fun close() = container.closeAndJoin()
 
-    private fun preset(name: String) = ProcessingPreset(UUID.randomUUID().toString(), name, createdAtMs = 1, audio = AudioPrefs(),
+    private fun preset(name: String, kind: RackNodeKind = RackNodeKind.GAIN) = ProcessingPreset(UUID.randomUUID().toString(), name, createdAtMs = 1, audio = AudioPrefs(),
         playback = ProcessingPlaybackPrefs(), rack = ProcessingRack(enabled = true,
-            nodes = listOf(ProcessingRackNode(UUID.randomUUID().toString(), name, RackNodeKind.GAIN, audio = AudioPrefs()))))
+            nodes = listOf(ProcessingRackNode(UUID.randomUUID().toString(), name, kind, audio = AudioPrefs()))))
 
     private fun selection() = temp.newFile("${UUID.randomUUID()}.wav").let { file ->
         file.writeBytes(wavBytes(48_000, 2, 16, 48_000 * 5) { frame, _ -> if (frame / 100 % 2 == 0) 12_000 else -12_000 })
@@ -137,6 +137,21 @@ class ComparisonViewModelTest {
         eventually(20_000) { asked.lastOrNull() == "toggle" && asked.size == 4 }
         assertTrue("the music goes on", player.state.value.isPlaying)
         assertFalse(container.settingsStore.presetRuleContext.current.frozen)
+    }
+
+    @Test fun theVolumeOnlyEndsAComparisonWithAStageThatGoesByIt() {
+        val source = selection()
+        for (follows in listOf(false, true)) {
+            val model = edt { ComparisonViewModel(container, player) { backend } }
+            edt { player.setVolume(1f); model.start(source, "song", 0, ComparisonChoice.Original, Saved(preset("one", if (follows) RackNodeKind.LOUDNESS else RackNodeKind.GAIN)), blind = false) }
+            model.ends()
+            assertTrue(model.state.value.active)
+            edt { player.setVolume(.5f) }
+            if (follows) eventually(20_000) { !model.state.value.active } else { Thread.sleep(1_000); assertTrue(model.state.value.active) }
+            assertEquals(ComparisonProblem.VOLUME_CHANGED.takeIf { follows }, model.state.value.problem)
+            edt { model.stop() }
+            eventually(20_000) { !container.settingsStore.presetRuleContext.current.frozen }
+        }
     }
 
     @Test fun onlyADsdSongIsWithoutTheSettingsWhileDsdGoesOutAsItIs() {
