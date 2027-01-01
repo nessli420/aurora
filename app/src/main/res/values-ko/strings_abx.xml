@@ -6,21 +6,23 @@
     <string name="abx_sides">"A: %1$s, B: %2$s"</string>
     <string name="abx_original" formatted="false">"원본"</string>
     <string name="abx_now" formatted="false">"지금 내 소리"</string>
-    <string name="abx_original_note" formatted="false">"원본은 내 사운드 설정이 전혀 없는 노래입니다."</string>
+    <string name="abx_original_note" formatted="false">"원본은 내 사운드 설정이 전혀 없는 노래입니다. 샘플레이트는 다른 쪽과 똑같이 변환합니다."</string>
     <string name="abx_now_note" formatted="false">"지금 내 소리에는 이퀄라이저, 효과, 리버브, 헤드폰 보정이 들어 있습니다."</string>
     <string name="abx_preset_note" formatted="false">"저장된 프리셋은 현재 리버브와 헤드폰 보정을 함께 적용해 재생합니다."</string>
     <string name="abx_save_hint" formatted="false">"프리셋을 저장하면 그것도 비교할 수 있습니다."</string>
-    <string name="abx_pass_mark">"%2$s개 중 %1$s개 이상 맞히면 차이를 듣고 있을 가능성이 매우 큽니다."</string>
+    <string name="abx_pass_mark">"%2$s개 중 %1$s개 이상 맞히면 들을 수 있는 차이로 봅니다."</string>
     <string name="abx_limits" formatted="false">"최대 15초이며 샘플레이트가 높으면 더 짧습니다. 라우드니스를 0.1 dB 이내로 맞추므로 여기서는 음량만 비교할 수 없습니다. ReplayGain은 적용되지 않습니다."</string>
+    <string name="abx_converter_out" formatted="false">"샘플레이트 변환기 설정도 적용되지 않습니다."</string>
     <string name="abx_float" formatted="false">"노래를 16비트로 재생하더라도 비교는 부동 소수점으로 재생합니다."</string>
     <string name="abx_preparing" formatted="false">"양쪽을 준비하는 중…"</string>
     <string name="abx_format">"%1$s, %2$s초"</string>
-    <string name="abx_same" formatted="false">"여기서는 양쪽이 똑같이 들립니다."</string>
-    <string name="abx_heard">"차이를 듣고 있을 가능성이 매우 큽니다. 찍어서 여기까지 오는 경우는 테스트 약 %1$s번 중 1번입니다."</string>
+    <string name="abx_same" formatted="false">"이 비교에서는 양쪽의 결과가 같습니다."</string>
+    <string name="abx_heard">"들을 수 있는 차이로 봅니다. 찍어서 여기까지 오는 경우는 테스트 약 %1$s번 중 1번입니다."</string>
+    <string name="abx_heard_repeated">"테스트 %1$s번 중 찍어서 한 번 이상 여기까지 올 확률은 %2$s입니다."</string>
     <string name="abx_miss">"찍어도 테스트의 %1$s에서 이만큼 또는 더 좋은 결과가 나옵니다. 차이가 없다는 증명은 아닙니다."</string>
     <string name="abx_repeated">"이 테스트를 %1$s번 했습니다. 반복할수록 운으로 통과하기 쉬워집니다."</string>
     <string name="abx_runs">"이 세션에서 이 조합을 테스트한 횟수: %1$s"</string>
-    <string name="abx_bypassed_note" formatted="false">"사용 중인 출력은 내 사운드 설정 없이 노래를 재생합니다. 여기서는 다른 출력에서 어떻게 들리는지 들려줍니다."</string>
+    <string name="abx_bypassed_note" formatted="false">"사용 중인 출력에서 이 노래는 내 사운드 설정 없이 재생됩니다. 여기서는 다른 출력에서 어떻게 들리는지 들려줍니다."</string>
     <string name="abx_problem_short" formatted="false">"이 부분은 너무 짧습니다. 더 앞에서 시작하거나 더 긴 노래를 고르세요."</string>
     <string name="abx_problem_format" formatted="false">"이 파일은 비교할 수 없습니다. 채널이 한 개나 두 개이고 지원되는 샘플레이트여야 합니다."</string>
     <string name="abx_problem_silent" formatted="false">"두 소리 중 적어도 하나에서 이 부분이 무음입니다. 다른 부분을 고르세요."</string>
@@ -28,8 +30,8 @@
     <string name="abx_problem_impulse" formatted="false">"한쪽의 임펄스 응답이 없거나 읽을 수 없습니다."</string>
     <string name="abx_problem_settings" formatted="false">"한쪽의 사운드 설정을 이 노래에 사용할 수 없습니다."</string>
     <string name="abx_problem_system" formatted="false">"한쪽에 시스템 이퀄라이저가 켜져 있는데, Aurora는 이를 비교에 포함할 수 없습니다."</string>
-    <string name="abx_problem_bypassed" formatted="false">"사용 중인 출력은 내 사운드 설정 없이 노래를 재생하므로 비교할 내 소리가 없습니다. 저장된 프리셋 두 개나 다른 출력을 고르세요."</string>
-    <string name="abx_problem_same" formatted="false">"이 부분에서는 양쪽이 똑같이 들려서 맞힐 것이 없습니다. 다른 부분이나 다른 소리를 고르세요."</string>
+    <string name="abx_problem_bypassed" formatted="false">"사용 중인 출력에서 이 노래는 내 사운드 설정 없이 재생되므로 비교할 내 소리가 없습니다. 대신 저장된 프리셋이나 다른 출력을 고르세요."</string>
+    <string name="abx_problem_same" formatted="false">"이 비교에서는 양쪽의 결과가 같아서 맞힐 것이 없습니다. 음량과 ReplayGain은 여기에 포함되지 않으며, 다른 샘플레이트 변환기도 항상 포함되지는 않습니다. 다른 소리나 다른 부분을 고르세요."</string>
     <string name="abx_problem_output" formatted="false">"출력에서 비교를 재생할 수 없습니다."</string>
     <string name="abx_problem_focus" formatted="false">"다른 앱이 소리를 가져가서 비교를 멈췄습니다."</string>
 </resources>

@@ -68,7 +68,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
         onDispose { owner.lifecycle.removeObserver(observer); model.stop() }
     }
     ComparisonContent(contentPadding, state, loaded, song = if (source.isBlank()) "" else sourceLabel.ifBlank { source },
-        current = currentTitle.takeIf { currentSource.isNotBlank() && source != currentSource }, exported = exported,
+        current = currentTitle.takeIf { currentSource.isNotBlank() && source != currentSource }, exported = exported, converts = false,
         actions = ComparisonActions(
             pickSong = { pick.launchOrTell(context, arrayOf("audio/*")) },
             useCurrent = { source = currentSource; sourceLabel = currentTitle },

@@ -6,21 +6,23 @@
     <string name="abx_sides">"A : %1$s, B : %2$s"</string>
     <string name="abx_original" formatted="false">"Original"</string>
     <string name="abx_now" formatted="false">"Votre son actuel"</string>
-    <string name="abx_original_note" formatted="false">"L\'original est le titre sans aucun de vos réglages sonores."</string>
+    <string name="abx_original_note" formatted="false">"L\'original est le titre sans aucun de vos réglages sonores. Sa fréquence d\'échantillonnage est convertie comme celle de l\'autre côté."</string>
     <string name="abx_now_note" formatted="false">"Votre son actuel comprend votre égaliseur, vos effets, votre réverbération et votre correction de casque."</string>
     <string name="abx_preset_note" formatted="false">"Un préréglage enregistré est lu avec votre réverbération et votre correction de casque actuelles."</string>
     <string name="abx_save_hint" formatted="false">"Enregistrez un préréglage pour le comparer aussi."</string>
-    <string name="abx_pass_mark">"Avec au moins %1$s bonnes réponses sur %2$s, vous entendez très probablement une différence."</string>
+    <string name="abx_pass_mark">"Au moins %1$s bonnes réponses sur %2$s comptent comme une différence que vous pouvez entendre."</string>
     <string name="abx_limits" formatted="false">"Jusqu\'à 15 secondes, moins aux fréquences d\'échantillonnage élevées. La sonie est égalisée à 0,1 dB près, vous ne pouvez donc pas comparer le seul volume ici. ReplayGain n\'est pas appliqué."</string>
+    <string name="abx_converter_out" formatted="false">"Votre réglage du convertisseur de fréquence d\'échantillonnage n\'est pas appliqué non plus."</string>
     <string name="abx_float" formatted="false">"La comparaison est lue en virgule flottante, même si vos titres sont lus en 16 bits."</string>
     <string name="abx_preparing" formatted="false">"Préparation des deux côtés…"</string>
     <string name="abx_format">"%1$s, %2$s secondes"</string>
-    <string name="abx_same" formatted="false">"Les deux côtés sonnent pareil ici."</string>
-    <string name="abx_heard">"Vous entendez très probablement une différence. Au hasard, on arrive à ce résultat dans environ 1 test sur %1$s."</string>
+    <string name="abx_same" formatted="false">"Les deux côtés donnent le même résultat dans cette comparaison."</string>
+    <string name="abx_heard">"Cela compte comme une différence que vous pouvez entendre. Au hasard, on arrive à ce résultat dans environ 1 test sur %1$s."</string>
+    <string name="abx_heard_repeated">"En %1$s tests, la probabilité d\'arriver au moins une fois à ce résultat au hasard est de %2$s."</string>
     <string name="abx_miss">"Au hasard, on obtient ce résultat ou mieux dans %1$s des tests. Cela ne prouve pas qu\'il n\'y a pas de différence."</string>
     <string name="abx_repeated">"Vous avez fait ce test %1$s fois. Plus vous le répétez, plus vite la chance le réussit."</string>
     <string name="abx_runs">"Tests de cette paire dans cette session : %1$s"</string>
-    <string name="abx_bypassed_note" formatted="false">"La sortie utilisée lit les titres sans vos réglages sonores. Vous entendez ici ce qu\'ils font sur d\'autres sorties."</string>
+    <string name="abx_bypassed_note" formatted="false">"Sur la sortie utilisée, ce titre est lu sans vos réglages sonores. Vous entendez ici ce qu\'ils font sur d\'autres sorties."</string>
     <string name="abx_problem_short" formatted="false">"Ce passage est trop court. Choisissez un début plus tôt ou un titre plus long."</string>
     <string name="abx_problem_format" formatted="false">"Ce fichier ne peut pas être comparé. Il lui faut un ou deux canaux et une fréquence d\'échantillonnage prise en charge."</string>
     <string name="abx_problem_silent" formatted="false">"Ce passage est silencieux avec au moins un des deux sons. Choisissez un autre passage."</string>
@@ -28,8 +30,8 @@
     <string name="abx_problem_impulse" formatted="false">"Une réponse impulsionnelle d\'un côté est absente ou illisible."</string>
     <string name="abx_problem_settings" formatted="false">"Les réglages sonores d\'un côté ne peuvent pas être utilisés avec ce titre."</string>
     <string name="abx_problem_system" formatted="false">"L\'égaliseur du système est activé pour un côté, et Aurora ne peut pas l\'inclure dans une comparaison."</string>
-    <string name="abx_problem_bypassed" formatted="false">"La sortie utilisée lit les titres sans vos réglages sonores, il n\'y a donc pas de son à vous à comparer. Choisissez deux préréglages enregistrés ou une autre sortie."</string>
-    <string name="abx_problem_same" formatted="false">"Les deux côtés sonnent pareil dans ce passage, il n\'y a donc rien à deviner. Choisissez un autre passage ou un autre son."</string>
+    <string name="abx_problem_bypassed" formatted="false">"Sur la sortie utilisée, ce titre est lu sans vos réglages sonores, il n\'y a donc pas de son à vous à comparer. Choisissez plutôt un préréglage enregistré ou une autre sortie."</string>
+    <string name="abx_problem_same" formatted="false">"Les deux côtés donnent le même résultat dans cette comparaison, il n\'y a donc rien à deviner. Le volume et ReplayGain ne comptent pas ici, et un autre convertisseur de fréquence d\'échantillonnage pas toujours. Choisissez un autre son ou un autre passage."</string>
     <string name="abx_problem_output" formatted="false">"La sortie n\'a pas pu lire la comparaison."</string>
     <string name="abx_problem_focus" formatted="false">"Une autre application a pris le son. La comparaison s\'est arrêtée."</string>
 </resources>

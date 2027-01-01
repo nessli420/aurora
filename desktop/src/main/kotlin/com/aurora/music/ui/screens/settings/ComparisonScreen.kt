@@ -42,7 +42,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
     DisposableEffect(model) { onDispose { model.stop() } }
     // the song that plays can change or end while this page is open
     val song = if (source == CURRENT) currentTitle else sourceLabel
-    ComparisonContent(contentPadding, state, loaded, song, current = currentTitle.takeIf { playing != null && source != CURRENT }, exported = exported,
+    ComparisonContent(contentPadding, state, loaded, song, current = currentTitle.takeIf { playing != null && source != CURRENT }, exported = exported, converts = true,
         actions = ComparisonActions(
             pickSong = {
                 FilePickers.openFile(appString(R.string.text_choose_audio_ea6db7))?.let { file ->

@@ -177,6 +177,7 @@ class ComparisonRenderTest {
         assertEquals(listOf(null, 26, 94, 478, 3855, 65536), (11..16).map { result(it).oneIn })
         assertFalse(result(11).heard); assertTrue(result(12).heard)
         assertNull(AbxTrial().also { it.guess(true); it.interrupt() }.result().oneIn)
+        assertEquals(.0384, result(12).chanceIn(1)!!, 1e-4); assertEquals(.178, result(12).chanceIn(5)!!, 1e-3)
     }
 
     private fun withStore(block: suspend (SettingsStore) -> Unit) = runBlocking {

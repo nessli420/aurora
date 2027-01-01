@@ -6,21 +6,23 @@
     <string name="abx_sides">"A: %1$s, B: %2$s"</string>
     <string name="abx_original" formatted="false">"Оригинал"</string>
     <string name="abx_now" formatted="false">"Ваш звук сейчас"</string>
-    <string name="abx_original_note" formatted="false">"Оригинал — это трек без каких-либо ваших настроек звука."</string>
+    <string name="abx_original_note" formatted="false">"Оригинал — это трек без каких-либо ваших настроек звука. Его частота дискретизации преобразуется так же, как у другой стороны."</string>
     <string name="abx_now_note" formatted="false">"Ваш звук сейчас включает ваш эквалайзер, эффекты, реверберацию и коррекцию наушников."</string>
     <string name="abx_preset_note" formatted="false">"Сохранённый пресет звучит с вашими текущими реверберацией и коррекцией наушников."</string>
     <string name="abx_save_hint" formatted="false">"Сохраните пресет, чтобы сравнить и его."</string>
-    <string name="abx_pass_mark">"Если верных ответов не меньше %1$s из %2$s, вы, скорее всего, слышите разницу."</string>
+    <string name="abx_pass_mark">"Не меньше %1$s верных ответов из %2$s считается разницей, которую вы слышите."</string>
     <string name="abx_limits" formatted="false">"До 15 секунд, при высокой частоте дискретизации короче. Громкость выровнена с точностью до 0,1 дБ, поэтому просто громкость здесь не сравнить. ReplayGain не применяется."</string>
+    <string name="abx_converter_out" formatted="false">"Ваша настройка преобразователя частоты дискретизации тоже не применяется."</string>
     <string name="abx_float" formatted="false">"Сравнение звучит в формате с плавающей запятой, даже если ваши треки играют в 16 битах."</string>
     <string name="abx_preparing" formatted="false">"Готовим обе стороны…"</string>
     <string name="abx_format">"%1$s, %2$s с"</string>
-    <string name="abx_same" formatted="false">"Здесь обе стороны звучат одинаково."</string>
-    <string name="abx_heard">"Скорее всего, вы слышите разницу. Угадывая, такого результата добиваются примерно в 1 тесте из %1$s."</string>
+    <string name="abx_same" formatted="false">"В этом сравнении обе стороны дают одно и то же."</string>
+    <string name="abx_heard">"Это считается разницей, которую вы слышите. Угадывая, такого результата добиваются примерно в 1 тесте из %1$s."</string>
+    <string name="abx_heard_repeated">"Тестов: %1$s. Вероятность хотя бы раз добиться такого результата угадыванием — %2$s."</string>
     <string name="abx_miss">"Угадывая, такой или лучший результат получают в %1$s тестов. Это не доказывает, что разницы нет."</string>
     <string name="abx_repeated">"Сколько раз вы прошли этот тест: %1$s. Чем чаще его повторять, тем легче пройти его случайно."</string>
     <string name="abx_runs">"Тестов этой пары за сеанс: %1$s"</string>
-    <string name="abx_bypassed_note" formatted="false">"Текущий выход играет треки без ваших настроек звука. Здесь вы слышите, что они делают на других выходах."</string>
+    <string name="abx_bypassed_note" formatted="false">"На текущем выходе этот трек играет без ваших настроек звука. Здесь вы слышите, что они делают на других выходах."</string>
     <string name="abx_problem_short" formatted="false">"Этот фрагмент слишком короткий. Выберите более раннее начало или трек подлиннее."</string>
     <string name="abx_problem_format" formatted="false">"Этот файл нельзя сравнить. Нужны один или два канала и поддерживаемая частота дискретизации."</string>
     <string name="abx_problem_silent" formatted="false">"Этот фрагмент беззвучен хотя бы в одном из двух вариантов. Выберите другой фрагмент."</string>
@@ -28,8 +30,8 @@
     <string name="abx_problem_impulse" formatted="false">"Импульсная характеристика одной из сторон отсутствует или не читается."</string>
     <string name="abx_problem_settings" formatted="false">"Настройки звука одной из сторон нельзя применить к этому треку."</string>
     <string name="abx_problem_system" formatted="false">"На одной стороне включён системный эквалайзер, и Aurora не может включить его в сравнение."</string>
-    <string name="abx_problem_bypassed" formatted="false">"Текущий выход играет треки без ваших настроек звука, поэтому вашего звука для сравнения нет. Выберите два сохранённых пресета или другой выход."</string>
-    <string name="abx_problem_same" formatted="false">"В этом фрагменте обе стороны звучат одинаково, угадывать нечего. Выберите другой фрагмент или другое звучание."</string>
+    <string name="abx_problem_bypassed" formatted="false">"На текущем выходе этот трек играет без ваших настроек звука, поэтому вашего звука для сравнения нет. Выберите вместо него сохранённый пресет или другой выход."</string>
+    <string name="abx_problem_same" formatted="false">"В этом сравнении обе стороны дают одно и то же, угадывать нечего. Громкость и ReplayGain здесь не учитываются, а другой преобразователь частоты дискретизации — не всегда. Выберите другое звучание или другой фрагмент."</string>
     <string name="abx_problem_output" formatted="false">"Выход не смог воспроизвести сравнение."</string>
     <string name="abx_problem_focus" formatted="false">"Звук заняло другое приложение. Сравнение остановлено."</string>
 </resources>

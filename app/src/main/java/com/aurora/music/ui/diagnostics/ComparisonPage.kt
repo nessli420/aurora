@@ -63,10 +63,10 @@ import com.aurora.music.ui.theme.TextButton
 internal class ComparisonActions(val pickSong: () -> Unit, val useCurrent: () -> Unit, val start: (ComparisonChoice, ComparisonChoice, seconds: Int, blind: Boolean) -> Unit,
     val stop: () -> Unit, val select: (ComparisonSelection) -> Unit, val guess: (Boolean) -> Unit, val export: () -> Unit, val openPresets: () -> Unit, val back: () -> Unit)
 
-/** The page in both apps. [song] is empty until one is chosen, [current] is the song that plays if another one is chosen. What is chosen outlives a visit to another page. */
+/** The page in both apps. [song] is empty until one is chosen, [current] is the song that plays if another one is chosen. What is chosen outlives a visit to another page. [converts] when the sides are played at the rate of the output. */
 @Composable
 internal fun ComparisonContent(padding: PaddingValues, state: ComparisonUiState, loaded: ProcessingPresetLibrary?, song: String, current: String?,
-    exported: Boolean?, actions: ComparisonActions) {
+    exported: Boolean?, converts: Boolean, actions: ComparisonActions) {
     var aId by rememberSaveable { mutableStateOf(ORIGINAL) }
     var bId by rememberSaveable { mutableStateOf(NOW) }
     var start by rememberSaveable { mutableStateOf("0") }
@@ -137,7 +137,7 @@ internal fun ComparisonContent(padding: PaddingValues, state: ComparisonUiState,
                     Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 12.dp), enabled = song.isNotBlank() && a != null && b != null) {
                     Text(if (blind) appString(R.string.text_start_abx_d3d188) else appString(R.string.text_start_a_b_6348cf))
                 }
-                RackNote(appString(R.string.abx_limits) + " " + appString(R.string.abx_float))
+                RackNote(listOfNotNull(R.string.abx_limits, R.string.abx_converter_out.takeIf { !converts }, R.string.abx_float).map { appString(it) }.joinToString(" "))
             }
         }
     }
@@ -188,7 +188,7 @@ private fun Result(state: ComparisonUiState, exported: Boolean, onExport: () -> 
     AudioGap()
     SettingsGroup {
         AudioCard(if (result.interrupted) appString(R.string.text_test_interrupted_ae8398) else appString(R.string.text_correct_out_of_763a9d, result.correct, result.planned)) {
-            AudioLine(result.verdict())
+            AudioLine(result.verdict(state.runs))
             if (state.runs > 1) AudioLine(appString(R.string.abx_repeated, state.runs))
             AudioLine(state.sides())
             AudioLine(state.format())

@@ -51,9 +51,10 @@ internal fun ComparisonUiState.sides(): String = appString(R.string.abx_sides, a
 
 internal fun ComparisonUiState.format(): String = appString(R.string.abx_format, kilohertz(rate.toDouble()), number(selectionFrames.toDouble() / rate, 1))
 
-/** What the score says, and what it doesn't. */
-internal fun AbxResult.verdict(): String {
+/** What the score says after [runs] tests, and what it doesn't. */
+internal fun AbxResult.verdict(runs: Int): String {
     val chance = probability ?: return appString(R.string.text_answers_recorded_no_significance_result_5be219, answered)
+    if (heard && runs > 1) return appString(R.string.abx_heard_repeated, runs, share(chanceIn(runs) ?: chance))
     return oneIn?.let { appString(R.string.abx_heard, number(it.toDouble(), 0)) } ?: appString(R.string.abx_miss, share(chance))
 }
 
@@ -71,7 +72,7 @@ internal fun ComparisonUiState.report(): String = result?.let { result -> buildL
     add(appString(R.string.text_answered_dc317a, result.answered))
     add(appString(R.string.text_correct_57cbf9, result.correct))
     add(appString(R.string.text_interrupted_403186, result.interrupted))
-    result.probability?.let { add(appString(R.string.text_one_sided_chance_probability_56287c, it)); add(result.verdict()) }
+    result.probability?.let { add(appString(R.string.text_one_sided_chance_probability_56287c, it)); add(result.verdict(runs)) }
     if (runs > 0) add(appString(R.string.abx_runs, runs))
     add(appString(if (levels?.method == ComparisonMethod.RMS) R.string.comparison_match_rms else R.string.comparison_match_loudness))
     add(appString(R.string.text_output_hz_float_pcm_same_route_and_volume_e7768a, rate))

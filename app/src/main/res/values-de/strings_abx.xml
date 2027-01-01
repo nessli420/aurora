@@ -6,21 +6,23 @@
     <string name="abx_sides">"A: %1$s, B: %2$s"</string>
     <string name="abx_original" formatted="false">"Original"</string>
     <string name="abx_now" formatted="false">"Dein Klang jetzt"</string>
-    <string name="abx_original_note" formatted="false">"Das Original ist der Titel ganz ohne deine Klangeinstellungen."</string>
+    <string name="abx_original_note" formatted="false">"Das Original ist der Titel ganz ohne deine Klangeinstellungen. Seine Abtastrate wird wie die der anderen Seite gewandelt."</string>
     <string name="abx_now_note" formatted="false">"Dein Klang jetzt hat deinen Equalizer, deine Effekte, deinen Hall und deine Kopfhörerkorrektur."</string>
     <string name="abx_preset_note" formatted="false">"Ein gespeichertes Preset läuft mit deinem aktuellen Hall und deiner Kopfhörerkorrektur."</string>
     <string name="abx_save_hint" formatted="false">"Speichere ein Preset, um es auch zu vergleichen."</string>
-    <string name="abx_pass_mark">"Ab %1$s von %2$s richtigen Antworten hörst du sehr wahrscheinlich einen Unterschied."</string>
+    <string name="abx_pass_mark">"Ab %1$s von %2$s richtigen Antworten gilt es als ein Unterschied, den du hören kannst."</string>
     <string name="abx_limits" formatted="false">"Bis zu 15 Sekunden, bei hohen Abtastraten kürzer. Die Lautheit ist auf 0,1 dB angeglichen, reine Lautstärke lässt sich hier also nicht vergleichen. ReplayGain bleibt weg."</string>
+    <string name="abx_converter_out" formatted="false">"Auch deine Einstellung für den Abtastratenwandler bleibt weg."</string>
     <string name="abx_float" formatted="false">"Der Vergleich läuft in Gleitkomma, auch wenn deine Titel sonst mit 16 Bit laufen."</string>
     <string name="abx_preparing" formatted="false">"Beide Seiten werden vorbereitet…"</string>
     <string name="abx_format">"%1$s, %2$s Sekunden"</string>
-    <string name="abx_same" formatted="false">"Beide Seiten klingen hier gleich."</string>
-    <string name="abx_heard">"Du hörst sehr wahrscheinlich einen Unterschied. Durch Raten kommt man in etwa 1 von %1$s Tests so weit."</string>
+    <string name="abx_same" formatted="false">"Beide Seiten ergeben in diesem Vergleich dasselbe."</string>
+    <string name="abx_heard">"Das gilt als ein Unterschied, den du hören kannst. Durch Raten kommt man in etwa 1 von %1$s Tests so weit."</string>
+    <string name="abx_heard_repeated">"Bei %1$s Tests kommt man durch Raten mit einer Wahrscheinlichkeit von %2$s mindestens einmal so weit."</string>
     <string name="abx_miss">"Durch Raten kommt man in %1$s der Tests auf dieses oder ein besseres Ergebnis. Das beweist nicht, dass es keinen Unterschied gibt."</string>
     <string name="abx_repeated">"Du hast diesen Test %1$s Mal gemacht. Je öfter du ihn wiederholst, desto eher besteht ihn der Zufall."</string>
     <string name="abx_runs">"Tests dieses Paars in dieser Sitzung: %1$s"</string>
-    <string name="abx_bypassed_note" formatted="false">"Der verwendete Ausgang spielt Titel ohne deine Klangeinstellungen. Du hörst hier, was sie an anderen Ausgängen tun."</string>
+    <string name="abx_bypassed_note" formatted="false">"Am verwendeten Ausgang läuft dieser Titel ohne deine Klangeinstellungen. Du hörst hier, was sie an anderen Ausgängen tun."</string>
     <string name="abx_problem_short" formatted="false">"Diese Stelle ist zu kurz. Wähle einen früheren Start oder einen längeren Titel."</string>
     <string name="abx_problem_format" formatted="false">"Diese Datei lässt sich nicht vergleichen. Sie braucht einen oder zwei Kanäle und eine unterstützte Abtastrate."</string>
     <string name="abx_problem_silent" formatted="false">"Diese Stelle ist mit mindestens einem der beiden Klänge still. Wähle eine andere Stelle."</string>
@@ -28,8 +30,8 @@
     <string name="abx_problem_impulse" formatted="false">"Eine Impulsantwort einer Seite fehlt oder lässt sich nicht lesen."</string>
     <string name="abx_problem_settings" formatted="false">"Die Klangeinstellungen einer Seite lassen sich mit diesem Titel nicht verwenden."</string>
     <string name="abx_problem_system" formatted="false">"Auf einer Seite ist der System-Equalizer an. Den kann Aurora nicht in einen Vergleich aufnehmen."</string>
-    <string name="abx_problem_bypassed" formatted="false">"Der verwendete Ausgang spielt Titel ohne deine Klangeinstellungen, es gibt also keinen eigenen Klang zum Vergleichen. Wähle zwei gespeicherte Presets oder einen anderen Ausgang."</string>
-    <string name="abx_problem_same" formatted="false">"Beide Seiten klingen an dieser Stelle gleich, es gibt also nichts zu erraten. Wähle eine andere Stelle oder einen anderen Klang."</string>
+    <string name="abx_problem_bypassed" formatted="false">"Am verwendeten Ausgang läuft dieser Titel ohne deine Klangeinstellungen, es gibt also keinen eigenen Klang zum Vergleichen. Wähle stattdessen ein gespeichertes Preset oder einen anderen Ausgang."</string>
+    <string name="abx_problem_same" formatted="false">"Beide Seiten ergeben in diesem Vergleich dasselbe, es gibt also nichts zu erraten. Lautstärke und ReplayGain zählen hier nicht, ein anderer Abtastratenwandler nicht immer. Wähle einen anderen Klang oder eine andere Stelle."</string>
     <string name="abx_problem_output" formatted="false">"Der Ausgang konnte den Vergleich nicht abspielen."</string>
     <string name="abx_problem_focus" formatted="false">"Eine andere App hat den Ton übernommen. Der Vergleich wurde beendet."</string>
 </resources>

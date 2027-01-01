@@ -9,11 +9,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithText
@@ -24,12 +27,16 @@ import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.localization.appString
 import com.aurora.music.playback.compare.AbxTrial
 import com.aurora.music.playback.compare.ComparisonChoice
+import com.aurora.music.playback.compare.ComparisonLevels
+import com.aurora.music.playback.compare.ComparisonMethod
 import com.aurora.music.playback.compare.ComparisonProblem
+import com.aurora.music.playback.compare.ComparisonSelection
 import com.aurora.music.playback.compare.ComparisonUiState
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.diagnostics.ComparisonActions
 import com.aurora.music.ui.diagnostics.ComparisonContent
 import com.aurora.music.ui.diagnostics.report
+import com.aurora.music.ui.diagnostics.text
 import com.aurora.music.ui.diagnostics.words
 import com.aurora.music.ui.screens.settings.ComparisonScreen
 import com.aurora.music.ui.settings.general.FakePlayer
@@ -87,9 +94,10 @@ class ComparisonScreenTest {
     }
 
     private class Started(val a: ComparisonChoice, val b: ComparisonChoice, val seconds: Int, val blind: Boolean)
-    private fun page(state: ComparisonUiState, song: String = "Song", started: (Started) -> Unit = {}): @Composable () -> Unit = {
-        ComparisonContent(PaddingValues(), state, ProcessingPresetLibrary(), song, current = null, exported = null,
-            ComparisonActions({}, {}, { a, b, seconds, blind -> started(Started(a, b, seconds, blind)) }, {}, {}, {}, {}, {}, {}))
+    private fun page(state: ComparisonUiState, song: String = "Song", converts: Boolean = true, select: (ComparisonSelection) -> Unit = {}, guess: (Boolean) -> Unit = {},
+        stop: () -> Unit = {}, started: (Started) -> Unit = {}): @Composable () -> Unit = {
+        ComparisonContent(PaddingValues(), state, ProcessingPresetLibrary(), song, current = null, exported = null, converts,
+            ComparisonActions({}, {}, { a, b, seconds, blind -> started(Started(a, b, seconds, blind)) }, stop, select, guess, {}, {}, {}))
     }
 
     @Test fun theOriginalAndTheSoundOfNowStartWithoutAPreset() {
@@ -112,6 +120,45 @@ class ComparisonScreenTest {
             environment.show(page(ComparisonUiState(), song = "")) {
                 awaitSides(original, now)
                 onNodeWithText(appString(R.string.text_start_a_b_6348cf)).assertIsNotEnabled()
+                onNodeWithText(appString(R.string.abx_converter_out), substring = true).assertDoesNotExist()
+            }
+            environment.show(page(ComparisonUiState(), converts = false)) { onNodeWithText(appString(R.string.abx_converter_out), substring = true).assertExists() }
+        }
+    }
+
+    @Test fun thePreparationShowsHowFarItIsAndCanBeStopped() {
+        AccountEnvironment().use { environment ->
+            var stopped = false
+            environment.show(page(ComparisonUiState(preparing = true, progress = .4f), stop = { stopped = true })) {
+                onNodeWithText(appString(R.string.abx_preparing)).assertExists()
+                onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(.4f, 0f..1f))).assertExists()
+                onNodeWithText(a).assertDoesNotExist()
+                onNodeWithText(appString(R.string.text_cancel_77dfd2)).performClick()
+                waitForIdle()
+                assertTrue(stopped)
+            }
+        }
+    }
+
+    @Test fun theListenerSwitchesAndGuessesWithoutSeeingTheLevels() {
+        val playing = ComparisonUiState(active = true, rate = 48_000, selectionFrames = 720_000)
+        AccountEnvironment().use { environment ->
+            val picked = ArrayList<ComparisonSelection>(); val guessed = ArrayList<Boolean>()
+            environment.show(page(playing.copy(blind = true, answered = 2, selection = ComparisonSelection.X), select = { picked += it }, guess = { guessed += it })) {
+                onNodeWithText(appString(R.string.text_trial_of_1d28cf, 3, 16)).assertExists()
+                onNodeWithText("X").assertIsSelected()
+                for (selection in ComparisonSelection.entries) onNodeWithText(selection.name).performClick()
+                onNodeWithText(appString(R.string.text_x_is_a_4e9e48)).performClick()
+                onNodeWithText(appString(R.string.text_x_is_b_76d9a9)).performClick()
+                waitForIdle()
+                assertEquals(ComparisonSelection.entries, picked); assertEquals(listOf(true, false), guessed)
+                for (note in listOf(R.string.abx_same, R.string.abx_bypassed_note)) onNodeWithText(appString(note)).assertDoesNotExist()
+            }
+            val levels = ComparisonLevels(1.0, 1.0, -20.0, -20.0, .5, ComparisonMethod.LOUDNESS)
+            environment.show(page(playing.copy(same = true, bypassed = true, levels = levels))) {
+                for (line in listOf(appString(R.string.abx_same), appString(R.string.abx_bypassed_note), levels.text())) onNodeWithText(line).assertExists()
+                onNodeWithText("X").assertDoesNotExist()
+                onNodeWithText(appString(R.string.text_x_is_a_4e9e48)).assertDoesNotExist()
             }
         }
     }
@@ -121,8 +168,10 @@ class ComparisonScreenTest {
 
     @Test fun theResultSaysWhatItProvesAndWhatItDoesNot() {
         AccountEnvironment().use { environment ->
-            environment.show(page(finished(16, 3))) {
-                onNodeWithText(appString(R.string.abx_heard, "65536")).assertExists()
+            environment.show(page(finished(16, 1))) { onNodeWithText(appString(R.string.abx_heard, "65536")).assertExists() }
+            environment.show(page(finished(12, 3))) {
+                onNodeWithText(appString(R.string.abx_heard_repeated, 3, "11%")).assertExists()
+                onNodeWithText(appString(R.string.abx_heard, "26")).assertDoesNotExist()
                 onNodeWithText(appString(R.string.abx_repeated, 3)).assertExists()
                 onNodeWithText("0.0000", substring = true).assertDoesNotExist()
             }
@@ -132,7 +181,7 @@ class ComparisonScreenTest {
             }
         }
         val report = finished(12, 2).report()
-        for (line in listOf(appString(R.string.abx_sides, original, now), appString(R.string.abx_runs, 2), appString(R.string.abx_heard, "26"))) assertTrue(line, line in report.lines())
+        for (line in listOf(appString(R.string.abx_sides, original, now), appString(R.string.abx_runs, 2), appString(R.string.abx_heard_repeated, 2, "7.5%"))) assertTrue(line, line in report.lines())
     }
 
     @Test fun everyReasonHasItsOwnWords() {

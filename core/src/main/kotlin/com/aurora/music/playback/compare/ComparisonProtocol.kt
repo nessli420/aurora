@@ -102,6 +102,8 @@ data class AbxResult(val planned: Int, val answered: Int, val correct: Int, val 
     val heard: Boolean get() = probability != null && correct >= passMark
     /** one in how many tests gets this far by guessing, only said for a test that passed. */
     val oneIn: Int? get() = probability?.takeIf { heard }?.let { (1 / it).roundToInt() }
+    /** how likely guessing gets this far at least once in [tests] tests. */
+    fun chanceIn(tests: Int): Double? = probability?.let { 1 - (1 - it).pow(tests) }
 }
 
 class AbxTrial(assignments: BooleanArray = BooleanArray(TRIALS) { SecureRandomHolder.random.nextBoolean() }) {
