@@ -1,5 +1,8 @@
 package com.aurora.music.data
 
+import com.aurora.music.playback.proof.ProofReport
+import com.aurora.music.playback.proof.ProofState
+
 /** Runtime evidence only. This is deliberately not persisted with preferences. */
 enum class Preservation { PRESERVED, MODIFIED, UNKNOWN }
 
@@ -73,7 +76,15 @@ data class SignalPath(
     val correction: String? = null,
     // samples go out past every effect of aurora
     val untouched: Boolean = false,
+    // what the running comparison found, null while nobody looks; put in with [withProof]
+    val proof: ProofReport? = null,
 ) {
+    // a difference takes the claim back, and nothing it finds makes one; [bitPerfect] stays what the settings say
+    fun withProof(report: ProofReport?): SignalPath {
+        if (report?.state != ProofState.DIFFERENT || preservation != Preservation.PRESERVED) return copy(proof = report)
+        return copy(proof = report, preservation = Preservation.MODIFIED, note = PROOF_DIFFERENT, reasons = listOf(PROOF_DIFFERENT) + (reasons - SENT_UNCHANGED))
+    }
+
     /** what a stage does right now; the last reading stays behind when the music pauses. */
     fun liveMeter(id: String) = nodeMeters.firstOrNull { it.id == id && measurements?.playing != false }
 
@@ -90,6 +101,14 @@ data class SignalPath(
         usbDiagnostics?.let {
             appendLine("USB completed/pending frames: ${it.completedFrames} / ${it.pendingFrames}")
             appendLine("USB packet errors/timeouts: ${it.packetErrors} / ${it.timeouts}")
+        }
+        proof?.let { p ->
+            appendLine("Bit-perfect check: ${p.state.name.lowercase()}" + listOfNotNull(p.reason, p.point).joinToString("") { ", ${it.name.lowercase()}" })
+            if (p.comparedFrames > 0) appendLine("Compared frames/samples: ${p.comparedFrames} / ${p.comparedSamples} at ${p.rate} Hz and ${p.bits} bits, ${p.bitsUsed} of them used")
+            appendLine("Different samples: ${p.differentSamples}, largest difference ${p.largest} of 2147483648")
+            p.first?.let { appendLine("First difference: frame ${it.frame}, channel ${it.channel}, after ${it.after} compared frames, ${it.expected} became ${it.actual}") }
+            appendLine("Frames lost/left out/not recorded: ${p.lostFrames} / ${p.leftOutFrames} / ${p.unseenFrames}")
+            appendLine("Interruptions seen: ${p.interruptions}")
         }
         stages.forEach {
             appendLine()
@@ -115,6 +134,9 @@ data class SignalPath(
         appendLine("Hardware behavior beyond the reported output boundary is not verified.")
     }.let { report -> correction?.let { report.replace(it, "Headphone correction") } ?: report }
 }
+
+private const val SENT_UNCHANGED = "Source samples are sent to the USB DAC unchanged; what the DAC does with them is not verified"
+private const val PROOF_DIFFERENT = "The comparison found changed samples"
 
 enum class PlaybackPathKind { IDLE, ANDROID, NATIVE_USB, DECODED_USB, PROCESSED_USB, CAST, MIX }
 
@@ -224,7 +246,7 @@ fun buildSignalPath(f: SignalPathFacts): SignalPath {
         else "Android mixer, active hardware format and downstream processing are not observed"
     }
     val preserved = modified.isEmpty() && unknown.isEmpty() && reachesUsbUnchanged(f)
-    if (usb) unknown += if (preserved) "Source samples are sent to the USB DAC unchanged; what the DAC does with them is not verified"
+    if (usb) unknown += if (preserved) SENT_UNCHANGED
         else "USB transport conversion and downstream DAC behavior are not independently verified"
     val reasons = (modified + unknown).distinct()
     val verdict = if (modified.isNotEmpty()) Preservation.MODIFIED else if (preserved) Preservation.PRESERVED else Preservation.UNKNOWN

@@ -1,5 +1,10 @@
 package com.aurora.music.data
 
+import com.aurora.music.playback.proof.ProofDifference
+import com.aurora.music.playback.proof.ProofPoint
+import com.aurora.music.playback.proof.ProofReason
+import com.aurora.music.playback.proof.ProofReport
+import com.aurora.music.playback.proof.ProofState
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -202,5 +207,35 @@ class SignalPathTest {
         assertTrue(buildSignalPath(local).device.detail.contains("unknown"))
         assertTrue(buildSignalPath(local.copy(kind = PlaybackPathKind.MIX, confirmedDevice = category))
             .device.detail.startsWith("Bluetooth output"))
+    }
+
+    @Test fun aComparisonTakesTheClaimBackButNeverMakesIt() {
+        val preserved = buildSignalPath(local.copy(kind = PlaybackPathKind.NATIVE_USB, androidTrackFormat = null,
+            nativeTransportFormat = pcm24, nativeClockAccepted = true))
+        val unknown = buildSignalPath(local)
+        val modified = buildSignalPath(local.copy(modifications = listOf("Custom DSP")))
+        assertEquals(listOf(Preservation.PRESERVED, Preservation.UNKNOWN, Preservation.MODIFIED), listOf(preserved, unknown, modified).map { it.preservation })
+        for (state in ProofState.entries) for (path in listOf(preserved, unknown, modified)) {
+            val report = ProofReport(state)
+            val seen = path.withProof(report)
+            assertEquals(report, seen.proof)
+            assertEquals("history keeps what the settings say", path.bitPerfect, seen.bitPerfect)
+            val lowered = state == ProofState.DIFFERENT && path === preserved
+            assertEquals("$state", if (lowered) Preservation.MODIFIED else path.preservation, seen.preservation)
+            assertEquals(if (lowered) listOf("The comparison found changed samples") else path.reasons, seen.reasons)
+            assertEquals(seen.reasons.first(), seen.note)
+        }
+        assertEquals(preserved, preserved.withProof(null))
+    }
+
+    @Test fun aReportHoldsWhatTheComparisonCounted() {
+        val report = SignalPath().withProof(ProofReport(ProofState.DIFFERENT, point = ProofPoint.WASAPI, rate = 96_000, bits = 24, bitsUsed = 16,
+            comparedFrames = 1_000, comparedSamples = 2_000, differentSamples = 3, largest = 256, first = ProofDifference(70, 1, 512, 256, 60),
+            lostFrames = 4, interruptions = 5, leftOutFrames = 6, unseenFrames = 7)).toDiagnosticReport()
+        for (line in listOf("Bit-perfect check: different, wasapi", "Compared frames/samples: 1000 / 2000 at 96000 Hz and 24 bits, 16 of them used",
+            "Different samples: 3, largest difference 256 of 2147483648", "First difference: frame 70, channel 1, after 60 compared frames, 512 became 256",
+            "Frames lost/left out/not recorded: 4 / 6 / 7", "Interruptions seen: 5")) assertTrue(line, report.lines().contains(line))
+        assertTrue(SignalPath().withProof(ProofReport(ProofState.UNAVAILABLE, ProofReason.SHARED)).toDiagnosticReport().contains("Bit-perfect check: unavailable, shared"))
+        assertFalse(SignalPath().toDiagnosticReport().contains("Bit-perfect"))
     }
 }
