@@ -177,7 +177,7 @@ The language model, speech recognition and natural voice are optional downloads.
 - Up to 64 bands in each equalizer, and 256 across the whole effects rack
 - Headphone corrections from AutoEQ, squig.link or your own REW measurements
 - Impulse responses, and a reverb with a Concert mode that places you in a venue
-- Blind ABX tests to compare presets
+- Blind ABX tests to compare the original, your sound and your presets
 - Presets that switch on with a certain DAC or pair of headphones
 
 ### Output
