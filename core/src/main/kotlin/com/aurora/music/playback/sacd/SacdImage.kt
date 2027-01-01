@@ -116,7 +116,12 @@ class SacdImage(private val input: SacdInput) {
         while (lsn <= end) {
             check(!Thread.currentThread().isInterrupted) { "SACD read cancelled." }
             val bytes = sector(lsn)
-            val packets = SacdPackets.parse(bytes)
+            // a damaged sector only costs the frames in it, not those behind it
+            val packets = try { SacdPackets.parse(bytes) } catch (e: IllegalArgumentException) {
+                if (foundAt >= 0) throw e
+                lsn++
+                continue
+            }
             for (packet in packets) {
                 if (packet.frame != null) {
                     if (foundAt >= 0) {

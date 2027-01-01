@@ -511,7 +511,7 @@ class DownloadManager(
     }
 
     internal fun readableLocalAudio(url: String): Boolean = runCatching {
-        val source = CueClip.source(url)
+        val source = wholeFile(url)
         when {
             source.startsWith("file:") -> File(URI(source)).hasAudioBytes()
             source.startsWith("content:") -> openStream(source)?.use { it.read() >= 0 } == true

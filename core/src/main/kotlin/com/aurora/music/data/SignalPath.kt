@@ -6,7 +6,7 @@ enum class Preservation { PRESERVED, MODIFIED, UNKNOWN }
 // the playing item's source format, published apart from the signal path so watching it stays cheap
 data class StreamFormat(val mediaId: String, val codec: String, val sampleRateHz: Int, val bitDepth: Int, val bitrateKbps: Int)
 
-private val LOSSLESS_FILES = setOf("flac", "alac", "wav", "aiff", "aif", "aifc", "ape", "wv", "tta", "dsf", "dff")
+private val LOSSLESS_FILES = setOf("flac", "alac", "wav", "aiff", "aif", "aifc", "ape", "wv", "tta", "dsf", "dff", "iso")
 
 /** An m4a or mp4 holds aac as often as alac, so its [suffix] says nothing and the codec being played has to. */
 fun suffixHidesCodec(suffix: String): Boolean = suffix.lowercase() in setOf("m4a", "mp4")

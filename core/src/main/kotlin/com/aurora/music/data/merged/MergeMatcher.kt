@@ -222,6 +222,6 @@ internal class MergeMatcher(
     }
 
     private companion object {
-        val LOSSLESS = setOf("flac", "alac", "wav", "aiff", "aif", "aifc", "ape", "wv", "tta", "dsf", "dff")
+        val LOSSLESS = setOf("flac", "alac", "wav", "aiff", "aif", "aifc", "ape", "wv", "tta", "dsf", "dff", "iso")
     }
 }
