@@ -149,6 +149,10 @@ class DesktopMixPlayerTest {
         val tagged = mix(clip(song("b", 220.0, 2).copy(replayGainTrack = -12f)))
         val normalized = MixSound().apply { applyDsp(DspChainSettings(AudioPrefs(dspMode = DspMode.OFF, replayGain = 1))) }
         assertEquals(16_000 / 32_768f * 0.251f, peak(tagged, normalized), 0.003f)
+        // two seconds of 5.1 with sound in the left channel only, whose tag leaves no room for the others
+        val file = java.io.File(temp.root, "surround.wav").apply { writeBytes(com.aurora.music.desktop.audio.decode.wavBytes(44_100, 6, 16, 88_200) { frame, channel -> if (channel == 0) 8_192 * kotlin.math.sin(2 * kotlin.math.PI * 220 * frame / 44_100) else 0 }) }
+        val surround = mix(clip(song("c", 220.0, 2).copy(streamUrl = file.toPath().toUri().toString(), replayGainTrack = 5f, replayGainTrackPeak = .5f)))
+        assertEquals(.25f * .7071f * 1.1716f, peak(surround, normalized), 0.003f)
     }
 
     @Test fun aMixWaitsForItsSoundSettings() {

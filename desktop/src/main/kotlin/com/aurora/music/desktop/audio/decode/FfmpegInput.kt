@@ -218,6 +218,7 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             durationMs = countedMs ?: durationMs,
             seekable = if (segmented) durationMs > 0 && seeksByTime() else format.pb()?.let { it.seekable() and AVIO_SEEKABLE_NORMAL != 0 } == true,
             durationGuessed = guessed && countedMs == null,
+            speakers = speakersOf(parameters.ch_layout()),
         )
     }
 

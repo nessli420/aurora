@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.audio.decode
 
+import com.aurora.music.playback.engine.StereoDownmix
 import java.io.EOFException
 import java.io.File
 import java.io.IOException
@@ -27,10 +28,20 @@ data class StreamInfo(
     val dsdRate: Int = 0,
     // its frames are bits for a dac and no samples
     val dop: Boolean = false,
+    // the places of its channels, 0 where the file doesn't name them and -1 where they are none of ffmpeg's own
+    val speakers: Long = 0,
 ) {
+    /** how more than two channels become stereo, null where that is left to ffmpeg. */
+    val downmix: StereoDownmix? get() = foldOf(channels, speakers)
     // dsd counts in bytes here
     val fileRate: Int get() = if (dsdRate > 0) dsdRate / 8 else if (decimatedFrom > 0) decimatedFrom else sampleRate
     val dsd: Boolean get() = codec.startsWith("dsd_") || codec == "dst"
+}
+
+internal fun foldOf(channels: Int, speakers: Long): StereoDownmix? = when {
+    channels <= 2 || speakers < 0 -> null
+    speakers == 0L -> StereoDownmix(channels)
+    else -> StereoDownmix.ofMask(speakers)
 }
 
 data class AudioTags(

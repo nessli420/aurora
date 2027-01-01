@@ -49,6 +49,7 @@ import org.bytedeco.javacpp.DoublePointer
 import org.bytedeco.javacpp.Pointer
 import org.bytedeco.javacpp.PointerPointer
 import com.aurora.music.data.CueClip
+import com.aurora.music.playback.engine.FoldLimiter
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.min
@@ -93,8 +94,8 @@ class FfmpegDecoder private constructor(
     private var swrFormat = -1
     private var swrRate = 0
     private var swrChannels = 0
-    private var swrMask = 0L
-    private var fold: SurroundFold? = null
+    private var swrSpeakers = 0L
+    private var fold: FoldLimiter? = null
     private var inlinePlanes = true
     private var capacity = 8192
     private var output = DoublePointer(capacity * 2L)
@@ -263,7 +264,7 @@ class FfmpegDecoder private constructor(
     }
 
     private fun flushFold(): Boolean {
-        val fold = fold?.takeUnless { it.ended } ?: return false
+        val fold = fold?.takeIf { it.holding } ?: return false
         ensureCapacity(fold.delayFrames)
         val back = fold.end(pending)
         return take(fold.offset, fold.delayFrames, nextFrame - back)
@@ -298,8 +299,8 @@ class FfmpegDecoder private constructor(
         val format = frame.format()
         val inputRate = if (frame.sample_rate() > 0) frame.sample_rate() else codec.sample_rate()
         val channels = frameLayout.nb_channels()
-        val mask = if (frameLayout.order() == AV_CHANNEL_ORDER_NATIVE) frameLayout.u_mask() else 0L
-        if (!swr.isNull && format == swrFormat && inputRate == swrRate && channels == swrChannels && mask == swrMask) return
+        val speakers = speakersOf(frameLayout)
+        if (!swr.isNull && format == swrFormat && inputRate == swrRate && channels == swrChannels && speakers == swrSpeakers) return
         if (channels <= 0) throw DecoderException("Unknown channel layout in ${input.description}")
         if (!swr.isNull) swr_free(swr)
         val layout = AVChannelLayout()
@@ -315,9 +316,9 @@ class FfmpegDecoder private constructor(
             av_opt_set_sample_fmt(swr, "internal_sample_fmt", AV_SAMPLE_FMT_DBLP, 0)
             if (channels == 1) swr_set_matrix(swr, doubleArrayOf(1.0, 1.0), 1)
             if (channels > 2) {
-                val matrix = if (layout.order() == AV_CHANNEL_ORDER_NATIVE) SurroundFold.matrix(layout.u_mask()) else null
-                if (matrix != null) swr_set_matrix(swr, matrix, channels) else av_opt_set_double(swr, "rematrix_maxval", 1.0, 0)
-                if (fold == null) fold = SurroundFold(rate)
+                val downmix = foldOf(channels, speakers)
+                if (downmix != null) swr_set_matrix(swr, downmix.matrix(), channels) else av_opt_set_double(swr, "rematrix_maxval", 1.0, 0)
+                if (fold == null) fold = FoldLimiter(rate)
             }
             if (decimates) {
                 // flat to 95 kHz at 352.8 kHz and about 130 dB down before anything could fold back
@@ -332,7 +333,7 @@ class FfmpegDecoder private constructor(
         swrFormat = format
         swrRate = inputRate
         swrChannels = channels
-        swrMask = mask
+        swrSpeakers = speakers
         inlinePlanes = av_sample_fmt_is_planar(format) == 0 || channels <= AVFrame.AV_NUM_DATA_POINTERS
     }
 
@@ -395,6 +396,12 @@ class FfmpegDecoder private constructor(
             return FfmpegInput(file.path, HttpOptions(), interrupt).use { ProbeResult(it.info, it.tags, it.cover()) }
         }
     }
+}
+
+internal fun speakersOf(layout: AVChannelLayout): Long = when (layout.order()) {
+    AV_CHANNEL_ORDER_NATIVE -> layout.u_mask()
+    AV_CHANNEL_ORDER_UNSPEC -> 0
+    else -> -1
 }
 
 // how often a live stream is asked what it is playing

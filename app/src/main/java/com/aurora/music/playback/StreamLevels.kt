@@ -22,7 +22,8 @@ internal val MediaItem.gainTags: GainTags? get() = mediaMetadata.extras?.let {
 class StreamLevels(private val policy: () -> GainPolicy) {
     private class Stream(val startUs: Long, val song: Long?, val tags: () -> GainTags?)
     private val streams = ArrayDeque<Stream>()
-    private var cached: Triple<GainPolicy, GainTags?, Double>? = null
+    private class Cached(val policy: GainPolicy, val tags: GainTags?, val rise: Double, val surround: Boolean, val gain: Double)
+    private var cached: Cached? = null
 
     /** One number for each time a song comes up in the queue, which a seek within it keeps. Of what [at] found last. */
     var song: Long? = null
@@ -50,10 +51,10 @@ class StreamLevels(private val policy: () -> GainPolicy) {
         return stream?.tags?.invoke()
     }
 
-    fun gain(tags: GainTags?): Double {
+    fun gain(tags: GainTags?, rise: Double = 1.0, surround: Boolean = false): Double {
         val policy = policy()
-        cached?.let { if (it.first == policy && it.second == tags) return it.third }
-        return policy.level(tags).linear.also { cached = Triple(policy, tags, it) }
+        cached?.let { if (it.policy == policy && it.tags == tags && it.rise == rise && it.surround == surround) return it.gain }
+        return policy.level(tags, rise, surround).linear.also { cached = Cached(policy, tags, rise, surround, it) }
     }
 
     private companion object {

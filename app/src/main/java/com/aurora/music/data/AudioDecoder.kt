@@ -3,6 +3,7 @@ package com.aurora.music.data
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import androidx.media3.extractor.VorbisUtil
 import com.aurora.music.playback.lossless.LosslessReader
 import java.nio.ByteOrder
 
@@ -10,7 +11,7 @@ import java.nio.ByteOrder
 object AudioDecoder {
 
     fun interface FormatSink { fun onFormat(sampleRate: Int, channels: Int) }
-    // interleaved little-endian 16-bit pcm only the first length shorts are valid
+    // interleaved little-endian 16-bit pcm in android's channel order only the first length shorts are valid
     fun interface PcmSink { fun onPcm(pcm: ShortArray, length: Int) }
 
     fun decode(
@@ -79,6 +80,19 @@ object AudioDecoder {
         return false
     }
 
+    /** [order] names the channel that each place takes its samples from, null when they are in place. */
+    internal fun reorder(pcm: ShortArray, length: Int, channels: Int, order: IntArray?) {
+        if (order == null || order.size != channels) return
+        val frame = ShortArray(channels)
+        for (at in 0..length - channels step channels) {
+            pcm.copyInto(frame, 0, at, at + channels)
+            for (place in 0 until channels) pcm[at + place] = frame[order[place]]
+        }
+    }
+
+    // android's own opus and vorbis decoders give surround in the order of vorbis, which media3 knows too
+    private val VORBIS_ORDER_DECODERS = setOf("OMX.google.opus.decoder", "c2.android.opus.decoder", "OMX.google.vorbis.decoder", "c2.android.vorbis.decoder")
+
     private fun decodeTrack(
         extractor: MediaExtractor,
         inFormat: MediaFormat,
@@ -90,6 +104,7 @@ object AudioDecoder {
         val mime = inFormat.getString(MediaFormat.KEY_MIME) ?: return false
         val endUs = clip?.endMs?.times(1000)
         val codec = MediaCodec.createDecoderByType(mime)
+        val vorbisOrder = codec.name in VORBIS_ORDER_DECODERS
         var sampleRate = inFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
         var channels = inFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
         var encoding = android.media.AudioFormat.ENCODING_PCM_16BIT
@@ -138,6 +153,7 @@ object AudioDecoder {
                             } else outBuf.asShortBuffer().get(shorts, 0, n)
                             if (n > 0) {
                                 if (!formatReported) { onFormat.onFormat(sampleRate, channels); formatReported = true }
+                                if (vorbisOrder && channels > 2) reorder(shorts, n, channels, VorbisUtil.getVorbisToAndroidChannelLayoutMapping(channels))
                                 onPcm.onPcm(shorts, n)
                             }
                         }

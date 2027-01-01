@@ -34,4 +34,21 @@ class GainPolicyTest {
         assertEquals("a gain that makes no sense stays in reach", -40.0, db(track, GainTags(-60f)), 0.0)
         assertEquals(.5012, policy.copy(untaggedDb = -6f).level(null).linear, 1e-4)
     }
+
+    @Test fun aFoldedSongKeepsRoomForChannelsThatLineUp() {
+        val track = GainPolicy(GainPolicy.TRACK)
+        val tags = GainTags(5f, trackPeak = .5f)
+        assertEquals(5.0, db(track, tags), 0.0)
+        // half of full scale can become .854 in a fold of 5.1
+        assertEquals(1.37, track.level(tags, rise = 1.7071).db, .01)
+        assertEquals("the fold's limiter ends at full scale", 0.0, track.level(GainTags(5f, trackPeak = .9f), rise = 1.7071).db, 1e-9)
+        assertEquals("a cut stays as it is", -6.0, track.level(GainTags(-6f, trackPeak = 1.2f), rise = 1.7071).db, 0.0)
+    }
+
+    @Test fun allChannelsAsTheyAreOnlyGetQuieter() {
+        val track = GainPolicy(GainPolicy.TRACK)
+        val held = track.level(GainTags(5f, trackPeak = .1f), surround = true)
+        assertEquals(0.0, held.db, 0.0); assertEquals(5.0, held.held, 0.0)
+        assertEquals(-4.0, track.level(GainTags(-4f), surround = true).db, 0.0)
+    }
 }

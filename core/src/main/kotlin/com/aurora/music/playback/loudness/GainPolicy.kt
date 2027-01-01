@@ -30,15 +30,20 @@ data class GainPolicy(val mode: Int = OFF, val preampDb: Float = 0f, val untagge
         val linear: Double get() = if (db == 0.0) 1.0 else 10.0.pow(db / 20)
     }
 
-    fun level(tags: GainTags?): Level {
+    /**
+     * Peaks are those of a song's own channels: [rise] is how far folding them into stereo can lift one, which never gets past
+     * full scale. [surround] plays all channels as they are, whose own peaks a scan doesn't know, so it only gets quieter.
+     */
+    fun level(tags: GainTags?, rise: Double = 1.0, surround: Boolean = false): Level {
         if (mode == OFF) return SAME
         val album = mode == ALBUM
         val gain = (if (album) tags?.album ?: tags?.track else tags?.track ?: tags?.album)?.takeIf(Float::isFinite)
         val peak = (if (album) tags?.albumPeak ?: tags?.trackPeak else tags?.trackPeak ?: tags?.albumPeak)?.takeIf { it.isFinite() && it > 0 }
+            ?.let { if (rise > 1) minOf(1.0, it * rise) else it.toDouble() }
         val wanted = (if (gain != null) gain.toDouble() + preampDb else untaggedDb.toDouble()).coerceIn(LOWEST_DB, HIGHEST_DB)
         // without a known peak it may only get quieter
-        val room = if (peak != null) -20 * log10(peak.toDouble()) else 0.0
-        val db = if (wanted > 0 || peak != null && peak > 1) minOf(wanted, room) else wanted
+        val room = if (peak != null) -20 * log10(peak) else 0.0
+        val db = (if (wanted > 0 || peak != null && peak > 1) minOf(wanted, room) else wanted).let { if (surround) minOf(it, 0.0) else it }
         return Level(db, gain != null, wanted - db)
     }
 

@@ -93,6 +93,17 @@ class GaplessTrimmer(private val channels: Int, sampleRate: Int, referenceDb: Do
 
     fun endOfStream() = boundary()
 
+    /** What is left to drop of the current track's start and end. */
+    val delayLeft: Int get() = delay
+    val paddingLeft: Int get() = padding
+
+    /** Gives out all of it as it is, for a track that goes on in another trimmer. */
+    fun letGo() {
+        release(pend.size)
+        decided = 0
+        state = PASS
+    }
+
     fun read(target: DoubleArray, offset: Int, maxFrames: Int): Int {
         val head = runs.firstOrNull() ?: return 0
         val frames = min(maxFrames.toLong(), head[0]).toInt()

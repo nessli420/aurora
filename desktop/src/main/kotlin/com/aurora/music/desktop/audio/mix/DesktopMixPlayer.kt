@@ -346,7 +346,7 @@ class DesktopMixPlayer internal constructor(
                 drop(clip.id)
                 continue
             }
-            val gain = (levels[clip.id] ?: 0f).toDouble() * sound.level.level(clip.song.gainTags).linear
+            val gain = (levels[clip.id] ?: 0f).toDouble() * sound.level.level(clip.song.gainTags, deck.rise).linear
             for (i in 0 until frames * 2) sum[i] += part[i] * gain
         }
         return true

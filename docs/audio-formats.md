@@ -31,6 +31,16 @@ WMA, TAK, Musepack, OptimFROG and Shorten. The FFmpeg library that Aurora ships 
 
 Normal playback, crossfades and mixes use the phone's decoder first and FFmpeg for what the phone can't decode, such as ALAC on some phones. Exclusive USB output prefers FFmpeg. With high-resolution output on, both hand over 32-bit float samples.
 
+## Surround files
+
+Files with more than two channels are folded into stereo with the same levels on Android and the desktop. ITU-R BS.775 sets them: left and right count in full, the centre and the surround channels 3 dB lower. The bass channel (LFE) is left out. The stereo is then turned down by the power that the channels can add up to, which is 3.0 dB for 5.1. Layouts with more channels than the standard covers extend it with the same levels, and 7.1 is turned down by 4.0 dB. A limiter holds the rare peaks above full scale when channels line up.
+
+ReplayGain scanning measures this stereo. When the gain comes from a tag, whose peak describes the separate channels, Aurora leaves room for what the fold can add to it.
+
+On the desktop, files whose channels have no side that Aurora knows are folded by FFmpeg's own levels. Signal Path says which of the two is used. Android keeps all channels when the output takes them and no Aurora processing is on, and then ReplayGain can only turn the song down. A scanned level is that of the stereo, so such a song can play 3 to 5 dB louder than the rest.
+
+The desktop reads from the file which speaker each channel is for. Android only knows how many channels there are and takes the usual layout for that number, so in a file with a rarer one, such as 3.1, the centre or the bass channel can end up on one side.
+
 ## DSD files
 
 | Input | Rates | Channels | Playback output |

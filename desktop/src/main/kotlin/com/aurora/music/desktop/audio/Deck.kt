@@ -87,7 +87,7 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: SongDecoder, val in
     private var leveled: Pair<GainPolicy, GainPolicy.Level>? = null
 
     fun level(policy: GainPolicy): GainPolicy.Level = leveled?.takeIf { it.first == policy }?.second
-        ?: policy.level(gainTags).also { leveled = policy to it }
+        ?: policy.level(gainTags, info.downmix?.rise ?: 1.0).also { leveled = policy to it }
 
     fun isAt(frame: Long) = !places || target == frame
 

@@ -3,6 +3,8 @@ package com.aurora.music.playback.loudness
 import com.aurora.music.data.ReplayGainStore
 import com.aurora.music.data.RgEntry
 import com.aurora.music.model.Song
+import com.aurora.music.playback.engine.FoldLimiter
+import com.aurora.music.playback.engine.StereoDownmix
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -38,7 +40,8 @@ class LoudnessScanner(
         suspend fun changed()
     }
     interface Sink {
-        fun format(sampleRate: Int, channels: Int)
+        /** More than two channels are measured as the stereo they are folded into. [rise] is that of a fold that was made already. */
+        fun format(sampleRate: Int, channels: Int, rise: Double = 1.0)
         fun add(samples: DoubleArray, frames: Int)
     }
 
@@ -106,6 +109,7 @@ class LoudnessScanner(
                     val again = if (missing.isEmpty()) emptyList() else firsts.filter { !entries.getValue(it.path).tagged && !entries.getValue(it.path).failed }
                     val blocks = ArrayList<DoubleArray>()
                     var albumPeak = 0.0
+                    val rises = HashMap<String, Double>()
                     val measured = HashMap<String, RgEntry>()
                     for ((index, song) in firsts.withIndex()) {
                         if (song in again) {
@@ -114,8 +118,8 @@ class LoudnessScanner(
                             currentCoroutineContext().ensureActive()
                             val before = entries.getValue(song.path)
                             if (meter == null) { failed++; entries[song.path] = before.copy(failed = true) } else {
-                                blocks += meter.blockEnergies; albumPeak = maxOf(albumPeak, meter.truePeak)
-                                measured[song.path] = before.copy(track = gain(meter.integrated), trackPeak = meter.truePeak.toFloat(), measured = true)
+                                blocks += meter.blockEnergies; albumPeak = maxOf(albumPeak, meter.played); rises[song.path] = meter.rise
+                                measured[song.path] = before.copy(track = gain(meter.integrated), trackPeak = (meter.played / meter.rise).toFloat(), measured = true)
                             }
                         }
                         done += here[index].size
@@ -124,7 +128,7 @@ class LoudnessScanner(
                     val albumGain = gain(LoudnessMeter.integrated(blocks))
                     // a silent track takes the level of its album
                     for ((path, entry) in measured) entries[path] = entry.copy(track = if (entry.track == 0f) albumGain else entry.track,
-                        album = albumGain, albumPeak = albumPeak.toFloat())
+                        album = albumGain, albumPeak = (albumPeak / rises.getValue(path)).toFloat())
                 }
                 for ((path, entry) in entries) if (entry != store.get(path)) changed[path] = entry
                 save(if (measure) FLUSH_MEASURED else FLUSH_TAGS)
@@ -143,18 +147,52 @@ class LoudnessScanner(
         }
     }
 
-    private fun measure(song: Song, active: () -> Boolean): LoudnessMeter? {
-        var meter: LoudnessMeter? = null
+    private fun measure(song: Song, active: () -> Boolean): Heard? {
+        var heard: Heard? = null
         val whole = try {
             files.decode(song, active, object : Sink {
-                override fun format(sampleRate: Int, channels: Int) { if (meter == null) meter = LoudnessMeter(sampleRate, channels) }
-                override fun add(samples: DoubleArray, frames: Int) { meter?.add(samples, frames) }
+                override fun format(sampleRate: Int, channels: Int, rise: Double) { if (heard == null) heard = Heard(sampleRate, channels, rise) }
+                override fun add(samples: DoubleArray, frames: Int) { heard?.add(samples, frames) }
             })
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             AppLog.w(TAG, "A song could not be measured", e)
             false
         }
-        return meter.takeIf { whole }
+        return heard.takeIf { whole }?.apply { end() }
+    }
+
+    // the sound as it is played, which is stereo for more than two channels
+    private class Heard(rate: Int, channels: Int, rise: Double) {
+        private val fold = if (channels > 2) StereoDownmix(channels) else null
+        // peaks are kept as of one channel, which the fold lifts again when it is played
+        val rise = fold?.rise ?: rise
+        private val limiter = if (fold != null) FoldLimiter(rate) else null
+        private val meter = LoudnessMeter(rate, if (fold != null) 2 else channels)
+        private var stereo = DoubleArray(0)
+
+        val blockEnergies get() = meter.blockEnergies
+        val integrated get() = meter.integrated
+        val played get() = meter.truePeak
+
+        fun add(samples: DoubleArray, frames: Int) {
+            if (fold == null || limiter == null) return meter.add(samples, frames)
+            if (stereo.size < frames * 2) stereo = DoubleArray(frames * 2)
+            fold.process(samples, 0, frames, stereo)
+            limiter.process(stereo, frames)
+            measure(frames)
+        }
+
+        fun end() {
+            if (limiter?.holding != true) return
+            if (stereo.size < limiter.delayFrames * 2) stereo = DoubleArray(limiter.delayFrames * 2)
+            limiter.end(stereo)
+            measure(limiter.delayFrames)
+        }
+
+        private fun measure(frames: Int) {
+            val from = checkNotNull(limiter).offset
+            meter.add(stereo, frames - from, from)
+        }
     }
 
     private fun gain(loudness: Double?): Float = loudness?.let { (LoudnessMeter.REFERENCE_LUFS - it).toFloat() } ?: 0f
