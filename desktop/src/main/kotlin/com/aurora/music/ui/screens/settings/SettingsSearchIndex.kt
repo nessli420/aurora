@@ -124,6 +124,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_save_level_samples_c79a47, R.string.text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d, Routes.SETTINGS_LISTENING),
         e(R.string.text_dac_hardware_volume_752c71, R.string.text_aurora_s_volume_sets_the_dac_s_own_volume_when_it_has_one_the_audi_371db5, Routes.SETTINGS_OUTPUT),
         e(R.string.text_exclusive_mode_01d9b2, null, Routes.SETTINGS_OUTPUT),
+        e(R.string.dop_title, R.string.dop_detail, Routes.SETTINGS_OUTPUT),
         e(R.string.text_keep_44_1_48_khz_family_aa509c, null, Routes.SETTINGS_OUTPUT),
         e(R.string.resampler_title, null, Routes.SETTINGS_OUTPUT),
         e(R.string.text_integer_dither_bca696, null, Routes.SETTINGS_OUTPUT),

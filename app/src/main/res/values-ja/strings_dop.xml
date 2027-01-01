@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dop_title" formatted="false">"DSD を DAC に送る (DoP)"</string>
+    <string name="dop_detail" formatted="false">"DoP 対応の DAC で DSD ファイルをそのまま再生します。対応していない DAC ではノイズが出るため、試す前にアンプの音量を下げてください。"</string>
+    <string name="dop_note" formatted="false">"これらの曲にはイコライザー、エフェクト、ReplayGain、クロスフェードが適用されません。Aurora の音量が 100% であるか DAC 自体の音量を調整していて、再生速度が標準である必要があります。それ以外の場合と DSD256 を超える場合は、Aurora が PCM に変換します。"</string>
+</resources>

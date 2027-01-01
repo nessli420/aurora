@@ -22,6 +22,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Headphones
@@ -86,6 +87,7 @@ fun AudioOutputSettingsScreen(
     val preferred by player.preferredOutput.collectAsStateWithLifecycle()
     val exclusive by player.exclusiveOutput.collectAsStateWithLifecycle()
     val bufferMs by container.desktopSettings.outputBufferMs.collectAsStateWithLifecycle(initialValue = DesktopSettings.DEFAULT_BUFFER_MS)
+    val dop by container.desktopSettings.dsdOverPcm.collectAsStateWithLifecycle(initialValue = false)
     val ratePolicy by store.outputRatePolicy.collectAsStateWithLifecycle(initialValue = OutputRatePolicyCodec.DEFAULT)
     val playbackPrefs by store.playbackPrefs.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
@@ -143,6 +145,10 @@ fun AudioOutputSettingsScreen(
                         SettingsSwitchRow(Icons.AutoMirrored.Filled.VolumeUp, appString(R.string.text_dac_hardware_volume_752c71),
                             appString(R.string.text_aurora_s_volume_sets_the_dac_s_own_volume_when_it_has_one_the_audi_371db5),
                             playbackPrefs?.usbHardwareVolume != false) { scope.launch { store.setUsbHardwareVolume(it) } }
+                        SettingsRowDivider()
+                        SettingsSwitchRow(Icons.Filled.Album, appString(R.string.dop_title), appString(R.string.dop_detail), dop) {
+                            scope.launch { container.desktopSettings.setDsdOverPcm(it) }
+                        }
                     }
                 }
             }
@@ -154,6 +160,7 @@ fun AudioOutputSettingsScreen(
                     else -> appString(R.string.text_shared_mode_mixes_aurora_with_other_apps_through_the_system_sound_0c8e9d)
                 })
             }
+            if (capable && exclusive && dop) item { Note(appString(R.string.dop_note)) }
             item {
                 SettingsGroup {
                     RackChoiceRow(appString(R.string.text_output_buffer_61b372), BUFFERS.map { appString(R.string.text_ms_1191ce, it) }, BUFFERS.indices.minBy { abs(BUFFERS[it] - bufferMs) }) { i ->

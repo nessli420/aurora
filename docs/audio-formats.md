@@ -60,7 +60,7 @@ For community testing, disconnect headphones first and confirm the DAC switches 
 
 ## DoP on the desktop
 
-On Windows and Linux an exclusive output can send DSD64, DSD128 and DSD256 as DoP, at 176.4, 352.8 and 705.6 kHz with at least 24 bits. It is off, and the app has no setting for it yet, so for now the desktop plays DSD as PCM. With DoP the bits go out unchanged, so the equalizer, effects, ReplayGain, crossfade and the volume in Aurora do not apply. Volume has to be at 100 percent, or be set in the DAC itself. If anything stands in the way, such as shared output, another speed or a device that does not take the rate, the song plays as PCM. macOS has no exclusive output and always plays PCM.
+On Windows and Linux an exclusive output can send DSD64, DSD128 and DSD256 as DoP, at 176.4, 352.8 and 705.6 kHz with at least 24 bits. It is off by default, and its switch is under Audio output when exclusive mode is on. With DoP the bits go out unchanged, so the equalizer, effects, ReplayGain, crossfade and the volume in Aurora do not apply. Volume has to be at 100 percent, or be set in the DAC itself. If anything stands in the way, such as shared output, another speed or a device that does not take the rate, the song plays as PCM. macOS has no exclusive output and always plays PCM.
 
 A device that takes the PCM rate does not have to know DoP, and it cannot be asked. One that does not know it plays the carrier as noise. Turn the volume of your amplifier down first and check that the DAC shows DSD. The desktop output has been tested with simulated devices, not with a DAC.
 
