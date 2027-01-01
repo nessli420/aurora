@@ -32,6 +32,7 @@ class ScopedMediaServer(
         val length: Long,
         val modified: Long,
         val allowedClient: InetAddress?,
+        val features: String,
     )
 
     private val entries = ConcurrentHashMap<String, Entry>()
@@ -55,6 +56,7 @@ class ScopedMediaServer(
         mimeType: String,
         lifetimeMillis: Long = 30 * 60 * 1_000L,
         allowedClient: InetAddress? = null,
+        audio: SharedAudio = SharedAudio(mimeType),
     ): MediaGrant {
         require(lifetimeMillis in 1_000..MAX_LIFETIME_MILLIS) { "Invalid media lifetime." }
         require(mimeType.matches(Regex("audio/[A-Za-z0-9.+-]+(?:;[A-Za-z0-9= -]+)*"))) { "Unsupported media type." }
@@ -64,7 +66,7 @@ class ScopedMediaServer(
         check(entries.size < 100) { "Too many shared tracks." }
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(random::nextBytes))
         val expires = clock() + lifetimeMillis
-        entries[token] = Entry(canonical, mimeType, expires, canonical.length(), canonical.lastModified(), allowedClient)
+        entries[token] = Entry(canonical, mimeType, expires, canonical.length(), canonical.lastModified(), allowedClient, audio.dlnaFeatures)
         return MediaGrant(token, expires)
     }
 
@@ -108,8 +110,9 @@ class ScopedMediaServer(
         val length = range.last - range.first + 1
         val headers = common.toMutableMap().apply {
             put("Content-Type", entry.mimeType)
-            put("transferMode.dlna.org", "Streaming")
-            put("contentFeatures.dlna.org", "DLNA.ORG_OP=01;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000")
+            // the answer names the mode that was asked for
+            put("transferMode.dlna.org", if (request.headers["transfermode.dlna.org"].equals("Background", true)) "Background" else "Streaming")
+            put("contentFeatures.dlna.org", entry.features)
             if (rangeText != null) put("Content-Range", "bytes ${range.first}-${range.last}/${entry.length}")
         }
         requests.incrementAndGet()

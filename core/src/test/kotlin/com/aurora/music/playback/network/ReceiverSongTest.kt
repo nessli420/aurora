@@ -53,6 +53,21 @@ class ReceiverSongTest {
         assertEquals(SongEnd.TAKEN, early.end)
     }
 
+    @Test fun aChromecastSongIsHeardOnceItPlayedForAWhile() {
+        val brief = cast()
+        brief.active(CastSong.STATE_BUFFERING, 0)
+        now += 5_000
+        brief.active(CastSong.STATE_PLAYING, 0)
+        now += 800
+        brief.active(CastSong.STATE_PLAYING, 800)
+        brief.idle(CastSong.IDLE_ERROR)
+        now += 60_000
+        assertFalse("it gave up at once, however late that is asked", brief.heard)
+        val long = cast()
+        repeat(5) { long.active(CastSong.STATE_PLAYING, it * 750L); now += 750 }
+        assertTrue(long.heard)
+    }
+
     private fun dlna(startMs: Long = 0, durationMs: Long = 180_000) = DlnaSong(startMs, durationMs) { now }
     private fun DlnaSong.says(state: String, positionMs: Long = 0) = update(DlnaStatus(state, positionMs, 0, null))
 
@@ -113,6 +128,28 @@ class ReceiverSongTest {
         now += 11_000
         mute.says("STOPPED")
         assertEquals("told to play, and nothing came of it", SongEnd.FAILED, mute.end)
+    }
+
+    @Test fun aSpeakerThatGivesUpOnAFormatIsNotTakenForItsStopButton() {
+        val broken = dlna().apply { played() }
+        now += 1_000
+        broken.update(DlnaStatus("STOPPED", 0, 0, null, broken = true))
+        assertNull("the error may be an old one", broken.end)
+        now += 2_500
+        broken.update(DlnaStatus("STOPPED", 0, 0, null, broken = true))
+        assertEquals(SongEnd.FAILED, broken.end)
+        val brief = dlna().apply { played() }
+        brief.says("PLAYING")
+        assertFalse(brief.heard)
+        now += 800
+        brief.says("STOPPED")
+        assertEquals("it said it plays, and never got anywhere", SongEnd.FAILED, brief.end)
+        val button = dlna().apply { played() }
+        button.says("PLAYING")
+        button.says("PLAYING", 700)
+        assertTrue(button.heard)
+        button.says("STOPPED")
+        assertEquals(SongEnd.TAKEN, button.end)
     }
 
     @Test fun aSpeakerThatWaitsForPlayInPauseHasNotPlayedYet() {
@@ -182,6 +219,21 @@ class ReceiverSongTest {
         now += 3_000
         song.says("STOPPED")
         assertNull(song.end)
+    }
+
+    @Test fun theSpeakersOwnLengthOnlyCountsWhereOursMayBeWrong() {
+        fun ended(exact: Boolean, ours: Long, theirs: Long, at: Long): SongEnd? {
+            val song = DlnaSong(0, ours, exact) { now }.apply { played() }
+            song.update(DlnaStatus("PLAYING", at, theirs, null))
+            now += 500
+            song.says("STOPPED")
+            return song.end
+        }
+        assertEquals(SongEnd.FINISHED, ended(exact = false, ours = 300_000, theirs = 200_000, at = 199_000))
+        assertEquals("a file made here is as long as it says", SongEnd.TAKEN, ended(exact = true, ours = 300_000, theirs = 200_000, at = 199_000))
+        assertEquals(SongEnd.TAKEN, ended(exact = false, ours = 300_000, theirs = 200_000, at = 100_000))
+        assertEquals("nonsense", SongEnd.TAKEN, ended(exact = false, ours = 300_000, theirs = 1_000, at = 100_000))
+        assertEquals("nobody else knows it", SongEnd.FINISHED, ended(exact = false, ours = 0, theirs = 200_000, at = 199_000))
     }
 
     @Test fun aSeekMovesTheExpectedEnd() {

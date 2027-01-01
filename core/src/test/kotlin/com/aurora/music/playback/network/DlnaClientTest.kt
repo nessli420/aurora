@@ -78,8 +78,8 @@ class DlnaClientTest {
             server.start(loopback)
             val client = DlnaClient()
             val renderer = client.describe("http://127.0.0.1:${server.port}/device.xml")
-            assertEquals("audio/wav", client.chooseFormat(renderer, listOf("audio/aac", "audio/wav")))
-            client.setUri(renderer, "http://127.0.0.1:4567/media/abc", "A & B <live>", "audio/wav", 243_000)
+            assertEquals("audio/wav", client.protocols(renderer).single().mimeType)
+            client.setUri(renderer, DlnaMedia("http://127.0.0.1:4567/media/abc", "A & B <live>", "audio/wav", durationMs = 243_000))
             client.play(renderer)
             client.pause(renderer)
             client.seek(renderer, 72_999)
@@ -108,28 +108,19 @@ class DlnaClientTest {
         }).use { server ->
             server.start(loopback)
             val renderer = DlnaClient.parseDescription("http://127.0.0.1:${server.port}/device.xml", descriptor())
-            DlnaClient().setUri(renderer, "http://127.0.0.1:4567/media/abc", "Side\u0000 A\u0001\u001f", "audio/wav")
+            DlnaClient().setUri(renderer, DlnaMedia("http://127.0.0.1:4567/media/abc", "Side\u0000 A\u0001\u001f", "audio/wav"))
         }
         fun text(xml: String, name: String) = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(xml.byteInputStream()).getElementsByTagName(name).item(0).textContent
         assertEquals("Side A", text(text(command, "CurrentURIMetaData"), "dc:title"))
     }
 
-    @Test fun aFormatIsOfferedUnderTheNameTheReceiverKnowsItBy() {
-        BoundedHttpServer(handler = { request ->
-            val action = request.headers["soapaction"].orEmpty().substringAfter('#').trimEnd('"')
-            HttpResponse(200, body = soapResponse(action,
-                "<Sink>http-get:*:audio/x-m4a:*,http-get:*:audio/x-flac:*,http-get:*:audio/x-wav:*</Sink>").toByteArray())
-        }).use { server ->
+    @Test fun aListLongerThanAnyOtherAnswerArrivesWhole() {
+        val list = (1..900).joinToString(",") { "http-get:*:video/x-type-$it:DLNA.ORG_OP=01" } + ",http-get:*:audio/flac:*"
+        BoundedHttpServer(handler = { HttpResponse(200, body = soapResponse("GetProtocolInfo", "<Sink>$list</Sink>").toByteArray()) }).use { server ->
             server.start(loopback)
             val renderer = DlnaClient.parseDescription("http://127.0.0.1:${server.port}/device.xml", descriptor())
-            fun chosen(vararg types: String) = DlnaClient().chooseFormat(renderer, types.toList())
-            assertEquals("audio/x-m4a", chosen("audio/mp4"))
-            assertEquals("audio/x-flac", chosen("audio/flac"))
-            assertEquals("audio/x-wav", chosen("audio/wav"))
-            assertEquals("audio/x-flac", chosen("audio/x-flac"))
-            assertEquals("the first one offered goes first", "audio/x-flac", chosen("audio/flac", "audio/mp4"))
-            assertNull("another format is never passed off as one of them", chosen("audio/ogg", "audio/aac"))
+            assertEquals("audio/flac", DlnaClient().protocols(renderer).last().mimeType)
         }
     }
 
@@ -143,7 +134,7 @@ class DlnaClientTest {
             val fault = assertThrows(DlnaException::class.java) { client.play(renderer) }
             assertEquals("Receiver rejected the command (701).", fault.message)
             listOf("http://user:secret@127.0.0.1/audio", "http://127.0.0.1/audio?api_key=secret", "file:///data/audio.wav").forEach {
-                val error = assertThrows(DlnaException::class.java) { client.setUri(renderer, it, "Title", "audio/wav") }
+                val error = assertThrows(DlnaException::class.java) { client.setUri(renderer, DlnaMedia(it, "Title", "audio/wav")) }
                 assertFalse(error.message.orEmpty().contains("secret"))
             }
         }

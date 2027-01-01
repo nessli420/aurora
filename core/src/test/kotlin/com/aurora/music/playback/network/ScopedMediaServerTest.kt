@@ -56,6 +56,24 @@ class ScopedMediaServerTest {
         } finally { file.delete() }
     }
 
+    @Test fun theAnswerCarriesTheDlnaWordsOfItsOwnFile() {
+        val file = audioFile()
+        try {
+            ScopedMediaServer().use { server ->
+                server.start(loopback)
+                val original = server.grant(file, "audio/mpeg", audio = SharedAudio("audio/mpeg", 44_100, 0, 2, original = true))
+                val samples = server.grant(file, "audio/L16;rate=44100;channels=2", audio = SharedAudio("audio/L16", 44_100, 16, 2))
+                val answer = request(server.port, original.path, "HEAD")
+                assertEquals("DLNA.ORG_PN=MP3;DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000", answer.headers["contentfeatures.dlna.org"])
+                assertEquals("Streaming", answer.headers["transfermode.dlna.org"])
+                val background = request(server.port, samples.path, headers = mapOf("transferMode.dlna.org" to "Background"))
+                assertEquals("Background", background.headers["transfermode.dlna.org"])
+                assertEquals("audio/L16;rate=44100;channels=2", background.headers["content-type"])
+                assertEquals("DLNA.ORG_PN=LPCM;DLNA.ORG_OP=01;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000", background.headers["contentfeatures.dlna.org"])
+            }
+        } finally { file.delete() }
+    }
+
     @Test fun invalidOrMultipleRangesFailWithoutFallingBackToWholeFile() {
         val file = audioFile()
         try {

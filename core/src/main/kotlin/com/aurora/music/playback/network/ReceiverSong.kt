@@ -27,9 +27,12 @@ internal class SongClock(startMs: Long, private val clock: () -> Long) {
  * next one can already be without the song, so each of them has to pass through here. The numbers are the ones of
  * the Cast library's MediaStatus.
  */
-class CastSong(private val contentId: String?, startMs: Long, private val durationMs: Long, clock: () -> Long) {
+class CastSong(private val contentId: String?, startMs: Long, private val durationMs: Long, private val clock: () -> Long) {
     private val progress = SongClock(startMs, clock)
     var end: SongEnd? = null; private set
+    private var heardAt: Long? = null
+    /** it really plays, so what goes wrong from here on isn't the format. */
+    var heard = false; private set
     val positionMs: Long get() = progress.reportedMs
 
     /** [currentId] is null when the Chromecast has no song at all. */
@@ -40,6 +43,7 @@ class CastSong(private val contentId: String?, startMs: Long, private val durati
             }
             playerState in ACTIVE_STATES -> {
                 progress.reported(positionMs, playerState == STATE_PLAYING)
+                if (playerState == STATE_PLAYING && clock() - (heardAt ?: clock().also { heardAt = it }) >= HEARD_MS) heard = true
                 end = null
             }
             playerState == STATE_IDLE -> when (idleReason) {
@@ -61,6 +65,7 @@ class CastSong(private val contentId: String?, startMs: Long, private val durati
         const val IDLE_INTERRUPTED = 3
         const val IDLE_ERROR = 4
         private val ACTIVE_STATES = STATE_PLAYING..STATE_LOADING
+        private const val HEARD_MS = 3_000L
     }
 }
 
@@ -68,11 +73,26 @@ class CastSong(private val contentId: String?, startMs: Long, private val durati
  * Reads a DLNA speaker's answers for one song. A speaker says STOPPED after the last note, after its own stop button
  * and while it gets going, so what it said earlier decides which of them it is.
  */
-class DlnaSong(startMs: Long, private val durationMs: Long, private val clock: () -> Long) {
+class DlnaSong(
+    startMs: Long, private val durationMs: Long,
+    // a song's own file can hold less than it says, and then the speaker may know better
+    private val exact: Boolean = true, private val clock: () -> Long,
+) {
     private val progress = SongClock(startMs, clock)
     // when it was told to play, until it is heard
     private var due: Long? = null
     private var refusals = 0
+    // when it was first heard, and whether it has been anywhere but at its start since
+    private var heardAt: Long? = null
+    private var moved = false
+    // the last place it named itself
+    private var saidMs = 0L
+    private var saidLengthMs = 0L
+    private val lengthMs: Long get() = when {
+        durationMs <= 0 -> saidLengthMs
+        exact || saidLengthMs <= 0 -> durationMs
+        else -> minOf(durationMs, saidLengthMs)
+    }
     var end: SongEnd? = null; private set
     /** Where it still has to go. Many speakers refuse that until they play. */
     var seek: Long? = startMs.takeIf { it > 0 }; private set
@@ -80,6 +100,13 @@ class DlnaSong(startMs: Long, private val durationMs: Long, private val clock: (
     var started = false; private set
     /** Told to play, and neither heard nor given up yet. */
     val starting: Boolean get() = due != null && end == null
+    /** it really plays; one that can't play the format may still say so for a moment. */
+    val heard: Boolean get() = moved || heardAt?.let { clock() - it >= BROKEN_MS } == true
+    /** whether an answer from [positionMs] can't be about this song any more, as it was nearly over and never went back. */
+    fun leftBehind(positionMs: Long): Boolean = end == SongEnd.FINISHED ||
+        seek == null && progress.atEnd(lengthMs) && positionMs + BACK_MS < saidMs
+    /** whether [positionMs] is no further than the song after this one can be by now. */
+    fun behind(positionMs: Long): Boolean = lengthMs > 0 && positionMs <= progress.nowMs - lengthMs + LATE_MS
 
     /** The speaker accepted Play. */
     fun played() { started = true; due = clock() }
@@ -96,7 +123,7 @@ class DlnaSong(startMs: Long, private val durationMs: Long, private val clock: (
     /** What the speaker said to [seek]. One that refuses it again and again can't do it at all. */
     fun sought(accepted: Boolean) {
         val position = seek ?: return
-        if (accepted) progress.reported(position, running = false)
+        if (accepted) { progress.reported(position, running = false); saidMs = position }
         if (accepted || ++refusals >= SEEK_TRIES) seek = null
     }
 
@@ -104,6 +131,9 @@ class DlnaSong(startMs: Long, private val durationMs: Long, private val clock: (
         when (status.transportState) {
             "PLAYING", "PAUSED_PLAYBACK" -> {
                 val playing = status.transportState == "PLAYING"
+                if (playing && heardAt == null) heardAt = clock()
+                if (status.positionMillis > 0) { saidMs = status.positionMillis; moved = true }
+                if (status.durationMillis > 0) saidLengthMs = status.durationMillis.takeIf { it >= status.positionMillis } ?: 0
                 // some speakers never say where they are
                 progress.reported(if (status.positionMillis > 0) status.positionMillis else progress.nowMs, playing)
                 // it may also have been started over there. one that is slow to start can still call itself paused
@@ -111,24 +141,33 @@ class DlnaSong(startMs: Long, private val durationMs: Long, private val clock: (
                 if (playing || due?.let { clock() - it >= START_MS } == true) due = null
                 end = null
             }
-            "STOPPED", "NO_MEDIA_PRESENT" -> if (end == null) end = stopped()
+            "STOPPED", "NO_MEDIA_PRESENT" -> if (end == null) end = stopped(status.broken)
         }
     }
 
-    private fun stopped(): SongEnd? {
+    private fun stopped(broken: Boolean): SongEnd? {
         if (!started) return null
-        val since = due ?: return if (progress.atEnd(durationMs)) SongEnd.FINISHED else SongEnd.TAKEN
+        val since = due ?: return when {
+            progress.atEnd(lengthMs) -> SongEnd.FINISHED
+            // it said it plays and gave up at once, without a note
+            heardAt != null && !heard -> SongEnd.FAILED
+            else -> SongEnd.TAKEN
+        }
         val waited = clock() - since
         return when {
             // a short one can be over between two answers
-            durationMs > 0 && progress.reportedMs + waited >= durationMs -> SongEnd.FINISHED
-            waited < START_MS -> null
+            lengthMs > 0 && progress.reportedMs + waited >= lengthMs -> SongEnd.FINISHED
+            // an old error may still stand there at first
+            waited < (if (broken) BROKEN_MS else START_MS) -> null
             else -> SongEnd.FAILED
         }
     }
 
     private companion object {
         const val START_MS = 10_000L
+        const val BROKEN_MS = 3_000L
+        const val BACK_MS = 1_000L
+        const val LATE_MS = 2_000L
         const val SEEK_TRIES = 3
     }
 }
