@@ -6,6 +6,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import com.aurora.music.data.OutputRatePolicyCodec
+import com.aurora.music.playback.engine.OutputRateDecision
 
 /** Where music goes before a track says so: the chosen device, else what Android would take. */
 object ExpectedOutput {
@@ -32,6 +33,13 @@ object ExpectedOutput {
         reported == null -> intArrayOf()
         reported.isEmpty() -> ANY_RATE
         else -> reported.filter { it <= MAX_TRACK_RATE }.toIntArray()
+    }
+
+    /** What a track can have instead of [chosen]: the highest rate of the same family. */
+    fun trackRate(chosen: OutputRateDecision): OutputRateDecision {
+        if (chosen.sampleRate <= MAX_TRACK_RATE) return chosen
+        val rate = if (chosen.sampleRate % 11_025 == 0) 176_400 else MAX_TRACK_RATE
+        return OutputRateDecision(rate, "Android takes at most $MAX_TRACK_RATE Hz; using $rate Hz.")
     }
 
     private val ORDER = listOf(AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_SPEAKER,

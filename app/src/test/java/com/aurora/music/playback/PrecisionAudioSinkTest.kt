@@ -24,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -184,6 +185,22 @@ class PrecisionAudioSinkTest {
         sink.reset()
     }
 
+    @Test fun aSongAboveWhatAndroidTakesIsConvertedOrRefusedButNeverEndsTheApp() {
+        for ((rate, wanted) in listOf(352_800 to 176_400, 384_000 to 192_000, 705_600 to 176_400, 768_000 to 192_000)) {
+            val output = Output().apply { highest = 192_000 }
+            val high = format(2).buildUpon().setSampleRate(rate).build()
+            val sink = sink(output, PrecisionBlockProcessor())
+            play(sink, high, IntArray(rate / 50 * 2) { 1_000_000 })
+            assertEquals(wanted, output.format?.sampleRate)
+            assertTrue(sink.precisionActive); assertNotNull(sink.rateFallbackReason)
+            assertEquals(wanted / 50.0, output.floats().size / 2.0, 1.0)
+            sink.reset()
+            val short = PrecisionAudioSink(output.sink, PrecisionBlockProcessor(), PcmLevelMeter(), floatOutput = false)
+            assertThrows(AudioSink.ConfigurationException::class.java) { short.configure(high, 0, null) }
+            short.reset()
+        }
+    }
+
     @Test fun paddingAndSkippedSilenceStayOnTheFloatPath() {
         val output = Output()
         val sink = sink(output, PrecisionBlockProcessor())
@@ -221,6 +238,7 @@ class PrecisionAudioSinkTest {
         var format: Format? = null
         var framesBefore = 0
         var refuseFloat = false
+        var highest = Int.MAX_VALUE
         var refused = 0
         var positionUs = 0L
         private val bytes = ByteArrayOutputStream()
@@ -232,7 +250,7 @@ class PrecisionAudioSinkTest {
 
         val sink = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, args ->
             when (method.name) {
-                "configure" -> { format = args[0] as Format; framesBefore = bytes.size() / 8; bytes.reset(); ended = false; null }
+                "configure" -> { format = args[0] as Format; check(format!!.sampleRate <= highest); framesBefore = bytes.size() / 8; bytes.reset(); ended = false; null }
                 "handleBuffer" -> {
                     val opened = checkNotNull(format)
                     if (refuseFloat && opened.pcmEncoding == C.ENCODING_PCM_FLOAT) {
