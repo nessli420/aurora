@@ -15,6 +15,7 @@ import com.aurora.music.playback.PcmSpectrumAnalyzer
 import com.aurora.music.playback.chain.DspChainReport
 import com.aurora.music.playback.engine.Pace
 import com.aurora.music.playback.engine.RackNodeMeter
+import com.aurora.music.playback.engine.StereoDownmix
 import java.util.Locale
 
 fun PlaybackEngine.signalPath(): SignalPath {
@@ -99,7 +100,7 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
     val paced = processing.stage?.resamplingText(info.sampleRate)
     val fitsOutput = dop || format.kind == SampleKind.INTEGER && format.bits <= out.encoding.validBits && info.channels <= 2 && info.decimatedFrom == 0 && !info.dsd
     val modified = buildList {
-        if (info.channels > 2) add("${info.channels} channels are mixed down to stereo by ITU-R BS.775, a separate bass channel (LFE) is left out")
+        if (info.channels > 2) add(StereoDownmix.describe(info.channels, info.downmix))
         else if (info.channels != 2 && !dop) add("Channel count changes from ${info.channels} to 2")
         if (info.dsdRate > 0 && !dop) add("DSD converted to ${info.sampleRate} Hz float PCM with a low-pass decimator")
         else if (info.dsd && !dop) add("DSD converted to PCM at ${info.fileRate} Hz")
@@ -154,7 +155,7 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
             else if (info.dsdRate > 0) SignalStage("Decoder", decoderName ?: "Decoder unknown", "The bits go through a low-pass filter with 48 kHz as its corner, straight to binary64 stereo",
                 SignalFormat(info.sampleRate, 64, 2, "float PCM"))
             else SignalStage("Decoder", decoderName ?: "Decoder unknown", "FFmpeg decoder output converted to binary64 stereo" + (if (info.decimatedFrom > 0) ", low-pass filtered and decimated" else "") +
-            if (info.channels > 2) ". The mix is lowered by the power the channels can add up to, and a limiter holds peaks above full scale" else "",
+            if (info.downmix != null) ". The stereo is lowered by the power the channels can add up to" else "",
             SignalFormat(info.sampleRate, 64, 2, "float PCM")),
         processing = SignalStage("Processing", processingDetail,
             if (dop) "Equalizer, effects, ReplayGain, crossfade, volume in software, dither and PCM meters are bypassed" else "Current chain configuration and runtime processing state"),

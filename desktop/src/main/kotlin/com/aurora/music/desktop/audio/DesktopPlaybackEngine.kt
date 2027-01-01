@@ -1902,7 +1902,7 @@ class DesktopPlaybackEngine(
                 resampling = report?.resampling == true,
                 stage = primary?.takeUnless { raw }?.stage?.let { StageFacts(it.outputRate, it.quality, it.lookaheadFrames) },
                 gainApplied = !blockUnity,
-                level = marker?.takeUnless { raw }?.let { m -> primary?.track?.takeIf { it.entry.uid == m.entry.uid }?.level(config.replayGain) ?: config.replayGain.level(m.entry.song.gainTags) },
+                level = marker?.takeUnless { raw }?.let { m -> primary?.track?.takeIf { it.entry.uid == m.entry.uid }?.level(config.replayGain) ?: config.replayGain.level(m.entry.song.gainTags, m.info?.downmix?.rise ?: 1.0) },
                 quantized = integer && lastQuantized,
                 ditherLabel = if (integer && lastQuantized) policy.ditherLabel(format!!.encoding.pcm, format.sampleRate) else null,
                 bitPerfect = integer && format!!.exclusive && !lastQuantized && (raw || report?.bitExact == true),

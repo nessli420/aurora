@@ -229,6 +229,20 @@ class DesktopPlaybackEngineTest {
         assertEquals(Preservation.MODIFIED, state.signalPath(null, null, null, emptyList()).preservation)
     }
 
+    @Test fun aTaggedGainLeavesRoomForTheChannelsOfASurroundFile() {
+        val file = tracks.wav("surround", 48_000, 16, 9_600, channels = 6) { _, channel -> if (channel == 0) 8_192 else 0 }
+        val backend = FakeBackend()
+        val engine = engine(backend, EngineConfig(replayGain = GainPolicy(GainPolicy.TRACK)))
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(tracks.song(file, rgTrack = 5f).copy(replayGainTrackPeak = .5f)))
+            log.await { EngineEvent.Ended in it }
+        }
+        // +5 dB would take channels in step from .854 to 1.52
+        val level = engine.await { it.phase == EnginePhase.ENDED }.processing.level!!
+        assertEquals(1.37, level.db, .01)
+        assertEquals(.25 * kotlin.math.sqrt(.5) * level.linear, backend.last.heardFloats()[9_600].toDouble(), 1e-4)
+    }
+
     // what dsd256 decodes to
     @Test fun aRateAboveWhatTheChainTakesPlaysDecimated() {
         val file = tracks.wav("fast", 1_411_200, 16, 282_240) { frame, _ -> (sin(2 * Math.PI * 1_000 * frame / 1_411_200) * 8_000).roundToInt() }

@@ -1,15 +1,16 @@
 package com.aurora.music.desktop.audio.decode
 
+import com.aurora.music.playback.engine.StereoDownmix
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.log10
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -17,25 +18,49 @@ import kotlin.random.Random
 
 class SurroundFoldTest {
     @get:Rule val temp = TemporaryFolder()
-    private val fiveOne = 0x3FL
     private val half = sqrt(0.5)
 
-    @Test fun fiveOneLosesThreeDecibelsNotSeven() {
-        val matrix = checkNotNull(SurroundFold.matrix(fiveOne))
-        assertArrayEquals(doubleArrayOf(half, 0.0, 0.5, 0.0, 0.5, 0.0, 0.0, half, 0.5, 0.0, 0.0, 0.5), matrix, 1e-12)
-        assertEquals(-3.01, 20 * log10(matrix[0]), 0.01)
-        // six unrelated channels of one level come out at that level
-        assertEquals(1.0, matrix.take(6).sumOf { it * it }, 1e-12)
+    // what a file without names for its channels is taken for, the same as on android
+    @Test fun filesThatDontNameTheirChannelsFollowTheUsualOrder() {
+        fun parts(channels: Int, loud: Int): List<Double> {
+            val file = temp.newFile()
+            file.writeBytes(wavBytes(48_000, channels, 16, 2_000) { _, channel -> if (channel == loud) 8_192 else 0 })
+            return FfmpegDecoder.open(file.path).use { decoder ->
+                assertEquals(0L, decoder.info.speakers)
+                decodeAll(decoder).let { listOf(it[2_000], it[2_001]) }
+            }
+        }
+        val three = StereoDownmix(3).matrix(); val four = StereoDownmix(4).matrix()
+        for (channel in 0 until 3) assertArrayEquals("$channel", doubleArrayOf(three[channel] / 4, three[channel + 3] / 4), parts(3, channel).toDoubleArray(), 1e-6)
+        for (channel in 0 until 4) assertArrayEquals("$channel", doubleArrayOf(four[channel] / 4, four[channel + 4] / 4), parts(4, channel).toDoubleArray(), 1e-6)
     }
 
-    @Test fun placesAreReadFromTheMask() {
-        // left, right and bass only: nothing is added up, so nothing is turned down
-        assertArrayEquals(doubleArrayOf(1.0, 0.0, 0.0, 0.0, 1.0, 0.0), SurroundFold.matrix(0b1011), 1e-12)
-        val sevenOne = checkNotNull(SurroundFold.matrix(0x63F))
-        assertEquals(1 / sqrt(2.5), sevenOne[0], 1e-12)
-        assertEquals(half / sqrt(2.5), sevenOne[6], 1e-12)
-        assertEquals(0.0, sevenOne[7], 0.0)
-        assertNull("a place nobody knows the side of", SurroundFold.matrix(1L shl 40))
+    // the same wav with the speakers named, which takes the longer header
+    private fun named(wav: ByteArray, mask: Int): ByteArray {
+        val from = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
+        return ByteBuffer.allocate(wav.size + 24).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put(wav, 0, 4).putInt(from.getInt(4) + 24).put(wav, 8, 8).putInt(40).putShort(0xFFFE.toShort()).put(wav, 22, 14)
+            putShort(22).putShort(from.getShort(34)).putInt(mask)
+            putInt(1).putShort(0).putShort(0x10).put(byteArrayOf(0x80.toByte(), 0, 0, 0xAA.toByte(), 0, 0x38, 0x9B.toByte(), 0x71))
+            put(wav, 36, wav.size - 36)
+        }.array()
+    }
+
+    @Test fun namedSpeakersCountMoreThanTheirNumber() {
+        // 2.1, 3.0 with one channel at the back, 3.1, 5.1 and 7.1
+        for (mask in listOf(0xB, 0x107, 0xF, 0x3F, 0x63F)) {
+            val channels = Integer.bitCount(mask)
+            val matrix = checkNotNull(StereoDownmix.ofMask(mask.toLong())).matrix()
+            for (loud in 0 until channels) {
+                val file = temp.newFile()
+                file.writeBytes(named(wavBytes(48_000, channels, 16, 2_000) { _, channel -> if (channel == loud) 8_192 else 0 }, mask))
+                FfmpegDecoder.open(file.path).use { decoder ->
+                    assertEquals(mask.toLong(), decoder.info.speakers)
+                    val out = decodeAll(decoder)
+                    assertArrayEquals("$mask $loud", doubleArrayOf(matrix[loud] / 4, matrix[loud + channels] / 4), doubleArrayOf(out[2_000], out[2_001]), 1e-6)
+                }
+            }
+        }
     }
 
     private fun decode(frames: Int, seekTo: Long = 0, sample: (Int, Int) -> Number): DoubleArray {

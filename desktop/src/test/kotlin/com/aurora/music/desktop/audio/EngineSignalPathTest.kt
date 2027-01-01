@@ -72,7 +72,10 @@ class EngineSignalPathTest {
     @Test fun aSurroundMixIsExplained() {
         val output = OutputInfo("dac", "DAC", true, 48_000, OutputEncoding.S24, false)
         val path = state(output, info = flac.copy(channels = 6)).signalPath(null, null, null, emptyList())
-        assertEquals("6 channels are mixed down to stereo by ITU-R BS.775, a separate bass channel (LFE) is left out", path.note)
+        assertEquals("6 channels folded into stereo by ITU-R BS.775, -3.0 dB, bass channel (LFE) left out, a limiter holds peaks above full scale", path.note)
+        fun note(channels: Int, speakers: Long) = state(output, info = flac.copy(channels = channels, speakers = speakers)).signalPath(null, null, null, emptyList()).note
+        assertEquals("4 channels folded into stereo by ITU-R BS.775, -1.8 dB, a limiter holds peaks above full scale", note(4, 0))
+        assertEquals("16 channels folded into stereo by FFmpeg's own levels", note(16, -1))
         assertEquals(Preservation.MODIFIED, path.preservation)
     }
 

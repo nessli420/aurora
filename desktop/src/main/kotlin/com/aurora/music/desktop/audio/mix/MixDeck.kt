@@ -66,6 +66,8 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: S
     var clip: MixClip = clip
         set(value) { field = value; configure() }
     private val rate = decoder.info.sampleRate
+    /** how far the stereo of a surround file can go over the peak of its channels. */
+    val rise: Double = decoder.info.downmix?.rise ?: 1.0
     // resampled before it is stretched: the search in a hi-res file costs more than a core can give
     private val resampler = if (rate == outputRate) null else BandlimitedResampler(rate, outputRate, quality = quality)
     private val stretcher = TimeStretcher(outputRate)

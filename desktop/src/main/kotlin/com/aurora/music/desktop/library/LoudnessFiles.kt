@@ -15,7 +15,7 @@ internal class LoudnessFiles(private val library: FolderLibrary) : LoudnessScann
     override fun tags(song: Song): GainTags? = runCatching { FfmpegDecoder.probe(File(song.path)).tags.gainTags }.getOrNull()?.takeIf { it.known }
     override fun decode(song: Song, active: () -> Boolean, into: LoudnessScanner.Sink): Boolean = openSong(song.path).use { decoder ->
         val samples = DoubleArray(FRAMES * 2)
-        into.format(decoder.info.sampleRate, 2)
+        into.format(decoder.info.sampleRate, 2, decoder.info.downmix?.rise ?: 1.0)
         while (active()) {
             val frames = decoder.read(samples, FRAMES)
             if (frames < 0) return true
