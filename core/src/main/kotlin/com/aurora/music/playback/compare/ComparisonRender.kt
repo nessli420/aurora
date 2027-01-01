@@ -44,7 +44,7 @@ sealed interface ComparisonChoice {
 class ComparisonSide(val sound: DspChainSettings = DspChainSettings(), private val policy: OutputRatePolicy? = null, val reverb: ReverbPrefs = ReverbPrefs(),
     val impulse: ImpulseResponse? = null, val impulses: Map<String, ImpulseResponse> = emptyMap()) {
     /** equal for sides with the same settings, the loudness of songs is left out of a comparison. */
-    val key: Any = listOf(sound.copy(level = GainPolicy()), policy?.resampler, reverb)
+    val key: Any = listOf(sound.copy(audio = sound.audio.copy(replayGain = 0), level = GainPolicy()), policy?.resampler, reverb)
     /** a stage goes by the volume, which is fixed once the side is rendered. */
     val followsVolume: Boolean get() = sound.rack.activeFor(sound.audio.dspMode)?.nodes.orEmpty().any { it.kind == RackNodeKind.LOUDNESS && !it.bypass && it.wet > 0f }
 

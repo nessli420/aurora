@@ -23,6 +23,7 @@ import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.chain.DspChainSettings
 import com.aurora.music.playback.engine.OutputRatePolicy
 import com.aurora.music.playback.engine.ResamplerQuality
+import com.aurora.music.playback.loudness.GainPolicy
 import com.aurora.music.playback.measure.ChainRender
 import com.aurora.music.playback.measure.ChainStalled
 import com.aurora.music.playback.measure.ListeningVolume
@@ -166,6 +167,8 @@ class ComparisonRenderTest {
         assertEquals(2, runs.finish(pair(eq(3f), ComparisonSide())))
         assertEquals("other settings", 1, runs.finish(pair(ComparisonSide(), eq(4f))))
         assertEquals("another part", 1, runs.finish(pair(ComparisonSide(), eq(3f), 30)))
+        val gained = ComparisonSide(DspChainSettings(custom.copy(dspParametric = listOf(ParamBand(300f, 3f, 1f)), replayGain = 1), level = GainPolicy(mode = 1)), OutputRatePolicy())
+        assertEquals("the loudness of songs is left out", 3, runs.finish(pair(ComparisonSide(), gained)))
     }
 
     @Test fun theResultSaysHowFarGuessingGets() {
