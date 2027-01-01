@@ -109,6 +109,19 @@ class ProcessedNetworkRendererDeviceTest {
         }
     }
 
+    @Test fun theLengthOfAnAiffIsKnownWhenItsFormIsChosen() = runBlocking {
+        temporary { directory ->
+            fun chunk(id: String, body: ByteArray) = id.toByteArray() + ByteBuffer.allocate(4).putInt(body.size).array() + body
+            val common = ByteBuffer.allocate(18).putShort(2).putInt(96_000).putShort(24).putShort((16383 + 16).toShort()).putLong(96_000L shl 47).array()
+            val body = "AIFF".toByteArray() + chunk("COMM", common) + chunk("SSND", ByteArray(8 + 96_000 * 6))
+            val source = "FORM".toByteArray() + ByteBuffer.allocate(4).putInt(body.size).array() + body
+            val asked = ArrayList<Triple<Int, Int, Long>>()
+            ProcessedNetworkRenderer.render(context, item, DataSource.Factory { ByteArrayDataSource(source) }, snapshot(-6f),
+                outputDirectory = directory, choose = { rate, bits, length -> asked += Triple(rate, bits, length); PcmForm(rate, 24, "audio/wav") })
+            assertEquals(listOf(Triple(96_000, 24, 1000L)), asked)
+        }
+    }
+
     @Test fun aFlacOf16BitsLeavesAsItWasEncoded() = runBlocking {
         temporary { directory ->
             val source = InstrumentationRegistry.getInstrumentation().context.assets.open("gapless/part1.flac").use { it.readBytes() }

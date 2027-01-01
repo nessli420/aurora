@@ -84,9 +84,8 @@ internal object NetworkCompressedDecoder {
                     throw NetworkRenderingException("Processed output does not support Opus. Use direct output or local playback.")
                 }
                 if (extractor is LosslessExtractor) {
-                    check(!outputConfigured) { "The source changes audio format." }
-                    onFormat(format, 0)
-                    outputConfigured = true
+                    check(sourceFormat == null) { "The source changes audio format." }
+                    sourceFormat = format
                     return
                 }
                 if (!FfmpegLibrary.supportsFormat(checkNotNull(format.sampleMimeType))) throw NetworkRenderingException("The audio codec is unsupported.")
@@ -121,6 +120,11 @@ internal object NetworkCompressedDecoder {
                 require(cryptoData == null && size >= 0 && offset in 0..count && size <= count - offset)
                 if (extractor is LosslessExtractor) {
                     checkProgress()
+                    // the length comes after the format, and the form of the file depends on it
+                    if (!outputConfigured) {
+                        onFormat(checkNotNull(sourceFormat), 0)
+                        outputConfigured = true
+                    }
                     onPcm(ByteBuffer.wrap(pending, count - offset - size, size).slice().order(ByteOrder.LITTLE_ENDIAN))
                     if (offset > 0) pending.copyInto(pending, 0, count - offset, count)
                     count = offset
