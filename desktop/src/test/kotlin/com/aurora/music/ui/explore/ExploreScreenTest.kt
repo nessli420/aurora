@@ -20,7 +20,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.explore.Explore
 import com.aurora.music.explore.ExploreBasis
 import com.aurora.music.explore.ExploreState
@@ -28,6 +27,7 @@ import com.aurora.music.explore.Reach
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.explore.ExploreScreen
 import com.aurora.music.ui.screens.explore.ExploreShelvesScreen
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -43,7 +43,7 @@ class ExploreScreenTest {
     private fun page(state: ExploreState = ExploreState(page = sample.page), online: Boolean = true, block: SkikoComposeUiTest.(StillExplore) -> Unit) = AccountEnvironment().use { environment ->
         val model = StillExplore(state, sample)
         val host = stillHost(CoroutineScope(Dispatchers.Unconfined), asked, previews)
-        runSkikoComposeUiTest(size = Size(1208f, 900f)) {
+        runPageTest(size = Size(1208f, 900f)) {
             setContent { environment.Content { ExploreScreen(model, host, online, PaddingValues()) } }
             waitForIdle()
             block(model)
@@ -129,7 +129,7 @@ class ExploreScreenTest {
         val model = StillExplore(ExploreState(page = sample.page), sample)
         val host = stillHost(CoroutineScope(Dispatchers.Unconfined), asked, previews)
         var open by mutableStateOf(true)
-        runSkikoComposeUiTest(size = Size(1208f, 500f)) {
+        runPageTest(size = Size(1208f, 500f)) {
             setContent {
                 environment.Content {
                     // what the navigation keeps of a page behind another one
@@ -151,7 +151,7 @@ class ExploreScreenTest {
 
     @Test fun aGenreShowsWhatIsYoursBeforeWhatTheSourcesHave() = AccountEnvironment().use { environment ->
         val host = stillHost(CoroutineScope(Dispatchers.Unconfined), asked, previews)
-        runSkikoComposeUiTest(size = Size(1208f, 900f)) {
+        runPageTest(size = Size(1208f, 900f)) {
             setContent { environment.Content { ExploreShelvesScreen(StillExplore(ExploreState(page = sample.page), sample), host, "Dream pop", "", PaddingValues(), onBack = { asked += "back" }) } }
             waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Picked For You").fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText(sample.genre.yours[1].title).performClick()

@@ -9,15 +9,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.aurora.music.ui.testing.runPageTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
 class MotionTest {
-    @Test fun whatIsTurnedOffWhileItPopsEndsAtItsFullSize() = runSkikoComposeUiTest {
+    @Test fun whatIsTurnedOffWhileItPopsEndsAtItsFullSize() = runPageTest {
         var liked by mutableStateOf(false)
         setContent { Box(Modifier.likePop(liked, Unit).testTag("star").size(40.dp)) }
         fun width() = onNodeWithTag("star").fetchSemanticsNode().boundsInRoot.width

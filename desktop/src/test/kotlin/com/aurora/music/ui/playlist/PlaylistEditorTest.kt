@@ -21,10 +21,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.aurora.music.R
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.theme.AppPart
 import com.aurora.music.data.CoverHome
 import com.aurora.music.data.CoverImage
@@ -80,7 +80,7 @@ class PlaylistEditorTest {
 
     private fun editor(width: Float = 900f, height: Float = 760f, home: CoverHome? = CoverHome(), playlist: PlaylistDetails = details, prefs: UiPrefs = UiPrefs(),
                        density: Float = 1f, fontScale: Float = 1f, read: suspend () -> CoverImage = { readCover(sunset()) }, answer: EditProblem? = null,
-                       body: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(width, height)) {
+                       body: SkikoComposeUiTest.() -> Unit) = runPageTest(size = Size(width, height)) {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale), LocalWindowLayout provides WindowLayout((width / density).toInt(), (height / density).toInt())) {
                 AuroraTheme(prefs) { CompositionLocalProvider(LocalUiPrefs provides prefs) { PartLook(AppPart.OTHER) {

@@ -26,7 +26,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -43,6 +42,7 @@ import com.aurora.music.data.UiPrefs
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.testing.saveTo
 import com.aurora.music.ui.theme.AppPart
 import com.aurora.music.ui.theme.AuroraTheme
@@ -95,7 +95,7 @@ class RateSheetShotsTest {
     private fun shoot(to: String, shot: Shot, prefs: UiPrefs = UiPrefs(themeMode = ThemeMode.DARK), phone: Boolean = true, font: Float = 1f, rtl: Boolean = false, average: Boolean = true, then: SkikoComposeUiTest.() -> Unit = {}) {
         val (width, height) = if (phone) 412 to 915 else 900 to 760
         val scale = 1.5f
-        runSkikoComposeUiTest(size = Size(width * scale, height * scale), density = Density(scale)) {
+        runPageTest(size = Size(width * scale, height * scale), density = Density(scale)) {
             val ratings = shot.ratings()
             setContent {
                 CompositionLocalProvider(LocalWindowLayout provides WindowLayout(width, height), LocalDensity provides Density(scale, font), LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {

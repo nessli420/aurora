@@ -37,7 +37,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.data.PageLayout
 import com.aurora.music.data.SearchResults
 import com.aurora.music.data.UiPrefs
@@ -48,6 +47,7 @@ import com.aurora.music.ui.home.Sample
 import com.aurora.music.ui.playlist.LocalSongSelecting
 import com.aurora.music.ui.playlist.SongSelecting
 import com.aurora.music.ui.screens.search.SearchScreen
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.viewmodel.SearchUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,7 +82,7 @@ class SearchPageTest {
 
     private fun page(layout: Int = PageLayout.CLASSIC, width: Float = 1208f, height: Float = 820f, body: SkikoComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         events.clear()
-        runSkikoComposeUiTest(size = Size(width, height)) {
+        runPageTest(size = Size(width, height)) {
             setContent {
                 environment.Content(UiPrefs(pageLayout = layout, searchStyle = layout, songListStyle = layout)) {
                     CompositionLocalProvider(LocalSongSelecting provides selecting) {

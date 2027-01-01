@@ -10,16 +10,16 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.ui.screens.player.SeekBar
+import com.aurora.music.ui.testing.runPageTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
 class WaveformSeekTimecodeTest {
     @Test fun aShortBackwardSeekOnALongRecordingKeepsTheNewTimeWhileThePlayerCatchesUp() {
-        runSkikoComposeUiTest(size = Size(400f, 140f)) {
+        runPageTest(size = Size(400f, 140f)) {
             mainClock.autoAdvance = false
             var position by mutableIntStateOf(4_010)
             setContent {
@@ -45,7 +45,7 @@ class WaveformSeekTimecodeTest {
     }
 
     @Test fun elapsedTimeFollowsThePointerUntilPlaybackTakesOver() {
-        runSkikoComposeUiTest(size = Size(400f, 140f)) {
+        runPageTest(size = Size(400f, 140f)) {
             mainClock.autoAdvance = false
             val seeks = mutableListOf<Float>()
             var position by mutableIntStateOf(24)

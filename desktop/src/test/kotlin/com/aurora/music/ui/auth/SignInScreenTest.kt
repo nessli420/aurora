@@ -18,7 +18,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.dp
@@ -33,6 +32,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.ui.screens.auth.LoginAttempts
 import com.aurora.music.ui.screens.auth.SignInScreen
 import com.aurora.music.ui.testing.differsFrom
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.testing.saveTo
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.viewmodel.AuthStep
@@ -126,7 +126,7 @@ class SignInScreenTest {
                 .setBody("""{"subsonic-response":{"status":"ok","version":"1.16.1"}}"""))
             val address = server.url("/")
             AccountEnvironment().use { environment ->
-                runSkikoComposeUiTest(size = Size(1100f, 900f)) {
+                runPageTest(size = Size(1100f, 900f)) {
                     setContent { environment.Content { SignIn() } }
                     onNodeWithText("Navidrome").performClick()
                     assertEquals(ServerType.SUBSONIC, vm.state.value.type)
@@ -212,7 +212,7 @@ class SignInScreenTest {
     @OptIn(ExperimentalTestApi::class)
     @Test fun aStepStaysOpenWhenThePageCrossesIntoTheOtherLayout() {
         AccountEnvironment().use { environment ->
-            runSkikoComposeUiTest(size = Size(1400f, 900f)) {
+            runPageTest(size = Size(1400f, 900f)) {
                 var width by mutableStateOf(1300.dp)
                 setContent { environment.Content { Box(Modifier.requiredWidth(width)) { SignIn() } } }
                 runOnIdle { vm.selectType(ServerType.YOUTUBE_MUSIC) }

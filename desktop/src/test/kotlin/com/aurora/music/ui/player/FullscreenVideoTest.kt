@@ -6,12 +6,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.desktop.video.VideoPlayer
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.player.FullscreenMusicVideo
+import com.aurora.music.ui.testing.runPageTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -51,7 +51,7 @@ class FullscreenVideoTest {
         val seeks = mutableListOf<Float>()
         missingVideo().use { video ->
             AccountEnvironment().use { environment ->
-                runSkikoComposeUiTest(size = Size(1280f, 720f)) {
+                runPageTest(size = Size(1280f, 720f)) {
                     setContent {
                         environment.Content {
                             FullscreenMusicVideo(video, PlayerFixtures.playing, Color.Magenta, onAudio = {}, onExit = {}, onVideoQualityChange = {},

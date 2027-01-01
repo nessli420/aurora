@@ -23,7 +23,6 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.data.DetailData
 import com.aurora.music.desktop.ui.BackDispatcher
 import com.aurora.music.model.DetailInfo
@@ -32,6 +31,7 @@ import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.playlist.LocalSongSelecting
 import com.aurora.music.ui.playlist.SongSelecting
 import com.aurora.music.ui.screens.detail.DetailScreen
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.viewmodel.DetailUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,7 +54,7 @@ class DetailSearchTest {
     private var asked = 0
 
     private fun playlist(body: SkikoComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
-        runSkikoComposeUiTest(size = Size(1180f, 1100f)) {
+        runPageTest(size = Size(1180f, 1100f)) {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalSongSelecting provides selecting, LocalBackGestureDispatcher provides back) {

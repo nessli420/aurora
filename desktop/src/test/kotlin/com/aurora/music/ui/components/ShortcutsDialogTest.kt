@@ -3,12 +3,12 @@ package com.aurora.music.ui.components
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.desktop.platform.VolumeKeys
 import com.aurora.music.desktop.ui.EverywhereKeys
 import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.desktop.ui.ShortcutKeys
 import com.aurora.music.ui.auth.AccountEnvironment
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -23,7 +23,7 @@ class ShortcutsDialogTest {
         assumeTrue(VolumeKeys.supported)
         AccountEnvironment().use { environment ->
             val keys = environment.container.volumeKeys
-            runSkikoComposeUiTest(size = Size(840f, 1000f)) {
+            runPageTest(size = Size(840f, 1000f)) {
                 setContent { environment.Content { ShortcutsDialog(onDismiss = {}) } }
                 fun shows(count: Int) = EverywhereKeys.values.forEach { key ->
                     waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(key)).fetchSemanticsNodes().size == count }

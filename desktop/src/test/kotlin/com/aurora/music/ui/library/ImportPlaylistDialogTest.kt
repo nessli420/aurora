@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.DownloadManager
 import com.aurora.music.data.MusicRepository
@@ -18,6 +17,7 @@ import com.aurora.music.data.PlaylistLinks
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.screens.library.ImportPlaylistDialog
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -40,7 +40,7 @@ class ImportPlaylistDialogTest {
             try { awaitCancellation() } finally { stopped.complete(Unit) }
         }
         var open by mutableStateOf(true)
-        runSkikoComposeUiTest(size = Size(900f, 700f)) {
+        runPageTest(size = Size(900f, 700f)) {
             setContent {
                 AuroraTheme(UiPrefs()) { if (open) ImportPlaylistDialog(importer, onOpen = {}, onImported = {}, onDismiss = { open = false }) }
             }

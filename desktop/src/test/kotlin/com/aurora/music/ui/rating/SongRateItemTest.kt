@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingSubject
@@ -25,6 +24,7 @@ import com.aurora.music.desktop.audio.decode.taggedFlac
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.auth.AccountEnvironment
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,7 +62,7 @@ class SongRateItemTest {
     private fun song(file: File, seconds: Int = 60) = Song("7", "Interlude", "Mara Quinn", "Low Winter Sun", "", seconds, streamUrl = file.toURI().toString(), path = file.path)
 
     private fun menu(test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
-        runSkikoComposeUiTest {
+        runPageTest {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides { request: RateRequest -> opened += request; Unit }.takeIf { connected }) {

@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.rightClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.LikeOption
@@ -26,6 +25,7 @@ import com.aurora.music.ui.components.LikeHeart
 import com.aurora.music.ui.components.LikeMenu
 import com.aurora.music.ui.components.LocalLikeMenu
 import com.aurora.music.ui.screens.player.QueueContent
+import com.aurora.music.ui.testing.runPageTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -36,7 +36,7 @@ class SongChangeGesturesTest {
     private var playing by mutableIntStateOf(1)
 
     private fun scene(content: @androidx.compose.runtime.Composable () -> Unit, test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
-        runSkikoComposeUiTest(size = Size(480f, 800f)) {
+        runPageTest(size = Size(480f, 800f)) {
             setContent { environment.Content { content() } }
             test()
         }

@@ -29,7 +29,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.datastore.core.DataStore
@@ -53,6 +52,7 @@ import com.aurora.music.ui.screens.settings.IntegrationsSettingsScreen
 import com.aurora.music.ui.screens.settings.ListenBrainzIntegrationScreen
 import com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen
 import com.aurora.music.ui.screens.settings.SettingsSearchIndex
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -86,7 +86,7 @@ class MusicBrainzSettingsTest {
         signIn = MusicBrainzConnect(login, environment.container.scope, environment.container.settingsStore)
         settings = environment.container.settingsStore
         ratings = environment.ratings(login)
-        runSkikoComposeUiTest(size = Size(420f, height)) {
+        runPageTest(size = Size(420f, height)) {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalUriHandler provides browser, LocalClipboardManager provides clipboard) {
@@ -470,7 +470,7 @@ class MusicBrainzSettingsTest {
         val login = FakeMusicBrainzLogin("alex")
         AccountEnvironment().use { environment ->
             val connect = MusicBrainzConnect(login, environment.container.scope, environment.container.settingsStore)
-            runSkikoComposeUiTest(size = Size(840f, 1800f)) {
+            runPageTest(size = Size(840f, 1800f)) {
                 var listenBrainz by mutableStateOf(false)
                 setContent {
                     environment.Content {

@@ -13,7 +13,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeFeedItem
@@ -36,6 +35,7 @@ import com.aurora.music.ui.home.Sample
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.screens.home.HomeScreen
 import com.aurora.music.ui.screens.library.LibraryScreen
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.uxaudit.AuditPlayer
 import com.aurora.music.ui.uxaudit.AuditScene
 import com.aurora.music.viewmodel.HomeUiState
@@ -116,7 +116,7 @@ class CollectionMenuTest {
     @OptIn(ExperimentalTestApi::class)
     @Test fun theMenuOfAHeldCardOpensUnderItAlsoFromRightToLeft() = AccountEnvironment().use { environment ->
         val card = Rect(400f, 100f, 550f, 250f)
-        for (direction in LayoutDirection.entries) runSkikoComposeUiTest(size = Size(1000f, 800f)) {
+        for (direction in LayoutDirection.entries) runPageTest(size = Size(1000f, 800f)) {
             setContent { environment.Content { CompositionLocalProvider(LocalLayoutDirection provides direction) { WithMenus {
                 val menus = LocalCollectionMenus.current
                 LaunchedEffect(Unit) { menus?.show(Sample.albums[0].asCollection(), card) }

@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.FolderContent
 import com.aurora.music.data.FolderNode
@@ -46,6 +45,7 @@ import com.aurora.music.ui.screens.library.libraryRow
 import com.aurora.music.ui.screens.library.SmartPlaylistEditScreen
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.ui.testing.region
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.viewmodel.DetailUiState
 import com.aurora.music.viewmodel.LibraryUiState
@@ -167,7 +167,7 @@ class LibraryScreensTest {
         val albums = (10..69).map { Album("a$it", "Album $it", "Artist", "", 1950 + it, 12) }
         var sort by mutableStateOf(LibrarySort.ALPHABETICAL)
         AccountEnvironment().use { environment ->
-            runSkikoComposeUiTest(size = Size(1180f, 860f)) {
+            runPageTest(size = Size(1180f, 860f)) {
                 setContent {
                     environment.Content { Library(LibraryUiState(filter = LibraryFilter.ALBUMS, sort = sort, loading = false, albums = albums)) }
                 }
@@ -186,7 +186,7 @@ class LibraryScreensTest {
             try {
                 AppStrings.setLocale("ar")
                 // as a row beside the page and as a tile on it
-                for (width in listOf(1180f, 620f)) runSkikoComposeUiTest(size = Size(width, 860f)) {
+                for (width in listOf(1180f, 620f)) runPageTest(size = Size(width, 860f)) {
                     setContent { environment.Content(UiPrefs(pageLayout = PageLayout.CONSOLE)) { Library(Samples.library(LibraryFilter.ALL)) } }
                     onNodeWithText("128").assertIsDisplayed()
                 }

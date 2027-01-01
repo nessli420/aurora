@@ -13,7 +13,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.CommentDraft
 import com.aurora.music.data.CommentFeed
@@ -25,6 +24,7 @@ import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.playing.CommentWriter
 import com.aurora.music.ui.screens.player.CommentsSheet
 import com.aurora.music.ui.screens.player.TrackComments
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +74,7 @@ class CommentWritingTest {
     }
 
     private fun sheet(sources: (Song) -> List<ServerType> = { listOf(ServerType.SOUNDCLOUD) }, test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
-        runSkikoComposeUiTest(size = Size(1180f, 900f)) {
+        runPageTest(size = Size(1180f, 900f)) {
             setContent {
                 environment.Content {
                     val comments = remember(song.id) {

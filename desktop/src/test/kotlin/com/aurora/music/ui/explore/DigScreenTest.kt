@@ -25,7 +25,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.withKeyDown
 import com.aurora.music.explore.DigEnd
@@ -38,6 +37,7 @@ import com.aurora.music.explore.ExploreState
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.explore.DigScreen
 import com.aurora.music.ui.screens.explore.ExploreScreen
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -55,7 +55,7 @@ class DigScreenTest {
     private fun page(state: DigState, width: Float = 1208f, online: Boolean = true, block: SkikoComposeUiTest.(StillDig) -> Unit) = AccountEnvironment().use { environment ->
         val model = StillDig(state, sample)
         val host = stillHost(CoroutineScope(Dispatchers.Unconfined), asked, previews)
-        runSkikoComposeUiTest(size = Size(width, 900f)) {
+        runPageTest(size = Size(width, 900f)) {
             setContent { environment.Content { DigScreen(model, host, online, PaddingValues(), onBack = { left++ }) } }
             waitForIdle()
             block(model)
@@ -209,7 +209,7 @@ class DigScreenTest {
         val explore = ExploreSample()
         val model = StillDig(sample.pick, sample)
         val host = stillHost(CoroutineScope(Dispatchers.Unconfined), asked, previews, model)
-        runSkikoComposeUiTest(size = Size(1208f, 900f)) {
+        runPageTest(size = Size(1208f, 900f)) {
             setContent { environment.Content { CompositionLocalProvider(LocalDig provides { asked += "dig from ${it.title}" }) { ExploreScreen(StillExplore(ExploreState(page = explore.page), explore), host, true, PaddingValues()) } } }
             waitForIdle()
             onNodeWithText("Pick A Song").performClick()

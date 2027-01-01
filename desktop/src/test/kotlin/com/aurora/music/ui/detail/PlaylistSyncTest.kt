@@ -22,7 +22,6 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.MERGE_NAMESPACE_SEP
 import com.aurora.music.data.ORIGIN_MIX
@@ -56,6 +55,7 @@ import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.library.save
 import com.aurora.music.ui.screens.detail.DetailScreen
 import com.aurora.music.ui.screens.player.DeviceRow
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.viewmodel.DetailUiState
 import org.jetbrains.skia.Image
 import org.junit.Assert.assertEquals
@@ -99,7 +99,7 @@ class PlaylistSyncTest {
             RendererClient(servers.last().start(port = 0)).use { it.pair("Desk", servers.last().beginPairing().code) }.let(here.connectTrust::saveRenderer)
             var settings by mutableStateOf(false)
             var shown by mutableStateOf(road)
-            runSkikoComposeUiTest(size = Size(1180f, 1500f)) {
+            runPageTest(size = Size(1180f, 1500f)) {
                 setContent {
                     desk.Content {
                         val playlists = remember { PlaylistSync(here.deviceCopies) }

@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.rightClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.RadioNowPlaying
 import com.aurora.music.desktop.player.PlayerUiState
@@ -29,6 +28,7 @@ import com.aurora.music.ui.rating.LocalSongRatings
 import com.aurora.music.ui.rating.MenuRatings
 import com.aurora.music.ui.rating.RateRequest
 import com.aurora.music.ui.screens.player.QueueContent
+import com.aurora.music.ui.testing.runPageTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -43,7 +43,7 @@ class QueueRowsTest {
     private val down = appString(R.string.nav_move_down)
 
     private fun queue(songs: List<Song>, playing: Int, heard: Song? = null, test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
-        runSkikoComposeUiTest(size = Size(480f, 900f)) {
+        runPageTest(size = Size(480f, 900f)) {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides { request: RateRequest -> rated += request; Unit }.takeIf { connected }) {

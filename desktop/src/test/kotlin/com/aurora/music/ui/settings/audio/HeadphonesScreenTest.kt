@@ -20,7 +20,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.AutoEqRepository
@@ -43,6 +42,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.correction.HeadphonesPage
 import com.aurora.music.ui.screens.settings.EqualizerScreen
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -104,7 +104,7 @@ class HeadphonesScreenTest {
             val http = OkHttpClient()
             val library = AutoEqRepository(http, "$url/library", "$url/speakers")
             val squig = SquigEqRepository(SquigClient(http), { url }, { SQUIG_TARGETS[0].second })
-            runSkikoComposeUiTest(size = Size(840f, height)) {
+            runPageTest(size = Size(840f, height)) {
                 setContent { environment.Content { HeadphonesPage(environment.container.settingsStore, library, squig, waiting, PaddingValues(), onBack = {}, untouched = untouched) } }
                 Page(this, environment).run { wait(appString(R.string.headphones_find)); block(server) }
             }
@@ -379,7 +379,7 @@ class HeadphonesScreenTest {
         settingsStore.bindEqToCurrentOutput("HD 600", -3f, listOf(band)).getOrThrow()
     }.use { environment ->
         val waiting = appString(R.string.eq_waits_for_rack, "HD 600")
-        runSkikoComposeUiTest(size = Size(840f, 2400f)) {
+        runPageTest(size = Size(840f, 2400f)) {
             setContent { environment.Content { EqualizerScreen(PaddingValues(), MutableStateFlow(SignalPath()), onBack = {}) {} } }
             Page(this, environment).run {
                 wait(waiting)

@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.foryou.MIX_KIND
 import com.aurora.music.localization.appString
@@ -22,6 +21,7 @@ import com.aurora.music.ui.explore.LocalDigList
 import com.aurora.music.ui.explore.LocalRelatedList
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.screens.detail.DetailScreen
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.viewmodel.DetailUiState
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -37,7 +37,7 @@ class DetailMenuTest {
         val sample = Samples.playlistDetail
         val songs = List(30) { i -> Samples.songs[i % Samples.songs.size].copy(id = "track-$i", title = "Track $i") }
         val state = DetailUiState(loading = false, data = sample.copy(info = sample.info.copy(title = "Late Night Drive", typeLabel = "Playlist", songCount = songs.size), tracks = songs))
-        runSkikoComposeUiTest(size = Size(1180f, 900f)) {
+        runPageTest(size = Size(1180f, 900f)) {
             setContent {
                 environment.Content { WithMenus(done) { CompositionLocalProvider(LocalDigList provides { done += "dig ${it.kind} ${it.id} ${it.title}" }, LocalRelatedList provides { done += "explore ${it.kind} ${it.id} ${it.title}" }) {
                     DetailScreen(
