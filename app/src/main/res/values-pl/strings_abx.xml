@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"Porównaj brzmienia"</string>
+    <string name="abx_about" formatted="false">"Posłuchaj tego samego fragmentu utworu w dwóch brzmieniach o tej samej głośności, na przykład oryginału i swoich ustawień."</string>
+    <string name="abx_side">"Strona %1$s"</string>
+    <string name="abx_sides">"A: %1$s, B: %2$s"</string>
+    <string name="abx_original" formatted="false">"Oryginał"</string>
+    <string name="abx_now" formatted="false">"Twoje brzmienie teraz"</string>
+    <string name="abx_original_note" formatted="false">"Oryginał to utwór bez żadnych twoich ustawień dźwięku."</string>
+    <string name="abx_now_note" formatted="false">"Twoje brzmienie teraz ma twój korektor, efekty, pogłos i korekcję słuchawek."</string>
+    <string name="abx_preset_note" formatted="false">"Zapisany preset gra z twoim obecnym pogłosem i korekcją słuchawek."</string>
+    <string name="abx_save_hint" formatted="false">"Zapisz preset, aby też go porównać."</string>
+    <string name="abx_pass_mark">"Przy co najmniej %1$s poprawnych odpowiedziach z %2$s najprawdopodobniej słyszysz różnicę."</string>
+    <string name="abx_limits" formatted="false">"Do 15 sekund, krócej przy wysokich częstotliwościach próbkowania. Głośność jest wyrównana do 0,1 dB, więc samej głośności tu nie porównasz. ReplayGain jest pominięty."</string>
+    <string name="abx_float" formatted="false">"Odtwarzanie odbywa się w formacie zmiennoprzecinkowym, nawet gdy twoje utwory grają w 16 bitach."</string>
+    <string name="abx_preparing" formatted="false">"Przygotowywanie obu stron…"</string>
+    <string name="abx_format">"%1$s, %2$s s"</string>
+    <string name="abx_same" formatted="false">"Obie strony brzmią tu tak samo."</string>
+    <string name="abx_heard">"Najprawdopodobniej słyszysz różnicę. Zgadując, taki wynik osiąga się w około 1 na %1$s testów."</string>
+    <string name="abx_miss">"Zgadując, taki wynik lub lepszy osiąga się w %1$s testów. To nie dowodzi, że nie ma różnicy."</string>
+    <string name="abx_repeated">"Liczba twoich podejść do tego testu: %1$s. Im częściej go powtarzasz, tym łatwiej zaliczyć go przypadkiem."</string>
+    <string name="abx_runs">"Testy tej pary w tej sesji: %1$s"</string>
+    <string name="abx_bypassed_note" formatted="false">"Używane wyjście odtwarza utwory bez twoich ustawień dźwięku. Tutaj słyszysz, co robią na innych wyjściach."</string>
+    <string name="abx_problem_short" formatted="false">"Ten fragment jest za krótki. Wybierz wcześniejszy początek lub dłuższy utwór."</string>
+    <string name="abx_problem_format" formatted="false">"Tego pliku nie można porównać. Potrzebny jest jeden lub dwa kanały i obsługiwana częstotliwość próbkowania."</string>
+    <string name="abx_problem_silent" formatted="false">"Ten fragment jest cichy w co najmniej jednym z dwóch brzmień. Wybierz inny fragment."</string>
+    <string name="abx_problem_level" formatted="false">"Nie udało się wyrównać głośności obu brzmień."</string>
+    <string name="abx_problem_impulse" formatted="false">"Brakuje odpowiedzi impulsowej jednej strony lub nie można jej odczytać."</string>
+    <string name="abx_problem_settings" formatted="false">"Ustawień dźwięku jednej strony nie można użyć z tym utworem."</string>
+    <string name="abx_problem_system" formatted="false">"Po jednej stronie włączony jest korektor systemowy, a Aurora nie może uwzględnić go w porównaniu."</string>
+    <string name="abx_problem_bypassed" formatted="false">"Używane wyjście odtwarza utwory bez twoich ustawień dźwięku, więc nie ma twojego brzmienia do porównania. Wybierz dwa zapisane presety lub inne wyjście."</string>
+    <string name="abx_problem_same" formatted="false">"Obie strony brzmią w tym fragmencie tak samo, więc nie ma czego zgadywać. Wybierz inny fragment lub inne brzmienie."</string>
+    <string name="abx_problem_output" formatted="false">"Wyjście nie mogło odtworzyć porównania."</string>
+    <string name="abx_problem_focus" formatted="false">"Inna aplikacja przejęła dźwięk. Porównanie zatrzymano."</string>
+</resources>

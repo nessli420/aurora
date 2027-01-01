@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"Confronta suoni"</string>
+    <string name="abx_about" formatted="false">"Ascolta la stessa parte di un brano con due suoni alla stessa loudness, per esempio l\'originale e le tue impostazioni."</string>
+    <string name="abx_side">"Lato %1$s"</string>
+    <string name="abx_sides">"A: %1$s, B: %2$s"</string>
+    <string name="abx_original" formatted="false">"Originale"</string>
+    <string name="abx_now" formatted="false">"Il tuo suono attuale"</string>
+    <string name="abx_original_note" formatted="false">"L\'originale è il brano senza nessuna delle tue impostazioni audio."</string>
+    <string name="abx_now_note" formatted="false">"Il tuo suono attuale ha il tuo equalizzatore, gli effetti, il riverbero e la correzione cuffie."</string>
+    <string name="abx_preset_note" formatted="false">"Un preset salvato suona con il riverbero e la correzione cuffie attuali."</string>
+    <string name="abx_save_hint" formatted="false">"Salva un preset per confrontare anche quello."</string>
+    <string name="abx_pass_mark">"Con %1$s risposte giuste su %2$s o più, molto probabilmente senti una differenza."</string>
+    <string name="abx_limits" formatted="false">"Fino a 15 secondi, meno con frequenze di campionamento alte. La loudness è pareggiata entro 0,1 dB, quindi qui non puoi confrontare il solo volume. ReplayGain non viene applicato."</string>
+    <string name="abx_float" formatted="false">"Il confronto suona in virgola mobile, anche se i tuoi brani vengono riprodotti a 16 bit."</string>
+    <string name="abx_preparing" formatted="false">"Preparazione di entrambi i lati…"</string>
+    <string name="abx_format">"%1$s, %2$s secondi"</string>
+    <string name="abx_same" formatted="false">"Qui i due lati suonano uguali."</string>
+    <string name="abx_heard">"Molto probabilmente senti una differenza. Tirando a indovinare si arriva fin qui in circa 1 test su %1$s."</string>
+    <string name="abx_miss">"Tirando a indovinare si ottiene questo risultato o uno migliore nel %1$s dei test. Non dimostra che non ci sia differenza."</string>
+    <string name="abx_repeated">"Hai fatto questo test %1$s volte. Più lo ripeti, prima lo supera la fortuna."</string>
+    <string name="abx_runs">"Test di questa coppia in questa sessione: %1$s"</string>
+    <string name="abx_bypassed_note" formatted="false">"L\'uscita in uso riproduce i brani senza le tue impostazioni audio. Qui senti che cosa fanno su altre uscite."</string>
+    <string name="abx_problem_short" formatted="false">"Questa parte è troppo corta. Scegli un inizio precedente o un brano più lungo."</string>
+    <string name="abx_problem_format" formatted="false">"Questo file non si può confrontare. Servono uno o due canali e una frequenza di campionamento supportata."</string>
+    <string name="abx_problem_silent" formatted="false">"Questa parte è muta con almeno uno dei due suoni. Scegli un\'altra parte."</string>
+    <string name="abx_problem_level" formatted="false">"Non è stato possibile pareggiare la loudness dei due suoni."</string>
+    <string name="abx_problem_impulse" formatted="false">"Una risposta all\'impulso di un lato manca o non si può leggere."</string>
+    <string name="abx_problem_settings" formatted="false">"Le impostazioni audio di un lato non si possono usare con questo brano."</string>
+    <string name="abx_problem_system" formatted="false">"L\'equalizzatore di sistema è attivo per un lato e Aurora non può includerlo in un confronto."</string>
+    <string name="abx_problem_bypassed" formatted="false">"L\'uscita in uso riproduce i brani senza le tue impostazioni audio, quindi non c\'è un tuo suono da confrontare. Scegli due preset salvati o un\'altra uscita."</string>
+    <string name="abx_problem_same" formatted="false">"I due lati suonano uguali in questa parte, quindi non c\'è niente da indovinare. Scegli un\'altra parte o un altro suono."</string>
+    <string name="abx_problem_output" formatted="false">"L\'uscita non è riuscita a riprodurre il confronto."</string>
+    <string name="abx_problem_focus" formatted="false">"Un\'altra app ha preso il controllo dell\'audio. Il confronto si è fermato."</string>
+</resources>

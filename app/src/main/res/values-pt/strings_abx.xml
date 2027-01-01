@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"Comparar sons"</string>
+    <string name="abx_about" formatted="false">"Ouça o mesmo trecho de uma música com dois sons na mesma sonoridade, por exemplo o original e as suas configurações."</string>
+    <string name="abx_side">"Lado %1$s"</string>
+    <string name="abx_sides">"A: %1$s, B: %2$s"</string>
+    <string name="abx_original" formatted="false">"Original"</string>
+    <string name="abx_now" formatted="false">"Seu som agora"</string>
+    <string name="abx_original_note" formatted="false">"O original é a música sem nenhuma das suas configurações de som."</string>
+    <string name="abx_now_note" formatted="false">"Seu som agora tem seu equalizador, efeitos, reverberação e correção de fones."</string>
+    <string name="abx_preset_note" formatted="false">"Uma predefinição salva toca com a reverberação e a correção de fones atuais."</string>
+    <string name="abx_save_hint" formatted="false">"Salve uma predefinição para compará-la também."</string>
+    <string name="abx_pass_mark">"Com %1$s ou mais acertos em %2$s, é muito provável que você ouça uma diferença."</string>
+    <string name="abx_limits" formatted="false">"Até 15 segundos, menos em taxas de amostragem altas. A sonoridade é igualada em até 0,1 dB, então não dá para comparar só o volume aqui. O ReplayGain fica de fora."</string>
+    <string name="abx_float" formatted="false">"A comparação toca em ponto flutuante, mesmo que suas músicas toquem em 16 bits."</string>
+    <string name="abx_preparing" formatted="false">"Preparando os dois lados…"</string>
+    <string name="abx_format">"%1$s, %2$s segundos"</string>
+    <string name="abx_same" formatted="false">"Os dois lados soam iguais aqui."</string>
+    <string name="abx_heard">"É muito provável que você ouça uma diferença. No chute, chega-se até aqui em cerca de 1 a cada %1$s testes."</string>
+    <string name="abx_miss">"No chute, consegue-se este resultado ou melhor em %1$s dos testes. Isso não prova que não há diferença."</string>
+    <string name="abx_repeated">"Você fez este teste %1$s vezes. Quanto mais repetir, mais fácil a sorte passar."</string>
+    <string name="abx_runs">"Testes deste par nesta sessão: %1$s"</string>
+    <string name="abx_bypassed_note" formatted="false">"A saída em uso toca as músicas sem as suas configurações de som. Aqui você ouve o que elas fazem em outras saídas."</string>
+    <string name="abx_problem_short" formatted="false">"Este trecho é curto demais. Escolha um início anterior ou uma música mais longa."</string>
+    <string name="abx_problem_format" formatted="false">"Este arquivo não pode ser comparado. Ele precisa de um ou dois canais e de uma taxa de amostragem compatível."</string>
+    <string name="abx_problem_silent" formatted="false">"Este trecho está em silêncio com pelo menos um dos dois sons. Escolha outro trecho."</string>
+    <string name="abx_problem_level" formatted="false">"Não foi possível igualar a sonoridade dos dois sons."</string>
+    <string name="abx_problem_impulse" formatted="false">"Uma resposta ao impulso de um lado está faltando ou não pode ser lida."</string>
+    <string name="abx_problem_settings" formatted="false">"As configurações de som de um lado não podem ser usadas com esta música."</string>
+    <string name="abx_problem_system" formatted="false">"O equalizador do sistema está ativo em um lado, e o Aurora não consegue incluí-lo em uma comparação."</string>
+    <string name="abx_problem_bypassed" formatted="false">"A saída em uso toca as músicas sem as suas configurações de som, então não há um som seu para comparar. Escolha duas predefinições salvas ou outra saída."</string>
+    <string name="abx_problem_same" formatted="false">"Os dois lados soam iguais neste trecho, então não há o que adivinhar. Escolha outro trecho ou outro som."</string>
+    <string name="abx_problem_output" formatted="false">"A saída não conseguiu tocar a comparação."</string>
+    <string name="abx_problem_focus" formatted="false">"Outro app assumiu o som. A comparação parou."</string>
+</resources>

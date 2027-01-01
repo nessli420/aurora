@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"Compare sounds"</string>
+    <string name="abx_about" formatted="false">"Listen to the same part of a song with two sounds at the same loudness, for example the original and your settings."</string>
+    <string name="abx_side">"Side %1$s"</string>
+    <string name="abx_sides">"A: %1$s, B: %2$s"</string>
+    <string name="abx_original" formatted="false">"Original"</string>
+    <string name="abx_now" formatted="false">"Your sound now"</string>
+    <string name="abx_original_note" formatted="false">"Original is the song without any of your sound settings."</string>
+    <string name="abx_now_note" formatted="false">"Your sound now has your equalizer, effects, reverb and headphone correction."</string>
+    <string name="abx_preset_note" formatted="false">"A saved preset plays with your current reverb and headphone correction."</string>
+    <string name="abx_save_hint" formatted="false">"Save a preset to compare it too."</string>
+    <string name="abx_pass_mark">"With %1$s of %2$s right or more, you most likely hear a difference."</string>
+    <string name="abx_limits" formatted="false">"Up to 15 seconds, shorter at high sample rates. Loudness is matched within 0.1 dB, so you can\'t compare plain volume here. ReplayGain is left out."</string>
+    <string name="abx_float" formatted="false">"The comparison plays in floating point, also where your songs play in 16 bits."</string>
+    <string name="abx_preparing" formatted="false">"Preparing both sides…"</string>
+    <string name="abx_format">"%1$s, %2$s seconds"</string>
+    <string name="abx_same" formatted="false">"Both sides sound the same here."</string>
+    <string name="abx_heard">"You most likely hear a difference. Guessing gets this far in about 1 of %1$s tests."</string>
+    <string name="abx_miss">"Guessing does this well or better in %1$s of tests. That doesn\'t prove there is no difference."</string>
+    <string name="abx_repeated">"You took this test %1$s times. The more often you repeat it, the sooner luck passes it."</string>
+    <string name="abx_runs">"Tests of this pair in this session: %1$s"</string>
+    <string name="abx_bypassed_note" formatted="false">"The output in use plays songs without your sound settings. You hear here what they do on other outputs."</string>
+    <string name="abx_problem_short" formatted="false">"This part is too short. Choose an earlier start or a longer song."</string>
+    <string name="abx_problem_format" formatted="false">"This file can\'t be compared. It needs one or two channels and a supported sample rate."</string>
+    <string name="abx_problem_silent" formatted="false">"This part is silent with at least one of the two sounds. Choose another part."</string>
+    <string name="abx_problem_level" formatted="false">"The two sounds could not be matched in loudness."</string>
+    <string name="abx_problem_impulse" formatted="false">"An impulse response of one side is missing or can\'t be read."</string>
+    <string name="abx_problem_settings" formatted="false">"One side\'s sound settings can\'t be used with this song."</string>
+    <string name="abx_problem_system" formatted="false">"The system equalizer is on for one side, and Aurora can\'t include it in a comparison."</string>
+    <string name="abx_problem_bypassed" formatted="false">"The output in use plays songs without your sound settings, so there is no sound of yours to compare. Choose two saved presets or another output."</string>
+    <string name="abx_problem_same" formatted="false">"Both sides sound the same in this part, so there is nothing to guess. Choose another part or another sound."</string>
+    <string name="abx_problem_output" formatted="false">"The output could not play the comparison."</string>
+    <string name="abx_problem_focus" formatted="false">"Another app took over the sound. The comparison stopped."</string>
+</resources>

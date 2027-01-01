@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"Bandingkan suara"</string>
+    <string name="abx_about" formatted="false">"Dengarkan bagian lagu yang sama dengan dua suara pada kenyaringan yang sama, misalnya asli dan pengaturan Anda."</string>
+    <string name="abx_side">"Sisi %1$s"</string>
+    <string name="abx_sides">"A: %1$s, B: %2$s"</string>
+    <string name="abx_original" formatted="false">"Asli"</string>
+    <string name="abx_now" formatted="false">"Suara Anda sekarang"</string>
+    <string name="abx_original_note" formatted="false">"Asli adalah lagu tanpa pengaturan suara Anda."</string>
+    <string name="abx_now_note" formatted="false">"Suara Anda sekarang memakai equalizer, efek, reverb, dan koreksi headphone Anda."</string>
+    <string name="abx_preset_note" formatted="false">"Preset tersimpan diputar dengan reverb dan koreksi headphone Anda saat ini."</string>
+    <string name="abx_save_hint" formatted="false">"Simpan preset untuk membandingkannya juga."</string>
+    <string name="abx_pass_mark">"Dengan %1$s dari %2$s benar atau lebih, kemungkinan besar Anda mendengar perbedaan."</string>
+    <string name="abx_limits" formatted="false">"Hingga 15 detik, lebih pendek pada laju sampel tinggi. Kenyaringan disamakan dalam 0,1 dB, jadi volume saja tidak bisa dibandingkan di sini. ReplayGain tidak dipakai."</string>
+    <string name="abx_float" formatted="false">"Perbandingan diputar dalam floating point, walaupun lagu Anda diputar dalam 16 bit."</string>
+    <string name="abx_preparing" formatted="false">"Menyiapkan kedua sisi…"</string>
+    <string name="abx_format">"%1$s, %2$s detik"</string>
+    <string name="abx_same" formatted="false">"Kedua sisi terdengar sama di sini."</string>
+    <string name="abx_heard">"Kemungkinan besar Anda mendengar perbedaan. Dengan menebak, hasil ini tercapai di sekitar 1 dari %1$s tes."</string>
+    <string name="abx_miss">"Dengan menebak, hasil ini atau yang lebih baik tercapai di %1$s tes. Itu tidak membuktikan bahwa tidak ada perbedaan."</string>
+    <string name="abx_repeated">"Anda sudah melakukan tes ini %1$s kali. Makin sering diulang, makin mudah lulus karena kebetulan."</string>
+    <string name="abx_runs">"Tes pasangan ini di sesi ini: %1$s"</string>
+    <string name="abx_bypassed_note" formatted="false">"Output yang dipakai memutar lagu tanpa pengaturan suara Anda. Di sini Anda mendengar efeknya di output lain."</string>
+    <string name="abx_problem_short" formatted="false">"Bagian ini terlalu pendek. Pilih awal yang lebih dulu atau lagu yang lebih panjang."</string>
+    <string name="abx_problem_format" formatted="false">"File ini tidak bisa dibandingkan. File harus punya satu atau dua kanal dan laju sampel yang didukung."</string>
+    <string name="abx_problem_silent" formatted="false">"Bagian ini senyap dengan setidaknya salah satu dari dua suara. Pilih bagian lain."</string>
+    <string name="abx_problem_level" formatted="false">"Kenyaringan kedua suara tidak bisa disamakan."</string>
+    <string name="abx_problem_impulse" formatted="false">"Respons impuls di satu sisi hilang atau tidak bisa dibaca."</string>
+    <string name="abx_problem_settings" formatted="false">"Pengaturan suara di satu sisi tidak bisa dipakai dengan lagu ini."</string>
+    <string name="abx_problem_system" formatted="false">"Equalizer sistem aktif di satu sisi, dan Aurora tidak bisa memasukkannya ke perbandingan."</string>
+    <string name="abx_problem_bypassed" formatted="false">"Output yang dipakai memutar lagu tanpa pengaturan suara Anda, jadi tidak ada suara Anda untuk dibandingkan. Pilih dua preset tersimpan atau output lain."</string>
+    <string name="abx_problem_same" formatted="false">"Kedua sisi terdengar sama di bagian ini, jadi tidak ada yang bisa ditebak. Pilih bagian atau suara lain."</string>
+    <string name="abx_problem_output" formatted="false">"Output tidak bisa memutar perbandingan."</string>
+    <string name="abx_problem_focus" formatted="false">"Aplikasi lain mengambil alih suara. Perbandingan berhenti."</string>
+</resources>

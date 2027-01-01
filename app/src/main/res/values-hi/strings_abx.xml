@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"आवाज़ों की तुलना करें"</string>
+    <string name="abx_about" formatted="false">"गाने का एक ही हिस्सा दो आवाज़ों के साथ बराबर लाउडनेस पर सुनें, जैसे मूल गाना और आपकी सेटिंग।"</string>
+    <string name="abx_side">"पक्ष %1$s"</string>
+    <string name="abx_sides">"A: %1$s, B: %2$s"</string>
+    <string name="abx_original" formatted="false">"मूल"</string>
+    <string name="abx_now" formatted="false">"आपकी अभी की आवाज़"</string>
+    <string name="abx_original_note" formatted="false">"मूल वह गाना है जिसमें आपकी कोई साउंड सेटिंग नहीं है।"</string>
+    <string name="abx_now_note" formatted="false">"आपकी अभी की आवाज़ में आपका इक्वलाइज़र, इफ़ेक्ट, रिवर्ब और हेडफ़ोन सुधार है।"</string>
+    <string name="abx_preset_note" formatted="false">"सहेजा गया प्रीसेट आपके मौजूदा रिवर्ब और हेडफ़ोन सुधार के साथ चलता है।"</string>
+    <string name="abx_save_hint" formatted="false">"प्रीसेट सहेजें, तो उसकी भी तुलना हो सकेगी।"</string>
+    <string name="abx_pass_mark">"%2$s में से %1$s या ज़्यादा सही हों, तो बहुत संभव है कि आपको फ़र्क सुनाई देता है।"</string>
+    <string name="abx_limits" formatted="false">"15 सेकंड तक, ऊँची सैंपल दरों पर कम। लाउडनेस 0.1 dB के भीतर बराबर की जाती है, इसलिए यहाँ सिर्फ़ वॉल्यूम की तुलना नहीं हो सकती। ReplayGain लागू नहीं होता।"</string>
+    <string name="abx_float" formatted="false">"तुलना फ़्लोटिंग पॉइंट में चलती है, भले ही आपके गाने 16 बिट में चलते हों।"</string>
+    <string name="abx_preparing" formatted="false">"दोनों पक्ष तैयार हो रहे हैं…"</string>
+    <string name="abx_format">"%1$s, %2$s सेकंड"</string>
+    <string name="abx_same" formatted="false">"यहाँ दोनों पक्ष एक जैसे सुनाई देते हैं।"</string>
+    <string name="abx_heard">"बहुत संभव है कि आपको फ़र्क सुनाई देता है। अंदाज़े से यहाँ तक लगभग %1$s में से 1 टेस्ट पहुँचता है।"</string>
+    <string name="abx_miss">"अंदाज़े से इतना या इससे बेहतर नतीजा %1$s टेस्ट में आता है। इससे यह साबित नहीं होता कि कोई फ़र्क नहीं है।"</string>
+    <string name="abx_repeated">"आपने यह टेस्ट %1$s बार किया है। जितनी बार दोहराएँगे, किस्मत से पास होना उतना आसान होगा।"</string>
+    <string name="abx_runs">"इस सत्र में इस जोड़ी के टेस्ट: %1$s"</string>
+    <string name="abx_bypassed_note" formatted="false">"इस्तेमाल हो रहा आउटपुट गाने आपकी साउंड सेटिंग के बिना चलाता है। यहाँ आप सुनते हैं कि वे दूसरे आउटपुट पर क्या करती हैं।"</string>
+    <string name="abx_problem_short" formatted="false">"यह हिस्सा बहुत छोटा है। पहले से शुरू करें या लंबा गाना चुनें।"</string>
+    <string name="abx_problem_format" formatted="false">"इस फ़ाइल की तुलना नहीं हो सकती। इसमें एक या दो चैनल और समर्थित सैंपल दर होनी चाहिए।"</string>
+    <string name="abx_problem_silent" formatted="false">"दोनों में से कम से कम एक आवाज़ में यह हिस्सा शांत है। कोई और हिस्सा चुनें।"</string>
+    <string name="abx_problem_level" formatted="false">"दोनों आवाज़ों की लाउडनेस बराबर नहीं हो सकी।"</string>
+    <string name="abx_problem_impulse" formatted="false">"एक पक्ष का इंपल्स रिस्पॉन्स मौजूद नहीं है या पढ़ा नहीं जा सकता।"</string>
+    <string name="abx_problem_settings" formatted="false">"एक पक्ष की साउंड सेटिंग इस गाने के साथ इस्तेमाल नहीं हो सकती।"</string>
+    <string name="abx_problem_system" formatted="false">"एक पक्ष में सिस्टम इक्वलाइज़र चालू है, और Aurora उसे तुलना में शामिल नहीं कर सकता।"</string>
+    <string name="abx_problem_bypassed" formatted="false">"इस्तेमाल हो रहा आउटपुट गाने आपकी साउंड सेटिंग के बिना चलाता है, इसलिए तुलना के लिए आपकी कोई आवाज़ नहीं है। दो सहेजे गए प्रीसेट या कोई और आउटपुट चुनें।"</string>
+    <string name="abx_problem_same" formatted="false">"इस हिस्से में दोनों पक्ष एक जैसे सुनाई देते हैं, इसलिए पहचानने को कुछ नहीं है। कोई और हिस्सा या आवाज़ चुनें।"</string>
+    <string name="abx_problem_output" formatted="false">"आउटपुट तुलना नहीं चला सका।"</string>
+    <string name="abx_problem_focus" formatted="false">"किसी दूसरे ऐप ने आवाज़ ले ली। तुलना रुक गई।"</string>
+</resources>

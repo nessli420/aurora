@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abx_title" formatted="false">"\u2067مقارنة الأصوات\u2069"</string>
+    <string name="abx_about" formatted="false">"\u2067استمع إلى الجزء نفسه من أغنية بصوتين وبشدة الصوت نفسها، مثل الأصل وإعداداتك.\u2069"</string>
+    <string name="abx_side">"\u2067الجانب %1$s\u2069"</string>
+    <string name="abx_sides">"\u2067A: %1$s، B: %2$s\u2069"</string>
+    <string name="abx_original" formatted="false">"\u2067الأصل\u2069"</string>
+    <string name="abx_now" formatted="false">"\u2067صوتك الآن\u2069"</string>
+    <string name="abx_original_note" formatted="false">"\u2067الأصل هو الأغنية من دون أي من إعدادات الصوت لديك.\u2069"</string>
+    <string name="abx_now_note" formatted="false">"\u2067صوتك الآن يشمل المعادل والمؤثرات والصدى وتصحيح السماعات لديك.\u2069"</string>
+    <string name="abx_preset_note" formatted="false">"\u2067يعمل الإعداد المسبق المحفوظ مع الصدى وتصحيح السماعات الحاليين.\u2069"</string>
+    <string name="abx_save_hint" formatted="false">"\u2067احفظ إعدادًا مسبقًا لتقارنه أيضًا.\u2069"</string>
+    <string name="abx_pass_mark">"\u2067مع %1$s إجابة صحيحة أو أكثر من %2$s، فالأرجح أنك تسمع فرقًا.\u2069"</string>
+    <string name="abx_limits" formatted="false">"\u2067حتى 15 ثانية، وأقصر عند معدلات العينات العالية. تُطابق شدة الصوت ضمن 0.1 dB، لذا لا يمكنك مقارنة مستوى الصوت وحده هنا. لا يُطبَّق ReplayGain.\u2069"</string>
+    <string name="abx_float" formatted="false">"\u2067تعمل المقارنة بالفاصلة العائمة، حتى إن كانت أغانيك تعمل بدقة 16 بت.\u2069"</string>
+    <string name="abx_preparing" formatted="false">"\u2067جارٍ تجهيز الجانبين…\u2069"</string>
+    <string name="abx_format">"\u2067%1$s، %2$s ثانية\u2069"</string>
+    <string name="abx_same" formatted="false">"\u2067يبدو الجانبان متطابقين هنا.\u2069"</string>
+    <string name="abx_heard">"\u2067الأرجح أنك تسمع فرقًا. يصل التخمين إلى هذه النتيجة في اختبار واحد من كل %1$s تقريبًا.\u2069"</string>
+    <string name="abx_miss">"\u2067يحقق التخمين هذه النتيجة أو أفضل منها في %1$s من الاختبارات. هذا لا يثبت عدم وجود فرق.\u2069"</string>
+    <string name="abx_repeated">"\u2067عدد مرات إجرائك لهذا الاختبار: %1$s. كلما كررته، سهُل اجتيازه بالحظ.\u2069"</string>
+    <string name="abx_runs">"\u2067اختبارات هذا الزوج في هذه الجلسة: %1$s\u2069"</string>
+    <string name="abx_bypassed_note" formatted="false">"\u2067يشغّل المخرج المستخدم الأغاني من دون إعدادات الصوت لديك. تسمع هنا ما تفعله على المخارج الأخرى.\u2069"</string>
+    <string name="abx_problem_short" formatted="false">"\u2067هذا الجزء قصير جدًا. اختر بداية أبكر أو أغنية أطول.\u2069"</string>
+    <string name="abx_problem_format" formatted="false">"\u2067لا يمكن مقارنة هذا الملف. يلزم أن يحتوي على قناة أو قناتين وبمعدل عينات مدعوم.\u2069"</string>
+    <string name="abx_problem_silent" formatted="false">"\u2067هذا الجزء صامت في أحد الصوتين على الأقل. اختر جزءًا آخر.\u2069"</string>
+    <string name="abx_problem_level" formatted="false">"\u2067تعذرت مطابقة شدة الصوتين.\u2069"</string>
+    <string name="abx_problem_impulse" formatted="false">"\u2067الاستجابة النبضية لأحد الجانبين مفقودة أو تتعذر قراءتها.\u2069"</string>
+    <string name="abx_problem_settings" formatted="false">"\u2067لا يمكن استخدام إعدادات الصوت لأحد الجانبين مع هذه الأغنية.\u2069"</string>
+    <string name="abx_problem_system" formatted="false">"\u2067معادل النظام مفعّل في أحد الجانبين، ولا يستطيع Aurora إدراجه في المقارنة.\u2069"</string>
+    <string name="abx_problem_bypassed" formatted="false">"\u2067يشغّل المخرج المستخدم الأغاني من دون إعدادات الصوت لديك، فلا يوجد صوت خاص بك للمقارنة. اختر إعدادين مسبقين محفوظين أو مخرجًا آخر.\u2069"</string>
+    <string name="abx_problem_same" formatted="false">"\u2067يبدو الجانبان متطابقين في هذا الجزء، فلا يوجد ما تخمنه. اختر جزءًا آخر أو صوتًا آخر.\u2069"</string>
+    <string name="abx_problem_output" formatted="false">"\u2067تعذر على المخرج تشغيل المقارنة.\u2069"</string>
+    <string name="abx_problem_focus" formatted="false">"\u2067استحوذ تطبيق آخر على الصوت. توقفت المقارنة.\u2069"</string>
+</resources>
