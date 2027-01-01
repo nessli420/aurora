@@ -53,24 +53,38 @@ data class ListeningVolume(val gain: Double = 1.0, val fraction: Double = Double
 /** Why a number is left out. */
 enum class LeftOut { SYSTEM_EFFECTS, FOLLOWS_LEVEL, ADDS_SOUND, MOVES, RINGS, FOLLOWS_VOLUME, MIXES_SIDES, REPLAY_GAIN, SAME_RATE, SILENT, NO_TIME }
 
-/** What the settings that play now do, for the format that plays now. [sixteenBit] is android's path of 16 bits, which never changes the rate. */
-suspend fun SettingsStore.soundTestSetup(path: SignalPath, volume: Double = 1.0, listening: ListeningVolume = ListeningVolume(volume),
-    systemEffects: Boolean = false, sixteenBit: Boolean = false): SoundTestSetup {
-    val settings = processingSettings.first(); val pinned = pinnedCorrection.first(); val policy = outputRatePolicy.first()
+/** The settings that play now, with the impulse responses that can be read. */
+class SoundNow(val sound: DspChainSettings, val policy: OutputRatePolicy, val reverb: ReverbPrefs, val impulse: ImpulseResponse?,
+    val impulses: Map<String, ImpulseResponse>, val bypassed: Boolean)
+
+suspend fun SettingsStore.soundNow(): SoundNow {
+    val settings = processingSettings.first(); val pinned = pinnedCorrection.first()
     val entries = engineImpulseAssets.first(); val audio = settings.audio
     val (legacy, rooms) = withContext(Dispatchers.IO) {
         audio.dspConvIrPath.takeIf { it.isNotBlank() }?.let { ImpulseResponse.loadWavResult(File(it)).getOrNull() } to entries.mapNotNull { entry ->
             ImpulseLibraryFiles.validateAsset(entry, entry.prepared != null).getOrNull()?.let { ImpulseResponse.loadWavResult(it).getOrNull() }?.let { entry.id to it }
         }.toMap()
     }
-    val bypassed = pinned.bypassed || path.active && path.processing.detail.let { "processor chain bypassed" in it || "processing bypassed" in it || it.startsWith("Bypassed") }
+    return SoundNow(DspChainSettings(audio, settings.playback.monoAudio, settings.rack, GainPolicy.of(audio, settings.playback), pinned.playing),
+        outputRatePolicy.first(), reverbPrefs.first(), legacy, rooms, pinned.bypassed)
+}
+
+/** what plays now goes to the output without any of these settings. */
+val SignalPath.bypassesSettings: Boolean
+    get() = active && processing.detail.let { "processor chain bypassed" in it || "processing bypassed" in it || it.startsWith("Bypassed") }
+
+/** What the settings that play now do, for the format that plays now. [sixteenBit] is android's path of 16 bits, which never changes the rate. */
+suspend fun SettingsStore.soundTestSetup(path: SignalPath, volume: Double = 1.0, listening: ListeningVolume = ListeningVolume(volume),
+    systemEffects: Boolean = false, sixteenBit: Boolean = false): SoundTestSetup {
+    val now = soundNow(); val policy = now.policy
+    val bypassed = now.bypassed || path.bypassesSettings
     val format = if (bypassed) null else soundTestFormat(path)
     val source = format?.sourceRate ?: 44_100
     return SoundTestSetup(
-        DspChainSettings(audio, settings.playback.monoAudio, settings.rack, GainPolicy.of(audio, settings.playback), pinned.playing),
+        now.sound,
         source, format?.outputRate ?: if (sixteenBit) source else OutputRateNegotiator.choose(source, policy, COMMON_RATES).sampleRate,
-        format?.encoding ?: if (sixteenBit) PcmEncoding.SIGNED_16_LE else PcmEncoding.FLOAT_32_LE, format?.sourcePrecision ?: SamplePrecision.PCM_SIGNED_16, policy, reverbPrefs.first(), legacy, rooms,
-        volume.coerceIn(0.0, 1.0), listening, systemEffects && audio.systemEffects, sixteenBit, format == null && !path.active, format == null && path.active, bypassed)
+        format?.encoding ?: if (sixteenBit) PcmEncoding.SIGNED_16_LE else PcmEncoding.FLOAT_32_LE, format?.sourcePrecision ?: SamplePrecision.PCM_SIGNED_16, policy, now.reverb, now.impulse, now.impulses,
+        volume.coerceIn(0.0, 1.0), listening, systemEffects && now.sound.audio.systemEffects, sixteenBit, format == null && !path.active, format == null && path.active, bypassed)
 }
 
 class SoundTestFormat(val sourceRate: Int, val sourcePrecision: SamplePrecision, val outputRate: Int, val encoding: PcmEncoding)
@@ -99,7 +113,7 @@ private const val FLOAT = "float PCM"
 private val RATES = 8_000..768_000
 private val COMMON_RATES = intArrayOf(44_100, 48_000, 88_200, 96_000, 176_400, 192_000)
 
-private val AudioPrefs.systemEffects get() = dspMode == DspMode.SYSTEM && (eqEnabled || bassBoost > 0 || virtualizer > 0 || loudnessGain > 0)
+internal val AudioPrefs.systemEffects get() = dspMode == DspMode.SYSTEM && (eqEnabled || bassBoost > 0 || virtualizer > 0 || loudnessGain > 0)
 
 private fun MutableSet<LeftOut>.addAll(audio: AudioPrefs) {
     if (audio.dspCompEnabled) add(LeftOut.FOLLOWS_LEVEL)

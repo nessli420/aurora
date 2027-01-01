@@ -58,6 +58,9 @@ data class ProcessingPreset(
 data class ProcessingPresetLibrary(val presets: List<ProcessingPreset> = emptyList(), val error: String? = null)
 data class ProcessingPresetApplyResult(val presetName: String, val restartRequired: Boolean)
 
+/** what the preset sets, a rack that is on always plays. */
+val ProcessingPreset.appliedAudio: AudioPrefs get() = if (rack.enabled) audio.copy(dspMode = DspMode.CUSTOM) else audio
+
 fun ProcessingPreset.requiresImpulseResponse(): Boolean =
     if (rack.enabled) rack.nodes.any { it.kind == RackNodeKind.CONVOLUTION && !it.bypass && it.wet > 0 && it.impulseId == null }
     else audio.dspConvEnabled
