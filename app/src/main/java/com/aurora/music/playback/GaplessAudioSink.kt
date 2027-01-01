@@ -166,7 +166,10 @@ class GaplessAudioSink(
         .order(ByteOrder.LITTLE_ENDIAN).apply { limit(0) }
 
     private fun folds(format: Format) = format.sampleMimeType == MimeTypes.AUDIO_RAW && format.channelCount > 2 &&
-        sampleBytes(format.pcmEncoding) > 0 && !keepsSurround(format.channelCount)
+        sampleBytes(format.pcmEncoding) > 0 && !keeps(format.channelCount, format.sampleRate)
+
+    // android opens no track above that, and only stereo is converted
+    private fun keeps(channels: Int, rate: Int) = rate <= ExpectedOutput.MAX_TRACK_RATE && keepsSurround(channels)
 
     /** Gives the sinks below the current format, or the stereo it is folded into. */
     private fun forward() {
@@ -224,7 +227,7 @@ class GaplessAudioSink(
         }
         if (!drain()) return false
         // the switch for an equalizer or another output can come in the middle of a song
-        if (channels > 2 && keepsSurround(channels) != (downmix == null)) {
+        if (channels > 2 && keeps(channels, rate) != (downmix == null)) {
             endFold(t)
             t.letGo()
             if (!drain()) return false
