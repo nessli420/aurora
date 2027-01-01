@@ -53,7 +53,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
             useCurrent = { source = currentSource; sourceLabel = currentTitle },
             start = { a, b, seconds, blind ->
                 val stream = if (source != CURRENT) ResolvedStream(desktopFileUri(source)) else playing?.let(container::sourceFor)
-                if (stream != null) model.start(stream, seconds, a, b, blind)
+                if (stream != null) model.start(stream, if (source != CURRENT) source else playing?.id.orEmpty(), seconds, a, b, blind)
             },
             stop = { model.stop() }, select = model::select, guess = model::guess,
             export = {

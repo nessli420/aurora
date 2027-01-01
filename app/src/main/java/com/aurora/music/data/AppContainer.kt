@@ -96,6 +96,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         java.io.File(appContext.noBackupFilesDir, "listening_levels.json"), settingsStore.processingRoutes)
     // edits that were not saved yet, for pages that come back
     val tuningDrafts = com.aurora.music.data.tuning.TuningDrafts()
+    val comparisonRuns = com.aurora.music.playback.compare.ComparisonRuns()
     var separatorsDraft: com.aurora.music.data.ArtistSeparators? = null
     val networkOutput = com.aurora.music.playback.network.NetworkOutputManager(appContext)
     val profileImages = ProfileImages(appContext)

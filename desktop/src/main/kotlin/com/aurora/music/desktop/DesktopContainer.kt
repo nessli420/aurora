@@ -162,6 +162,7 @@ class DesktopContainer(
     val listeningLevels = com.aurora.music.data.listening.ListeningLevelStore(java.io.File(paths.local, "listening_levels.json"), settingsStore.processingRoutes)
     // edits that were not saved yet, for pages that come back
     val tuningDrafts = com.aurora.music.data.tuning.TuningDrafts()
+    val comparisonRuns = com.aurora.music.playback.compare.ComparisonRuns()
     var separatorsDraft: com.aurora.music.data.ArtistSeparators? = null
     val backupManager = BackupManager(settingsStore, localStore, playHistory, paths.roaming, paths.cache, listeningLevels, { folderLibrary }) {
         listOf(guestLikes, trackChoices, resumePoints, playlistCovers, com.aurora.music.data.SavedMixes(java.io.File(paths.local, "mixes")), ratings.saved)

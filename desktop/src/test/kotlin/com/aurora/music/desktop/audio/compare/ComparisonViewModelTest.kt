@@ -77,7 +77,7 @@ class ComparisonViewModelTest {
         playback = ProcessingPlaybackPrefs(), rack = ProcessingRack(enabled = true,
             nodes = listOf(ProcessingRackNode(UUID.randomUUID().toString(), name, RackNodeKind.GAIN, audio = AudioPrefs()))))
 
-    private fun selection() = temp.newFile("selection.wav").let { file ->
+    private fun selection() = temp.newFile("${UUID.randomUUID()}.wav").let { file ->
         file.writeBytes(wavBytes(48_000, 2, 16, 48_000 * 5) { frame, _ -> if (frame / 100 % 2 == 0) 12_000 else -12_000 })
         ResolvedStream(desktopFileUri(file.path))
     }
@@ -90,7 +90,7 @@ class ComparisonViewModelTest {
     @Test fun aComparisonBorrowsTheDeviceAndGivesItBackBeforeTheMusicGoesOn() {
         val model = edt { ComparisonViewModel(container, player) { backend } }
         val source = selection()
-        edt { model.start(source, 0, Saved(preset("one")), Saved(preset("two")), blind = false) }
+        edt { model.start(source, "song", 0, Saved(preset("one")), Saved(preset("two")), blind = false) }
         model.ends()
         assertNull(model.state.value.problem)
         assertTrue("only their names differ", model.state.value.same)
@@ -105,11 +105,12 @@ class ComparisonViewModelTest {
 
     @Test fun theOriginalAgainstTheSoundOfNowNeedsNoPresetAndCountsItsTests() {
         bass()
-        val model = edt { ComparisonViewModel(container, player) { backend } }
-        val source = selection()
         for (run in 1..2) {
+            // the page was left in between, and the song has another address
+            val model = edt { ComparisonViewModel(container, player) { backend } }
+            val source = selection()
             val (a, b) = if (run == 1) ComparisonChoice.Original to ComparisonChoice.Now else ComparisonChoice.Now to ComparisonChoice.Original
-            edt { model.start(source, 0, a, b, blind = true) }
+            edt { model.start(source, "song", 0, a, b, blind = true) }
             model.ends()
             assertNull(model.state.value.problem)
             assertTrue(model.state.value.active && !model.state.value.same)
@@ -124,7 +125,7 @@ class ComparisonViewModelTest {
     @Test fun nobodyIsAskedToTellTheSameSoundsApart() {
         val model = edt { ComparisonViewModel(container, player) { backend } }
         val source = selection()
-        edt { model.start(source, 0, ComparisonChoice.Original, Saved(preset("one")), blind = true) }
+        edt { model.start(source, "song", 0, ComparisonChoice.Original, Saved(preset("one")), blind = true) }
         model.ends()
         assertEquals(ComparisonProblem.SAME, model.state.value.problem)
         assertNull(model.state.value.result)
@@ -137,7 +138,7 @@ class ComparisonViewModelTest {
         runBlocking { container.settingsStore.setDspMode(DspMode.CUSTOM); container.settingsStore.setDspConvIr("gone.wav", "Gone"); container.settingsStore.setDspConvEnabled(true) }
         val model = edt { ComparisonViewModel(container, player) { backend } }
         val source = selection()
-        edt { model.start(source, 0, ComparisonChoice.Original, ComparisonChoice.Now, blind = false) }
+        edt { model.start(source, "song", 0, ComparisonChoice.Original, ComparisonChoice.Now, blind = false) }
         model.ends()
         assertEquals(ComparisonProblem.IMPULSE, model.state.value.problem)
         assertTrue("it never stopped", player.state.value.isPlaying && asked.none { it == "toggle" })

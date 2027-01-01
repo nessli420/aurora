@@ -51,7 +51,7 @@ class ComparisonViewModel internal constructor(app: Application,
     private var cleared = false
     private var controllerReleased = false
     private var measuredLevels: ComparisonLevels? = null
-    private val runs = ComparisonRuns()
+    private val runs = container.comparisonRuns
     private var pair: Any? = null
 
     init {

@@ -16,7 +16,6 @@ import com.aurora.music.playback.compare.ComparisonChoice
 import com.aurora.music.playback.compare.ComparisonException
 import com.aurora.music.playback.compare.ComparisonLevels
 import com.aurora.music.playback.compare.ComparisonProblem
-import com.aurora.music.playback.compare.ComparisonRuns
 import com.aurora.music.playback.compare.ComparisonSelection
 import com.aurora.music.playback.compare.ComparisonUiState
 import com.aurora.music.playback.compare.comparisonSides
@@ -51,11 +50,12 @@ class ComparisonViewModel(private val container: DesktopContainer, private val p
     private var sharing = false
     private var generation = 0L
     private var measuredLevels: ComparisonLevels? = null
-    private val runs = ComparisonRuns()
+    private val runs = container.comparisonRuns
     private var pair: Any? = null
     private val output by lazy(backend)
 
-    fun start(source: ResolvedStream, startSeconds: Int, a: ComparisonChoice, b: ComparisonChoice, blind: Boolean) {
+    /** [song] tells songs apart, a stream can get a new address every time. */
+    fun start(source: ResolvedStream, song: String, startSeconds: Int, a: ComparisonChoice, b: ComparisonChoice, blind: Boolean) {
         if (mutable.value.active || mutable.value.preparing) return
         val session = ++generation
         trial = null
@@ -94,7 +94,7 @@ class ComparisonViewModel(private val container: DesktopContainer, private val p
                 }
                 if (blind && audio.same) throw ComparisonException(ComparisonProblem.SAME)
                 measuredLevels = audio.levels
-                pair = runs.pair(sides, source.url, startSeconds)
+                pair = runs.pair(sides, song, startSeconds)
                 val sound = ComparisonPlayback(output, deviceId, audio, { volumeGain(player.volume.value) }) { reason ->
                     viewModelScope.launch { if (generation == session) stop(reason) }
                 }

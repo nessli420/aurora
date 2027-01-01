@@ -169,12 +169,13 @@ suspend fun <T> whileItMoves(limitMs: Long = 90_000, block: suspend (moved: () -
     } finally { watch.cancel() }
 }
 
-/** How often the same two sides were tested on the same part of a song, whichever was A. */
+/** How often the same two sides were tested on the same part of a song since the app started, whichever was A. */
 class ComparisonRuns {
-    private data class Tested(val sides: Set<Any>, val source: String, val startSeconds: Int)
+    private data class Tested(val sides: Set<Any>, val song: String, val startSeconds: Int)
     private val finished = HashMap<Any, Int>()
 
-    fun pair(sides: ComparisonSides, source: String, startSeconds: Int): Any = Tested(setOf(sides.a.key, sides.b.key), source, startSeconds)
+    /** [song] stays the same when the song gets another address. */
+    fun pair(sides: ComparisonSides, song: String, startSeconds: Int): Any = Tested(setOf(sides.a.key, sides.b.key), song, startSeconds)
     fun finish(pair: Any): Int = (finished.getOrDefault(pair, 0) + 1).also { finished[pair] = it }
 }
 
