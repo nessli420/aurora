@@ -1,6 +1,7 @@
 package com.aurora.music.playback.engine
 
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -89,7 +90,8 @@ class TimeStretcher(private val rate: Int) {
 
     private fun isEnding() = ended && left > 0
 
-    private fun missing() = (position.toInt() + window + hop + overlap - inputFrames).coerceAtLeast(0)
+    // from 2.3 times the tempo on a step moves further than it looks, and the end must not lie behind it
+    private fun missing() = (position.toInt() + max(window + hop + overlap, ceil(hop * tempo).toInt() + 1) - inputFrames).coerceAtLeast(0)
 
     private fun bestStart(): Int {
         val nominal = position.toInt()
