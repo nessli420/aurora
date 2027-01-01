@@ -143,6 +143,7 @@ object Insights {
             "vorbis" in c || c == "ogg" -> "Vorbis"
             "mp4a" in c || "aac" in c -> "AAC"
             "mpeg" in c || "mp3" in c -> "MP3"
+            "wavpack" in c -> "WavPack"
             "raw" in c || "pcm" in c || "wav" in c || "aiff" in c -> "PCM"
             else -> c.substringAfterLast('/').uppercase(Locale.ROOT)
         }

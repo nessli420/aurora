@@ -2,6 +2,35 @@
 
 Aurora checks the file itself. A filename or a server's quality label does not guarantee playback.
 
+## Lossless files besides FLAC and ALAC
+
+On Android, Aurora decodes these itself, because neither Android nor the bundled FFmpeg decoder can open them:
+
+| Input | Samples | Notes |
+| --- | --- | --- |
+| AIFF and AIFC (`.aiff`, `.aif`, `.aifc`) | 8 to 32-bit integer, 32 and 64-bit float | Big and little endian. 64-bit float is rounded to 32-bit float. Compressed AIFC is rejected. |
+| Monkey's Audio (`.ape`) | 8, 16 and 24-bit, mono or stereo | Version 3.95 and newer, every compression level. 32-bit files and older versions are rejected. |
+| WavPack (`.wv`) | 8 to 32-bit integer, 32-bit float | Versions 4 and 5. Hybrid files play without their `.wvc` correction file, so they stay lossy. DSD in WavPack is rejected. |
+| True Audio (`.tta`) | 8 to 24-bit integer | Version 1. Encrypted files are rejected. |
+
+All of them seek to the exact sample. Eight-bit samples are widened to 16 bits. More than two channels follow the same rules as in other files. Signal Path shows the format and bit depth of the file, not of the decoded samples. ReplayGain scanning, vocal analysis and A/B comparison read these files too. Few renderers and cast devices know these formats, so they get them converted to 48 kHz, 16-bit stereo WAV, also when the original file is chosen. A high-resolution file loses its extra resolution on that way.
+
+A file that was cut off, for example by a broken download, plays and seeks up to the place where it ends.
+
+Tags come from ID3, APEv2 and the AIFF name and author chunks. The tag editor can change AIFF tags, but not those of `.ape`, `.wv` and `.tta` files.
+
+A block of a WavPack or TTA file whose checksum is wrong plays as silence. Monkey's Audio keeps one checksum for many seconds of sound, so Aurora only notices damage there when samples leave their range.
+
+The highest Monkey's Audio levels ("extra high" and "insane") need much more processing than any other format, and seeking in them takes longer. A slow phone may not keep up with a high-resolution file at "insane".
+
+### Not playable on Android
+
+WMA, TAK, Musepack, OptimFROG and Shorten. The FFmpeg library that Aurora ships for Android contains decoders for AAC, AC-3, E-AC-3, ALAC, DTS, FLAC, MLP, TrueHD, MP3, A-law and µ-law, and nothing else. Local Library leaves these files out. Convert them to FLAC to play them. The desktop app has a complete FFmpeg and plays most of them.
+
+### FFmpeg on Android
+
+Normal playback, crossfades and mixes use the phone's decoder first and FFmpeg for what the phone can't decode, such as ALAC on some phones. Exclusive USB output prefers FFmpeg. With high-resolution output on, both hand over 32-bit float samples.
+
 ## DSD files
 
 | Input | Rates | Channels | Playback output |

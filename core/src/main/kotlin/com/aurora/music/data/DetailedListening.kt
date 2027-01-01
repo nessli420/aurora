@@ -60,6 +60,7 @@ data class PlayContext(
         fun losslessCodec(codec: String?): Boolean? {
             val value = codec?.lowercase()?.takeIf { it.isNotBlank() } ?: return null
             return when {
+                "lossy" in value -> false
                 LOSSLESS.any { it in value } -> true
                 LOSSY.any { it in value } -> false
                 else -> null

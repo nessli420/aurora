@@ -25,6 +25,13 @@ class InsightsTest {
         context.copy(genre = context.genre ?: genre), ending)
 
     @Test
+    fun lossyWavpackIsNotCalledPcm() {
+        for (codec in listOf("WAVPACK", "WAVPACK LOSSY")) assertEquals("WavPack", Insights.formatName(codec))
+        for (codec in listOf("audio/x-wav", "AIFF", "raw")) assertEquals("PCM", Insights.formatName(codec))
+        assertEquals("APE", Insights.formatName("APE"))
+    }
+
+    @Test
     fun reportCountsTimeHeatmapSessionsAndEndings() {
         val plays = listOf(
             play("a", at(0, 22), 4),
