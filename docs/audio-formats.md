@@ -35,20 +35,20 @@ Normal playback, crossfades and mixes use the phone's decoder first and FFmpeg f
 
 | Input | Rates | Channels | Playback output |
 | --- | --- | --- | --- |
-| DSF, raw DSD | DSD64–1024 | Mono or stereo | 176.4 kHz float PCM, or stereo raw USB |
-| DFF, raw DSD | DSD64–1024 | Mono or stereo | 176.4 kHz float PCM, or stereo raw USB |
+| DSF, raw DSD | DSD64–1024 | Mono or stereo | 176.4 kHz float PCM, or stereo raw USB on Android |
+| DFF, raw DSD | DSD64–1024 | Mono or stereo | 176.4 kHz float PCM, or stereo raw USB on Android |
 
 These rates are 2.8224, 5.6448, 11.2896, 22.5792 and 45.1584 MHz. DSF supports both bit orders with 4096-byte channel blocks. DFF supports mono or left/right stereo.
 
 Playback converts DSD to PCM by default. The normal processing rack and PCM output controls then apply. Signal Path shows the original rate and conversion. The final device rate can differ from 176.4 kHz.
 
-The decoder uses a 48 kHz low-pass filter with 512–8192 taps. It restores filter history when seeking. High-rate files require more CPU; real-time performance depends on the device and enabled processing.
+The decoder uses a 48 kHz low-pass filter with 512–8192 taps. It is the same filter on Android and on the desktop, except that the desktop converts DSD1024 to 352.8 kHz with FFmpeg, which takes half the CPU time. It restores filter history when seeking. High-rate files require more CPU; real-time performance depends on the device and enabled processing.
 
-DSF ID3 tags and DFF title/artist chunks are read during playback and local scanning. Local Library also checks visible MediaStore files ending in `.dsf` or `.dff`. Android storage permissions still apply: files hidden from MediaStore cannot be discovered by this scan.
+DSF ID3 tags and DFF title/artist chunks are read during playback and local scanning. On Android, Local Library also checks visible MediaStore files ending in `.dsf` or `.dff`. Android storage permissions still apply: files hidden from MediaStore cannot be discovered by this scan.
 
 The original Sony DSF specification lists DSD64 and DSD128. Higher rates use the same container layout with higher rate values.
 
-## Raw USB output
+## Raw USB output on Android
 
 Choose **Direct → DSD files → DoP or Native** in USB output settings, then restart Aurora. Raw output bypasses PCM effects and software volume. Use the DAC's own volume control. Playback stops if the raw route is unavailable.
 
@@ -58,13 +58,19 @@ The FiiO KA13 has been tested through native DSD256 and DoP128. Clean left/right
 
 For community testing, disconnect headphones first and confirm the DAC switches into DSD mode. Start at low DAC volume for listening. Report the phone, DAC model, DSD rate, DoP/native mode, Experimental DSD setting, DAC mode indicator and Signal Path report. Note whether pause, seeking and reconnection work.
 
+## DoP on the desktop
+
+On Windows and Linux an exclusive output can send DSD64, DSD128 and DSD256 as DoP, at 176.4, 352.8 and 705.6 kHz with at least 24 bits. It is off, and the app has no setting for it yet, so for now the desktop plays DSD as PCM. With DoP the bits go out unchanged, so the equalizer, effects, ReplayGain, crossfade and the volume in Aurora do not apply. Volume has to be at 100 percent, or be set in the DAC itself. If anything stands in the way, such as shared output, another speed or a device that does not take the rate, the song plays as PCM. macOS has no exclusive output and always plays PCM.
+
+A device that takes the PCM rate does not have to know DoP, and it cannot be asked. One that does not know it plays the carrier as noise. Turn the volume of your amplifier down first and check that the DAC shows DSD. The desktop output has been tested with simulated devices, not with a DAC.
+
 ## DST and SACD images
 
-DST-compressed DFF supports unsegmented mono/stereo DSD64. Other DST segmentation modes are rejected. Stereo SACD ISO tracks can be imported from Library & sources without extracting the whole image. SACD support has synthetic-image tests; compatibility with a broad collection of authored images is not yet verified. The same DST limits apply.
+DST-compressed DFF supports unsegmented mono/stereo DSD64. Other DST segmentation modes are rejected. On Android, stereo SACD ISO tracks can be imported from Library & sources without extracting the whole image. The desktop app lists the tracks of images in the music folders. SACD support has synthetic-image tests; compatibility with a broad collection of authored images is not yet verified. The same DST limits apply.
 
 ## Limits
 
-- 48 kHz-family DSD rates and multichannel DSD are unsupported.
+- 48 kHz-family DSD rates and multichannel DSD are unsupported on Android. The desktop plays them as PCM through FFmpeg.
 - PCM-to-DSD conversion is not implemented.
 - Network Direct and Processed output currently reject DSD files. Convert them to a supported PCM format first.
 - Remote files need working byte-range seeking for metadata and playback seeks. Incomplete or inconsistent containers are rejected.
