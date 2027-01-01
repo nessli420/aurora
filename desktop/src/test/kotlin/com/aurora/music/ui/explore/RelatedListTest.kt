@@ -14,12 +14,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.aurora.music.explore.DigList
 import com.aurora.music.explore.RelatedPage
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.components.FeedSection
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -33,7 +33,7 @@ class RelatedListTest {
 
     private fun pane(model: StillRelated = StillRelated(sample), sheet: Boolean = false, list: DigList? = null, block: SkikoComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         val host = stillHost(CoroutineScope(Dispatchers.Unconfined), asked).over({ asked += "leave"; it() }) { section, open -> FeedSection(section, 0.dp, open) { _, _ -> } }
-        runSkikoComposeUiTest(size = Size(520f, 900f)) {
+        runPageTest(size = Size(520f, 900f)) {
             setContent {
                 environment.Content {
                     CompositionLocalProvider(LocalDig provides { asked += "dig ${it.title}" }, LocalRelated provides { asked += "related ${it.title}" }, LocalDigList provides { asked += "dig list ${it.title}" }) {

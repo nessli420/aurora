@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"Ничего не играло, поэтому взят обычный формат. Включите песню и повторите проверку, чтобы использовать её формат."</string>
     <string name="sound_test_unknown" formatted="false">"Формат того, что сейчас играет, неизвестен, поэтому взят обычный формат."</string>
     <string name="sound_test_bypassed" formatted="false">"Текущий выход играет песни без этих настроек звука. Проверка показывает, что они делают на других выходах."</string>
-    <string name="sound_test_scope" formatted="false">"Это касается части Aurora до выхода, а не драйвера, ЦАП или наушников. ReplayGain, скорость и плавные переходы не учитываются."</string>
+    <string name="sound_test_scope" formatted="false">"Это касается части Aurora до выхода, а не драйвера, ЦАП или наушников. ReplayGain, скорость, высота тона и плавные переходы не учитываются."</string>
     <string name="sound_test_exact_yes" formatted="false">"Каждый тестовый отсчёт вышел без изменений, бит в бит"</string>
     <string name="sound_test_exact_no" formatted="false">"Отсчёты меняются по пути"</string>
     <string name="sound_test_change_rate" formatted="false">"Меняется частота дискретизации"</string>

@@ -19,7 +19,6 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.Lyrics
@@ -41,6 +40,7 @@ import com.aurora.music.ui.screens.player.QueueContent
 import com.aurora.music.ui.testing.differsFrom
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.ui.testing.pixel
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.rememberPlayerColorScheme
 import org.junit.Assert.assertEquals
@@ -134,7 +134,7 @@ class PlayerScreenTest {
     @Test fun aScreenReaderFindsTheWaveformByItself() {
         val rec = Recorder()
         AccountEnvironment().use { environment ->
-            runSkikoComposeUiTest(size = Size(1440f, 900f)) {
+            runPageTest(size = Size(1440f, 900f)) {
                 mainClock.autoAdvance = false
                 setContent { environment.Content { Player(PlayerFixtures.playing, rec) } }
                 mainClock.advanceTimeByFrame()
@@ -149,7 +149,7 @@ class PlayerScreenTest {
     @OptIn(ExperimentalTestApi::class)
     @Test fun aSongWithoutABeatStillShowsItsKey() {
         AccountEnvironment().use { environment ->
-            runSkikoComposeUiTest(size = Size(1440f, 900f)) {
+            runPageTest(size = Size(1440f, 900f)) {
                 mainClock.autoAdvance = false
                 var state by mutableStateOf(PlayerFixtures.playing)
                 setContent { environment.Content { Player(state, Recorder()) } }

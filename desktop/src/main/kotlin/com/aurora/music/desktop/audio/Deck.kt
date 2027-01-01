@@ -13,8 +13,9 @@ import com.aurora.music.model.Song
 import com.aurora.music.playback.PcmLevelMeter
 import com.aurora.music.playback.chain.ChainFormat
 import com.aurora.music.playback.chain.DspChain
+import com.aurora.music.playback.engine.Pace
+import com.aurora.music.playback.engine.PaceStage
 import com.aurora.music.playback.engine.SamplePrecision
-import com.aurora.music.playback.engine.TimeStretcher
 import com.aurora.music.playback.loudness.GainPolicy
 import com.aurora.music.playback.loudness.GainTags
 import com.aurora.music.playback.loudness.gainTags
@@ -22,7 +23,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.ceil
 
 internal const val BLOCK_FRAMES = 1024
 internal const val DECODE_FRAMES = 1024
@@ -149,19 +149,20 @@ internal class FloatTap(private val meter: PcmLevelMeter) {
     }
 }
 
-/** [tempo] is how much faster songs play at the same pitch. */
-internal class Deck(val chain: DspChain, private val watch: ReadWatch, private val tempo: () -> Double = { 1.0 }, private val policy: () -> GainPolicy) {
+/** [wanted] is how fast and how high songs play, and counts from the next start on. */
+internal class Deck(val chain: DspChain, private val watch: ReadWatch, private val wanted: () -> Pace = { Pace.NONE }, private val policy: () -> GainPolicy) {
     val out = DoubleArray(BLOCK_FRAMES * 2)
     private val decoded = DoubleArray(DECODE_FRAMES * 2)
     private val silence = DoubleArray(DECODE_FRAMES * 2)
-    private var stretcher: TimeStretcher? = null
-    private var stretcherRate = 0
-    private var stretching = false
-    private var stretched = DoubleArray(0)
-    private var stretchedCount = 0
-    private var stretchedOffset = 0
-    // what went into the stretcher, and where in its output the current song begins
-    private var stretchedIn = 0L
+    // changes speed and pitch before the chain, null while neither is changed
+    var stage: PaceStage? = null; private set
+    val pace: Pace get() = stage?.pace ?: Pace.NONE
+    private var staging = false
+    private var staged = DoubleArray(0)
+    private var stagedCount = 0
+    private var stagedOffset = 0
+    // what went into the stage, and where in its output the current song begins
+    private var stagedIn = 0L
     private var songAt = 0L
     private var gapLeft = 0
     private var decodedCount = 0
@@ -201,10 +202,10 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         draining = false
         resetInput()
         if (raw) {
-            stretching = false
+            dropStage()
             delay = 0
         } else {
-            prepareStretcher(track.rate)
+            prepareStage(track)
             startLevel(track)
             delay = chain.latencyFrames
         }
@@ -231,15 +232,23 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         return trackStart
     }
 
+    /** whether [next] can follow in the same stream, so that not even a filter starts over. */
+    fun canSwitchTo(next: OpenTrack, format: ChainFormat): Boolean {
+        val current = chain.format ?: return false
+        val filter = format.policy.resampler
+        return track?.rate == next.rate && pace == wanted() && current.sourceRate == format.sourceRate && current.outputRate == format.outputRate &&
+            (!format.resampling || current.policy.resampler == filter) && stage?.quality.let { it == null || it == filter }
+    }
+
     fun switchTo(track: OpenTrack, format: ChainFormat, gap: Int = 0): Long {
-        songAt = if (stretching) ceil((stretchedIn + gap) / checkNotNull(stretcher).tempo).toLong() else chain.inputFrames + gap
-        val boundary = configuredAt + ceilDiv(songAt * format.outputRate, format.resampleRate.toLong()) + chain.latencyFrames
+        songAt = stage?.takeIf { staging }?.let { it.pace.framesOf(stagedIn + gap, it.sourceRate) } ?: (chain.inputFrames + gap)
+        val boundary = configuredAt + ceilDiv(songAt * format.outputRate, format.sourceRate.toLong()) + chain.latencyFrames
         chain.continueWith(format)
         this.track?.close()
         this.track = track
         resetInput()
         gapLeft = gap
-        if (!stretching) startLevel(track)
+        if (!staging) startLevel(track)
         trackStart = boundary
         return boundary
     }
@@ -254,7 +263,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         track = next.track
         resetInput()
         gapLeft = gap
-        prepareStretcher(next.track.rate)
+        prepareStage(next.track)
         delay = chain.latencyFrames
         val boundary = produced + outputFrames(gap.toLong()) + delay
         startLevel(next.track)
@@ -264,8 +273,8 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
 
     fun endInput() {
         if (draining) return
-        // what is still being stretched goes through the chain before its end
-        if (stretching) checkNotNull(stretcher).finish() else if (!raw) chain.queueEndOfStream()
+        // what is still in the stage goes through the chain before its end
+        if (staging) checkNotNull(stage).finish() else if (!raw) chain.queueEndOfStream()
         draining = true
     }
 
@@ -281,8 +290,8 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
                 continue
             }
             val track = track ?: break
-            if (stretching) {
-                if (!stretch(track)) break
+            if (staging) {
+                if (!repace(track)) break
                 progress = true
                 continue
             }
@@ -327,66 +336,71 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         return fill > before
     }
 
-    // the same as in fill, with the sound going through the stretcher first
-    private fun stretch(track: OpenTrack): Boolean {
-        val stretcher = checkNotNull(stretcher)
-        if (stretchedOffset == stretchedCount) {
-            stretchedOffset = 0
-            stretchedCount = stretcher.step(stretched, 0)
+    // the same as in fill, with the sound going through the stage first
+    private fun repace(track: OpenTrack): Boolean {
+        val stage = checkNotNull(stage)
+        if (stagedOffset == stagedCount) {
+            stagedOffset = 0
+            stagedCount = stage.step(staged)
         }
-        if (stretchedCount > 0) {
-            var count = stretchedCount - stretchedOffset
+        if (stagedCount > 0) {
+            var count = stagedCount - stagedOffset
             val before = songAt - chain.inputFrames
             if (before > 0) count = minOf(count.toLong(), before).toInt()
             else if (before == 0L) startLevel(track)
             else chain.engine.inputGain = track.level(policy()).linear
-            val accepted = chain.queueInput(stretched, stretchedOffset, count)
-            stretchedOffset += accepted
+            val accepted = chain.queueInput(staged, stagedOffset, count)
+            stagedOffset += accepted
             return accepted > 0
         }
         if (draining) {
             chain.queueEndOfStream()
-            stretching = false
+            staging = false
             return true
         }
         if (gapLeft > 0) {
             val count = minOf(gapLeft, DECODE_FRAMES)
-            stretcher.push(silence, count)
-            stretchedIn += count
+            stage.push(silence, count)
+            stagedIn += count
             gapLeft -= count
             return true
         }
         if (decoderEnded || !read(track)) return false
-        stretcher.push(decoded, decodedCount)
-        stretchedIn += decodedCount
+        stage.push(decoded, decodedCount)
+        stagedIn += decodedCount
         trackFed += decodedCount
         decodedOffset = decodedCount
         return true
     }
 
-    private fun prepareStretcher(rate: Int) {
-        val wanted = tempo()
-        stretching = wanted != 1.0
-        stretchedCount = 0
-        stretchedOffset = 0
-        stretchedIn = 0
+    private fun prepareStage(track: OpenTrack) {
+        val pace = wanted()
+        if (pace == Pace.NONE) return dropStage()
+        val filter = checkNotNull(chain.format).policy.resampler
+        val kept = stage?.takeIf { it.sourceRate == track.rate && it.pace == pace && it.quality.let { used -> used == null || used == filter } }
+        clearStage()
+        if (kept != null) kept.reset() else stage = PaceStage(track.rate, pace, filter).also { staged = DoubleArray(it.stepFrames * 2) }
+        staging = true
+    }
+
+    private fun dropStage() {
+        clearStage()
+        stage = null
+    }
+
+    private fun clearStage() {
+        staging = false
+        stagedCount = 0
+        stagedOffset = 0
+        stagedIn = 0
         songAt = 0
-        if (!stretching) return
-        if (stretcherRate != rate) {
-            stretcher = TimeStretcher(rate).also { stretched = DoubleArray(it.hopFrames * 2) }
-            stretcherRate = rate
-        }
-        checkNotNull(stretcher).run {
-            reset()
-            tempo = wanted
-        }
     }
 
     fun outputFrames(sourceFrames: Long): Long {
         if (raw) return sourceFrames
         val format = chain.format ?: return 0
-        val frames = if (stretching) ceil(sourceFrames / checkNotNull(stretcher).tempo).toLong() else sourceFrames
-        return ceilDiv(frames * format.outputRate, format.resampleRate.toLong())
+        val frames = stage?.let { it.pace.framesOf(sourceFrames, it.sourceRate) } ?: sourceFrames
+        return ceilDiv(frames * format.outputRate, format.sourceRate.toLong())
     }
 
     fun consume(frames: Int) {

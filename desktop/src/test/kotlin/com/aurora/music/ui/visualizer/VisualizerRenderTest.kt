@@ -21,7 +21,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -50,6 +49,8 @@ import com.aurora.music.ui.screens.visualizer.VizColors
 import com.aurora.music.ui.screens.visualizer.label
 import com.aurora.music.ui.testing.EdtScene
 import com.aurora.music.ui.testing.edt
+import com.aurora.music.ui.testing.joinAfterPages
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -156,7 +157,7 @@ class VisualizerRenderTest {
             block(container, container.visualizer.also(::synthetic))
         } finally {
             container.close()
-            runBlocking { container.scope.coroutineContext.job.join() }
+            container.scope.coroutineContext.job.joinAfterPages()
         }
     }
 
@@ -302,7 +303,7 @@ class VisualizerRenderTest {
     @Test fun trackInfoCanBeSwitchedOff() = withContainer { container, _ ->
         for (shown in listOf(true, false)) {
             runBlocking { container.settingsStore.setVisualizer(VisualizerPrefs(showTrackInfo = shown)) }
-            runSkikoComposeUiTest(size = Size(840f, 600f)) {
+            runPageTest(size = Size(840f, 600f)) {
                 mainClock.autoAdvance = false
                 setContent { Providers(container) { VisualizerScreen(PlayerUiState(current = song, isPlaying = true), onClose = {}) } }
                 val close = appString(R.string.text_close_bbfa77)
@@ -315,7 +316,7 @@ class VisualizerRenderTest {
 
     @Test fun theHintGoesOnceSomethingPlays() = withContainer { container, controller ->
         controller.monoSource = null
-        runSkikoComposeUiTest(size = Size(840f, 600f)) {
+        runPageTest(size = Size(840f, 600f)) {
             mainClock.autoAdvance = false
             setContent { Providers(container) { VisualizerSettingsScreen(PaddingValues(0.dp), onBack = {}) } }
             val hint = appString(R.string.text_play_something_to_see_it_react_a6b517)

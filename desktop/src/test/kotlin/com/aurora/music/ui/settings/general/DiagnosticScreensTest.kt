@@ -14,7 +14,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.diagnostics.DiagnosticArea
@@ -26,6 +25,7 @@ import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.settings.DiagnosticLogScreen
 import com.aurora.music.ui.screens.settings.DiagnosticLogsScreen
 import com.aurora.music.ui.screens.settings.DiagnosticRunScreen
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.testing.saveTo
 import com.aurora.music.util.AppLog
 import com.aurora.music.util.FileLog
@@ -48,7 +48,7 @@ class DiagnosticScreensTest {
         val desk = environment.container.diagnostics
         val said = mutableListOf<String>()
         FileLog(environment.container.paths.logs, echo = false).write(AppLog.Level.WARN, "Scan", "Skipping one file", null)
-        runSkikoComposeUiTest(size = Size(840f, 1100f)) {
+        runPageTest(size = Size(840f, 1100f)) {
             // null is the page that records, empty the list, anything else the log with that name
             var page by mutableStateOf<String?>(null)
             setContent {
@@ -108,7 +108,7 @@ class DiagnosticScreensTest {
 
     @Test fun nothingToRecordCannotBeStartedAndDiscardingStartsOver() = AccountEnvironment().use { environment ->
         val recorder = environment.container.diagnostics.recorder
-        runSkikoComposeUiTest(size = Size(380f, 1400f)) {
+        runPageTest(size = Size(380f, 1400f)) {
             setContent { environment.Content { DiagnosticRunScreen(padding, onBack = {}, confirm = {}) } }
             shows(appString(R.string.diag_intro))
             val areas = listOf(R.string.diag_playback, R.string.diag_audio, R.string.diag_actions, R.string.diag_network, R.string.diag_library, R.string.diag_app)

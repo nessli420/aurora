@@ -18,7 +18,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import com.aurora.music.R
 import com.aurora.music.data.UiPrefs
@@ -26,6 +25,7 @@ import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.library.Samples
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.awaitCancellation
 import org.junit.After
@@ -52,7 +52,7 @@ class SelectionBarTest {
 
     private fun List<Song>.ids() = joinToString("") { it.id }
 
-    private fun bar(width: Float, body: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(width, 480f)) {
+    private fun bar(width: Float, body: SkikoComposeUiTest.() -> Unit) = runPageTest(size = Size(width, 480f)) {
         setContent {
             AuroraTheme(UiPrefs()) {
                 Box(Modifier.fillMaxSize()) {

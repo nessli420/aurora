@@ -18,7 +18,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.AccentMode
@@ -65,6 +64,7 @@ import com.aurora.music.ui.screens.settings.storageSize
 import com.aurora.music.ui.testing.differsFrom
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.ui.testing.inkRows
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.testing.saveTo
 import com.sun.jna.platform.win32.User32
 import com.sun.jna.platform.win32.Win32VK
@@ -157,7 +157,7 @@ class GeneralSettingsTest {
         AccountEnvironment { settingsStore.saveSession(navidrome) }.use { environment ->
             val everywhere = environment.container.desktopSettings.volumeKeysEverywhere
             val keys = environment.container.volumeKeys
-            runSkikoComposeUiTest(size = Size(380f, 3000f)) {
+            runPageTest(size = Size(380f, 3000f)) {
                 setContent {
                     environment.Content { CompositionLocalProvider(LocalPlayer provides FakePlayer(), LocalTrayAvailable provides true) { RootPage(mutableListOf()) } }
                 }
@@ -284,7 +284,7 @@ class GeneralSettingsTest {
         AccountEnvironment().use { environment ->
             val models = File(environment.container.paths.local, "ai-dj-model").apply { mkdirs() }
             File(models, "model.gguf.part").writeBytes(ByteArray(3_000_000))
-            runSkikoComposeUiTest(size = Size(840f, 900f)) {
+            runPageTest(size = Size(840f, 900f)) {
                 setContent { environment.Content { StorageSettingsScreen(padding, onBack = {}) } }
                 val delete = hasText(appString(R.string.storage_delete)) and hasClickAction() and isEnabled()
                 waitUntil(timeoutMillis = 10_000) { onAllNodes(delete).fetchSemanticsNodes().size == 1 }
@@ -300,7 +300,7 @@ class GeneralSettingsTest {
     @Test fun integrationsOpenDetailPagesAndToggleArtwork() {
         val opened = mutableListOf<String>()
         AccountEnvironment().use { environment ->
-            runSkikoComposeUiTest(size = Size(840f, 900f)) {
+            runPageTest(size = Size(840f, 900f)) {
                 setContent {
                     environment.Content {
                         IntegrationsSettingsScreen(padding, onBack = {}, onOpenLyrics = { opened += "lyrics" },
@@ -344,7 +344,7 @@ class GeneralSettingsTest {
                 settingsStore.setUnifiedLibrary(true)
             }.use { environment ->
                 val store = environment.container
-                runSkikoComposeUiTest(size = Size(840f, 1800f)) {
+                runPageTest(size = Size(840f, 1800f)) {
                     setContent {
                         environment.Content {
                             SourcesSettingsScreen(padding, onBack = {}, onArtistSeparators = {}, onHiddenSongs = {})
@@ -404,7 +404,7 @@ class GeneralSettingsTest {
     @Test fun theConverterCanBeChosenWithoutExclusiveMode() {
         val player = object : PlayerController by FakePlayer() { override val exclusiveAvailable = false }
         AccountEnvironment().use { environment ->
-            runSkikoComposeUiTest(size = Size(840f, 1800f)) {
+            runPageTest(size = Size(840f, 1800f)) {
                 setContent {
                     environment.Content {
                         CompositionLocalProvider(LocalPlayer provides player) { AudioOutputSettingsScreen(padding, onBack = {}, onOpenSignalPath = {}) }
@@ -425,7 +425,7 @@ class GeneralSettingsTest {
         val player = FakePlayer()
         AccountEnvironment().use { environment ->
             val settings = environment.container.desktopSettings
-            runSkikoComposeUiTest(size = Size(840f, 1800f)) {
+            runPageTest(size = Size(840f, 1800f)) {
                 setContent {
                     environment.Content {
                         CompositionLocalProvider(LocalPlayer provides player) { AudioOutputSettingsScreen(padding, onBack = {}, onOpenSignalPath = {}) }

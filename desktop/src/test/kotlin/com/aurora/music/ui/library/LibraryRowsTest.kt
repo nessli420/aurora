@@ -33,7 +33,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
@@ -56,6 +55,7 @@ import com.aurora.music.ui.collection.WithMenus
 import com.aurora.music.ui.screens.library.FolderEdits
 import com.aurora.music.ui.screens.library.LibraryScreen
 import com.aurora.music.ui.screens.library.buildRows
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.viewmodel.LibraryUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -79,7 +79,7 @@ class LibraryRowsTest {
 
     private fun library(test: ComposeUiTest.() -> Unit) = AccountEnvironment { settingsStore.saveSmartPlaylist(Samples.smart) }.use { environment ->
         smart = environment.container.settingsStore.smartPlaylists
-        runSkikoComposeUiTest(size = Size(1180f, 1400f)) {
+        runPageTest(size = Size(1180f, 1400f)) {
             setContent {
                 val pages = rememberSaveableStateHolder()
                 environment.Content(UiPrefs(pageLayout = page)) { WithMenus(done) {

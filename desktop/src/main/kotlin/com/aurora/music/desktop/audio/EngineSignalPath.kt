@@ -13,6 +13,7 @@ import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.playback.PcmSpectrumAnalyzer
 import com.aurora.music.playback.chain.DspChainReport
+import com.aurora.music.playback.engine.Pace
 import com.aurora.music.playback.engine.RackNodeMeter
 import java.util.Locale
 
@@ -63,6 +64,27 @@ private fun EngineState.levelText(): String? {
         if (level.held > 0.05) String.format(Locale.US, " (%.1f dB held back so the peak of the song fits)", level.held) else ""
 }
 
+private fun semitones(pitch: Int) = "%+d ".format(Locale.US, pitch) + if (pitch in -1..1) "semitone" else "semitones"
+
+private fun EngineState.paceText(): String? {
+    val pace = pace
+    val pieces = (if (pace.stretches) ", short pieces of sound are repeated or left out" else "") + ", then resampled"
+    return when {
+        pace == Pace.NONE -> null
+        !keepPitch -> "Playback speed ${speed}x changes tempo and pitch"
+        !pace.changesPitch -> "Playback speed ${speed}x keeps the pitch, short pieces of sound are repeated or left out"
+        pace.speed == 1.0 -> "Pitch ${semitones(pitch)} at the same speed$pieces"
+        else -> "Playback speed ${speed}x and pitch ${semitones(pitch)}$pieces"
+    }
+}
+
+// what the part that changes speed and pitch does to the rate, which is nothing when it only stretches
+private fun StageFacts.resamplingText(rate: Int): String? = when {
+    quality != null -> "${if (this.rate == rate) "At $rate Hz" else "$rate → ${this.rate} Hz"} for speed and pitch · Bandlimited SRC, ${quality.label}"
+    this.rate != rate -> "$rate Hz samples play at ${this.rate} Hz for the speed"
+    else -> null
+}
+
 fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: PcmLevels?, nodeMeters: List<RackNodeMeter>,
     spectrum: AudioSpectrum? = null, loudness: LiveLoudness? = null, sourceLoudness: LiveLoudness? = null): SignalPath {
     if (current == null) return SignalPath()
@@ -73,6 +95,8 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
     }
     val format = info.sampleFormat
     val dop = info.dop && out.dop
+    val chainRate = processing.stage?.rate ?: info.sampleRate
+    val paced = processing.stage?.resamplingText(info.sampleRate)
     val fitsOutput = dop || format.kind == SampleKind.INTEGER && format.bits <= out.encoding.validBits && info.channels <= 2 && info.decimatedFrom == 0 && !info.dsd
     val modified = buildList {
         if (info.channels > 2) add("${info.channels} channels are mixed down to stereo by ITU-R BS.775, a separate bass channel (LFE) is left out")
@@ -81,9 +105,8 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
         else if (info.dsd && !dop) add("DSD converted to PCM at ${info.fileRate} Hz")
         if (info.decimatedFrom > 0) add("Decimated from ${info.decimatedFrom} Hz to ${info.sampleRate} Hz in the decoder")
         if (processing.dspActive) add("Aurora processing changes samples")
-        if (processing.resampling) add("Resampled from ${info.sampleRate} Hz to ${out.sampleRate} Hz")
-        if (speed != 1f) add(if (keepPitch) "Playback speed ${speed}x keeps the pitch, short pieces of sound are repeated or left out"
-            else "Playback speed ${speed}x changes tempo and pitch")
+        if (processing.resampling) add("Resampled from $chainRate Hz to ${out.sampleRate} Hz")
+        paceText()?.let(::add)
         levelText()?.let { add("$it is applied before processing") }
         if (processing.gainApplied) add("Volume or crossfade gain is applied")
         if (!out.encoding.isFloat && (processing.quantized || !fitsOutput)) {
@@ -138,9 +161,10 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
         resampling = if (dop) SignalStage("Resampling", "None", "Original DSD bit rate") else SignalStage("Resampling", listOfNotNull(
             if (info.dsdRate > 0) "DSD${info.dsdRate / 44_100} → ${info.sampleRate} Hz · Decimated in the decoder" else null,
             if (info.decimatedFrom > 0) "${info.decimatedFrom} → ${info.sampleRate} Hz · Decimated in the decoder" else null,
+            paced,
             processing.rateFallbackReason ?: when {
-                processing.resampling -> "${info.sampleRate} → ${out.sampleRate} Hz · Bandlimited SRC" + (report?.resamplerQuality?.let { ", ${it.label}" } ?: "")
-                info.decimatedFrom > 0 || info.dsdRate > 0 -> null
+                processing.resampling -> "$chainRate → ${out.sampleRate} Hz · Bandlimited SRC" + (report?.resamplerQuality?.let { ", ${it.label}" } ?: "")
+                info.decimatedFrom > 0 || info.dsdRate > 0 || paced != null -> null
                 else -> "Following source rate"
             },
         ).joinToString(". "), "Configured chain rates"),
@@ -153,7 +177,8 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
             if (dop) "Active ${outputApi(true)} endpoint; whether the DAC recognizes DSD is not reported back"
             else "Active ${outputApi(out.exclusive)} endpoint; hardware format and downstream processing unknown"),
         latency = if (report == null || dop) SignalStage("Latency", "Processor delay unavailable") else SignalStage("Latency",
-            "Rack: ${report.latencyFrames} frames · SRC: ${report.resamplerLookaheadFrames} frames · Tail: ${report.tailFrames} frames",
+            "Rack: ${report.latencyFrames} frames · SRC: ${report.resamplerLookaheadFrames} frames" +
+                (processing.stage?.takeIf { it.quality != null }?.let { " · Speed and pitch SRC: ${it.lookaheadFrames} frames" } ?: "") + " · Tail: ${report.tailFrames} frames",
             "Compiled processor delay; output buffer and hardware latency are not included"),
         // a dac with its own volume gets the samples at full level
         measurements = AudioMeasurements(before.takeUnless { dop }, after.takeUnless { dop }, isPlaying, after != null && !dop, crossfading, spectrum.takeUnless { dop },

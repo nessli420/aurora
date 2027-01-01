@@ -197,6 +197,7 @@ class DopPlaybackTest {
         assertFalse(outputs(exclusive = false).single().exclusive)
         outputs(set = { it.setVolume(.5f, false) })
         outputs(set = { it.setSpeed(1.5f) })
+        outputs(set = { it.setKeepPitch(true); it.setSpeed(1f, 2) })
         outputs(FakeBackend(exclusive = pcm))
         outputs(backend().apply { refuseDop = true })
         val fast = Bits(80_000, 13)
@@ -221,6 +222,26 @@ class DopPlaybackTest {
         // a quarter of the volume leaves the top two bits alike
         assertTrue(backend.last.heardInts().all { it shr 29 == it shr 31 })
         assertFalse(engine.state.value.processing.bitPerfect)
+    }
+
+    @Test fun aPitchGoesOnAsPcmAndWithoutItTheBitsAreBack() {
+        val bits = Bits(1_058_400, 29)
+        val backend = backend(speed = 1.0)
+        val engine = engine(backend)
+        // one that is left over while the pitch follows the speed changes nothing
+        engine.setSpeed(1f, 3)
+        engine.setQueue(listOf(song("long.dsf", dsf(2_822_400, bits.left, bits.right))))
+        engine.await { it.isPlaying && it.output?.dop == true && it.processing.bitPerfect }
+        engine.setKeepPitch(true)
+        val shifted = engine.await { it.isPlaying && it.output?.dop == false }
+        assertFalse(shifted.processing.bitPerfect)
+        assertNotNull(shifted.processing.stage)
+        engine.setSpeed(1f, 0)
+        engine.await { it.isPlaying && it.output?.dop == true && it.processing.bitPerfect && it.processing.stage == null }
+        eventually { backend.last.dop && backend.last.words().size > 5_000 }
+        val heard = backend.last.words()
+        val from = bits.words.indexOf(heard.first())
+        assertEquals(bits.words.subList(from, from + heard.size), heard)
     }
 
     @Test fun theChoiceCountsAtOnce() {

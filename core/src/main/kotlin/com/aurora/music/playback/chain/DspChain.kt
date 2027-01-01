@@ -11,7 +11,6 @@ import com.aurora.music.playback.engine.OutputRatePolicy
 import com.aurora.music.playback.engine.PcmEncoding
 import com.aurora.music.playback.engine.ResamplerQuality
 import com.aurora.music.playback.engine.SamplePrecision
-import kotlin.math.roundToInt
 
 data class ChainFormat(
     val sourceRate: Int,
@@ -19,15 +18,12 @@ data class ChainFormat(
     val encoding: PcmEncoding = PcmEncoding.FLOAT_32_LE,
     val sourcePrecision: SamplePrecision = SamplePrecision.FLOAT_64,
     val policy: OutputRatePolicy = OutputRatePolicy(),
-    val speed: Double = 1.0,
 ) {
     init {
         require(sourceRate in 8_000..768_000 && outputRate in 8_000..768_000) { "Unsupported chain sample rate" }
-        require(speed in 0.25..4.0 && resampleRate in 2_000..768_000) { "Unsupported playback speed" }
     }
 
-    val resampleRate: Int get() = if (speed == 1.0) sourceRate else (sourceRate * speed).roundToInt()
-    val resampling: Boolean get() = resampleRate != outputRate
+    val resampling: Boolean get() = sourceRate != outputRate
     val holdsSource: Boolean get() = encoding.holds(sourcePrecision)
 }
 
@@ -67,7 +63,7 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
     var inputFrames = 0L; private set
     var outputFrames = 0L; private set
 
-    val latencyFrames: Int get() = format?.let { (engine.outputDelayFrames.toLong() * it.outputRate / it.resampleRate).toInt() } ?: 0
+    val latencyFrames: Int get() = format?.let { (engine.outputDelayFrames.toLong() * it.outputRate / it.sourceRate).toInt() } ?: 0
     val isEnded: Boolean get() = ending && pending == null && engine.isEnded && resampler?.isEnded != false
 
     fun configure(format: ChainFormat) {
@@ -80,9 +76,9 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
         val current = resampler
         resampler = when {
             !format.resampling -> null
-            current?.sourceRate == format.resampleRate && current.targetRate == format.outputRate &&
+            current?.sourceRate == format.sourceRate && current.targetRate == format.outputRate &&
                 current.quality == format.policy.resampler -> current
-            else -> BandlimitedResampler(format.resampleRate, format.outputRate, quality = format.policy.resampler)
+            else -> BandlimitedResampler(format.sourceRate, format.outputRate, quality = format.policy.resampler)
         }
         this.format = format
         clear()
@@ -90,8 +86,8 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
 
     fun continueWith(format: ChainFormat) {
         val current = checkNotNull(this.format) { "Configure the chain before continuing it" }
-        require(current.sourceRate == format.sourceRate && current.resampleRate == format.resampleRate &&
-            current.outputRate == format.outputRate && (resampler == null || resampler?.quality == format.policy.resampler)) {
+        require(current.sourceRate == format.sourceRate && current.outputRate == format.outputRate &&
+            (resampler == null || resampler?.quality == format.policy.resampler)) {
             "A continuation must keep the chain rates and their filter"
         }
         this.format = format

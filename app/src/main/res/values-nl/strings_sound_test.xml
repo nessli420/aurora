@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"Er speelde niets, dus is een gangbaar formaat gebruikt. Speel een nummer af en test opnieuw om het formaat daarvan te gebruiken."</string>
     <string name="sound_test_unknown" formatted="false">"Het formaat van wat nu speelt is niet bekend, dus is een gangbaar formaat gebruikt."</string>
     <string name="sound_test_bypassed" formatted="false">"De uitgang in gebruik speelt nummers zonder deze geluidsinstellingen. De test laat zien wat ze op andere uitgangen doen."</string>
-    <string name="sound_test_scope" formatted="false">"Dit gaat over Aurora\'s deel tot aan de uitgang, niet over het stuurprogramma, de DAC of je koptelefoon. ReplayGain, afspeelsnelheid en fades blijven buiten beschouwing."</string>
+    <string name="sound_test_scope" formatted="false">"Dit gaat over Aurora\'s deel tot aan de uitgang, niet over het stuurprogramma, de DAC of je koptelefoon. ReplayGain, afspeelsnelheid, toonhoogte en fades blijven buiten beschouwing."</string>
     <string name="sound_test_exact_yes" formatted="false">"Elke testsample kwam er ongewijzigd uit, bit voor bit"</string>
     <string name="sound_test_exact_no" formatted="false">"De samples veranderen onderweg"</string>
     <string name="sound_test_change_rate" formatted="false">"De samplefrequentie verandert"</string>

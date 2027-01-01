@@ -2035,6 +2035,8 @@ private fun Shell(
             keepPitch = playerState.keepPitch,
             // another device decides for itself
             onKeepPitch = if (playerState.remote) null else player::setKeepPitch,
+            pitch = playerState.pitch,
+            onPitch = player::setPitch,
             onReset = { player.resetSpeedPitch() },
             onOpenReverbSettings = {
                 showSpeedSheet = false

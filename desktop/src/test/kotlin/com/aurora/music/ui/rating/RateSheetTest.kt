@@ -72,7 +72,6 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.AnnotatedString
@@ -103,6 +102,7 @@ import com.aurora.music.desktop.ui.BackDispatcher
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
 import com.aurora.music.ui.testing.EdtScene
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.theme.AppPart
 import com.aurora.music.ui.theme.AuroraTheme
 import com.aurora.music.ui.theme.PartLook
@@ -134,7 +134,7 @@ class RateSheetTest {
     private val dispatcher = BackDispatcher()
     private val shown = object : LifecycleOwner { override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED } }
 
-    private fun sheet(ratings: SongRatings, request: RateRequest = sample.both, direction: LayoutDirection = LayoutDirection.Ltr, height: Int = 1000, block: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(900f, height.toFloat())) {
+    private fun sheet(ratings: SongRatings, request: RateRequest = sample.both, direction: LayoutDirection = LayoutDirection.Ltr, height: Int = 1000, block: SkikoComposeUiTest.() -> Unit) = runPageTest(size = Size(900f, height.toFloat())) {
         setContent {
             CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, height), LocalLayoutDirection provides direction,
                 LocalLifecycleOwner provides shown, LocalBackGestureDispatcher provides dispatcher) {
@@ -152,7 +152,7 @@ class RateSheetTest {
     }
 
     // the sheet by itself at the bottom of a phone
-    private fun phone(ratings: StillRatings, width: Int = 412, font: Float = 1f, average: Boolean = true, block: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(width.toFloat(), 915f)) {
+    private fun phone(ratings: StillRatings, width: Int = 412, font: Float = 1f, average: Boolean = true, block: SkikoComposeUiTest.() -> Unit) = runPageTest(size = Size(width.toFloat(), 915f)) {
         setContent {
             CompositionLocalProvider(LocalWindowLayout provides WindowLayout(width, 915), LocalDensity provides Density(1f, font)) {
                 AuroraTheme(UiPrefs()) {
@@ -184,7 +184,7 @@ class RateSheetTest {
         val accounts = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(4, 1, community = sample.community)), known = true)
         fun shot(prefs: UiPrefs, seeThrough: Boolean): PixelMap {
             lateinit var shot: PixelMap
-            runSkikoComposeUiTest(size = Size(900f, 1000f)) {
+            runPageTest(size = Size(900f, 1000f)) {
                 setContent {
                     CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, 1000)) {
                         AuroraTheme(prefs, translucent = seeThrough) { RateHost(accounts, {}) { val rate = LocalRate.current; LaunchedEffect(Unit) { rate?.invoke(sample.both) } } }
@@ -209,7 +209,7 @@ class RateSheetTest {
     @Test fun whatWasRatedBeforeIsThereFromTheFirstFrame() {
         val ratings = StillRatings(found = matched, states = mapOf("s1" to RatingState(4, community = sample.community), "a1" to RatingState(2)), known = true)
         val seen = mutableListOf<String>()
-        runSkikoComposeUiTest(size = Size(900f, 1000f)) {
+        runPageTest(size = Size(900f, 1000f)) {
             var open by mutableStateOf(false)
             setContent { AuroraTheme(UiPrefs()) { if (open) Column { RateSheet(ratings, sample.stars, sample.both) {} } } }
             waitForIdle()
@@ -227,7 +227,7 @@ class RateSheetTest {
         }
     }
 
-    @Test fun nothingToRateWithoutALogin() = runSkikoComposeUiTest {
+    @Test fun nothingToRateWithoutALogin() = runPageTest {
         val ratings = StillRatings(RatingAccounts())
         setContent { RateHost(ratings, {}) { Text(if (LocalRate.current == null) "hidden" else "there") } }
         onNodeWithText("hidden").assertExists()
@@ -713,7 +713,7 @@ class RateSheetTest {
     private class Touch(base: ViewConfiguration) : ViewConfiguration by base { override val touchSlop get() = 8f }
 
     @Test fun aFlickThatLeansScrolls() {
-        for (lean in listOf(40f, 80f, 120f, 200f)) for (time in listOf(80L, 150L, 300L)) runSkikoComposeUiTest(size = Size(400f, 600f)) {
+        for (lean in listOf(40f, 80f, 120f, 200f)) for (time in listOf(80L, 150L, 300L)) runPageTest(size = Size(400f, 600f)) {
             val rated = mutableListOf<Int>()
             val scroll = ScrollState(0)
             setContent {
@@ -777,7 +777,7 @@ class RateSheetTest {
     // the menu can lie where the sheet has its stars
     @Test fun aDoubleClickOnRateInTheMenuRatesNothing() {
         val ratings = StillRatings(found = matched, known = true)
-        runSkikoComposeUiTest(size = Size(900f, 1000f)) {
+        runPageTest(size = Size(900f, 1000f)) {
             setContent {
                 CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, 1000)) {
                     AuroraTheme(UiPrefs()) { RateHost(ratings, {}) { val rate = LocalRate.current; Box(Modifier.fillMaxSize().testTag("menu").clickable { rate?.invoke(sample.both) }) } }
@@ -864,7 +864,7 @@ class RateSheetTest {
     }
 
     @Test fun theKeyboardIsSeenOnThePickedHalfOfTheSwitch() {
-        for (look in PageLayout.CLASSIC..PageLayout.COVER) for (mode in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) runSkikoComposeUiTest(size = Size(500f, 900f)) {
+        for (look in PageLayout.CLASSIC..PageLayout.COVER) for (mode in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) runPageTest(size = Size(500f, 900f)) {
             val ratings = StillRatings(found = matched)
             setContent { AuroraTheme(UiPrefs(themeMode = mode, otherStyle = look)) { PartLook(AppPart.OTHER) { Surface { Column { RateSheet(ratings, sample.stars, sample.both) {} } } } } }
             settle()
@@ -1109,7 +1109,7 @@ class RateSheetTest {
     // what android does when a phone is folded or the language changes
     private fun builtAnew(ratings: StillRatings, screen: SkikoComposeUiTest.(first: Boolean) -> Unit) {
         var kept: Map<String, List<Any?>>? = null
-        for (first in listOf(true, false)) runSkikoComposeUiTest(size = Size(900f, 1000f)) {
+        for (first in listOf(true, false)) runPageTest(size = Size(900f, 1000f)) {
             val registry = SaveableStateRegistry(kept, ::fits)
             setContent {
                 CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, 1000), LocalSaveableStateRegistry provides registry) {

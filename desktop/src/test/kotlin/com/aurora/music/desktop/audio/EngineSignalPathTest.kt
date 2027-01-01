@@ -18,6 +18,7 @@ import com.aurora.music.playback.PrecisionBlockProcessor
 import com.aurora.music.playback.chain.ChainFormat
 import com.aurora.music.playback.chain.DspChain
 import com.aurora.music.playback.chain.DspChainReport
+import com.aurora.music.playback.engine.ResamplerQuality
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.UUID
@@ -80,6 +81,31 @@ class EngineSignalPathTest {
         fun note(keep: Boolean) = state(output).copy(speed = 1.5f, keepPitch = keep).signalPath(null, null, null, emptyList()).note
         assertEquals("Playback speed 1.5x keeps the pitch, short pieces of sound are repeated or left out", note(true))
         assertEquals("Playback speed 1.5x changes tempo and pitch", note(false))
+    }
+
+    @Test fun aPitchIsNamedWithWhatItTakes() {
+        val output = OutputInfo(null, "Speakers", false, 44_100, OutputEncoding.F32, true)
+        fun reasons(speed: Float, pitch: Int, keep: Boolean = true) = state(output).copy(speed = speed, pitch = pitch, keepPitch = keep).signalPath(null, null, null, emptyList()).reasons
+        assertEquals("Pitch +2 semitones at the same speed, short pieces of sound are repeated or left out, then resampled", reasons(1f, 2).first())
+        assertEquals("Pitch -1 semitone at the same speed, short pieces of sound are repeated or left out, then resampled", reasons(1f, -1).first())
+        assertEquals("Playback speed 0.75x and pitch -3 semitones, short pieces of sound are repeated or left out, then resampled", reasons(0.75f, -3).first())
+        assertTrue(reasons(1f, 2, keep = false).none { "itch" in it })
+        assertEquals("Playback speed 1.25x changes tempo and pitch", reasons(1.25f, 2, keep = false).first())
+    }
+
+    @Test fun theStageOwnsUpToItsResampling() {
+        val wide = flac.copy(sampleRate = 48_000)
+        val output = OutputInfo(null, "Speakers", false, 48_000, OutputEncoding.F32, true)
+        fun path(stage: StageFacts?, info: StreamInfo = wide, resampling: Boolean = false, speed: Float = 1.5f) =
+            state(output, ProcessingFacts(resampling = resampling, stage = stage), info).copy(speed = speed).signalPath(null, null, null, emptyList())
+        val turntable = path(StageFacts(48_000, ResamplerQuality.HIGH, 120))
+        assertEquals("At 48000 Hz for speed and pitch · Bandlimited SRC, high-quality linear-phase filter", turntable.resampling.detail)
+        assertTrue(turntable.reasons.none { "Resampled from" in it })
+        assertEquals("Following source rate", path(StageFacts(48_000, null, 0)).resampling.detail)
+        val speech = path(StageFacts(44_100, ResamplerQuality.HIGH, 120), flac.copy(sampleRate = 22_050), resampling = true)
+        assertEquals("22050 → 44100 Hz for speed and pitch · Bandlimited SRC, high-quality linear-phase filter. 44100 → 48000 Hz · Bandlimited SRC", speech.resampling.detail)
+        assertTrue("Resampled from 44100 Hz to 48000 Hz" in speech.reasons)
+        assertEquals("24000 Hz samples play at 48000 Hz for the speed", path(StageFacts(48_000, null, 0), flac.copy(sampleRate = 24_000), speed = 2f).resampling.detail)
     }
 
     @Test fun anOutputThreadWithoutPriorityIsNamed() {

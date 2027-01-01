@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"Nic nie grało, więc użyto typowego formatu. Włącz utwór i powtórz test, aby użyć jego formatu."</string>
     <string name="sound_test_unknown" formatted="false">"Format tego, co teraz gra, nie jest znany, więc użyto typowego formatu."</string>
     <string name="sound_test_bypassed" formatted="false">"Używane wyjście odtwarza utwory bez tych ustawień dźwięku. Test pokazuje, co robią one na innych wyjściach."</string>
-    <string name="sound_test_scope" formatted="false">"Dotyczy to części Aurory aż do wyjścia, a nie sterownika, przetwornika DAC ani słuchawek. ReplayGain, prędkość i przejścia są pominięte."</string>
+    <string name="sound_test_scope" formatted="false">"Dotyczy to części Aurory aż do wyjścia, a nie sterownika, przetwornika DAC ani słuchawek. ReplayGain, prędkość, wysokość tonu i przejścia są pominięte."</string>
     <string name="sound_test_exact_yes" formatted="false">"Każda próbka testowa wyszła bez zmian, bit w bit"</string>
     <string name="sound_test_exact_no" formatted="false">"Próbki zmieniają się po drodze"</string>
     <string name="sound_test_change_rate" formatted="false">"Częstotliwość próbkowania się zmienia"</string>

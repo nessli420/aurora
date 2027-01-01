@@ -5,6 +5,8 @@ import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.model.Song
 import com.aurora.music.playback.ConvolutionPreparationState
 import com.aurora.music.playback.engine.OutputRatePolicy
+import com.aurora.music.playback.engine.Pace
+import com.aurora.music.playback.engine.ResamplerQuality
 import com.aurora.music.playback.loudness.GainPolicy
 
 enum class RepeatMode { OFF, ALL, ONE }
@@ -35,11 +37,15 @@ data class OutputInfo(
     val dop: Boolean = false,
 )
 
+/** The part that changes speed and pitch: the rate it gives out, and the filter it resamples with, null where it does not. */
+data class StageFacts(val rate: Int, val quality: ResamplerQuality?, val lookaheadFrames: Int)
+
 data class ProcessingFacts(
     val dspActive: Boolean = false,
     val dspDescription: String = "",
     val preparation: ConvolutionPreparationState = ConvolutionPreparationState.IDLE,
     val resampling: Boolean = false,
+    val stage: StageFacts? = null,
     val gainApplied: Boolean = false,
     val level: GainPolicy.Level? = null,
     val quantized: Boolean = false,
@@ -62,6 +68,8 @@ data class EngineState(
     val shuffleRestoreIds: List<String>? = null,
     val repeat: RepeatMode = RepeatMode.OFF,
     val speed: Float = 1f,
+    // in semitones, and without effect while the pitch follows the speed
+    val pitch: Int = 0,
     val keepPitch: Boolean = false,
     val volume: Float = 1f,
     val crossfading: Boolean = false,
@@ -75,6 +83,8 @@ data class EngineState(
 ) {
     val current: QueueEntry? get() = entries.getOrNull(index)
     val isPlaying: Boolean get() = playWhenReady && phase == EnginePhase.READY
+    /** What speed and pitch come to, [Pace.NONE] when the song plays as it is. */
+    val pace: Pace get() = Pace.of(speed.toDouble(), pitch, keepPitch)
     val effectivelyPlaying: Boolean get() = isPlaying || playWhenReady && phase == EnginePhase.BUFFERING
 }
 

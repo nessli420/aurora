@@ -2,5 +2,5 @@
 <resources>
     <string name="dop_title" formatted="false">"DSD’yi DAC’a gönder (DoP)"</string>
     <string name="dop_detail" formatted="false">"DSD dosyalarını DoP destekleyen bir DAC’ta değiştirmeden çalar. Diğer DAC’lar gürültü çıkarır, bu yüzden denemeden önce amplifikatörün sesini kısın."</string>
-    <string name="dop_note" formatted="false">"Ekolayzer, efektler, ReplayGain ve çapraz geçiş bu şarkılara uygulanmaz. Aurora’nın ses düzeyi %100 olmalı ya da DAC’ın kendi ses düzeyini ayarlamalı, hız da normal olmalıdır. Aksi halde ve DSD256’nın üzerinde Aurora bunları PCM’e dönüştürür."</string>
+    <string name="dop_note" formatted="false">"Ekolayzer, efektler, ReplayGain ve çapraz geçiş bu şarkılara uygulanmaz. Aurora’nın ses düzeyi %100 olmalı ya da DAC’ın kendi ses düzeyini ayarlamalı, hız ve perde de normal olmalıdır. Aksi halde ve DSD256’nın üzerinde Aurora bunları PCM’e dönüştürür."</string>
 </resources>

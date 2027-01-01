@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"Rien n\'était en lecture, un format courant a donc été utilisé. Lancez un titre et refaites le test pour utiliser son format."</string>
     <string name="sound_test_unknown" formatted="false">"Le format de ce qui est en lecture n\'est pas connu, un format courant a donc été utilisé."</string>
     <string name="sound_test_bypassed" formatted="false">"La sortie utilisée lit les titres sans ces réglages sonores. Le test montre ce qu\'ils font sur les autres sorties."</string>
-    <string name="sound_test_scope" formatted="false">"Cela couvre la part d\'Aurora jusqu\'à la sortie, pas le pilote, le DAC ni votre casque. ReplayGain, la vitesse de lecture et les fondus ne sont pas pris en compte."</string>
+    <string name="sound_test_scope" formatted="false">"Cela couvre la part d\'Aurora jusqu\'à la sortie, pas le pilote, le DAC ni votre casque. ReplayGain, la vitesse de lecture, la hauteur et les fondus ne sont pas pris en compte."</string>
     <string name="sound_test_exact_yes" formatted="false">"Chaque échantillon de test est ressorti inchangé, bit pour bit"</string>
     <string name="sound_test_exact_no" formatted="false">"Les échantillons sont modifiés en chemin"</string>
     <string name="sound_test_change_rate" formatted="false">"La fréquence d\'échantillonnage change"</string>

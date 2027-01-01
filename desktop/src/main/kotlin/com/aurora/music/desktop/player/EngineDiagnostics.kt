@@ -56,6 +56,7 @@ private fun changes(old: EngineState?, now: EngineState): List<String> = buildLi
     if (old?.shuffle != now.shuffle) add("shuffle ${if (now.shuffle) "on" else "off"}")
     if (old?.repeat != now.repeat) add("repeat ${now.repeat.name.lowercase()}")
     if (old?.speed != now.speed) add("speed ${now.speed}")
+    if (old?.pitch != now.pitch || old?.keepPitch != now.keepPitch) add(if (now.keepPitch) "pitch ${now.pitch} semitones" else "pitch follows the speed")
     if (old != null && old.crossfading != now.crossfading) add(if (now.crossfading) "crossfade begins" else "crossfade ends")
 }
 

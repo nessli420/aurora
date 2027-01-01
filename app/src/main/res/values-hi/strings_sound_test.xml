@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"कुछ नहीं चल रहा था, इसलिए एक आम फ़ॉर्मैट लिया गया। कोई गाना चलाएँ और उसका फ़ॉर्मैट लेने के लिए फिर से जाँचें।"</string>
     <string name="sound_test_unknown" formatted="false">"जो अभी चल रहा है उसका फ़ॉर्मैट पता नहीं है, इसलिए एक आम फ़ॉर्मैट लिया गया।"</string>
     <string name="sound_test_bypassed" formatted="false">"उपयोग में आ रहा आउटपुट गाने इन साउंड सेटिंग्स के बिना चलाता है। जाँच दिखाती है कि दूसरे आउटपुट पर ये क्या करती हैं।"</string>
-    <string name="sound_test_scope" formatted="false">"इसमें आउटपुट तक Aurora का हिस्सा शामिल है, ड्राइवर, DAC या आपका हेडफ़ोन नहीं। ReplayGain, गति और फ़ेड शामिल नहीं हैं।"</string>
+    <string name="sound_test_scope" formatted="false">"इसमें आउटपुट तक Aurora का हिस्सा शामिल है, ड्राइवर, DAC या आपका हेडफ़ोन नहीं। ReplayGain, गति, पिच और फ़ेड शामिल नहीं हैं।"</string>
     <string name="sound_test_exact_yes" formatted="false">"हर टेस्ट सैंपल बिना बदले निकला, बिट दर बिट"</string>
     <string name="sound_test_exact_no" formatted="false">"सैंपल रास्ते में बदलते हैं"</string>
     <string name="sound_test_change_rate" formatted="false">"सैंपल रेट बदलता है"</string>

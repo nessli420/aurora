@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"当时没有播放内容，因此使用了常见格式。播放一首歌再测试，即可使用它的格式。"</string>
     <string name="sound_test_unknown" formatted="false">"当前播放内容的格式未知，因此使用了常见格式。"</string>
     <string name="sound_test_bypassed" formatted="false">"当前输出播放歌曲时不经过这些声音设置。测试显示它们在其他输出上的作用。"</string>
-    <string name="sound_test_scope" formatted="false">"这里只涵盖到输出为止的 Aurora 部分，不包括驱动、DAC 或耳机。ReplayGain、播放速度和淡入淡出不计入。"</string>
+    <string name="sound_test_scope" formatted="false">"这里只涵盖到输出为止的 Aurora 部分，不包括驱动、DAC 或耳机。ReplayGain、播放速度、音高和淡入淡出不计入。"</string>
     <string name="sound_test_exact_yes" formatted="false">"每个测试采样都原样输出，逐位一致"</string>
     <string name="sound_test_exact_no" formatted="false">"采样在途中被改变"</string>
     <string name="sound_test_change_rate" formatted="false">"采样率改变"</string>

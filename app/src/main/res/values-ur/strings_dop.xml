@@ -2,5 +2,5 @@
 <resources>
     <string name="dop_title" formatted="false">"\u2067DSD کو DAC پر بھیجیں (DoP)\u2069"</string>
     <string name="dop_detail" formatted="false">"\u2067DoP والے DAC پر DSD فائلیں بغیر تبدیلی کے چلاتا ہے۔ دوسرے DAC شور کرتے ہیں، اس لیے آزمانے سے پہلے ایمپلیفائر کی آواز کم کریں۔\u2069"</string>
-    <string name="dop_note" formatted="false">"\u2067ان گانوں پر ایکولائزر، ایفیکٹس، ReplayGain اور کراس فیڈ لاگو نہیں ہوتے۔ Aurora کا والیوم 100% پر ہونا چاہیے یا DAC کا اپنا والیوم سیٹ کرنا چاہیے، اور رفتار معمول کی ہونی چاہیے۔ ورنہ، اور DSD256 سے اوپر، Aurora انہیں PCM میں بدلتا ہے۔\u2069"</string>
+    <string name="dop_note" formatted="false">"\u2067ان گانوں پر ایکولائزر، ایفیکٹس، ReplayGain اور کراس فیڈ لاگو نہیں ہوتے۔ Aurora کا والیوم 100% پر ہونا چاہیے یا DAC کا اپنا والیوم سیٹ کرنا چاہیے، اور رفتار اور پچ معمول کی ہونی چاہیے۔ ورنہ، اور DSD256 سے اوپر، Aurora انہیں PCM میں بدلتا ہے۔\u2069"</string>
 </resources>

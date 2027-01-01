@@ -11,6 +11,9 @@ import com.aurora.music.playback.engine.RackNodeMeter
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** How many semitones a song goes up or down at most. */
+const val MAX_PITCH = 6
+
 /** Something that plays with the listener's equaliser, effects and room. */
 interface SoundTarget {
     fun applyDsp(settings: DspChainSettings)
@@ -54,7 +57,8 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     fun setRepeat(mode: RepeatMode)
     // [originalOrder] is what turning shuffle off goes back to, right away when it is off
     fun setShuffle(target: ShuffleTarget, originalOrder: List<String>? = null)
-    fun setSpeed(speed: Float)
+    /** [pitch] in semitones from -[MAX_PITCH] to [MAX_PITCH], which only counts while the pitch is kept. */
+    fun setSpeed(speed: Float, pitch: Int = 0)
     /** Off, the pitch follows the speed. */
     fun setKeepPitch(keep: Boolean) {}
     fun setVolume(volume: Float, unmute: Boolean = false)

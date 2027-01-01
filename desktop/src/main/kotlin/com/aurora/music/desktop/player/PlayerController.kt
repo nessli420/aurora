@@ -46,6 +46,8 @@ data class PlayerUiState(
     val expanded: Boolean = false,
     val speed: Float = 1.0f,
     val keepPitch: Boolean = true,
+    // in semitones, and only heard while the pitch doesn't follow the speed
+    val pitch: Int = 0,
     val likedIds: Set<String> = emptySet(),
     val currentIndex: Int = 0,
     val sleepTimerMinutes: Int = 0,
@@ -77,6 +79,7 @@ data class PlayerUiState(
         com.aurora.music.data.LongForm.skips(current.id, maxOf(current.durationSec, durationSec), current.genre)
     // left on from music it would start a chapter over each time it ends, so its button stays beside the skips until it is off
     val repeatLeftOn: Boolean get() = skipButtons && repeat != RepeatMode.OFF
+    val heardPitch: Int get() = if (keepPitch) pitch else 0
     val progress: Float get() = if (durationSec == 0) 0f else (positionSec / durationSec).coerceIn(0f, 1f)
     val isCurrentLiked: Boolean get() = likedIds.contains(current.id)
     val hasTrack: Boolean get() = current.id.isNotEmpty()
@@ -190,6 +193,7 @@ interface PlayerController {
     fun setSpeed(value: Float)
     // off, the pitch follows the speed like on a turntable
     fun setKeepPitch(keep: Boolean) {}
+    fun setPitch(semitones: Int) {}
     fun resetSpeedPitch()
     fun setSleepTimer(minutes: Int)
     fun setSleepEndOfTrack()

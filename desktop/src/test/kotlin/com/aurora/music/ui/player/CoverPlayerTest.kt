@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.PlayerStyle
@@ -27,6 +26,7 @@ import com.aurora.music.ui.screens.player.PlayerPane
 import com.aurora.music.ui.screens.player.PlayerScreen
 import com.aurora.music.ui.screens.player.coverShade
 import com.aurora.music.ui.shell.ShellPlayer
+import com.aurora.music.ui.testing.runPageTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,7 +37,7 @@ class CoverPlayerTest {
     private val state = PlayerFixtures.playing.copy(isPlaying = false)
 
     private fun cover(width: Float, height: Float, test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
-        runSkikoComposeUiTest(size = Size(width, height)) {
+        runPageTest(size = Size(width, height)) {
             setContent {
                 environment.Content(UiPrefs(playerStyle = PlayerStyle.COVER)) {
                     CompositionLocalProvider(LocalPlayer provides ShellPlayer(state)) {

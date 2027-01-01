@@ -647,6 +647,8 @@ fun PlayerScreen(
                 if (state.repeatLeftOn) repeat()
             }
         }
+        val speedLabel = speedLabel(state)
+        val speedActive = kotlin.math.abs(state.speed - 1f) > 0.001f || state.heardPitch != 0
         val utilities: @Composable (Dp) -> Unit = { volumeWidth ->
             val accent = MaterialTheme.colorScheme.primary
             Row(
@@ -657,8 +659,8 @@ fun PlayerScreen(
                 Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (ui.playerShowUtilities) {
                         BottomUtil(
-                            Icons.Filled.Speed, appString(R.string.text_speed_x_72da98, speedText(state.speed)), onOpenSpeedPitch,
-                            active = kotlin.math.abs(state.speed - 1f) > 0.001f, modifier = Modifier.weight(1f, fill = false),
+                            Icons.Filled.Speed, speedLabel, onOpenSpeedPitch,
+                            active = speedActive, modifier = Modifier.weight(1f, fill = false), shown = shortPace(state) ?: speedLabel,
                         )
                         BottomUtil(Icons.Filled.Bedtime, appString(R.string.text_sleep_timer_e90613), onOpenSleep,
                             active = state.sleepTimerMinutes > 0 || state.sleepEndOfTrack, modifier = Modifier.weight(1f, fill = false))
@@ -670,7 +672,7 @@ fun PlayerScreen(
         // the same two as bare icons
         val tools: @Composable () -> Unit = {
             if (ui.playerShowUtilities) {
-                HeaderButton(Icons.Filled.Speed, appString(R.string.text_speed_x_72da98, speedText(state.speed)), active = kotlin.math.abs(state.speed - 1f) > 0.001f, onClick = onOpenSpeedPitch)
+                HeaderButton(Icons.Filled.Speed, speedLabel, active = speedActive, onClick = onOpenSpeedPitch)
                 HeaderButton(Icons.Filled.Bedtime, appString(R.string.text_sleep_timer_e90613), active = state.sleepTimerMinutes > 0 || state.sleepEndOfTrack, onClick = onOpenSleep)
             }
         }
@@ -1148,8 +1150,20 @@ internal fun DrawScope.drawFrame(player: com.aurora.music.desktop.video.VideoPla
     )
 }
 
+// a speed of one says nothing beside a pitch
+private fun speedLabel(state: PlayerUiState): String {
+    val pitch = state.heardPitch.takeIf { it != 0 }?.let { appString(R.string.pitch_value, "%+d".format(it)) }
+    val speed = appString(R.string.text_speed_x_72da98, speedText(state.speed)).takeIf { pitch == null || state.speed != 1f }
+    return listOfNotNull(speed, pitch).joinToString(" · ")
+}
+
+// the same in the little room under the controls
+private fun shortPace(state: PlayerUiState): String? = state.heardPitch.takeIf { it != 0 }?.let {
+    "\u2066" + (if (state.speed == 1f) "" else "${speedText(state.speed)}x · ") + "%+d st".format(it) + "\u2069"
+}
+
 @Composable
-private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, active: Boolean = false, modifier: Modifier = Modifier) {
+private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, active: Boolean = false, modifier: Modifier = Modifier, shown: String = label) {
     Row(
         modifier.then(
             if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) Modifier.paperClip(RoundedCornerShape(50))
@@ -1160,7 +1174,7 @@ private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         val tint by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "utilTint")
         Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = tint,
+        Text(shown, if (shown == label) Modifier else Modifier.semantics { contentDescription = label }, style = MaterialTheme.typography.labelMedium, color = tint,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

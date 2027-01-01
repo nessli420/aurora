@@ -58,7 +58,7 @@ class MixControls(private val mix: MixController, private val scope: CoroutineSc
         val seconds = project?.durationSec?.toInt() ?: 0
         val song = Song("aurora-mix:${now.projectId}", project?.name.orEmpty(), appString(R.string.text_mix_studio_668363), "",
             project?.clips?.firstOrNull()?.song?.artworkUrl.orEmpty(), seconds)
-        return player.copy(current = song, radioNowPlaying = null, isPlaying = now.playing, positionSec = now.positionSec, speed = 1f,
+        return player.copy(current = song, radioNowPlaying = null, isPlaying = now.playing, positionSec = now.positionSec, speed = 1f, pitch = 0,
             isMix = true, isLive = false, timelineDurationSec = seconds)
     }
 

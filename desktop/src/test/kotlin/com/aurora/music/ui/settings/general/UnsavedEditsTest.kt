@@ -6,17 +6,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.InternalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runInternalSkikoComposeUiTest
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.aurora.music.R
@@ -39,9 +37,9 @@ import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.settings.ArtistSeparatorsScreen
 import com.aurora.music.ui.screens.settings.ListeningLevelsScreen
 import com.aurora.music.ui.screens.settings.TuningProjectsScreen
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,14 +49,13 @@ import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
 
-@OptIn(ExperimentalTestApi::class, InternalTestApi::class, InternalComposeUiApi::class)
+@OptIn(ExperimentalTestApi::class)
 class UnsavedEditsTest {
     private val padding = PaddingValues()
     private var shown by mutableStateOf(true)
 
-    // the default dispatcher lets loaded data change the page from other threads while it is being drawn, the app never does
     private fun AccountEnvironment.show(page: @Composable () -> Unit, test: ComposeUiTest.() -> Unit) =
-        runInternalSkikoComposeUiTest(width = 840, height = 2400, coroutineDispatcher = StandardTestDispatcher()) {
+        runPageTest(size = Size(840f, 2400f)) {
             setContent { Content { page() } }
             test()
         }

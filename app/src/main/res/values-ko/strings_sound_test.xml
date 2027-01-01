@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"재생 중인 음악이 없어 일반적인 형식을 사용했습니다. 노래를 재생하고 다시 테스트하면 그 형식을 사용합니다."</string>
     <string name="sound_test_unknown" formatted="false">"지금 재생 중인 소리의 형식을 알 수 없어 일반적인 형식을 사용했습니다."</string>
     <string name="sound_test_bypassed" formatted="false">"사용 중인 출력은 이 사운드 설정 없이 노래를 재생합니다. 테스트는 다른 출력에서의 동작을 보여 줍니다."</string>
-    <string name="sound_test_scope" formatted="false">"출력까지 Aurora가 처리하는 부분만 다루며 드라이버, DAC, 헤드폰은 포함하지 않습니다. ReplayGain, 재생 속도, 페이드도 제외됩니다."</string>
+    <string name="sound_test_scope" formatted="false">"출력까지 Aurora가 처리하는 부분만 다루며 드라이버, DAC, 헤드폰은 포함하지 않습니다. ReplayGain, 재생 속도, 피치, 페이드도 제외됩니다."</string>
     <string name="sound_test_exact_yes" formatted="false">"모든 테스트 샘플이 비트 단위로 그대로 나왔습니다"</string>
     <string name="sound_test_exact_no" formatted="false">"샘플이 중간에 바뀝니다"</string>
     <string name="sound_test_change_rate" formatted="false">"샘플 레이트가 바뀝니다"</string>

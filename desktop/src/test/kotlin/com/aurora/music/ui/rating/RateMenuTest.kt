@@ -42,7 +42,6 @@ import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.rightClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -100,6 +99,7 @@ import com.aurora.music.ui.screens.library.LibraryScreen
 import com.aurora.music.ui.screens.library.albumRow
 import com.aurora.music.ui.screens.player.PlayerScreen
 import com.aurora.music.ui.shell.ShellPlayer
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.ui.theme.AppPart
 import com.aurora.music.ui.theme.PartLook
 import com.aurora.music.viewmodel.DetailUiState
@@ -166,7 +166,7 @@ class RateMenuTest {
 
     private fun screen(ratings: SongRatings, connected: Boolean = true, prefs: UiPrefs = UiPrefs(), width: Float = 1180f, height: Float = 900f, repository: MusicRepository? = null, content: @Composable () -> Unit, test: ComposeUiTest.() -> Unit) =
         AccountEnvironment().use { environment ->
-            runSkikoComposeUiTest(size = Size(width, height)) {
+            runPageTest(size = Size(width, height)) {
                 setContent {
                     environment.Content(prefs) {
                         CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides if (connected) ({ opened += it }) else null) { WithMenus(repository = repository) { content() } }

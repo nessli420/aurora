@@ -2,5 +2,5 @@
 <resources>
     <string name="dop_title" formatted="false">"DSD naar de DAC sturen (DoP)"</string>
     <string name="dop_detail" formatted="false">"Speelt DSD-bestanden ongewijzigd af op een DAC die DoP ondersteunt. Andere DAC’s geven ruis, dus zet je versterker zachter voordat je het probeert."</string>
-    <string name="dop_note" formatted="false">"De equalizer, effecten, ReplayGain en crossfade gelden niet voor deze nummers. Het volume van Aurora moet op 100% staan of dat van de DAC regelen, en de snelheid moet normaal zijn. Anders, en boven DSD256, zet Aurora ze om naar PCM."</string>
+    <string name="dop_note" formatted="false">"De equalizer, effecten, ReplayGain en crossfade gelden niet voor deze nummers. Het volume van Aurora moet op 100% staan of dat van de DAC regelen, en snelheid en toonhoogte moeten normaal zijn. Anders, en boven DSD256, zet Aurora ze om naar PCM."</string>
 </resources>

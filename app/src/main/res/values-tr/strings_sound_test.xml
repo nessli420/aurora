@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"Hiçbir şey çalmıyordu, bu yüzden yaygın bir biçim kullanıldı. Bir şarkı çal ve onun biçimini kullanmak için yeniden test et."</string>
     <string name="sound_test_unknown" formatted="false">"Şu anda çalanın biçimi bilinmiyor, bu yüzden yaygın bir biçim kullanıldı."</string>
     <string name="sound_test_bypassed" formatted="false">"Kullanılan çıkış şarkıları bu ses ayarları olmadan çalar. Test, diğer çıkışlarda ne yaptıklarını gösterir."</string>
-    <string name="sound_test_scope" formatted="false">"Bu, Aurora\'nın çıkışa kadar olan kısmını kapsar; sürücüyü, DAC\'ı veya kulaklığını kapsamaz. ReplayGain, çalma hızı ve geçişler dahil değildir."</string>
+    <string name="sound_test_scope" formatted="false">"Bu, Aurora\'nın çıkışa kadar olan kısmını kapsar; sürücüyü, DAC\'ı veya kulaklığını kapsamaz. ReplayGain, çalma hızı, perde ve geçişler dahil değildir."</string>
     <string name="sound_test_exact_yes" formatted="false">"Her test örneği bit bit aynı çıktı"</string>
     <string name="sound_test_exact_no" formatted="false">"Örnekler yolda değişiyor"</string>
     <string name="sound_test_change_rate" formatted="false">"Örnekleme hızı değişiyor"</string>

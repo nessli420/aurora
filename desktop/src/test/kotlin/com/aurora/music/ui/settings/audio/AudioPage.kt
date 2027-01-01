@@ -13,17 +13,17 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalTestApi::class)
 internal fun audioPage(seed: suspend SettingsStore.() -> Unit = {}, page: @Composable () -> Unit, test: AudioPage.(SettingsStore) -> Unit) {
     AccountEnvironment({ settingsStore.seed() }).use { environment ->
-        runSkikoComposeUiTest(size = Size(412f, 900f)) {
+        runPageTest(size = Size(412f, 900f)) {
             setContent { environment.Content { page() } }
             AudioPage(this).test(environment.container.settingsStore)
         }

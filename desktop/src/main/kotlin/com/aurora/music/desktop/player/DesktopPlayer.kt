@@ -33,6 +33,7 @@ import com.aurora.music.data.toSavedTrack
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.EngineEvent
 import com.aurora.music.desktop.audio.EngineState
+import com.aurora.music.desktop.audio.MAX_PITCH
 import com.aurora.music.desktop.audio.PlaybackEngine
 import com.aurora.music.desktop.audio.QueueEntry
 import com.aurora.music.desktop.audio.ShuffleTarget
@@ -49,6 +50,7 @@ import com.aurora.music.diagnostics.Diagnostics
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.playback.VisualizerController
+import com.aurora.music.playback.engine.Pace
 import com.aurora.music.playback.loudness.LoudnessWatch
 import com.aurora.music.viewmodel.SongQueue
 import com.aurora.music.viewmodel.Starts
@@ -611,7 +613,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             levels.observe(com.aurora.music.data.listening.ListeningObservation(
                 route = deps.settingsStore.processingRoutes.current, playing = state.isPlaying, postDsp = after, downstreamGain = 1.0,
                 volumeIndex = 0, volumeMuted = state.volume <= 0f,
-                pathSupported = output?.exclusive == true && after != null && state.speed == 1f,
+                pathSupported = output?.exclusive == true && after != null && state.pace == Pace.NONE,
                 allowHistory = !privateSession, volumeMaximum = 1))
             engine.calibrate(if (output?.exclusive == true) levels.fullScaleDb() else null)
             delay(500)
@@ -990,7 +992,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         queueGeneration++
         retiredEntries = engine.state.value.entries
         engine.setQueue(songs, index, positionMs, play)
-        engine.setSpeed(_state.value.speed)
+        _state.value.let { engine.setSpeed(it.speed, it.pitch) }
     }
 
     // a new queue keeps shuffle with autoplay on and gets picks of its own
@@ -1616,7 +1618,15 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         Diagnostics.action { "speed $value" }
         val snapped = (Math.round(value / 0.05f) * 0.05f).coerceIn(0.5f, 2.0f)
         _state.update { it.copy(speed = snapped) }
-        engine.setSpeed(snapped)
+        engine.setSpeed(snapped, _state.value.pitch)
+    }
+
+    override fun setPitch(semitones: Int) {
+        val pitch = semitones.coerceIn(-MAX_PITCH, MAX_PITCH)
+        if (pitch == _state.value.pitch) return
+        Diagnostics.action { "pitch $pitch" }
+        _state.update { it.copy(pitch = pitch) }
+        engine.setSpeed(_state.value.speed, pitch)
     }
 
     override fun setKeepPitch(keep: Boolean) {
@@ -1625,8 +1635,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun resetSpeedPitch() {
-        _state.update { it.copy(speed = 1.0f) }
-        engine.setSpeed(1.0f)
+        _state.update { it.copy(speed = 1.0f, pitch = 0) }
+        engine.setSpeed(1.0f, 0)
     }
 
     override fun close() {

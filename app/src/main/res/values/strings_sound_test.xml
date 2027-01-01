@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"Nothing was playing, so a common format was used. Play a song and test again to use its format."</string>
     <string name="sound_test_unknown" formatted="false">"The format of what plays now is not known, so a common format was used."</string>
     <string name="sound_test_bypassed" formatted="false">"The output in use plays songs without these sound settings. The test shows what they do on other outputs."</string>
-    <string name="sound_test_scope" formatted="false">"This covers Aurora\'s part up to the output, not the driver, the DAC or your headphones. ReplayGain, playback speed and fades are left out."</string>
+    <string name="sound_test_scope" formatted="false">"This covers Aurora\'s part up to the output, not the driver, the DAC or your headphones. ReplayGain, playback speed, pitch and fades are left out."</string>
     <string name="sound_test_exact_yes" formatted="false">"Every test sample came out unchanged, bit for bit"</string>
     <string name="sound_test_exact_no" formatted="false">"The samples are changed on the way"</string>
     <string name="sound_test_change_rate" formatted="false">"The sample rate changes"</string>

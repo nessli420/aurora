@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.FilterType
 import com.aurora.music.data.ParamBand
@@ -21,6 +20,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.settings.RackBandDialog
 import com.aurora.music.ui.screens.settings.RackRoutingDialog
+import com.aurora.music.ui.testing.runPageTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -30,7 +30,7 @@ class RackDialogsTest {
 
     private fun dialog(content: @Composable () -> Unit, test: ComposeUiTest.() -> Unit) {
         AccountEnvironment().use { environment ->
-            runSkikoComposeUiTest(size = Size(840f, 1400f)) {
+            runPageTest(size = Size(840f, 1400f)) {
                 setContent { environment.Content { content() } }
                 test()
             }

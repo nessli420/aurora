@@ -2,5 +2,5 @@
 <resources>
     <string name="dop_title" formatted="false">"Send DSD to the DAC (DoP)"</string>
     <string name="dop_detail" formatted="false">"Plays DSD files unchanged on a DAC that supports DoP. Other DACs play noise, so turn your amplifier down before you try it."</string>
-    <string name="dop_note" formatted="false">"The equalizer, effects, ReplayGain and crossfade don\'t apply to these songs. Aurora\'s volume has to be at 100% or set the DAC\'s own volume, and the speed has to be normal. Otherwise, and above DSD256, Aurora converts them to PCM."</string>
+    <string name="dop_note" formatted="false">"The equalizer, effects, ReplayGain and crossfade don\'t apply to these songs. Aurora\'s volume has to be at 100% or set the DAC\'s own volume, and speed and pitch have to be normal. Otherwise, and above DSD256, Aurora converts them to PCM."</string>
 </resources>

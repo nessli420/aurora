@@ -12,7 +12,7 @@
     <string name="sound_test_assumed" formatted="false">"\u2067کچھ نہیں چل رہا تھا، اس لیے ایک عام فارمیٹ لیا گیا۔ کوئی گانا چلائیں اور اس کا فارمیٹ لینے کے لیے دوبارہ جانچیں۔\u2069"</string>
     <string name="sound_test_unknown" formatted="false">"\u2067ابھی جو چل رہا ہے اس کا فارمیٹ معلوم نہیں، اس لیے ایک عام فارمیٹ لیا گیا۔\u2069"</string>
     <string name="sound_test_bypassed" formatted="false">"\u2067استعمال میں موجود آؤٹ پٹ گانے ان ترتیبات کے بغیر چلاتا ہے۔ جانچ دکھاتی ہے کہ دوسرے آؤٹ پٹ پر یہ کیا کرتی ہیں۔\u2069"</string>
-    <string name="sound_test_scope" formatted="false">"\u2067اس میں آؤٹ پٹ تک Aurora کا حصہ شامل ہے، ڈرائیور، DAC یا آپ کے ہیڈفون نہیں۔ ReplayGain، رفتار اور فیڈ شامل نہیں۔\u2069"</string>
+    <string name="sound_test_scope" formatted="false">"\u2067اس میں آؤٹ پٹ تک Aurora کا حصہ شامل ہے، ڈرائیور، DAC یا آپ کے ہیڈفون نہیں۔ ReplayGain، رفتار، پچ اور فیڈ شامل نہیں۔\u2069"</string>
     <string name="sound_test_exact_yes" formatted="false">"\u2067ہر آزمائشی سیمپل بغیر تبدیلی کے نکلا، بٹ بہ بٹ\u2069"</string>
     <string name="sound_test_exact_no" formatted="false">"\u2067سیمپلز راستے میں بدلتے ہیں\u2069"</string>
     <string name="sound_test_change_rate" formatted="false">"\u2067سیمپل ریٹ بدلتا ہے\u2069"</string>

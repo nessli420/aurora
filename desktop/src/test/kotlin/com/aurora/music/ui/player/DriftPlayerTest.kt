@@ -13,7 +13,6 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.data.PlayerStyle
 import com.aurora.music.data.Session
 import com.aurora.music.data.UiPrefs
@@ -23,6 +22,7 @@ import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.player.PlayerScreen
 import com.aurora.music.ui.shell.ShellPlayer
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.flow.first
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -45,7 +45,7 @@ class DriftPlayerTest {
         seed()
     }.use { environment ->
         val player = object : PlayerController by ShellPlayer(state) { override fun jumpTo(index: Int) { calls += "play $index" } }
-        runSkikoComposeUiTest(size = Size(1440f, 900f)) {
+        runPageTest(size = Size(1440f, 900f)) {
             setContent {
                 environment.Content(UiPrefs(playerStyle = PlayerStyle.DRIFT)) {
                     CompositionLocalProvider(LocalPlayer provides player) {

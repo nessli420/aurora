@@ -16,11 +16,11 @@ import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.settings.ComparisonScreen
 import com.aurora.music.ui.settings.general.FakePlayer
+import com.aurora.music.ui.testing.runPageTest
 import com.aurora.music.viewmodel.ComparisonViewModel
 import org.junit.Test
 
@@ -38,7 +38,7 @@ class ComparisonScreenTest {
 
     @Test fun theChosenPresetsSurviveAVisitToAnotherPage() {
         AccountEnvironment(seed = { for (name in listOf("Flat", "Warm", "Bright")) settingsStore.saveProcessingPreset(name).getOrThrow() }).use { environment ->
-            runSkikoComposeUiTest(size = Size(840f, 900f)) {
+            runPageTest(size = Size(840f, 900f)) {
                 val player = FakePlayer()
                 var open by mutableStateOf(true)
                 setContent {

@@ -4,7 +4,7 @@ import kotlin.math.*
 
 class BandlimitedResampler(val sourceRate: Int, val targetRate: Int, private val channels: Int = 2,
     val quality: ResamplerQuality = ResamplerQuality.HIGH) {
-    // the source rate is already scaled by the playback speed here, so it can lie below any file's
+    // for a pitch only the ratio of the two counts, so the source rate can lie below any file's
     init { require(sourceRate in 2_000..768_000 && targetRate in 8_000..768_000 && channels in 1..4) }
     private val stages = ResamplerKernel.chain(sourceRate, targetRate, quality).map { Stage(it, channels) }
     private val first = stages.first()

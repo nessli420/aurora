@@ -13,7 +13,8 @@ import kotlin.math.sqrt
 
 class TimeStretcherTest {
     private val rate = 48_000
-    private val tempos = listOf(0.5, 0.75, 1.25, 1.5, 2.0)
+    // half the speed with the highest pitch to twice the speed with the lowest
+    private val tempos = listOf(0.3536, 0.5, 0.75, 1.25, 1.5, 2.0, 2.38, 2.83)
 
     private fun stretch(input: DoubleArray, tempo: Double, rate: Int = this.rate, chunk: Int = 1_024): DoubleArray {
         val stretcher = TimeStretcher(rate).also { it.tempo = tempo }
@@ -35,7 +36,7 @@ class TimeStretcherTest {
     }
 
     @Test fun theLengthFollowsTheTempoToTheFrame() {
-        for (tempo in tempos) for (frames in listOf(1, 1_000, 30_000)) {
+        for (tempo in tempos) for (frames in listOf(1, 1_000, 30_000, 100_000)) {
             val out = stretch(DoubleArray(frames * 2) { 0.1 }, tempo)
             assertEquals("$frames at $tempo", frames / tempo, out.size / 2.0, 0.51)
         }
@@ -66,7 +67,7 @@ class TimeStretcherTest {
             val chord = DoubleArray(frames)
             notes.forEachIndexed { i, note -> AudioMeasure.tone(note, rate, frames, 0.1, i.toDouble()).forEachIndexed { at, value -> chord[at] += value } }
             val out = AudioMeasure.left(stretch(AudioMeasure.stereo(chord), tempo))
-            assertTrue("$tempo ${astray(out, notes)}", astray(out, notes) < -17)
+            assertTrue("$tempo ${astray(out, notes)}", astray(out, notes) < if (tempo > 2) -16.5 else -17.0)
         }
     }
 

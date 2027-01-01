@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackNode
@@ -27,6 +26,7 @@ import com.aurora.music.data.SettingsStore
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.settings.ProcessingRackScreen
+import com.aurora.music.ui.testing.runPageTest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -42,7 +42,7 @@ class ProcessingRackScreenTest {
 
     private fun screen(seed: ProcessingRack, events: MutableList<String> = mutableListOf(), test: ComposeUiTest.(SettingsStore) -> Unit) {
         AccountEnvironment({ settingsStore.setProcessingRack(seed).getOrThrow() }).use { environment ->
-            runSkikoComposeUiTest(size = Size(412f, 900f)) {
+            runPageTest(size = Size(412f, 900f)) {
                 setContent {
                     environment.Content {
                         ProcessingRackScreen(PaddingValues(), MutableStateFlow(AudioFixtures.activePath), onBack = { events += "back" }, onOpenPresets = { events += "presets" },

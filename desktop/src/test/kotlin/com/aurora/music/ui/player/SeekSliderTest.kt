@@ -28,7 +28,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.localization.appString
@@ -37,6 +36,7 @@ import com.aurora.music.ui.components.Waveform
 import com.aurora.music.ui.components.formatTime
 import com.aurora.music.ui.playing.SeekThumb
 import com.aurora.music.ui.screens.player.SeekBar
+import com.aurora.music.ui.testing.runPageTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,7 +55,7 @@ class SeekSliderTest {
         accent = Color.Red, seed = track, seekStyle = style, waveBars = 60, onSeek = { seeks += it })
 
     // the player around the bar takes clicks too
-    private fun bar(style: Int = SeekStyle.BAR, test: ComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(400f, 140f)) {
+    private fun bar(style: Int = SeekStyle.BAR, test: ComposeUiTest.() -> Unit) = runPageTest(size = Size(400f, 140f)) {
         mainClock.autoAdvance = false
         setContent { Box(Modifier.clickable {}) { Bar(style) } }
         mainClock.advanceTimeByFrame()
@@ -117,7 +117,7 @@ class SeekSliderTest {
 
     @Test fun theNextSongEndsADragOnTheDockToo() {
         var state by mutableStateOf(PlayerFixtures.playing)
-        runSkikoComposeUiTest(size = Size(400f, 60f)) {
+        runPageTest(size = Size(400f, 60f)) {
             mainClock.autoAdvance = false
             setContent { DockSeek(state, { seeks += it }, showTimes = false) }
             mainClock.advanceTimeByFrame()
@@ -166,7 +166,7 @@ class SeekSliderTest {
         }
     }
 
-    @Test fun aWaveThatIsOnlyAPictureLeavesTheTapToItsCard() = runSkikoComposeUiTest(size = Size(400f, 140f)) {
+    @Test fun aWaveThatIsOnlyAPictureLeavesTheTapToItsCard() = runPageTest(size = Size(400f, 140f)) {
         var taps = 0
         setContent { Box(Modifier.clickable { taps++ }) { Waveform(0.3f, Color.Red, onSeek = null, Modifier.testTag("wave")) } }
         val wave = onNodeWithTag("wave", useUnmergedTree = true)
