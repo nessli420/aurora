@@ -86,6 +86,9 @@ public:
     HRESULT command(Command command);
     void close();
     StreamStatus status() const;
+    // for the bit-perfect check; null where the samples are mixed or no pcm
+    std::shared_ptr<proof::Tap> watch(size_t bytes);
+    void unwatch() { feed_->unwatch(); }
 
 private:
     explicit Stream(const StreamConfig& config);
@@ -127,6 +130,7 @@ private:
     std::atomic<uint32_t> ackSeq_{0};
     std::atomic<HRESULT> commandResult_{S_OK};
     bool finished_ = false;
+    std::mutex watchMutex_;
 
     bool playing_ = false;
     bool prefill_ = true;

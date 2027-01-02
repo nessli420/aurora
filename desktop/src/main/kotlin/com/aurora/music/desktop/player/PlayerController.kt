@@ -28,6 +28,7 @@ val EMPTY_SONG = Song("", appString(R.string.text_nothing_playing_13ae37), "", "
 private val IdleSignalPath: StateFlow<SignalPath> = MutableStateFlow(SignalPath())
 private val NoQueueUndo: StateFlow<Long?> = MutableStateFlow(null)
 private val NoLoudnessWatch = LoudnessWatch()
+private val NoProofWatch = LoudnessWatch()
 
 // what the mini player names: a station shows the song it announces, then its artist and the station's name
 val PlayerUiState.shown: Song get() = radioNowPlaying?.takeIf { current.isRadio() }?.let { now ->
@@ -109,6 +110,8 @@ interface PlayerController {
     val measuredPath: StateFlow<SignalPath> get() = signalPath
     /** Loudness is in both paths while somebody [looks][LoudnessWatch.look] at it. */
     val loudnessWatch: LoudnessWatch get() = NoLoudnessWatch
+    /** the bit-perfect check runs while somebody looks at it, and [measuredPath] carries its result. */
+    val proofWatch: LoudnessWatch get() = NoProofWatch
     val messages: Flow<String> get() = emptyFlow()
     val queueUndo: StateFlow<Long?> get() = NoQueueUndo
     fun undoQueueReplacement(token: Long) {}

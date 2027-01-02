@@ -223,6 +223,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_peak_hold_f1bbb5, R.string.text_falling_caps_on_the_bars_f64a49, Routes.SETTINGS_VISUALIZER),
         e(R.string.text_sensitivity_031cfc, null, Routes.SETTINGS_VISUALIZER),
         e(R.string.text_audio_output_2b89cc, R.string.text_choose_a_device_or_output_mode_72ff69, Routes.SIGNAL_PATH),
+        e(R.string.proof_title, R.string.proof_search, Routes.SIGNAL_PATH),
         e(R.string.text_loudness_59e6cf, R.string.live_loudness_search, Routes.SIGNAL_PATH),
         e(R.string.text_copy_diagnostic_report_7c8feb, R.string.text_playback_formats_and_processing_no_account_credentials_9d08c4, Routes.SIGNAL_PATH),
     )
@@ -232,6 +233,7 @@ internal object SettingsSearchIndex {
     // only what the settings show right now, a result for anything else would lead nowhere
     fun shown(
         simpleMode: Boolean, replay: Boolean, tray: Boolean, mac: Boolean = HostPlatform.isMac, volumeKeys: Boolean = VolumeKeys.supported,
+        windows: Boolean = HostPlatform.isWindows,
     ): List<SettingsSearchEntry> = rows.mapNotNull { row ->
         when {
             simpleMode && row.route in SettingsDestinations.hiddenInSimpleMode -> null
@@ -239,6 +241,7 @@ internal object SettingsSearchIndex {
             row.title == R.string.text_close_to_tray_f91cc6 ->
                 (if (mac) e(R.string.text_close_to_menu_bar_mac, R.string.text_close_to_menu_bar_detail_mac, null) else row).takeIf { tray }
             row.title == R.string.window_mac_floating_player -> row.takeIf { mac }
+            row.title == R.string.proof_title -> row.takeIf { windows }
             row.title in exclusiveOnly -> row.takeIf { !mac }
             row.title == R.string.volume_shortcuts_everywhere -> row.takeIf { volumeKeys }
             else -> row

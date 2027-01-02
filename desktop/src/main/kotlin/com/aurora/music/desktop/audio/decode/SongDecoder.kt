@@ -10,6 +10,8 @@ interface SongDecoder : AutoCloseable {
     val info: StreamInfo
     val tags: AudioTags
     val decoderName: String
+    /** it gives 32-bit floats, which hold 24 bits of a sample. */
+    val floats: Boolean get() = false
     /** What a live stream says it is playing, read as it plays. */
     val streamTitle: String? get() = null
     val overHttp: Boolean

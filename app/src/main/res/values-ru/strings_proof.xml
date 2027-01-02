@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"Побитовая проверка"</string>
+    <string name="proof_search" formatted="false">"Выходит ли музыка из Aurora без изменений"</string>
+    <string name="proof_quiet" formatted="false">"Ожидание звука"</string>
+    <string name="proof_comparing" formatted="false">"Идёт сравнение…"</string>
+    <string name="proof_same" formatted="false">"Пока без изменений"</string>
+    <string name="proof_interrupted" formatted="false">"Пока без изменений, но звук прерывался"</string>
+    <string name="proof_different" formatted="false">"Музыка изменена"</string>
+    <string name="proof_unavailable" formatted="false">"Сравнить нельзя"</string>
+    <string name="proof_compared">"Сравнено %1$s музыки, сэмпл за сэмплом"</string>
+    <string name="proof_normal" formatted="false">"Это нормально, если в Aurora используются громкость, ReplayGain, эффекты или дизеринг."</string>
+    <string name="proof_rounded" formatted="false">"У этой музыки больше бит, чем у выхода, поэтому её сэмплы округляются."</string>
+    <string name="proof_unexplained" formatted="false">"Ни одна из включённых сейчас настроек этого не объясняет. Причиной может быть настройка, которая действовала раньше в этом треке."</string>
+    <string name="proof_again">"Результат сохраняется до конца трека. Чтобы проверить снова, нажмите «%1$s»."</string>
+    <string name="proof_still_same" formatted="false">"Выше изменением считается настройка или формат файла. Сравненные сэмплы всё равно совпали."</string>
+    <string name="proof_file_bits">"Декодер не может передать все биты этого файла (%1$s), поэтому младшие не проверяются."</string>
+    <string name="proof_bits">"Бит в сравнении: %1$s, эта музыка использует: %2$s"</string>
+    <string name="proof_changed">"Изменённые сэмплы: %1$s (%2$s)"</string>
+    <string name="proof_first">"Первое изменение на %1$s сравненной музыки"</string>
+    <string name="proof_gaps">"Прерывания звука: %1$s"</string>
+    <string name="proof_left_out">"Пропущено из-за плавных переходов: %1$s"</string>
+    <string name="proof_unseen">"Не удалось сравнить вовремя: %1$s"</string>
+    <string name="proof_scope_title" formatted="false">"Что это охватывает"</string>
+    <string name="proof_scope" formatted="false">"Aurora сравнивает декодированный трек с сэмплами, которые передаёт на воспроизведение. Декодирование, синхронизация, драйвер, кабель и ЦАП не проверяются."</string>
+    <string name="proof_no_song" formatted="false">"Проверка начнётся сама, когда заиграет трек."</string>
+    <string name="proof_no_shared" formatted="false">"В общем режиме система микширует звук после Aurora. Для проверки нужен монопольный режим, он находится в разделе «Аудиовыход»."</string>
+    <string name="proof_no_output" formatted="false">"Проверка работает в монопольном режиме Windows, а не с этим выходом."</string>
+    <string name="proof_no_rate" formatted="false">"Частота дискретизации преобразуется, поэтому сэмплы не могут совпадать."</string>
+    <string name="proof_no_speed" formatted="false">"Скорость или высота тона изменена, поэтому сэмплы не могут совпадать."</string>
+    <string name="proof_no_format" formatted="false">"Проверка не охватывает объёмный звук, DSD и миксы."</string>
+    <string name="proof_no_fractions" formatted="false">"Этот трек приходится округлять для выхода, поэтому сэмплы не могут совпадать. Для MP3 и других файлов с потерями это нормально."</string>
+    <string name="proof_no_buffer" formatted="false">"Буфер вывода слишком большой для сравнения. Выберите меньший в разделе «Аудиовыход»."</string>
+</resources>

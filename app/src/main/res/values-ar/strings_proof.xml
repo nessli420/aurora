@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"\u2067فحص المطابقة بت ببت\u2069"</string>
+    <string name="proof_search" formatted="false">"\u2067هل تخرج الموسيقى من Aurora دون تغيير\u2069"</string>
+    <string name="proof_quiet" formatted="false">"\u2067في انتظار الصوت\u2069"</string>
+    <string name="proof_comparing" formatted="false">"\u2067جارٍ المقارنة…\u2069"</string>
+    <string name="proof_same" formatted="false">"\u2067لا تغيير حتى الآن\u2069"</string>
+    <string name="proof_interrupted" formatted="false">"\u2067لا تغيير حتى الآن، لكن الصوت انقطع\u2069"</string>
+    <string name="proof_different" formatted="false">"\u2067تغيّرت الموسيقى\u2069"</string>
+    <string name="proof_unavailable" formatted="false">"\u2067لا يمكن إجراء المقارنة\u2069"</string>
+    <string name="proof_compared">"\u2067تمت مقارنة \u2066%1$s\u2069 من الموسيقى، عينة بعينة\u2069"</string>
+    <string name="proof_normal" formatted="false">"\u2067هذا طبيعي عند استخدام مستوى الصوت أو ReplayGain أو المؤثرات أو التشويش (dither) في Aurora.\u2069"</string>
+    <string name="proof_rounded" formatted="false">"\u2067عدد البتات في هذه الموسيقى أكبر مما يقبله المخرج، لذلك تُقرَّب عيناتها.\u2069"</string>
+    <string name="proof_unexplained" formatted="false">"\u2067لا يفسّر ذلك أي إعداد مستخدم الآن. قد يكون السبب إعدادًا استُخدم سابقًا في هذا المقطع.\u2069"</string>
+    <string name="proof_again">"\u2067تبقى النتيجة طوال المقطع. اضغط على “\u2066%1$s\u2069” للفحص مرة أخرى.\u2069"</string>
+    <string name="proof_still_same" formatted="false">"\u2067في الأعلى يُحسب إعداد أو تنسيق الملف تغييرًا. ومع ذلك كانت العينات التي تمت مقارنتها متطابقة.\u2069"</string>
+    <string name="proof_file_bits">"\u2067لا يستطيع برنامج فك الترميز إخراج كل بتات هذا الملف (\u2066%1$s\u2069)، لذلك لا تُفحص أدناها.\u2069"</string>
+    <string name="proof_bits">"\u2067عدد البتات في المقارنة: \u2066%1$s\u2069، وتستخدم هذه الموسيقى \u2066%2$s\u2069\u2069"</string>
+    <string name="proof_changed">"\u2067العينات المتغيرة: \u2066%1$s\u2069 (\u2066%2$s\u2069)\u2069"</string>
+    <string name="proof_first">"\u2067أول تغيير عند \u2066%1$s\u2069 من الموسيقى التي تمت مقارنتها\u2069"</string>
+    <string name="proof_gaps">"\u2067مرات الانقطاع: \u2066%1$s\u2069\u2069"</string>
+    <string name="proof_left_out">"\u2067مستبعد بسبب التلاشي: \u2066%1$s\u2069\u2069"</string>
+    <string name="proof_unseen">"\u2067لم يُقارَن في الوقت المناسب: \u2066%1$s\u2069\u2069"</string>
+    <string name="proof_scope_title" formatted="false">"\u2067ما الذي يشمله هذا\u2069"</string>
+    <string name="proof_scope" formatted="false">"\u2067يقارن Aurora المقطع بعد فك ترميزه بالعينات التي يسلّمها للتشغيل. ولا يفحص فك الترميز ولا التوقيت ولا برنامج التشغيل ولا الكابل ولا DAC.\u2069"</string>
+    <string name="proof_no_song" formatted="false">"\u2067يبدأ الفحص تلقائيًا عند تشغيل مقطع.\u2069"</string>
+    <string name="proof_no_shared" formatted="false">"\u2067في الوضع المشترك يمزج النظام الصوت بعد Aurora. يحتاج الفحص إلى الوضع الحصري الموجود ضمن إخراج الصوت.\u2069"</string>
+    <string name="proof_no_output" formatted="false">"\u2067يعمل الفحص مع الوضع الحصري على Windows، وليس مع هذا المخرج.\u2069"</string>
+    <string name="proof_no_rate" formatted="false">"\u2067يجري تحويل معدل العينة، لذلك لا يمكن أن تتطابق العينات.\u2069"</string>
+    <string name="proof_no_speed" formatted="false">"\u2067السرعة أو طبقة الصوت مغيّرة، لذلك لا يمكن أن تتطابق العينات.\u2069"</string>
+    <string name="proof_no_format" formatted="false">"\u2067لا يشمل الفحص الصوت المحيطي أو DSD أو المزج.\u2069"</string>
+    <string name="proof_no_fractions" formatted="false">"\u2067يجب تقريب هذا المقطع ليناسب المخرج، لذلك لا يمكن أن تتطابق العينات. هذا طبيعي مع MP3 والملفات الأخرى المضغوطة بفقدان.\u2069"</string>
+    <string name="proof_no_buffer" formatted="false">"\u2067المخزن المؤقت للإخراج أطول من أن تُجرى المقارنة. اختر مخزنًا أقصر ضمن إخراج الصوت.\u2069"</string>
+</resources>

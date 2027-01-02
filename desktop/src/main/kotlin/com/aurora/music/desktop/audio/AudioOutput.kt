@@ -5,10 +5,12 @@ import com.aurora.music.desktop.natives.AudioDevices
 import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.natives.OutputStatus
+import com.aurora.music.desktop.natives.OutputTap
 import com.aurora.music.desktop.natives.SystemNative
 import com.aurora.music.desktop.natives.WasapiNative
 import com.aurora.music.desktop.natives.WasapiOutput
 import com.aurora.music.desktop.platform.HostPlatform
+import com.aurora.music.playback.proof.ProofPoint
 
 interface AudioOutput : AutoCloseable {
     val id: Long
@@ -23,6 +25,10 @@ interface AudioOutput : AutoCloseable {
     fun pause()
     fun flush()
     fun status(): OutputStatus
+    /** where the bit-perfect check can look at an exclusive stream, null where it can't yet. */
+    val proofPoint: ProofPoint? get() = null
+    /** records what goes out from now on. not for the thread that writes, and null when there is nothing to compare or it is closed. */
+    fun openProof(bytes: Int): OutputTap? = null
 }
 
 interface OutputBackend {
@@ -61,6 +67,8 @@ class WasapiAudioOutput(private val output: WasapiOutput) : AudioOutput {
     override fun pause() = output.pause()
     override fun flush() = output.flush()
     override fun status() = output.status()
+    override val proofPoint: ProofPoint get() = ProofPoint.WASAPI
+    override fun openProof(bytes: Int) = output.watch(bytes)
     override fun close() = output.close()
 }
 

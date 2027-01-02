@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"Verificação bit-perfect"</string>
+    <string name="proof_search" formatted="false">"Se a música sai do Aurora sem alterações"</string>
+    <string name="proof_quiet" formatted="false">"Aguardando som"</string>
+    <string name="proof_comparing" formatted="false">"Comparando…"</string>
+    <string name="proof_same" formatted="false">"Sem alterações até agora"</string>
+    <string name="proof_interrupted" formatted="false">"Sem alterações até agora, mas com interrupções"</string>
+    <string name="proof_different" formatted="false">"A música foi alterada"</string>
+    <string name="proof_unavailable" formatted="false">"Não é possível comparar"</string>
+    <string name="proof_compared">"%1$s de música comparada, amostra por amostra"</string>
+    <string name="proof_normal" formatted="false">"Isso é normal enquanto você usa o volume, ReplayGain, efeitos ou dither no Aurora."</string>
+    <string name="proof_rounded" formatted="false">"Esta música tem mais bits que a saída, então as amostras são arredondadas."</string>
+    <string name="proof_unexplained" formatted="false">"Nenhuma configuração em uso explica isso. Pode vir de uma que você usou antes nesta música."</string>
+    <string name="proof_again">"O resultado vale para a música inteira. Pressione “%1$s” para verificar de novo."</string>
+    <string name="proof_still_same" formatted="false">"Acima, uma configuração ou o formato do arquivo conta como alteração. Mesmo assim, as amostras comparadas eram iguais."</string>
+    <string name="proof_file_bits">"O decodificador não consegue fornecer todos os %1$s bits deste arquivo, então os mais baixos não são verificados."</string>
+    <string name="proof_bits">"Comparado em %1$s bits; esta música usa %2$s"</string>
+    <string name="proof_changed">"Amostras alteradas: %1$s (%2$s)"</string>
+    <string name="proof_first">"Primeira alteração em %1$s da música comparada"</string>
+    <string name="proof_gaps">"Interrupções: %1$s"</string>
+    <string name="proof_left_out">"Deixado de fora por causa de fades: %1$s"</string>
+    <string name="proof_unseen">"Não comparado a tempo: %1$s"</string>
+    <string name="proof_scope_title" formatted="false">"O que isto cobre"</string>
+    <string name="proof_scope" formatted="false">"O Aurora compara a música decodificada com as amostras que entrega para a reprodução. Não verifica a decodificação, a sincronização, o driver, o cabo nem o DAC."</string>
+    <string name="proof_no_song" formatted="false">"A verificação começa sozinha quando uma música toca."</string>
+    <string name="proof_no_shared" formatted="false">"No modo compartilhado, o sistema mistura o som depois do Aurora. A verificação precisa do modo exclusivo, que fica em Saída de áudio."</string>
+    <string name="proof_no_output" formatted="false">"A verificação funciona com o modo exclusivo no Windows, não com esta saída."</string>
+    <string name="proof_no_rate" formatted="false">"A taxa de amostragem é convertida, então as amostras não podem coincidir."</string>
+    <string name="proof_no_speed" formatted="false">"A velocidade ou o tom foi alterado, então as amostras não podem coincidir."</string>
+    <string name="proof_no_format" formatted="false">"A verificação não cobre som surround, DSD nem mixagens."</string>
+    <string name="proof_no_fractions" formatted="false">"Esta música precisa ser arredondada para a saída, então as amostras não podem coincidir. Isso é normal com MP3 e outros arquivos com perdas."</string>
+    <string name="proof_no_buffer" formatted="false">"O buffer de saída é longo demais para comparar. Escolha um mais curto em Saída de áudio."</string>
+</resources>

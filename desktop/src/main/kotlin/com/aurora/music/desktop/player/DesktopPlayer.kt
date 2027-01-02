@@ -52,6 +52,11 @@ import com.aurora.music.model.Song
 import com.aurora.music.playback.VisualizerController
 import com.aurora.music.playback.engine.Pace
 import com.aurora.music.playback.loudness.LoudnessWatch
+import com.aurora.music.playback.proof.ProofPlan
+import com.aurora.music.playback.proof.ProofReason
+import com.aurora.music.playback.proof.ProofReport
+import com.aurora.music.playback.proof.ProofSession
+import com.aurora.music.playback.proof.ProofState
 import com.aurora.music.viewmodel.SongQueue
 import com.aurora.music.viewmodel.Starts
 import kotlinx.coroutines.CancellationException
@@ -193,7 +198,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         engine.takeSpectrum(true)
         try {
             while (true) {
-                emit(heardPath())
+                emit(provenPath())
                 delay(500)
             }
         } finally {
@@ -202,6 +207,13 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(1_000), SignalPath())
     private fun heardPath() = if (deps.mixHeard()) mixSignalPath() else engine.signalPath()
     override val loudnessWatch = LoudnessWatch()
+    override val proofWatch = LoudnessWatch()
+    private val proofSession = ProofSession(proofWatch, engine.proof, ProofPlan.DESKTOP_LIMIT)
+    private fun provenPath(): SignalPath {
+        val report = proofSession.report.value
+        // the engine's own song waits behind a mix
+        return heardPath().withProof(if (report != null && deps.mixHeard()) ProofReport(ProofState.UNAVAILABLE, ProofReason.MIX) else report)
+    }
     val mediaControls = MediaControls(this, scope, deps.artwork)
     /** For a diagnostic, which watches the player only while it runs. */
     internal val diagnosticProbes = engineProbes(engine)
@@ -297,6 +309,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         scope.launch { engine.events.collect(::onEvent) }
         scope.launch { loudnessWatch.watched.collect(engine::watchLoudness) }
         scope.launch { loudnessWatch.startsOver.collect { engine.startLoudnessOver() } }
+        scope.launch { proofSession.run() }
         // the song to fall asleep to is heard to its end
         scope.launch { _state.map { it.sleepEndOfTrack }.distinctUntilChanged().collect(engine::playWhole) }
         scope.launch {

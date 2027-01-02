@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"Pemeriksaan bit-perfect"</string>
+    <string name="proof_search" formatted="false">"Apakah musik keluar dari Aurora tanpa perubahan"</string>
+    <string name="proof_quiet" formatted="false">"Menunggu suara"</string>
+    <string name="proof_comparing" formatted="false">"Membandingkan…"</string>
+    <string name="proof_same" formatted="false">"Sejauh ini tidak berubah"</string>
+    <string name="proof_interrupted" formatted="false">"Sejauh ini tidak berubah, tetapi suara sempat terputus"</string>
+    <string name="proof_different" formatted="false">"Musik telah berubah"</string>
+    <string name="proof_unavailable" formatted="false">"Tidak dapat dibandingkan"</string>
+    <string name="proof_compared">"%1$s musik dibandingkan, sampel demi sampel"</string>
+    <string name="proof_normal" formatted="false">"Ini wajar selama volume, ReplayGain, efek, atau dither dipakai di Aurora."</string>
+    <string name="proof_rounded" formatted="false">"Musik ini punya lebih banyak bit daripada output, jadi sampelnya dibulatkan."</string>
+    <string name="proof_unexplained" formatted="false">"Tidak ada setelan yang sedang dipakai yang menjelaskan hal ini. Penyebabnya bisa setelan yang dipakai sebelumnya di lagu ini."</string>
+    <string name="proof_again">"Hasil ini bertahan sepanjang lagu. Tekan “%1$s” untuk memeriksa lagi."</string>
+    <string name="proof_still_same" formatted="false">"Di atas, setelan atau format berkas dihitung sebagai perubahan. Meski begitu, sampel yang dibandingkan tetap sama."</string>
+    <string name="proof_file_bits">"Dekoder tidak dapat memberikan seluruh %1$s bit berkas ini, jadi bit terendah tidak diperiksa."</string>
+    <string name="proof_bits">"Dibandingkan pada %1$s bit; musik ini memakai %2$s"</string>
+    <string name="proof_changed">"Sampel yang berubah: %1$s (%2$s)"</string>
+    <string name="proof_first">"Perubahan pertama di %1$s dari musik yang dibandingkan"</string>
+    <string name="proof_gaps">"Suara terputus: %1$s"</string>
+    <string name="proof_left_out">"Dilewati karena fade: %1$s"</string>
+    <string name="proof_unseen">"Tidak sempat dibandingkan: %1$s"</string>
+    <string name="proof_scope_title" formatted="false">"Yang dicakup"</string>
+    <string name="proof_scope" formatted="false">"Aurora membandingkan lagu yang sudah didekode dengan sampel yang diserahkan untuk diputar. Dekode, ketepatan waktu, driver, kabel, dan DAC tidak diperiksa."</string>
+    <string name="proof_no_song" formatted="false">"Pemeriksaan dimulai sendiri saat lagu diputar."</string>
+    <string name="proof_no_shared" formatted="false">"Dalam mode bersama, sistem mencampur suara setelah Aurora. Pemeriksaan ini memerlukan mode eksklusif, yang ada di Output Audio."</string>
+    <string name="proof_no_output" formatted="false">"Pemeriksaan ini berfungsi dengan mode eksklusif di Windows, bukan dengan output ini."</string>
+    <string name="proof_no_rate" formatted="false">"Laju sampel dikonversi, jadi sampelnya tidak bisa sama."</string>
+    <string name="proof_no_speed" formatted="false">"Kecepatan atau nada diubah, jadi sampelnya tidak bisa sama."</string>
+    <string name="proof_no_format" formatted="false">"Pemeriksaan ini tidak mencakup suara surround, DSD, atau mix."</string>
+    <string name="proof_no_fractions" formatted="false">"Lagu ini harus dibulatkan untuk output, jadi sampelnya tidak bisa sama. Ini wajar untuk MP3 dan berkas lossy lainnya."</string>
+    <string name="proof_no_buffer" formatted="false">"Buffer output terlalu panjang untuk dibandingkan. Pilih yang lebih pendek di Output Audio."</string>
+</resources>

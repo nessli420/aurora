@@ -13,6 +13,8 @@ constexpr int kStreamInvalidated = 4;
 struct Registry {
     std::mutex mutex;
     std::unordered_map<jlong, std::shared_ptr<Stream>> streams;
+    // they outlive their streams, so that the last records can still be read
+    std::unordered_map<jlong, std::shared_ptr<aurora::proof::Tap>> taps;
     jlong next = 1;
 };
 
@@ -26,6 +28,13 @@ std::shared_ptr<Stream> find(jlong handle) {
     std::lock_guard lock(streams.mutex);
     const auto it = streams.streams.find(handle);
     return it == streams.streams.end() ? nullptr : it->second;
+}
+
+std::shared_ptr<aurora::proof::Tap> findTap(jlong id) {
+    auto& all = registry();
+    std::lock_guard lock(all.mutex);
+    const auto it = all.taps.find(id);
+    return it == all.taps.end() ? nullptr : it->second;
 }
 
 struct Listener {
@@ -170,6 +179,55 @@ JNIEXPORT jstring JNICALL
 Java_com_aurora_music_desktop_natives_WasapiNative_streamDevice(JNIEnv* env, jobject, jlong handle) {
     const auto stream = find(handle);
     return stream ? aurora::javaString(env, stream->deviceId()) : nullptr;
+}
+
+// the tap of an exclusive stream, 0 where nothing can be compared
+JNIEXPORT jlong JNICALL
+Java_com_aurora_music_desktop_natives_WasapiNative_watch(JNIEnv*, jobject, jlong handle, jint bytes) {
+    const auto stream = find(handle);
+    auto tap = stream ? stream->watch(static_cast<size_t>(std::max(bytes, 0))) : nullptr;
+    if (!tap) return 0;
+    std::lock_guard lock(registry().mutex);
+    const jlong id = registry().next++;
+    registry().taps.emplace(id, std::move(tap));
+    return id;
+}
+
+JNIEXPORT void JNICALL
+Java_com_aurora_music_desktop_natives_WasapiNative_unwatch(JNIEnv*, jobject, jlong handle, jlong tap) {
+    if (const auto stream = find(handle)) stream->unwatch();
+    std::shared_ptr<aurora::proof::Tap> last;
+    std::lock_guard lock(registry().mutex);
+    const auto it = registry().taps.find(tap);
+    if (it == registry().taps.end()) return;
+    last = std::move(it->second);
+    registry().taps.erase(it);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_aurora_music_desktop_natives_WasapiNative_readTap(JNIEnv* env, jobject, jlong tap, jobject buffer) {
+    const auto source = findTap(tap);
+    auto* target = buffer ? static_cast<uint8_t*>(env->GetDirectBufferAddress(buffer)) : nullptr;
+    if (!source || !target) return 0;
+    return static_cast<jint>(source->read(target, static_cast<size_t>(env->GetDirectBufferCapacity(buffer))));
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_aurora_music_desktop_natives_WasapiNative_markTap(JNIEnv*, jobject, jlong tap, jlong frame, jint epoch, jint song) {
+    const auto target = findTap(tap);
+    return !target || target->mark(frame, static_cast<uint32_t>(epoch), static_cast<uint32_t>(song)) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_aurora_music_desktop_natives_WasapiNative_takeTapBroken(JNIEnv*, jobject, jlong tap) {
+    const auto source = findTap(tap);
+    return source && source->takeBroken() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_aurora_music_desktop_natives_WasapiNative_tapClosed(JNIEnv*, jobject, jlong tap) {
+    const auto source = findTap(tap);
+    return !source || source->closed() ? JNI_TRUE : JNI_FALSE;
 }
 
 // minDb, maxDb, stepDb, db, muted, canMute; null when the endpoint has no hardware volume

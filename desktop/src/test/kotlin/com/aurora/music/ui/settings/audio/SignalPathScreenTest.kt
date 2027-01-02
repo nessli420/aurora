@@ -19,7 +19,7 @@ class SignalPathScreenTest {
         val path = MutableStateFlow(SignalPath())
         val events = mutableListOf<String>()
         val watch = LoudnessWatch()
-        audioPage(page = { SignalPathScreen(PaddingValues(), path, watch, onBack = { events += "back" }, onOpenOutput = { events += "output" }, onOpenTest = { events += "test" }) }) {
+        audioPage(page = { SignalPathScreen(PaddingValues(), path, watch, LoudnessWatch(), onBack = { events += "back" }, onOpenOutput = { events += "output" }, onOpenTest = { events += "test" }) }) {
             shows(R.string.text_nothing_playing_13ae37)
             press(R.string.text_audio_output_2b89cc)
             press(R.string.sound_test_title)
@@ -30,7 +30,7 @@ class SignalPathScreenTest {
             reach(R.string.text_loudness_59e6cf)
             until("the loudness is measured") { watch.watched.first() }
             path.value = AudioFixtures.activePath.copy(preservation = Preservation.PRESERVED)
-            shows(R.string.audio_path_unchanged)
+            reach(R.string.audio_path_unchanged)
             path.value = AudioFixtures.activePath.copy(preservation = Preservation.UNKNOWN)
             shows(R.string.audio_path_unknown)
             reach(R.string.audio_path_evidence)

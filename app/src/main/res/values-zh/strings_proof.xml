@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"比特完美检查"</string>
+    <string name="proof_search" formatted="false">"音乐离开 Aurora 时是否未被改动"</string>
+    <string name="proof_quiet" formatted="false">"正在等待声音"</string>
+    <string name="proof_comparing" formatted="false">"正在比较…"</string>
+    <string name="proof_same" formatted="false">"目前没有变化"</string>
+    <string name="proof_interrupted" formatted="false">"目前没有变化，但有音频中断"</string>
+    <string name="proof_different" formatted="false">"音乐已被改变"</string>
+    <string name="proof_unavailable" formatted="false">"无法比较"</string>
+    <string name="proof_compared">"已逐个采样比较 %1$s 的音乐"</string>
+    <string name="proof_normal" formatted="false">"在 Aurora 中使用音量、ReplayGain、效果或抖动时，这是正常的。"</string>
+    <string name="proof_rounded" formatted="false">"这段音乐的位数多于输出，因此采样会被取整。"</string>
+    <string name="proof_unexplained" formatted="false">"当前使用的设置无法解释这一点。可能是这首歌中先前用过的设置造成的。"</string>
+    <string name="proof_again">"此结果会保留到歌曲结束。要重新检查，请按“%1$s”。"</string>
+    <string name="proof_still_same" formatted="false">"上方把某项设置或文件格式算作改动。尽管如此，比较过的采样仍然相同。"</string>
+    <string name="proof_file_bits">"解码器无法给出此文件的全部 %1$s 位，因此最低的几位未检查。"</string>
+    <string name="proof_bits">"以 %1$s 位比较，这段音乐用到 %2$s 位"</string>
+    <string name="proof_changed">"改变的采样：%1$s（%2$s）"</string>
+    <string name="proof_first">"第一处变化：已比较音乐的 %1$s"</string>
+    <string name="proof_gaps">"音频中断：%1$s"</string>
+    <string name="proof_left_out">"因淡入淡出而略过：%1$s"</string>
+    <string name="proof_unseen">"未能及时比较：%1$s"</string>
+    <string name="proof_scope_title" formatted="false">"检查范围"</string>
+    <string name="proof_scope" formatted="false">"Aurora 将解码后的歌曲与交出去播放的采样进行比较。不检查解码、时序、驱动、线缆或 DAC。"</string>
+    <string name="proof_no_song" formatted="false">"播放歌曲时，检查会自动开始。"</string>
+    <string name="proof_no_shared" formatted="false">"在共享模式下，系统会在 Aurora 之后混合声音。此检查需要“音频输出”中的独占模式。"</string>
+    <string name="proof_no_output" formatted="false">"此检查适用于 Windows 的独占模式，不适用于当前输出。"</string>
+    <string name="proof_no_rate" formatted="false">"采样率会被转换，因此采样无法一致。"</string>
+    <string name="proof_no_speed" formatted="false">"速度或音高已更改，因此采样无法一致。"</string>
+    <string name="proof_no_format" formatted="false">"此检查不涵盖环绕声、DSD 或混音。"</string>
+    <string name="proof_no_fractions" formatted="false">"这首歌需要为输出取整，因此采样无法一致。对于 MP3 和其他有损文件，这是正常的。"</string>
+    <string name="proof_no_buffer" formatted="false">"输出缓冲区太长，无法比较。请在“音频输出”中选择较短的。"</string>
+</resources>

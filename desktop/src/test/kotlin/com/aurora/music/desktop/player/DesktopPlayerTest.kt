@@ -9,6 +9,7 @@ import com.aurora.music.data.QueueStore
 import com.aurora.music.data.SavedQueue
 import com.aurora.music.data.loudnessState
 import com.aurora.music.data.SavedTrack
+import com.aurora.music.data.SignalPath
 import com.aurora.music.data.SonicEngine
 import com.aurora.music.data.SonicFeatures
 import com.aurora.music.data.SonicStore
@@ -33,6 +34,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -57,6 +59,8 @@ import java.util.concurrent.Executors
 import com.aurora.music.desktop.audio.RepeatMode as EngineRepeat
 import com.aurora.music.mix.MixAnalyzer
 import com.aurora.music.playback.PcmConstants
+import com.aurora.music.playback.proof.ProofReason
+import com.aurora.music.playback.proof.ProofState
 
 class DesktopPlayerTest {
     private val root: File = Files.createTempDirectory("aurora-player").toFile()
@@ -1106,6 +1110,23 @@ class DesktopPlayerTest {
         mixing = false
         waitFor { watched.none { it.value.loudnessState == LoudnessState.UNAVAILABLE } }
         looks.forEach { it.cancel() }
+    }
+
+    @Test fun theBitPerfectCheckIsPartOfTheMeasuredPathWhileItIsLookedAt() {
+        var mixing = false
+        val player = player(FakeEngine(), deps().copy(mixHeard = { mixing }))
+        val paths = scope.launch { launch { player.signalPath.collect {} }; player.measuredPath.collect {} }
+        fun told(path: StateFlow<SignalPath>) = path.value.proof?.let { it.state to it.reason }
+        Thread.sleep(700)
+        assertNull(told(player.measuredPath))
+        val look = scope.launch { player.proofWatch.look() }
+        waitFor { told(player.measuredPath) == ProofState.UNAVAILABLE to ProofReason.NOTHING_PLAYING }
+        mixing = true
+        waitFor { told(player.measuredPath) == ProofState.UNAVAILABLE to ProofReason.MIX }
+        assertNull(told(player.signalPath))
+        look.cancel()
+        waitFor { told(player.measuredPath) == null }
+        paths.cancel()
     }
 
     @Test fun loudnessIsMeasuredWhileItIsLookedAt() {

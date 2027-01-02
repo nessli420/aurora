@@ -12,8 +12,8 @@ import org.junit.Test
 class SettingsSearchShownTest {
     private val hidden = setOf(Routes.SETTINGS_LOUDNESS, Routes.SETTINGS_ADVANCED_AUDIO, Routes.SIGNAL_PATH)
 
-    private fun rows(simpleMode: Boolean = false, replay: Boolean = false, tray: Boolean = true, mac: Boolean = false, volumeKeys: Boolean = true) =
-        SettingsSearchIndex.shown(simpleMode, replay, tray, mac, volumeKeys)
+    private fun rows(simpleMode: Boolean = false, replay: Boolean = false, tray: Boolean = true, mac: Boolean = false, volumeKeys: Boolean = true, windows: Boolean = true) =
+        SettingsSearchIndex.shown(simpleMode, replay, tray, mac, volumeKeys, windows)
 
     @Test fun simpleModeOffersNothingOnThePagesItHides() {
         assertTrue(rows().any { it.route in hidden })
@@ -39,6 +39,12 @@ class SettingsSearchShownTest {
         val names = setOf(R.string.text_exclusive_mode_01d9b2, R.string.text_dac_hardware_volume_752c71, R.string.dop_title)
         assertEquals(names, rows().map { it.title }.filter { it in names }.toSet())
         assertTrue(rows(mac = true).none { it.title in names })
+    }
+
+    @Test fun theBitPerfectCheckIsOnlyOfferedOnWindows() {
+        assertTrue(rows().any { it.title == R.string.proof_title })
+        assertTrue(rows(windows = false).none { it.title == R.string.proof_title })
+        assertTrue(rows(mac = true, windows = false).none { it.title == R.string.proof_title })
     }
 
     @Test fun volumeShortcutsInAnyAppAreOnlyOfferedWhereTheyWork() {

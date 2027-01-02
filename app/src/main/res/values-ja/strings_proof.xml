@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"ビットパーフェクトの確認"</string>
+    <string name="proof_search" formatted="false">"音楽が変わらずに Aurora から出ているか"</string>
+    <string name="proof_quiet" formatted="false">"音を待っています"</string>
+    <string name="proof_comparing" formatted="false">"比較中…"</string>
+    <string name="proof_same" formatted="false">"今のところ変化なし"</string>
+    <string name="proof_interrupted" formatted="false">"今のところ変化なし、ただし音切れあり"</string>
+    <string name="proof_different" formatted="false">"音楽は変更されました"</string>
+    <string name="proof_unavailable" formatted="false">"比較できません"</string>
+    <string name="proof_compared">"%1$s の音楽をサンプルごとに比較しました"</string>
+    <string name="proof_normal" formatted="false">"Aurora の音量、ReplayGain、エフェクト、ディザを使っている間は正常です。"</string>
+    <string name="proof_rounded" formatted="false">"この音楽は出力よりビット数が多いため、サンプルは丸められます。"</string>
+    <string name="proof_unexplained" formatted="false">"今使っている設定では説明できません。この曲の途中まで使っていた設定が原因かもしれません。"</string>
+    <string name="proof_again">"結果は曲の終わりまで残ります。もう一度確認するには「%1$s」を押してください。"</string>
+    <string name="proof_still_same" formatted="false">"上の判定では、設定やファイルの形式も変更とみなされます。それでも、比較したサンプルは同じでした。"</string>
+    <string name="proof_file_bits">"デコーダーはこのファイルの %1$s ビットをすべては出せないため、最下位のビットは確認されません。"</string>
+    <string name="proof_bits">"%1$s ビットで比較し、この音楽は %2$s ビットを使っています"</string>
+    <string name="proof_changed">"変わったサンプル：%1$s（%2$s）"</string>
+    <string name="proof_first">"最初の変化：比較した音楽の %1$s"</string>
+    <string name="proof_gaps">"音切れ：%1$s"</string>
+    <string name="proof_left_out">"フェードのため除外：%1$s"</string>
+    <string name="proof_unseen">"時間内に比較できなかった分：%1$s"</string>
+    <string name="proof_scope_title" formatted="false">"確認の範囲"</string>
+    <string name="proof_scope" formatted="false">"Aurora は、デコードした曲と、再生のために渡すサンプルを比較します。デコード、タイミング、ドライバー、ケーブル、DAC は確認しません。"</string>
+    <string name="proof_no_song" formatted="false">"曲を再生すると自動で始まります。"</string>
+    <string name="proof_no_shared" formatted="false">"共有モードでは、Aurora の後でシステムが音をミックスします。この確認には、オーディオ出力にある排他モードが必要です。"</string>
+    <string name="proof_no_output" formatted="false">"この確認は Windows の排他モードで使えます。この出力では使えません。"</string>
+    <string name="proof_no_rate" formatted="false">"サンプルレートが変換されるため、サンプルは一致しません。"</string>
+    <string name="proof_no_speed" formatted="false">"速度またはピッチが変更されているため、サンプルは一致しません。"</string>
+    <string name="proof_no_format" formatted="false">"サラウンド、DSD、ミックスは確認の対象外です。"</string>
+    <string name="proof_no_fractions" formatted="false">"この曲は出力に合わせて丸める必要があるため、サンプルは一致しません。MP3 などの非可逆ファイルでは正常です。"</string>
+    <string name="proof_no_buffer" formatted="false">"出力バッファが長すぎて比較できません。オーディオ出力で短いものを選んでください。"</string>
+</resources>

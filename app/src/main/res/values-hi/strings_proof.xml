@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"बिट-परफ़ेक्ट जाँच"</string>
+    <string name="proof_search" formatted="false">"संगीत Aurora से बिना बदले निकलता है या नहीं"</string>
+    <string name="proof_quiet" formatted="false">"आवाज़ का इंतज़ार है"</string>
+    <string name="proof_comparing" formatted="false">"तुलना जारी है…"</string>
+    <string name="proof_same" formatted="false">"अब तक कोई बदलाव नहीं"</string>
+    <string name="proof_interrupted" formatted="false">"अब तक कोई बदलाव नहीं, पर ड्रॉपआउट हुए"</string>
+    <string name="proof_different" formatted="false">"संगीत बदल गया है"</string>
+    <string name="proof_unavailable" formatted="false">"तुलना नहीं हो सकती"</string>
+    <string name="proof_compared">"%1$s संगीत की सैंपल दर सैंपल तुलना हुई"</string>
+    <string name="proof_normal" formatted="false">"Aurora में वॉल्यूम, ReplayGain, इफ़ेक्ट या डिदर इस्तेमाल करते समय यह सामान्य है।"</string>
+    <string name="proof_rounded" formatted="false">"इस संगीत में आउटपुट से ज़्यादा बिट हैं, इसलिए इसके सैंपल राउंड किए जाते हैं।"</string>
+    <string name="proof_unexplained" formatted="false">"अभी चालू कोई सेटिंग इसकी वजह नहीं है। वजह इस गाने में पहले इस्तेमाल हुई सेटिंग हो सकती है।"</string>
+    <string name="proof_again">"यह नतीजा पूरे गाने तक रहता है। दोबारा जाँचने के लिए “%1$s” दबाएँ।"</string>
+    <string name="proof_still_same" formatted="false">"ऊपर किसी सेटिंग या फ़ाइल के फ़ॉर्मैट को बदलाव गिना गया है। फिर भी तुलना किए गए सैंपल एक जैसे थे।"</string>
+    <string name="proof_file_bits">"डिकोडर इस फ़ाइल के सभी %1$s बिट नहीं दे सकता, इसलिए सबसे निचले बिट नहीं जाँचे जाते।"</string>
+    <string name="proof_bits">"%1$s बिट पर तुलना हुई, यह संगीत %2$s इस्तेमाल करता है"</string>
+    <string name="proof_changed">"बदले हुए सैंपल: %1$s (%2$s)"</string>
+    <string name="proof_first">"पहला बदलाव: तुलना किए गए संगीत में %1$s पर"</string>
+    <string name="proof_gaps">"ड्रॉपआउट: %1$s"</string>
+    <string name="proof_left_out">"फ़ेड के कारण छोड़ा गया: %1$s"</string>
+    <string name="proof_unseen">"समय पर तुलना नहीं हुई: %1$s"</string>
+    <string name="proof_scope_title" formatted="false">"इसमें क्या शामिल है"</string>
+    <string name="proof_scope" formatted="false">"Aurora डिकोड किए गए गाने की तुलना उन सैंपल से करता है जिन्हें वह चलाने के लिए आगे देता है। डिकोडिंग, टाइमिंग, ड्राइवर, केबल और DAC की जाँच नहीं होती।"</string>
+    <string name="proof_no_song" formatted="false">"गाना चलने पर जाँच अपने आप शुरू होती है।"</string>
+    <string name="proof_no_shared" formatted="false">"शेयर्ड मोड में सिस्टम Aurora के बाद आवाज़ मिक्स करता है। जाँच के लिए एक्सक्लूसिव मोड चाहिए, जो ऑडियो आउटपुट में है।"</string>
+    <string name="proof_no_output" formatted="false">"यह जाँच Windows के एक्सक्लूसिव मोड में काम करती है, इस आउटपुट के साथ नहीं।"</string>
+    <string name="proof_no_rate" formatted="false">"सैंपल रेट बदला जाता है, इसलिए सैंपल मेल नहीं खा सकते।"</string>
+    <string name="proof_no_speed" formatted="false">"गति या पिच बदली हुई है, इसलिए सैंपल मेल नहीं खा सकते।"</string>
+    <string name="proof_no_format" formatted="false">"इस जाँच में सराउंड साउंड, DSD और मिक्स शामिल नहीं हैं।"</string>
+    <string name="proof_no_fractions" formatted="false">"इस गाने को आउटपुट के लिए राउंड करना पड़ता है, इसलिए सैंपल मेल नहीं खा सकते। MP3 और दूसरी लॉसी फ़ाइलों में यह सामान्य है।"</string>
+    <string name="proof_no_buffer" formatted="false">"आउटपुट बफ़र तुलना के लिए बहुत लंबा है। ऑडियो आउटपुट में छोटा बफ़र चुनें।"</string>
+</resources>

@@ -8,6 +8,10 @@ import com.aurora.music.playback.VisualizerController
 import com.aurora.music.playback.chain.DspChainReport
 import com.aurora.music.playback.chain.DspChainSettings
 import com.aurora.music.playback.engine.RackNodeMeter
+import com.aurora.music.playback.proof.NoProof
+import com.aurora.music.playback.proof.ProofReason
+import com.aurora.music.playback.proof.ProofTarget
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -22,6 +26,8 @@ interface SoundTarget {
     fun setReverb(prefs: com.aurora.music.data.ReverbPrefs) {}
 }
 
+private val NothingToProve: StateFlow<ProofTarget> = MutableStateFlow(NoProof(ProofReason.NOTHING_PLAYING))
+
 interface PlaybackEngine : SoundTarget, AutoCloseable {
     val state: StateFlow<EngineState>
     val events: SharedFlow<EngineEvent>
@@ -30,6 +36,8 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     val config: EngineConfig
     val beforeMeter: PcmLevelMeter
     val afterMeter: PcmLevelMeter
+    /** what the bit-perfect check can look at now. */
+    val proof: StateFlow<ProofTarget> get() = NothingToProve
     /** the level in dB SPL of a full scale sine with aurora's own volume all the way up, null when no calibration knows it. */
     fun calibrate(fullScaleDb: Double?) = Unit
     var visualizer: VisualizerController?

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"Kontrola bit-perfect"</string>
+    <string name="proof_search" formatted="false">"Czy muzyka opuszcza Aurorę bez zmian"</string>
+    <string name="proof_quiet" formatted="false">"Oczekiwanie na dźwięk"</string>
+    <string name="proof_comparing" formatted="false">"Trwa porównywanie…"</string>
+    <string name="proof_same" formatted="false">"Na razie bez zmian"</string>
+    <string name="proof_interrupted" formatted="false">"Na razie bez zmian, ale z przerwami w dźwięku"</string>
+    <string name="proof_different" formatted="false">"Muzyka została zmieniona"</string>
+    <string name="proof_unavailable" formatted="false">"Nie można porównać"</string>
+    <string name="proof_compared">"Porównano %1$s muzyki, próbka po próbce"</string>
+    <string name="proof_normal" formatted="false">"To normalne, gdy używasz w Aurorze głośności, ReplayGain, efektów lub ditheru."</string>
+    <string name="proof_rounded" formatted="false">"Ta muzyka ma więcej bitów niż wyjście, więc jej próbki są zaokrąglane."</string>
+    <string name="proof_unexplained" formatted="false">"Nie wyjaśnia tego żadne używane teraz ustawienie. Przyczyną może być ustawienie użyte wcześniej w tym utworze."</string>
+    <string name="proof_again">"Wynik pozostaje przez cały utwór. Naciśnij „%1$s”, aby sprawdzić ponownie."</string>
+    <string name="proof_still_same" formatted="false">"Powyżej jako zmiana liczy się ustawienie lub format pliku. Porównane próbki były mimo to takie same."</string>
+    <string name="proof_file_bits">"Dekoder nie może podać wszystkich bitów tego pliku (%1$s), więc najniższe nie są sprawdzane."</string>
+    <string name="proof_bits">"Bity przy porównaniu: %1$s; ta muzyka używa: %2$s"</string>
+    <string name="proof_changed">"Zmienione próbki: %1$s (%2$s)"</string>
+    <string name="proof_first">"Pierwsza zmiana w %1$s porównanej muzyki"</string>
+    <string name="proof_gaps">"Przerwy w dźwięku: %1$s"</string>
+    <string name="proof_left_out">"Pominięto z powodu przejść: %1$s"</string>
+    <string name="proof_unseen">"Nie porównano na czas: %1$s"</string>
+    <string name="proof_scope_title" formatted="false">"Co to obejmuje"</string>
+    <string name="proof_scope" formatted="false">"Aurora porównuje zdekodowany utwór z próbkami, które przekazuje do odtworzenia. Nie sprawdza dekodowania, synchronizacji, sterownika, kabla ani przetwornika DAC."</string>
+    <string name="proof_no_song" formatted="false">"Kontrola zaczyna się sama, gdy gra utwór."</string>
+    <string name="proof_no_shared" formatted="false">"W trybie współdzielonym system miksuje dźwięk za Aurorą. Kontrola wymaga trybu wyłącznego, który jest w sekcji Wyjście audio."</string>
+    <string name="proof_no_output" formatted="false">"Kontrola działa w trybie wyłącznym w systemie Windows, a nie z tym wyjściem."</string>
+    <string name="proof_no_rate" formatted="false">"Częstotliwość próbkowania jest zmieniana, więc próbki nie mogą być takie same."</string>
+    <string name="proof_no_speed" formatted="false">"Prędkość lub wysokość tonu jest zmieniona, więc próbki nie mogą być takie same."</string>
+    <string name="proof_no_format" formatted="false">"Kontrola nie obejmuje dźwięku przestrzennego, DSD ani miksów."</string>
+    <string name="proof_no_fractions" formatted="false">"Ten utwór trzeba zaokrąglić dla wyjścia, więc próbki nie mogą być takie same. To normalne w przypadku MP3 i innych plików stratnych."</string>
+    <string name="proof_no_buffer" formatted="false">"Bufor wyjścia jest zbyt długi, by porównać. Wybierz krótszy w sekcji Wyjście audio."</string>
+</resources>

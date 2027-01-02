@@ -74,6 +74,16 @@ On Windows and Linux an exclusive output can send DSD64, DSD128 and DSD256 as Do
 
 A device that takes the PCM rate does not have to know DoP, and it cannot be asked. One that does not know it plays the carrier as noise. Turn the volume of your amplifier down first and check that the DAC shows DSD. The desktop output has been tested with simulated devices, not with a DAC.
 
+## Bit-perfect check on Windows
+
+In exclusive mode, Signal Path compares the song as it was decoded with the samples in the buffer that Aurora hands to WASAPI. It works on whatever is playing, for as long as the page is open, and shows how much it has compared. "Unchanged so far" means that every compared sample was identical.
+
+It says nothing about whether the file was decoded correctly, about timing, or about what the Windows driver, the cable and the DAC do afterwards. Short fades and crossfades are left out of the comparison, and silence alone never counts as a result. Volume, ReplayGain, effects and dither change the samples, so "The music was changed" is expected while you use them. That result stays until the song ends or you press "Start over", also after you turn the setting off.
+
+A mono file goes to both sides, which the verdict of the page counts as a change. The check begins after that step, so it can still say "Unchanged so far".
+
+Shared mode, Linux, macOS and Android have no check yet.
+
 ## DST and SACD images
 
 DST-compressed DFF supports unsegmented mono/stereo DSD64. Other DST segmentation modes are rejected. On Android, stereo SACD ISO tracks can be imported from Library & sources without extracting the whole image. The desktop app lists the tracks of images in the music folders. SACD support has synthetic-image tests; compatibility with a broad collection of authored images is not yet verified. The same DST limits apply.
