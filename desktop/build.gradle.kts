@@ -114,10 +114,13 @@ if (hostWindows) {
         commandLine("cmake", "--build", nativeBuildDir.get().asFile.path, "--config", "Release", "--parallel")
     }
 
-    val testNative by tasks.registering(Exec::class) {
-        dependsOn(buildNative)
-        commandLine(nativeBuildDir.get().file("bin/stream_core_test.exe").asFile.path)
+    val testNativePrograms = listOf("stream_core_test", "usb_packets_test").map { test ->
+        tasks.register<Exec>("run_$test") {
+            dependsOn(buildNative)
+            commandLine(nativeBuildDir.get().file("bin/$test.exe").asFile.path)
+        }
     }
+    val testNative by tasks.registering { dependsOn(testNativePrograms) }
 
     val syncNative by tasks.registering(Sync::class) {
         dependsOn(buildNative)
@@ -156,10 +159,13 @@ if (hostWindows) {
         commandLine("cmake", "--build", alsaBuildDir.get().asFile.path, "--parallel")
     }
 
-    val testAlsa by tasks.registering(Exec::class) {
-        dependsOn(buildAlsa)
-        commandLine(alsaBuildDir.get().file("bin/stream_core_test").asFile.path)
+    val testAlsaPrograms = listOf("stream_core_test", "usb_packets_test").map { test ->
+        tasks.register<Exec>("run_$test") {
+            dependsOn(buildAlsa)
+            commandLine(alsaBuildDir.get().file("bin/$test").asFile.path)
+        }
     }
+    val testAlsa by tasks.registering { dependsOn(testAlsaPrograms) }
 
     val syncAlsa by tasks.registering(Sync::class) {
         dependsOn(buildAlsa)

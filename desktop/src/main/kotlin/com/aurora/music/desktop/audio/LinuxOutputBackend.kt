@@ -188,14 +188,13 @@ class LinuxOutputBackend(
         }
     }
 
-    // the highest is only for dsd256
-    private fun asked(sampleRate: Int) = (RATES + 705_600 + sampleRate).distinct().toIntArray()
+    private fun asked(sampleRate: Int) = (RATES + sampleRate).distinct().toIntArray()
 
     private fun isHardware(deviceId: String) = deviceId.startsWith("hw:")
 
     companion object {
         const val DIRECT = "ALSA"
-        val RATES = listOf(44_100, 48_000, 88_200, 96_000, 176_400, 192_000, 352_800, 384_000)
+        val RATES = listOf(44_100, 48_000, 88_200, 96_000, 176_400, 192_000, 352_800, 384_000, 705_600, 768_000)
 
         val instance: LinuxOutputBackend by lazy { LinuxOutputBackend() }
 

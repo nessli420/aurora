@@ -316,6 +316,19 @@ class GaplessAudioSinkTest {
         }
     }
 
+    @Test fun surroundAboveWhatAndroidTakesIsFoldedEvenWithRoomForIt() {
+        for ((rate, channels) in listOf(192_000 to 6, 352_800 to 2, 384_000 to 2)) {
+            val output = Output()
+            val sink = GaplessAudioSink(output.sink, { 0 }, keepsSurround = { true })
+            sink.configure(surround(rate), 0, null)
+            sink.feed(surroundBlock(0, 4_800), 0)
+            sink.feed(surroundBlock(4_800, 4_800), 4_800_000_000L / rate)
+            sink.end()
+            assertEquals(listOf(channels), output.formats.map { it.channelCount })
+            assertEquals(9_600, output.frames.size)
+        }
+    }
+
     @Test fun aSeekToTheStartOfASongThatIsStillWaitingKeepsItsDelay() {
         for (channels in listOf(2, 6)) for (gap in listOf(0, 1_000)) {
             val output = Output(1_000_000)

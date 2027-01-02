@@ -150,6 +150,23 @@ class DesktopPlaybackEngineTest {
         assertFalse(state.processing.dspActive)
     }
 
+    // 24 bits, the decoder hands 32-bit files over as floats
+    @Test fun theHighestRatesReachAnExclusiveDeviceBitPerfect() {
+        for (rate in listOf(705_600, 768_000)) {
+            val (file, samples) = tone("high$rate", rate, 24, rate / 50) { frame, channel -> ((frame * 2_654_435_761L + channel * 97) % 16_777_216 - 8_388_608).toInt() }
+            val backend = FakeBackend(exclusive = setOf(48_000 to OutputEncoding.S16, rate to OutputEncoding.S32))
+            val engine = engine(backend)
+            engine.setOutput(null, exclusive = true)
+            EventLog(engine).use { log ->
+                engine.setQueue(listOf(tracks.song(file)))
+                log.await { EngineEvent.Ended in it }
+            }
+            assertEquals(rate, backend.last.sampleRate)
+            assertArrayEquals(samples.map { it shl 8 }.toIntArray(), backend.last.heardInts())
+            assertTrue(engine.await { it.phase == EnginePhase.ENDED }.processing.bitPerfect)
+        }
+    }
+
     @Test fun aDeviceThatOpensInAnotherFormatThanAskedForGetsItsOwnBytes() {
         val (file, samples) = tone("odd", 44_100, 16, 4_000) { frame, channel -> (frame * 7 + channel * 11) % 60_000 - 30_000 }
         for (own in OutputEncoding.entries - OutputEncoding.F32) {

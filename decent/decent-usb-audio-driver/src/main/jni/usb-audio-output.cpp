@@ -1,4 +1,5 @@
 #include "usb-audio-output.h"
+#include "usb_packets.h"
 #include <jni.h>
 #include <android/log.h>
 #include <cerrno>
@@ -207,15 +208,9 @@ static bool startUsbStream(UsbAudioContext *ctx) {
 static bool plan(UsbAudioContext *ctx) {
     if (ctx->plannedBytes > 0) return true;
     double accumulator = ctx->frameAccumulator;
-    int bytes = 0;
-    for (int p = 0; p < USB_AUDIO_PACKETS_PER_URB; ++p) {
-        accumulator += ctx->calibratedFpmf.load();
-        const int frames = int(accumulator); accumulator -= frames;
-        const int packet = frames * ctx->bytesPerFrame;
-        if (packet > ctx->maxPacketSize || packet < 0 || bytes + packet > USB_AUDIO_URB_BUFFER_SIZE) { fail(ctx, EOVERFLOW); return false; }
-        ctx->plannedSizes[p] = packet; bytes += packet;
-    }
-    if (bytes <= 0) { fail(ctx, EINVAL); return false; }
+    const int bytes = aurora::usb::planPackets(ctx->calibratedFpmf.load(), accumulator, ctx->bytesPerFrame, ctx->maxPacketSize,
+        USB_AUDIO_URB_BUFFER_SIZE, ctx->plannedSizes, USB_AUDIO_PACKETS_PER_URB);
+    if (bytes <= 0) { fail(ctx, bytes < 0 ? EOVERFLOW : EINVAL); return false; }
     ctx->plannedBytes = bytes; ctx->plannedAccumulator = accumulator;
     return true;
 }
@@ -335,9 +330,9 @@ JNIEXPORT jlong JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCr
     const int packetsPerSecond = speed == 2 ? 1000 : 8000;
     if ((speed != 3 && !(speed == 2 && wireFormat == 0)) || iface < 0 || out <= 0 || out >= 0x80 ||
         (feedback > 0 && (feedback < 0x80 || feedback > 255 || feedbackMaxPacketSize < (speed == 2 ? 3 : 4))) ||
-        rate < 8000 || rate > (wireFormat == 0 ? 384000 : wireFormat == 1 ? 2822400 : 1411200) ||
+        rate < 8000 || rate > aurora::usb::maxRate(wireFormat) ||
         channels < 1 || channels > 2 || (bits != 16 && bits != 24 && bits != 32) || validBits < 16 || validBits > bits || maxPacket <= 0 || maxPacket > (wireFormat != 0 ? 3072 : speed == 2 ? 1023 : 1024) ||
-        std::ceil(rate * (feedback > 0 ? 1.01 : 1.0) / packetsPerSecond) * channels * (bits / 8) > maxPacket ||
+        aurora::usb::largestPacket(rate, packetsPerSecond, feedback > 0, channels * (bits / 8)) > maxPacket ||
         wireFormat < 0 || wireFormat > 2 || (wireFormat == 1 && (bits < 24 || validBits < 24)) ||
         (wireFormat == 2 && (bits != 32 || validBits != 32)) ||
         alt <= 0 || alt > 255 || readInterfaceSetting(fd, iface) != alt) return 0;
@@ -488,12 +483,12 @@ JNIEXPORT void JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeConnectionC
 JNIEXPORT jbyteArray JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_packetize(
         JNIEnv *env, jobject, jbyteArray pcm, jint rate, jint channels, jint bits, jint chunkFrames, jint wireFormat) {
     const int size = env->GetArrayLength(pcm);
-    if (rate < 8000 || rate > (wireFormat == 0 ? 384000 : wireFormat == 1 ? 2822400 : 1411200) || channels < 1 || channels > 2 || (bits != 16 && bits != 24 && bits != 32) ||
+    if (rate < 8000 || rate > aurora::usb::maxRate(wireFormat) || channels < 1 || channels > 2 || (bits != 16 && bits != 24 && bits != 32) ||
         chunkFrames < 1 || chunkFrames > 65536 || size > 1048576 || size % (channels * bits / 8) ||
         wireFormat < 0 || wireFormat > 2 || (wireFormat == 1 && bits < 24) || (wireFormat == 2 && bits != 32)) return nullptr;
     UsbAudioContext ctx; ctx.sampleRate = rate; ctx.channelCount = channels; ctx.bytesPerSample = bits / 8;
     ctx.wireFormat = wireFormat;
-    ctx.bytesPerFrame = channels * ctx.bytesPerSample; ctx.maxPacketSize = wireFormat == 0 ? 512 : 3072;
+    ctx.bytesPerFrame = channels * ctx.bytesPerSample; ctx.maxPacketSize = wireFormat == 0 ? 1024 : 3072;
     ctx.calibratedFpmf.store(rate / 8000.0); ctx.running.store(true);
     std::vector<uint8_t> input(size), output;
     env->GetByteArrayRegion(pcm, 0, size, reinterpret_cast<jbyte *>(input.data()));

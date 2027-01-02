@@ -1,5 +1,8 @@
 package com.decent.usbaudio
 
+// the native side has the same limit
+const val MAX_PCM_RATE = 768_000
+
 data class UsbRateRange(val minimum: Int, val maximum: Int, val step: Int) {
     fun contains(rate: Int): Boolean = rate in minimum..maximum && (step == 0 || (rate - minimum) % step == 0)
 }
@@ -62,7 +65,7 @@ data class UsbAudioFormat(
         endpointFeedback > 0 && feedbackMaxPacketSize < (if (fullSpeed) 3 else 4) -> "The USB feedback endpoint packet is too small."
         else -> null
     }
-    fun fits(rate: Int, experimentalDsd: Boolean = false): Boolean = rate in 8000..(if (experimentalDsd) 2822400 else 384000) &&
+    fun fits(rate: Int, experimentalDsd: Boolean = false): Boolean = rate in 8000..(if (experimentalDsd) 2822400 else MAX_PCM_RATE) &&
         kotlin.math.ceil(rate * (if (synchronization == 1) 1.01 else 1.0) / packetsPerSecond).toInt() * channels * containerBytes <= maxPacketSize
 }
 

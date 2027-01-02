@@ -25,7 +25,7 @@ class NativeUsbPcmTransport(context: Context) : UsbPcmTransport {
         selected = format
         val ranges = device.getClockRates(format)
         val candidates = (listOf(source.sampleRate) + RATES + ranges.flatMap { listOf(it.minimum, it.maximum) })
-            .distinct().filter { it in 8000..384000 && format.fits(it) && ranges.any { range -> range.contains(it) } }.sorted()
+            .distinct().filter { format.fits(it) && ranges.any { range -> range.contains(it) } }.sorted()
         check(candidates.isNotEmpty()) { "USB clock rates could not be verified." }
         return UsbPcmCapabilities(candidates.toIntArray(), format.validBits, format.containerBits)
     }
@@ -75,5 +75,5 @@ class NativeUsbPcmTransport(context: Context) : UsbPcmTransport {
         device.closeDevice()
     }
 
-    private companion object { val RATES = listOf(8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000) }
+    private companion object { val RATES = listOf(8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000, 176400, 192000, 352800, 384000, 705600, 768000) }
 }

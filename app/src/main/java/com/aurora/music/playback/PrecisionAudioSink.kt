@@ -135,8 +135,8 @@ class PrecisionAudioSink(
 
     private fun rateFor(format: Format): OutputRateDecision {
         val policy = outputRatePolicy()
-        return OutputRateNegotiator.choose(format.sampleRate, policy,
-            if (policy.mode == OutputRateMode.FOLLOW_SOURCE) intArrayOf() else supportedOutputRates())
+        return ExpectedOutput.trackRate(OutputRateNegotiator.choose(format.sampleRate, policy,
+            if (policy.mode == OutputRateMode.FOLLOW_SOURCE) intArrayOf() else supportedOutputRates()))
     }
 
     private fun reason(configuration: Configuration): String? = when {
@@ -154,6 +154,9 @@ class PrecisionAudioSink(
         val next = pending ?: return
         val why = reason(next)
         val precision = why == null
+        // media3 throws something that ends the app here, and this path can't convert rates
+        if (!precision && next.format.sampleRate > ExpectedOutput.MAX_TRACK_RATE)
+            throw AudioSink.ConfigurationException("Android takes at most ${ExpectedOutput.MAX_TRACK_RATE} Hz without high-resolution output.", next.format)
         val encoding = if (precision) C.ENCODING_PCM_FLOAT else C.ENCODING_PCM_16BIT
         val rate = if (precision) rateFor(next.format)
             else OutputRateDecision(next.format.sampleRate,

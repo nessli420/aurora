@@ -33,6 +33,7 @@ add_library(decent_usb_audio SHARED
 )
 
 target_include_directories(decent_usb_audio PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../native/common"
     "${FLAC_MODULE_DIR}/include"
     "${FLAC_MODULE_DIR}/libflac/include"
 )

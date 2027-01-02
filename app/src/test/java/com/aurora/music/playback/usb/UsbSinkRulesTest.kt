@@ -116,6 +116,24 @@ class UsbSinkRulesTest {
         assertEquals(next, UsbSinkRules.heardUs(next, C.TIME_UNSET))
     }
 
+    @Test fun aWholeBufferGoesInWhileThereIsRoomAndGoesOnWhereItStopped() {
+        for (frame in listOf(2, 3, 4, 6, 8)) {
+            val input = ByteArray(3_000_000 / frame * frame) { (it * 73 + it / 251).toByte() }
+            val buffer = java.nio.ByteBuffer.wrap(input)
+            val taken = java.io.ByteArrayOutputStream()
+            var visits = 0
+            var room = 0
+            while (!UsbSinkRules.feed(buffer, frame) { bite ->
+                    if (room-- <= 0) return@feed false
+                    assertEquals(0, bite.remaining() % frame)
+                    taken.write(ByteArray(bite.remaining()).also(bite::get)); true
+                }) { assertEquals(taken.size(), buffer.position()); room = 16; assertTrue(visits++ < 10) }
+            assertArrayEquals(input, taken.toByteArray())
+            assertFalse(buffer.hasRemaining())
+            assertEquals("one visit fills the queue", 6, visits)
+        }
+    }
+
     @Test fun monoGoesToBothSides() {
         assertArrayEquals(floatArrayOf(0.5f, 0.5f, -1f, -1f), UsbSinkRules.stereo(floatArrayOf(0.5f, -1f)), 0f)
         assertArrayEquals(byteArrayOf(1, 2, 1, 2, 3, 4, 3, 4), UsbSinkRules.stereo(byteArrayOf(1, 2, 3, 4), 2))

@@ -32,6 +32,16 @@ class UsbAudioDescriptorsTest {
         assertNotNull(pcm.copy(maxPacketSize = 1025).unsupportedReason)
     }
 
+    @Test fun pcmGoesUpTo768WhereThePacketHasRoom() {
+        val pcm = UsbAudioDescriptors.parse(uac2()).formats.single().copy(containerBytes = 4, channels = 2)
+        for ((rate, bytes, packet) in listOf(Triple(768_000, 4, 776), Triple(705_600, 4, 720), Triple(768_000, 3, 582))) {
+            assertTrue("$rate", pcm.copy(containerBytes = bytes, maxPacketSize = packet).fits(rate))
+            assertFalse("$rate", pcm.copy(containerBytes = bytes, maxPacketSize = packet - 1).fits(rate))
+        }
+        assertFalse(pcm.copy(maxPacketSize = 1024).fits(768_001))
+        assertFalse(pcm.copy(maxPacketSize = 1023, containerBytes = 2, fullSpeed = true).fits(768_000))
+    }
+
     @Test fun highBandwidthDescriptorsRejectReservedTransactionCountsAndOversizedPayloads() {
         fun endpoint(packet: Int): UsbDescriptorReport {
             val bytes = uac2()

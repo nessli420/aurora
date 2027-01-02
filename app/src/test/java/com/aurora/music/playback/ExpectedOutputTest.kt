@@ -1,6 +1,7 @@
 package com.aurora.music.playback
 
 import android.media.AudioDeviceInfo
+import com.aurora.music.playback.engine.OutputRateDecision
 import com.aurora.music.playback.engine.OutputRateMode
 import com.aurora.music.playback.engine.OutputRateNegotiator
 import com.aurora.music.playback.engine.OutputRatePolicy
@@ -16,6 +17,13 @@ class ExpectedOutputTest {
         assertEquals(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, ExpectedOutput.likely(listOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, speaker)))
         assertEquals(speaker, ExpectedOutput.likely(listOf(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE, speaker)))
         assertNull(ExpectedOutput.likely(listOf(AudioDeviceInfo.TYPE_TELEPHONY)))
+    }
+
+    @Test fun aRateNoTrackTakesBecomesTheHighestOfItsFamily() {
+        fun rate(source: Int) = ExpectedOutput.trackRate(OutputRateDecision(source))
+        assertEquals(listOf(192_000, 192_000, 176_400, 176_400), listOf(384_000, 768_000, 352_800, 705_600).map { rate(it).sampleRate })
+        assertTrue(listOf(384_000, 705_600).all { rate(it).fallbackReason != null })
+        for (source in listOf(44_100, 176_400, 192_000)) assertEquals(OutputRateDecision(source), rate(source))
     }
 
     @Test fun anEmptyListTakesAnyRateATrackCanHave() {

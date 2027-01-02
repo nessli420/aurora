@@ -220,7 +220,7 @@ class ProcessedUsbAudioSinkDeviceTest {
 
     @Test fun pausingWhileWorkerPollsDoesNotReleaseANewPacket() {
         val fake = Transport()
-        val queue = UsbPcmQueue(fake, C.ENCODING_PCM_24BIT, 6)
+        val queue = UsbPcmQueue(fake, C.ENCODING_PCM_24BIT, 6, 48_000)
         try {
             val worker = UsbPcmQueue::class.java.getDeclaredField("thread").apply { isAccessible = true }.get(queue) as Thread
             queue.play()
