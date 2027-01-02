@@ -5,7 +5,12 @@ import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.desktop.natives.DeviceKind
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.natives.OutputStatus
+import com.aurora.music.desktop.natives.OutputTap
 import com.aurora.music.desktop.natives.WasapiException
+import com.aurora.music.playback.proof.ProofEncoding
+import com.aurora.music.playback.proof.ProofFlags
+import com.aurora.music.playback.proof.ProofPoint
+import com.aurora.music.playback.proof.ProofRing
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -23,11 +28,15 @@ internal class FakeBackend(
     private val tailFrames: Int = 0,
     // the rates at which it takes dop, and how
     private val dop: Map<Int, OutputEncoding> = emptyMap(),
+    // where the bit-perfect check can look
+    private val proofPoint: ProofPoint? = ProofPoint.WASAPI,
 ) : OutputBackend {
     val opened = CopyOnWriteArrayList<FakeOutput>()
     @Volatile var hardware: HardwareVolume? = null
     @Volatile var stuck = false
     @Volatile var refuseDop = false
+    /** what becomes of the bytes of an output on their way, with their first frame, counted from the last flush on. */
+    @Volatile var damage: ((Long, ByteArray) -> ByteArray)? = null
     val awake = CopyOnWriteArrayList<Boolean>()
     val probes = AtomicInteger()
     val listings = AtomicInteger()
@@ -45,7 +54,7 @@ internal class FakeBackend(
     override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
         if (exclusive && refuseExclusive) throw WasapiException(WasapiException.DEVICE_IN_USE).also { refusals.incrementAndGet() }
         val resolved = deviceId ?: devices.firstOrNull { it.isDefault }?.id
-        return FakeOutput(ids.incrementAndGet(), resolved, exclusive, sampleRate, encoding, ringFrames, speed, bufferMs, tailFrames).also { it.stuck = stuck; opened += it }
+        return FakeOutput(ids.incrementAndGet(), resolved, exclusive, sampleRate, encoding, ringFrames, speed, bufferMs, tailFrames, proofPoint = proofPoint, damage = { at, bytes -> damage?.invoke(at, bytes) ?: bytes }).also { it.stuck = stuck; opened += it }
     }
 
     override fun dopEncoding(deviceId: String?, sampleRate: Int) = dop[sampleRate]
@@ -86,6 +95,8 @@ internal class FakeOutput(
     // what the device still plays when it is told to stop
     private val tailFrames: Int = 0,
     override val dop: Boolean = false,
+    override val proofPoint: ProofPoint? = ProofPoint.WASAPI,
+    private val damage: (Long, ByteArray) -> ByteArray = { _, bytes -> bytes },
 ) : AudioOutput {
     private val frameBytes = encoding.bytesPerSample * 2
     private val ring = ByteArray(ringFrames * frameBytes)
@@ -93,6 +104,12 @@ internal class FakeOutput(
     private var read = 0
     private var buffered = 0
     private var played = 0L
+    // all frames that were written, and that went out or were dropped
+    private var taken = 0L
+    private var index = 0L
+    private var tap: FakeTap? = null
+    /** what was written before the last flush. */
+    @Volatile var flushedAt = 0L; private set
     private var playing = false
     private var clock = 0L
     // a stream of dop goes on with dsd silence in a pause and when it runs dry
@@ -118,9 +135,11 @@ internal class FakeOutput(
             synchronized(this) {
                 advance()
                 val count = minOf(length - accepted, ring.size - buffered)
-                for (i in 0 until count) ring[(read + buffered + i) % ring.size] = bytes[offset + accepted + i]
+                val handed = damage(taken - flushedAt, bytes.copyOfRange(offset + accepted, offset + accepted + count))
+                for (i in handed.indices) ring[(read + buffered + i) % ring.size] = handed[i]
                 if (dop) written.write(bytes, offset + accepted, count)
-                buffered += count
+                buffered += handed.size
+                taken += count / frameBytes
                 accepted += count
             }
             if (accepted == length || System.nanoTime() >= deadline) return accepted
@@ -148,6 +167,9 @@ internal class FakeOutput(
     override fun flush() {
         playOut()
         playing = false
+        index += buffered / frameBytes
+        flushedAt = taken
+        tap?.jump()
         read = 0
         buffered = 0
         played = 0
@@ -168,6 +190,16 @@ internal class FakeOutput(
         playOut()
         playing = false
         closed = true
+        tap?.closed = true
+    }
+
+    /** whether somebody looks at what goes out. */
+    val watched: Boolean get() = synchronized(this) { tap?.on == true }
+
+    @Synchronized
+    override fun openProof(bytes: Int): OutputTap? {
+        if (closed || !exclusive || dop || proofPoint == null) return null
+        return (tap ?: FakeTap(bytes, encoding).also { tap = it }).also { it.on = true }
     }
 
     @Synchronized
@@ -227,9 +259,58 @@ internal class FakeOutput(
 
     private fun play(frames: Int) {
         val count = frames * frameBytes
-        for (i in 0 until count) heard.write(ring[(read + i) % ring.size].toInt())
+        val bytes = ByteArray(count) { ring[(read + it) % ring.size] }
+        heard.write(bytes)
+        tap?.put(bytes, index, frames)
+        index += frames
         read = (read + count) % ring.size
         buffered -= count
         played += frames
+    }
+}
+
+/** what native/common/proof_tap.h does, without its gaps and losses: this output never runs dry by itself. */
+private class FakeTap(bytes: Int, encoding: OutputEncoding) : OutputTap {
+    private class Mark(val frame: Long, val epoch: Int, val song: Int)
+
+    private val ring = ProofRing(bytes)
+    private val format = ProofEncoding.all[encoding.ordinal]
+    private val frameBytes = encoding.bytesPerSample * 2
+    private val marks = ArrayList<Mark>()
+    private var now = Mark(0, 0, 0)
+    private var next = -1L
+    private var broken = false
+    @Volatile var on = false
+    @Volatile override var closed = false
+
+    override fun read(into: ByteBuffer) = ring.read(into)
+    override fun takeBroken() = ring.takeBroken() or synchronized(marks) { broken.also { broken = false } }
+
+    override fun mark(frame: Long, epoch: Int, song: Int): Boolean = synchronized(marks) {
+        if (marks.size < 16) marks.add(Mark(frame, epoch, song)) else { broken = true; false }
+    }
+
+    override fun stop() { on = false }
+
+    fun jump() = synchronized(marks) {
+        marks.clear()
+        next = -1
+    }
+
+    fun put(bytes: ByteArray, frame: Long, frames: Int) = synchronized(marks) {
+        if (!on) return
+        val source = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        var at = frame
+        while (at < frame + frames) {
+            val newest = marks.indexOfLast { it.frame <= at }
+            if (newest >= 0) {
+                now = marks[newest]
+                repeat(newest + 1) { marks.removeAt(0) }
+            }
+            val end = minOf(frame + frames, marks.minOfOrNull { it.frame } ?: Long.MAX_VALUE)
+            ring.push(source, (at - frame).toInt() * frameBytes, (end - at).toInt(), format, 2, now.epoch, now.song, at, if (at == next) 0 else ProofFlags.STARTS)
+            at = end
+            next = end
+        }
     }
 }

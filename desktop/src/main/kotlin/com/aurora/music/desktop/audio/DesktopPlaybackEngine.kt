@@ -43,6 +43,7 @@ import com.aurora.music.playback.engine.PaceStage
 import com.aurora.music.playback.engine.PcmEncoding
 import com.aurora.music.playback.engine.RackNodeMeter
 import com.aurora.music.playback.engine.SamplePrecision
+import com.aurora.music.playback.proof.ProofTarget
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -94,6 +95,8 @@ class DesktopPlaybackEngine(
     private val chains = List(2) { DspChain() }
     private val decks = Array(2) { Deck(chains[it], watch, { pace }) { this.config.replayGain } }
     private val beforeTap = FloatTap(beforeMeter)
+    private val proofs = EngineProof(::deliver)
+    override val proof: StateFlow<ProofTarget> get() = proofs.target
     private val encoder = PcmOutputEncoder()
     private val negotiator = OutputNegotiator(backend)
     private val queue = PlaybackQueue(random)
@@ -456,6 +459,7 @@ class DesktopPlaybackEngine(
         }
         if (previous.outputRatePolicy == config.outputRatePolicy && previous.bufferMs == config.bufferMs) return
         post {
+            if (output == null) proofs.closed()
             val deck = primary
             val track = deck?.track
             val format = deck?.takeUnless { it.raw }?.chain?.format
@@ -599,7 +603,7 @@ class DesktopPlaybackEngine(
         val start = positionMs.coerceAtLeast(0)
         queue.select(index)
         heardMarker = Marker(0, entry, start, 0.0, if (same) previous!!.durationMs else songDurationMs(entry.song),
-            previous?.info?.takeIf { same }, previous?.decoderName?.takeIf { same }, null)
+            previous?.info?.takeIf { same }, previous?.decoderName?.takeIf { same }, null, proof = previous?.proof?.takeIf { same })
         if (reason != null) {
             if (same) emit(EngineEvent.Discontinuity(entry, previous!!.startMs, start))
             else emit(EngineEvent.Transition(previous?.entry, entry, reason, previous?.startMs))
@@ -717,6 +721,7 @@ class DesktopPlaybackEngine(
         // the dac's silence was cut short, so the next start plays it again
         if (output != null && lastHeard < soundFrom) settles = true
         output?.let { runCatching { it.flush() } }
+        proofs.restart()
         running = false
         streamFrames = 0
         soundFrom = 0
@@ -926,6 +931,7 @@ class DesktopPlaybackEngine(
         resetStream()
         val deck = decks[0]
         deck.tap = beforeTap
+        deck.proof = proofs
         if (settles) {
             settles = false
             soundFrom = outputRate().toLong() * times.settleMs / 1000
@@ -978,7 +984,7 @@ class DesktopPlaybackEngine(
         }
         if (now - idleSince < times.releaseMs * 1_000_000) return
         val format = negotiated
-        closeOutput()
+        closeOutput(resting = true)
         negotiated = format
         hardwareVolume.lend()
         publish()
@@ -1058,6 +1064,7 @@ class DesktopPlaybackEngine(
         fadeRate = opened.sampleRate
         openedFor = deviceId
         openedBufferMs = bufferMs
+        proofs.opened(opened, bufferMs)
         frameBytes = opened.encoding.bytesPerSample * 2
         if (mixBlock.format.sampleRate != opened.sampleRate) {
             mixBlock = AudioBlock(AudioStreamFormat(opened.sampleRate, ChannelLayout.STEREO), BLOCK_FRAMES)
@@ -1126,10 +1133,11 @@ class DesktopPlaybackEngine(
         }
     }
 
-    private fun closeOutput() {
+    private fun closeOutput(resting: Boolean = false) {
         quieten()
         output?.let { runCatching { it.close() } }
         output = null
+        proofs.closed(resting)
         negotiated = null
         settles = false
         running = false
@@ -1316,6 +1324,7 @@ class DesktopPlaybackEngine(
         pendingLength = frames * frameBytes
         if (negotiated?.dop == true) for (frame in 0 until frames) putBits(frame, IDLE_WORD, IDLE_WORD)
         else bytes.fill(0, 0, pendingLength)
+        proofs.silent(streamFrames, frames)
         streamFrames += frames
         silenceLeft -= frames
     }
@@ -1329,6 +1338,7 @@ class DesktopPlaybackEngine(
         } catch (e: Exception) {
             return failOutput(e)
         }
+        proofs.wrote(written / frameBytes)
         pendingOffset += written
         pendingLength -= written
         return true
@@ -1373,9 +1383,14 @@ class DesktopPlaybackEngine(
 
     private fun service(deck: Deck) {
         repeat(SERVICE_ROUNDS) {
+            val from = deck.streamStart + deck.produced
             deck.fill()
             val added = deck.takeDelay()
-            if (added != 0 && deck === primary) delayMarkers(deck, added)
+            if (added != 0 && deck === primary) {
+                delayMarkers(deck, added)
+                // some of what was just filled may be late already
+                proofs.delayed(from, added, BLOCK_FRAMES + deck.chain.engine.rackLatencyFrames + outputRate() / GRAPH_FADES_PER_SECOND)
+            }
             deck.failure?.let {
                 deck.failure = null
                 readFailed(deck, it)
@@ -1500,7 +1515,9 @@ class DesktopPlaybackEngine(
         incoming.release()
         val latency = incoming.start(incomingTrack, format, streamFrames)
         lead.tap = null
+        lead.proof = null
         incoming.tap = beforeTap
+        incoming.proof = proofs
         fading = lead
         setPrimary(incoming)
         crossfade = Crossfade(remaining, settings.crossfadeCurve, settings.crossfadeHeadroom)
@@ -1554,6 +1571,7 @@ class DesktopPlaybackEngine(
                 unity = false
             }
         }
+        if (fade != null || guard != null || rampFrom >= 0 || proofs.blending(streamFrames)) proofs.leftOut(streamFrames, frames)
         tapVisualizer(target, frames)
         if (streamFrames == soundFrom) master.settle()
         if (!master.apply(target, frames)) unity = false
@@ -1706,10 +1724,13 @@ class DesktopPlaybackEngine(
     }
 
     private fun addMarker(deck: Deck, deckFrame: Long, track: OpenTrack, reason: TransitionReason?) {
+        val goesOn = heardMarker?.takeIf { reason != TransitionReason.REPEAT && it.entry.uid == track.entry.uid }?.proof
+        val proof = proofs.number(track, deck, goesOn)
         val marker = Marker(deck.streamStart + deckFrame, track.entry, track.startFrame * 1000 / track.rate,
-            1000.0 * deck.pace.speed / outputRate(), track.durationMs, track.info, track.decoder.decoderName, reason)
+            1000.0 * deck.pace.speed / outputRate(), track.durationMs, track.info, track.decoder.decoderName, reason, proof = proof)
         markers.addLast(marker)
         if (deck !== primary) return
+        proofs.join(marker.frame, proof)
         renderMarker = marker
         if (beforeRate != track.rate && !track.raw) {
             beforeRate = track.rate
@@ -1911,6 +1932,8 @@ class DesktopPlaybackEngine(
             dropouts = dropouts,
             error = error,
         )
+        // behind the silence for the dac the song is not heard yet
+        proofs.tell(phase == EnginePhase.IDLE, !playWhenReady, marker?.proof ?: markers.firstOrNull()?.proof)
         val playing = playWhenReady && (phase == EnginePhase.READY || phase == EnginePhase.BUFFERING)
         if (playing != awake) {
             awake = playing
@@ -1930,11 +1953,12 @@ class DesktopPlaybackEngine(
         // it counts from here on, and says no less than this
         val from: Long = frame,
         val leastMs: Long = 0,
+        val proof: ProofTrack? = null,
     ) {
-        fun frozenAt(positionMs: Long) = Marker(0, entry, positionMs, 0.0, durationMs, info, decoderName, null)
-        fun later(frames: Int) = Marker(frame + frames, entry, startMs, msPerFrame, durationMs, info, decoderName, reason, from + frames, leastMs)
+        fun frozenAt(positionMs: Long) = Marker(0, entry, positionMs, 0.0, durationMs, info, decoderName, null, proof = proof)
+        fun later(frames: Int) = Marker(frame + frames, entry, startMs, msPerFrame, durationMs, info, decoderName, reason, from + frames, leastMs, proof)
         fun heldAt(from: Long, frames: Int, positionMs: Long) =
-            Marker(frame + frames, entry, startMs, msPerFrame, durationMs, info, decoderName, null, from, positionMs)
+            Marker(frame + frames, entry, startMs, msPerFrame, durationMs, info, decoderName, null, from, positionMs, proof)
     }
 
     private class Load(val entry: QueueEntry, @Volatile var positionMs: Long, @Volatile var track: OpenTrack?, @Volatile var goesOn: Boolean,
@@ -1993,6 +2017,8 @@ class DesktopPlaybackEngine(
     private companion object {
         const val TAG = "AuroraEngine"
         const val GAP_MS = 1000
+        // as in the rack, which takes 20 ms from one graph to the next
+        const val GRAPH_FADES_PER_SECOND = 50
         const val WRITE_TIMEOUT_MS = 10
         const val HARDWARE_VOLUME_WAIT_MS = 1_000L
         const val MAX_OUTPUT_RETRIES = 2

@@ -1,6 +1,8 @@
 package com.aurora.music.desktop.natives
 
+import com.aurora.music.playback.proof.ProofReader
 import java.io.IOException
+import java.nio.ByteBuffer
 
 open class OutputException(message: String, val deviceInvalidated: Boolean) : IOException(message)
 
@@ -28,6 +30,21 @@ data class OutputStatus(
     // the system did not let the output thread go before others, which alsa asks for itself
     val realtimeRefused: Boolean = false,
 )
+
+/** what an output hands on, for the bit-perfect check. */
+interface OutputTap : ProofReader {
+    /** from [frame] on, counted over all that was written since the output was opened. only from the thread that writes; false if there was no room. */
+    fun mark(frame: Long, epoch: Int, song: Int): Boolean
+    fun stop()
+}
+
+private class WasapiTap(private val stream: Long, private val id: Long) : OutputTap {
+    override fun read(into: ByteBuffer) = WasapiNative.readTap(id, into)
+    override fun takeBroken() = WasapiNative.takeTapBroken(id)
+    override val closed: Boolean get() = WasapiNative.tapClosed(id)
+    override fun mark(frame: Long, epoch: Int, song: Int) = WasapiNative.markTap(id, frame, epoch, song)
+    override fun stop() = WasapiNative.unwatch(stream, id)
+}
 
 class WasapiOutput private constructor(
     val id: Long,
@@ -70,6 +87,9 @@ class WasapiOutput private constructor(
             ringFrames = values[8].toInt(),
         )
     }
+
+    /** null in shared mode, where windows mixes the samples, for dop and once it is closed. */
+    fun watch(bytes: Int): OutputTap? = WasapiNative.watch(id, bytes).takeIf { it > 0 }?.let { WasapiTap(id, it) }
 
     @Synchronized
     override fun close() {

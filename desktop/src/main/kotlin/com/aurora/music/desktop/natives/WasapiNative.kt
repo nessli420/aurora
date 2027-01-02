@@ -1,5 +1,7 @@
 package com.aurora.music.desktop.natives
 
+import java.nio.ByteBuffer
+
 fun interface WasapiListener {
     fun onEvent(kind: Int, deviceId: String?, value: Long)
 }
@@ -25,6 +27,13 @@ object WasapiNative {
     external fun status(handle: Long): LongArray?
     external fun streamDevice(handle: Long): String?
     external fun close(handle: Long)
+    // records for the bit-perfect check; a tap stays readable after its stream is closed, until unwatch
+    external fun watch(handle: Long, bytes: Int): Long
+    external fun unwatch(handle: Long, tap: Long)
+    external fun readTap(tap: Long, direct: ByteBuffer): Int
+    external fun markTap(tap: Long, frame: Long, epoch: Int, song: Int): Boolean
+    external fun takeTapBroken(tap: Long): Boolean
+    external fun tapClosed(tap: Long): Boolean
     external fun hardwareVolume(deviceId: String): FloatArray?
     external fun setHardwareVolume(deviceId: String, db: Float, mute: Boolean): Int
     external fun setListener(listener: WasapiListener?): Int

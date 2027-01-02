@@ -184,6 +184,9 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
     var streamStart = 0L; private set
     var trackStart = 0L; private set
     var tap: FloatTap? = null
+    var proof: EngineProof? = null
+    // a frame that goes in comes out as one
+    private val frameByFrame: Boolean get() = !raw && stage == null && chain.format?.resampling == false
 
     val finished: Boolean get() = draining && pending == null && (raw || chain.isEnded)
     val remainingFrames: Long?
@@ -300,6 +303,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
             if (gapLeft > 0) {
                 val accepted = chain.queueInput(silence, 0, minOf(gapLeft, DECODE_FRAMES))
                 if (accepted == 0) break
+                if (frameByFrame) proof?.silent(streamStart + trackStart - gapLeft, accepted)
                 gapLeft -= accepted
                 progress = true
                 continue
@@ -427,6 +431,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
         fill = 0
         draining = false
         tap = null
+        proof = null
         resetInput()
     }
 
@@ -446,6 +451,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch, private v
             return false
         }
         if (!raw) tap?.observe(decoded, count, (track.startFrame + trackFed) * 1_000_000L / track.rate)
+        if (frameByFrame) proof?.decoded(decoded, count, streamStart + trackStart + trackFed)
         decodedCount = count
         decodedOffset = 0
         return true

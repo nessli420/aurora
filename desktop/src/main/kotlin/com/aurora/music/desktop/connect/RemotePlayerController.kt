@@ -4,6 +4,7 @@ import com.aurora.music.R
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaybackCollectionIdentity
+import com.aurora.music.data.SignalPath
 import com.aurora.music.data.remainingPages
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceKind
@@ -17,6 +18,9 @@ import com.aurora.music.playback.network.endpoint.ConnectCommand
 import com.aurora.music.playback.network.endpoint.ConnectSession
 import com.aurora.music.playback.network.endpoint.ConnectStatus
 import com.aurora.music.playback.network.endpoint.ConnectTrack
+import com.aurora.music.playback.proof.ProofReason
+import com.aurora.music.playback.proof.ProofReport
+import com.aurora.music.playback.proof.ProofState
 import com.aurora.music.viewmodel.SongQueue
 import com.aurora.music.viewmodel.Starts
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +61,7 @@ internal class RemotePlayerController(
     override val exclusiveOutput: StateFlow<Boolean> = MutableStateFlow(false)
     override val exclusiveAvailable: Boolean get() = false
     override val volume: StateFlow<Float> = mutableVolume.asStateFlow()
+    override val measuredPath: StateFlow<SignalPath> = MutableStateFlow(SignalPath().withProof(ProofReport(ProofState.UNAVAILABLE, ProofReason.CAST)))
     override val messages: Flow<String> = session.error.filterNotNull().map { session.problem() ?: it }
     private val offset: Int get() = session.status.value?.offset ?: 0
     private val jobs = listOf(

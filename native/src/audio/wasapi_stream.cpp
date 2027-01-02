@@ -259,7 +259,9 @@ bool Stream::fill(bool prefill) {
     } else {
         starving_ = false;
     }
-    if (FAILED(hr = render_->ReleaseBuffer(frames, 0))) {
+    hr = render_->ReleaseBuffer(frames, 0);
+    feed_->handed(SUCCEEDED(hr));
+    if (FAILED(hr)) {
         fail(hr);
         return false;
     }
@@ -388,6 +390,16 @@ void Stream::close() {
     // a hung driver keeps the render thread alive, so the stream must outlive it
     new std::shared_ptr<Stream>(shared_from_this());
     thread_.detach();
+}
+
+std::shared_ptr<proof::Tap> Stream::watch(size_t bytes) {
+    if (!config_.exclusive) return nullptr;
+    std::lock_guard lock(watchMutex_);
+    try {
+        return feed_->watch(bytes);
+    } catch (const std::bad_alloc&) {
+        return nullptr;
+    }
 }
 
 StreamStatus Stream::status() const {

@@ -28,12 +28,14 @@ import org.bytedeco.ffmpeg.global.avutil.AV_CHANNEL_ORDER_UNSPEC
 import org.bytedeco.ffmpeg.global.avutil.AV_NOPTS_VALUE
 import org.bytedeco.ffmpeg.global.avutil.AV_SAMPLE_FMT_DBL
 import org.bytedeco.ffmpeg.global.avutil.AV_SAMPLE_FMT_DBLP
+import org.bytedeco.ffmpeg.global.avutil.AV_SAMPLE_FMT_FLT
 import org.bytedeco.ffmpeg.global.avutil.av_channel_layout_copy
 import org.bytedeco.ffmpeg.global.avutil.av_channel_layout_default
 import org.bytedeco.ffmpeg.global.avutil.av_channel_layout_uninit
 import org.bytedeco.ffmpeg.global.avutil.av_frame_alloc
 import org.bytedeco.ffmpeg.global.avutil.av_frame_free
 import org.bytedeco.ffmpeg.global.avutil.av_frame_unref
+import org.bytedeco.ffmpeg.global.avutil.av_get_packed_sample_fmt
 import org.bytedeco.ffmpeg.global.avutil.av_opt_set_double
 import org.bytedeco.ffmpeg.global.avutil.av_opt_set_sample_fmt
 import org.bytedeco.ffmpeg.global.avutil.av_sample_fmt_is_planar
@@ -71,6 +73,7 @@ class FfmpegDecoder private constructor(
         durationGuessed = clip.endMs == null && input.info.durationGuessed)
     override val tags: AudioTags get() = input.tags
     override val decoderName: String = codec.codec().name().string
+    override val floats: Boolean = av_get_packed_sample_fmt(codec.sample_fmt()) == AV_SAMPLE_FMT_FLT
     @Volatile override var streamTitle: String? = null
         private set
     // radio streams name their songs in icy metadata, which only comes over http

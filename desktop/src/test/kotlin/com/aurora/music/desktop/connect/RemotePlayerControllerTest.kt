@@ -6,9 +6,11 @@ import com.aurora.music.data.MusicRepository
 import com.aurora.music.desktop.player.song
 import com.aurora.music.playback.network.endpoint.ConnectSession
 import com.aurora.music.playback.network.endpoint.PairedRenderer
+import com.aurora.music.playback.proof.ProofReason
 import com.aurora.music.viewmodel.SongQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,6 +41,8 @@ class RemotePlayerControllerTest {
                 assertFalse(counts { player.next() })
                 assertFalse(counts { player.togglePlay() })
                 assertFalse(counts { player.addToQueue(songs) })
+                // the other device has the samples
+                assertEquals(ProofReason.CAST, player.measuredPath.value.proof?.reason)
             }
         }
     }
