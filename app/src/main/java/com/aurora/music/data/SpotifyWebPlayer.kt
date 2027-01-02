@@ -10,6 +10,8 @@ import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.aurora.music.data.remote.SpotifyGraphql
@@ -249,7 +251,7 @@ object SpotifyWebPlayer {
     val supported: Boolean get() = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
         WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
-    // the phone's real browser identity; a faked desktop one fails spotify's captcha checks
+    // the device's real browser identity, as a phone; a faked desktop one fails spotify's captcha checks
     @SuppressLint("SetJavaScriptEnabled")
     fun configure(view: WebView) {
         view.settings.javaScriptEnabled = true
@@ -258,8 +260,27 @@ object SpotifyWebPlayer {
         view.settings.allowContentAccess = false
         view.settings.useWideViewPort = true
         view.settings.loadWithOverviewMode = true
+        val own = view.settings.userAgentString
+        val agent = phoneAgent(own)
+        if (agent != own) {
+            view.settings.userAgentString = agent
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+                // some webviews throw on their own blank version
+                runCatching {
+                    val metadata = WebSettingsCompat.getUserAgentMetadata(view.settings)
+                    WebSettingsCompat.setUserAgentMetadata(view.settings, UserAgentMetadata.Builder(metadata).setMobile(true).build())
+                }
+            }
+        }
         CookieManager.getInstance().setAcceptCookie(true)
     }
+
+    // spotify turns tablets away by a missing "Mobile" or by their model's name, so both are replaced
+    internal fun phoneAgent(agent: String): String =
+        if (" Mobile" in agent) agent
+        else agent.replaceFirst(TABLET_MODEL, "$1; K").replace(" Safari/", " Mobile Safari/")
+
+    private val TABLET_MODEL = Regex("(Android [^;)]+); .*?(?=; wv\\)|\\) AppleWebKit)")
 
     fun sessionCookie(): String = CookieManager.getInstance().getCookie(ORIGIN).orEmpty()
         .split(';').map { it.trim() }.firstOrNull { it.startsWith("sp_dc=") }?.removePrefix("sp_dc=").orEmpty()
