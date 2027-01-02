@@ -56,6 +56,10 @@ import com.aurora.music.data.SignalPath
 import com.aurora.music.data.SignalStage
 import com.aurora.music.playback.engine.ProductionSerialRack
 import com.aurora.music.playback.loudness.LoudnessWatch
+import com.aurora.music.playback.proof.ProofReason
+import com.aurora.music.playback.proof.ProofReport
+import com.aurora.music.playback.proof.ProofState
+import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -69,15 +73,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.diagnostics.ProofCard
+
+private val NothingPlaying = ProofReport(ProofState.UNAVAILABLE, ProofReason.NOTHING_PLAYING)
 
 @Composable
-fun SignalPathScreen(contentPadding: PaddingValues, signalPath: StateFlow<SignalPath>, loudnessWatch: LoudnessWatch, onBack: () -> Unit, onOpenOutput: () -> Unit, onOpenTest: () -> Unit) {
+fun SignalPathScreen(contentPadding: PaddingValues, signalPath: StateFlow<SignalPath>, loudnessWatch: LoudnessWatch, proofWatch: LoudnessWatch?, onBack: () -> Unit, onOpenOutput: () -> Unit, onOpenTest: () -> Unit, windows: Boolean = HostPlatform.isWindows) {
     val path by signalPath.collectAsStateWithLifecycle()
     val rack by LocalDesktopContainer.current.settingsStore.processingRack.collectAsStateWithLifecycle(ProcessingRack())
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     WatchLoudness(loudnessWatch)
+    if (proofWatch != null) WatchLoudness(proofWatch)
     var reasons by rememberSaveable { mutableStateOf(false) }
     var evidence by rememberSaveable { mutableStateOf(false) }
     var meters by rememberSaveable { mutableStateOf(false) }
@@ -86,9 +94,18 @@ fun SignalPathScreen(contentPadding: PaddingValues, signalPath: StateFlow<Signal
         Column(Modifier.fillMaxSize()) {
             RackTopBar(appString(R.string.text_signal_path_c3e29b), inner = false, onBack)
             RackList(contentPadding, listState) {
-                if (!path.active) item { EmptyState(Icons.Filled.MusicNote, appString(R.string.text_nothing_playing_13ae37), subtitle = appString(R.string.signal_start_playback)) }
-                else {
+                if (!path.active) {
+                    item { EmptyState(Icons.Filled.MusicNote, appString(R.string.text_nothing_playing_13ae37), subtitle = appString(R.string.signal_start_playback)) }
+                    // it runs on no other system
+                    if (proofWatch != null && windows) item(key = "proof") {
+                        ProofCard(if (path.proof?.state == ProofState.UNAVAILABLE) path else path.copy(proof = NothingPlaying), proofWatch::startOver)
+                    }
+                } else {
                     item { PathVerdict(path) }
+                    if (proofWatch != null) item(key = "proof") {
+                        AudioGap()
+                        ProofCard(path, proofWatch::startOver)
+                    }
                     path.dropouts?.takeIf { it > 0 }?.let { count -> item {
                         AudioGap()
                         SettingsGroup { AudioCard(appString(R.string.output_dropouts, count)) { AudioLine(appString(R.string.output_dropouts_detail)) } }

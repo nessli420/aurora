@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"Bit-perfect check"</string>
+    <string name="proof_search" formatted="false">"Whether the music leaves Aurora unchanged"</string>
+    <string name="proof_quiet" formatted="false">"Waiting for sound"</string>
+    <string name="proof_comparing" formatted="false">"Comparing…"</string>
+    <string name="proof_same" formatted="false">"Unchanged so far"</string>
+    <string name="proof_interrupted" formatted="false">"Unchanged so far, but with dropouts"</string>
+    <string name="proof_different" formatted="false">"The music was changed"</string>
+    <string name="proof_unavailable" formatted="false">"Can\'t be compared"</string>
+    <string name="proof_compared">"%1$s of music compared, sample by sample"</string>
+    <string name="proof_normal" formatted="false">"This is normal while you use the volume, ReplayGain, effects or dither in Aurora."</string>
+    <string name="proof_rounded" formatted="false">"This music has more bits than the output, so its samples are rounded."</string>
+    <string name="proof_unexplained" formatted="false">"No setting in use now explains this. It may come from one you used earlier in this song."</string>
+    <string name="proof_again">"The result stays for the whole song. Press “%1$s” to check again."</string>
+    <string name="proof_still_same" formatted="false">"The verdict above counts a setting or the file\'s format as a change. The compared samples were still the same."</string>
+    <string name="proof_file_bits">"The decoder can\'t give all %1$s bits of this file, so the lowest ones are not checked."</string>
+    <string name="proof_bits">"Compared at %1$s bits; this music uses %2$s"</string>
+    <string name="proof_changed">"Changed samples: %1$s (%2$s)"</string>
+    <string name="proof_first">"First change at %1$s of the compared music"</string>
+    <string name="proof_gaps">"Dropouts: %1$s"</string>
+    <string name="proof_left_out">"Left out because of fades: %1$s"</string>
+    <string name="proof_unseen">"Not compared in time: %1$s"</string>
+    <string name="proof_scope_title" formatted="false">"What this covers"</string>
+    <string name="proof_scope" formatted="false">"Aurora compares the decoded song with the samples it hands over for playback. It doesn\'t check the decoding, the timing, the driver, the cable or the DAC."</string>
+    <string name="proof_no_song" formatted="false">"The check starts by itself when a song plays."</string>
+    <string name="proof_no_shared" formatted="false">"In shared mode the system mixes the sound after Aurora. The check needs exclusive mode, which is under Audio output."</string>
+    <string name="proof_no_output" formatted="false">"The check works with exclusive mode on Windows, not with this output."</string>
+    <string name="proof_no_rate" formatted="false">"The sample rate is converted, so the samples can\'t match."</string>
+    <string name="proof_no_speed" formatted="false">"Speed or pitch is changed, so the samples can\'t match."</string>
+    <string name="proof_no_format" formatted="false">"The check doesn\'t cover surround sound, DSD or mixes."</string>
+    <string name="proof_no_fractions" formatted="false">"This song has to be rounded for the output, so the samples can\'t match. That is normal for MP3 and other lossy files."</string>
+    <string name="proof_no_buffer" formatted="false">"The output buffer is too long to compare. Choose a shorter one under Audio output."</string>
+</resources>

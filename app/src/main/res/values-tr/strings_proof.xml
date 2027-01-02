@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"Bit düzeyinde aynılık denetimi"</string>
+    <string name="proof_search" formatted="false">"Müziğin Aurora\'dan değişmeden çıkıp çıkmadığı"</string>
+    <string name="proof_quiet" formatted="false">"Ses bekleniyor"</string>
+    <string name="proof_comparing" formatted="false">"Karşılaştırılıyor…"</string>
+    <string name="proof_same" formatted="false">"Şu ana kadar değişmedi"</string>
+    <string name="proof_interrupted" formatted="false">"Şu ana kadar değişmedi, ama ses kesintileri oldu"</string>
+    <string name="proof_different" formatted="false">"Müzik değiştirildi"</string>
+    <string name="proof_unavailable" formatted="false">"Karşılaştırılamıyor"</string>
+    <string name="proof_compared">"%1$s müzik örnek örnek karşılaştırıldı"</string>
+    <string name="proof_normal" formatted="false">"Aurora\'da ses düzeyi, ReplayGain, efektler veya dither kullanılırken bu normaldir."</string>
+    <string name="proof_rounded" formatted="false">"Bu müziğin bit sayısı çıkıştan fazla, bu yüzden örnekleri yuvarlanıyor."</string>
+    <string name="proof_unexplained" formatted="false">"Şu anda kullanılan hiçbir ayar bunu açıklamıyor. Nedeni, bu parçada daha önce kullandığın bir ayar olabilir."</string>
+    <string name="proof_again">"Sonuç parça boyunca kalır. Yeniden denetlemek için “%1$s” düğmesine bas."</string>
+    <string name="proof_still_same" formatted="false">"Yukarıda bir ayar veya dosyanın biçimi değişiklik sayılıyor. Karşılaştırılan örnekler yine de aynıydı."</string>
+    <string name="proof_file_bits">"Kod çözücü bu dosyanın %1$s bitinin tamamını veremiyor, bu yüzden en düşük bitler denetlenmiyor."</string>
+    <string name="proof_bits">"%1$s bitle karşılaştırıldı; bu müzik %2$s bit kullanıyor"</string>
+    <string name="proof_changed">"Değişen örnekler: %1$s (%2$s)"</string>
+    <string name="proof_first">"İlk değişiklik, karşılaştırılan müziğin %1$s noktasında"</string>
+    <string name="proof_gaps">"Ses kesintileri: %1$s"</string>
+    <string name="proof_left_out">"Geçişler nedeniyle dışarıda bırakılan: %1$s"</string>
+    <string name="proof_unseen">"Zamanında karşılaştırılamayan: %1$s"</string>
+    <string name="proof_scope_title" formatted="false">"Neleri kapsar"</string>
+    <string name="proof_scope" formatted="false">"Aurora, çözülen parçayı çalınması için teslim ettiği örneklerle karşılaştırır. Kod çözmeyi, zamanlamayı, sürücüyü, kabloyu ve DAC\'ı denetlemez."</string>
+    <string name="proof_no_song" formatted="false">"Denetim, bir parça çalınca kendiliğinden başlar."</string>
+    <string name="proof_no_shared" formatted="false">"Paylaşılan modda sesi Aurora\'dan sonra sistem karıştırır. Denetim için Ses çıkışı altındaki özel mod gerekir."</string>
+    <string name="proof_no_output" formatted="false">"Denetim bu çıkışla değil, Windows\'taki özel modla çalışır."</string>
+    <string name="proof_no_rate" formatted="false">"Örnekleme hızı dönüştürülüyor, bu yüzden örnekler aynı olamaz."</string>
+    <string name="proof_no_speed" formatted="false">"Hız veya perde değiştirilmiş, bu yüzden örnekler aynı olamaz."</string>
+    <string name="proof_no_format" formatted="false">"Denetim surround sesi, DSD\'yi ve miksleri kapsamaz."</string>
+    <string name="proof_no_fractions" formatted="false">"Bu parçanın çıkış için yuvarlanması gerekiyor, bu yüzden örnekler aynı olamaz. MP3 ve diğer kayıplı dosyalarda bu normaldir."</string>
+    <string name="proof_no_buffer" formatted="false">"Çıkış arabelleği karşılaştırma için çok uzun. Ses çıkışı altında daha kısa birini seç."</string>
+</resources>

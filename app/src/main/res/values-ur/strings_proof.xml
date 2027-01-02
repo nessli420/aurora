@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"\u2067بٹ پرفیکٹ جانچ\u2069"</string>
+    <string name="proof_search" formatted="false">"\u2067کیا موسیقی Aurora سے بغیر تبدیلی کے نکلتی ہے\u2069"</string>
+    <string name="proof_quiet" formatted="false">"\u2067آواز کا انتظار ہے\u2069"</string>
+    <string name="proof_comparing" formatted="false">"\u2067موازنہ جاری ہے…\u2069"</string>
+    <string name="proof_same" formatted="false">"\u2067اب تک کوئی تبدیلی نہیں\u2069"</string>
+    <string name="proof_interrupted" formatted="false">"\u2067اب تک کوئی تبدیلی نہیں، مگر آواز میں وقفے آئے\u2069"</string>
+    <string name="proof_different" formatted="false">"\u2067موسیقی بدل گئی ہے\u2069"</string>
+    <string name="proof_unavailable" formatted="false">"\u2067موازنہ ممکن نہیں\u2069"</string>
+    <string name="proof_compared">"\u2067\u2066%1$s\u2069 موسیقی کا سیمپل بہ سیمپل موازنہ ہوا\u2069"</string>
+    <string name="proof_normal" formatted="false">"\u2067Aurora میں والیوم، ReplayGain، ایفیکٹس یا ڈِدر استعمال کرتے وقت یہ معمول کی بات ہے۔\u2069"</string>
+    <string name="proof_rounded" formatted="false">"\u2067اس موسیقی میں آؤٹ پٹ سے زیادہ بٹ ہیں، اس لیے اس کے سیمپلز راؤنڈ کیے جاتے ہیں۔\u2069"</string>
+    <string name="proof_unexplained" formatted="false">"\u2067اس وقت استعمال ہونے والی کوئی سیٹنگ اس کی وجہ نہیں۔ وجہ اس گانے میں پہلے استعمال ہونے والی سیٹنگ ہو سکتی ہے۔\u2069"</string>
+    <string name="proof_again">"\u2067یہ نتیجہ پورے گانے تک رہتا ہے۔ دوبارہ جانچنے کے لیے “\u2066%1$s\u2069” دبائیں۔\u2069"</string>
+    <string name="proof_still_same" formatted="false">"\u2067اوپر کسی سیٹنگ یا فائل کے فارمیٹ کو تبدیلی گنا گیا ہے۔ پھر بھی موازنہ کیے گئے سیمپلز ایک جیسے تھے۔\u2069"</string>
+    <string name="proof_file_bits">"\u2067ڈیکوڈر اس فائل کے تمام \u2066%1$s\u2069 بٹ نہیں دے سکتا، اس لیے سب سے نچلے بٹ نہیں جانچے جاتے۔\u2069"</string>
+    <string name="proof_bits">"\u2067\u2066%1$s\u2069 بٹ پر موازنہ ہوا، یہ موسیقی \u2066%2$s\u2069 استعمال کرتی ہے\u2069"</string>
+    <string name="proof_changed">"\u2067بدلے ہوئے سیمپلز: \u2066%1$s\u2069 (\u2066%2$s\u2069)\u2069"</string>
+    <string name="proof_first">"\u2067پہلی تبدیلی: موازنہ کی گئی موسیقی میں \u2066%1$s\u2069 پر\u2069"</string>
+    <string name="proof_gaps">"\u2067آواز کے وقفے: \u2066%1$s\u2069\u2069"</string>
+    <string name="proof_left_out">"\u2067فیڈ کی وجہ سے چھوڑا گیا: \u2066%1$s\u2069\u2069"</string>
+    <string name="proof_unseen">"\u2067وقت پر موازنہ نہ ہو سکا: \u2066%1$s\u2069\u2069"</string>
+    <string name="proof_scope_title" formatted="false">"\u2067اس میں کیا شامل ہے\u2069"</string>
+    <string name="proof_scope" formatted="false">"\u2067Aurora ڈیکوڈ کیے گئے گانے کا موازنہ ان سیمپلز سے کرتا ہے جو وہ چلانے کے لیے آگے دیتا ہے۔ ڈیکوڈنگ، ٹائمنگ، ڈرائیور، کیبل اور DAC کی جانچ نہیں ہوتی۔\u2069"</string>
+    <string name="proof_no_song" formatted="false">"\u2067گانا چلنے پر جانچ خود شروع ہو جاتی ہے۔\u2069"</string>
+    <string name="proof_no_shared" formatted="false">"\u2067مشترکہ موڈ میں سسٹم Aurora کے بعد آواز مکس کرتا ہے۔ جانچ کے لیے ایکسکلوسیو موڈ چاہیے، جو آڈیو آؤٹ پٹ میں ہے۔\u2069"</string>
+    <string name="proof_no_output" formatted="false">"\u2067یہ جانچ Windows کے ایکسکلوسیو موڈ میں کام کرتی ہے، اس آؤٹ پٹ کے ساتھ نہیں۔\u2069"</string>
+    <string name="proof_no_rate" formatted="false">"\u2067سیمپل ریٹ بدلا جاتا ہے، اس لیے سیمپلز ایک جیسے نہیں ہو سکتے۔\u2069"</string>
+    <string name="proof_no_speed" formatted="false">"\u2067رفتار یا پچ بدلی ہوئی ہے، اس لیے سیمپلز ایک جیسے نہیں ہو سکتے۔\u2069"</string>
+    <string name="proof_no_format" formatted="false">"\u2067اس جانچ میں سراؤنڈ ساؤنڈ، DSD اور مکس شامل نہیں۔\u2069"</string>
+    <string name="proof_no_fractions" formatted="false">"\u2067اس گانے کو آؤٹ پٹ کے لیے راؤنڈ کرنا پڑتا ہے، اس لیے سیمپلز ایک جیسے نہیں ہو سکتے۔ MP3 اور دوسری لاسی فائلوں میں یہ معمول کی بات ہے۔\u2069"</string>
+    <string name="proof_no_buffer" formatted="false">"\u2067آؤٹ پٹ بفر موازنے کے لیے بہت لمبا ہے۔ آڈیو آؤٹ پٹ میں چھوٹا بفر منتخب کریں۔\u2069"</string>
+</resources>

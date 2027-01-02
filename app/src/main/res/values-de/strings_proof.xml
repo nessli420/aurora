@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"Prüfung auf Bitgenauigkeit"</string>
+    <string name="proof_search" formatted="false">"Ob die Musik Aurora unverändert verlässt"</string>
+    <string name="proof_quiet" formatted="false">"Wartet auf Ton"</string>
+    <string name="proof_comparing" formatted="false">"Vergleich läuft…"</string>
+    <string name="proof_same" formatted="false">"Bisher unverändert"</string>
+    <string name="proof_interrupted" formatted="false">"Bisher unverändert, aber mit Aussetzern"</string>
+    <string name="proof_different" formatted="false">"Die Musik wurde verändert"</string>
+    <string name="proof_unavailable" formatted="false">"Vergleich nicht möglich"</string>
+    <string name="proof_compared">"%1$s Musik verglichen, Sample für Sample"</string>
+    <string name="proof_normal" formatted="false">"Das ist normal, solange du in Aurora die Lautstärke, ReplayGain, Effekte oder Dither nutzt."</string>
+    <string name="proof_rounded" formatted="false">"Diese Musik hat mehr Bit als die Ausgabe, deshalb werden ihre Samples gerundet."</string>
+    <string name="proof_unexplained" formatted="false">"Keine der aktuellen Einstellungen erklärt das. Es kann an einer liegen, die du vorher in diesem Titel genutzt hast."</string>
+    <string name="proof_again">"Das Ergebnis gilt für den ganzen Titel. Wähle „%1$s“, um erneut zu prüfen."</string>
+    <string name="proof_still_same" formatted="false">"Oben zählt eine Einstellung oder das Dateiformat als Änderung. Die verglichenen Samples waren trotzdem gleich."</string>
+    <string name="proof_file_bits">"Der Decoder liefert nicht alle %1$s Bit dieser Datei, deshalb werden die untersten nicht geprüft."</string>
+    <string name="proof_bits">"Mit %1$s Bit verglichen, diese Musik nutzt %2$s"</string>
+    <string name="proof_changed">"Veränderte Samples: %1$s (%2$s)"</string>
+    <string name="proof_first">"Erste Änderung bei %1$s der verglichenen Musik"</string>
+    <string name="proof_gaps">"Aussetzer: %1$s"</string>
+    <string name="proof_left_out">"Wegen Blenden ausgelassen: %1$s"</string>
+    <string name="proof_unseen">"Nicht rechtzeitig verglichen: %1$s"</string>
+    <string name="proof_scope_title" formatted="false">"Was das umfasst"</string>
+    <string name="proof_scope" formatted="false">"Aurora vergleicht den decodierten Titel mit den Samples, die es zur Wiedergabe übergibt. Das Decodieren, das Timing, der Treiber, das Kabel und der DAC werden nicht geprüft."</string>
+    <string name="proof_no_song" formatted="false">"Die Prüfung beginnt von selbst, sobald ein Titel läuft."</string>
+    <string name="proof_no_shared" formatted="false">"Im gemeinsamen Modus mischt das System den Ton nach Aurora. Die Prüfung braucht den exklusiven Modus, den du unter Audioausgabe findest."</string>
+    <string name="proof_no_output" formatted="false">"Die Prüfung funktioniert mit dem exklusiven Modus unter Windows, nicht mit dieser Ausgabe."</string>
+    <string name="proof_no_rate" formatted="false">"Die Abtastrate wird umgerechnet, deshalb können die Samples nicht übereinstimmen."</string>
+    <string name="proof_no_speed" formatted="false">"Geschwindigkeit oder Tonhöhe ist verändert, deshalb können die Samples nicht übereinstimmen."</string>
+    <string name="proof_no_format" formatted="false">"Surround, DSD und Mixe umfasst die Prüfung nicht."</string>
+    <string name="proof_no_fractions" formatted="false">"Dieser Titel muss für die Ausgabe gerundet werden, deshalb können die Samples nicht übereinstimmen. Bei MP3 und anderen verlustbehafteten Dateien ist das normal."</string>
+    <string name="proof_no_buffer" formatted="false">"Der Ausgabepuffer ist für den Vergleich zu lang. Wähle unter Audioausgabe einen kürzeren."</string>
+</resources>

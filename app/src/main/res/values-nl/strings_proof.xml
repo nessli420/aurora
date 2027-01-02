@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title" formatted="false">"Bit-perfecte controle"</string>
+    <string name="proof_search" formatted="false">"Of de muziek Aurora ongewijzigd verlaat"</string>
+    <string name="proof_quiet" formatted="false">"Wacht op geluid"</string>
+    <string name="proof_comparing" formatted="false">"Bezig met vergelijken…"</string>
+    <string name="proof_same" formatted="false">"Tot nu toe ongewijzigd"</string>
+    <string name="proof_interrupted" formatted="false">"Tot nu toe ongewijzigd, maar met onderbrekingen"</string>
+    <string name="proof_different" formatted="false">"De muziek is gewijzigd"</string>
+    <string name="proof_unavailable" formatted="false">"Kan niet worden vergeleken"</string>
+    <string name="proof_compared">"%1$s muziek vergeleken, sample voor sample"</string>
+    <string name="proof_normal" formatted="false">"Dit is normaal zolang je in Aurora het volume, ReplayGain, effecten of dither gebruikt."</string>
+    <string name="proof_rounded" formatted="false">"Deze muziek heeft meer bits dan de uitvoer, dus de samples worden afgerond."</string>
+    <string name="proof_unexplained" formatted="false">"Geen enkele instelling die nu aanstaat verklaart dit. Het kan komen door een instelling die je eerder in dit nummer gebruikte."</string>
+    <string name="proof_again">"Het resultaat blijft het hele nummer staan. Druk op “%1$s” om opnieuw te controleren."</string>
+    <string name="proof_still_same" formatted="false">"Hierboven telt een instelling of het bestandsformaat als wijziging. De vergeleken samples waren toch gelijk."</string>
+    <string name="proof_file_bits">"De decoder kan niet alle %1$s bits van dit bestand leveren, dus de laagste worden niet gecontroleerd."</string>
+    <string name="proof_bits">"Vergeleken met %1$s bits; deze muziek gebruikt er %2$s"</string>
+    <string name="proof_changed">"Gewijzigde samples: %1$s (%2$s)"</string>
+    <string name="proof_first">"Eerste wijziging op %1$s van de vergeleken muziek"</string>
+    <string name="proof_gaps">"Onderbrekingen: %1$s"</string>
+    <string name="proof_left_out">"Weggelaten vanwege fades: %1$s"</string>
+    <string name="proof_unseen">"Niet op tijd vergeleken: %1$s"</string>
+    <string name="proof_scope_title" formatted="false">"Wat dit omvat"</string>
+    <string name="proof_scope" formatted="false">"Aurora vergelijkt het gedecodeerde nummer met de samples die het doorgeeft om af te spelen. Het decoderen, de timing, het stuurprogramma, de kabel en de DAC worden niet gecontroleerd."</string>
+    <string name="proof_no_song" formatted="false">"De controle begint vanzelf zodra er een nummer speelt."</string>
+    <string name="proof_no_shared" formatted="false">"In de gedeelde modus mengt het systeem het geluid na Aurora. De controle heeft de exclusieve modus nodig, die je bij Audio-uitvoer vindt."</string>
+    <string name="proof_no_output" formatted="false">"De controle werkt met de exclusieve modus op Windows, niet met deze uitvoer."</string>
+    <string name="proof_no_rate" formatted="false">"De samplefrequentie wordt omgezet, dus de samples kunnen niet overeenkomen."</string>
+    <string name="proof_no_speed" formatted="false">"De snelheid of toonhoogte is gewijzigd, dus de samples kunnen niet overeenkomen."</string>
+    <string name="proof_no_format" formatted="false">"Surroundgeluid, DSD en mixen vallen buiten de controle."</string>
+    <string name="proof_no_fractions" formatted="false">"Dit nummer moet voor de uitvoer worden afgerond, dus de samples kunnen niet overeenkomen. Dat is normaal bij mp3 en andere bestanden met verlies."</string>
+    <string name="proof_no_buffer" formatted="false">"De uitvoerbuffer is te lang om te vergelijken. Kies een kortere bij Audio-uitvoer."</string>
+</resources>
