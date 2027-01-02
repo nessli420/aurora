@@ -61,6 +61,8 @@ class ConcertRenderer {
         current.clear(); next.clear(); pending = null; fading = false; mix = 0.0
     }
 
+    fun settle() { settle(state); fastEnv = settled(fastEnv); slowEnv = settled(slowEnv) }
+
     fun copyStateFrom(previous: ConcertRenderer) {
         if (previous.rate != rate) return
         for (f in lines.indices) previous.lines[f].copyInto(lines[f])

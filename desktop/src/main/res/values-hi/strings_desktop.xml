@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"लॉग"</string>
     <string name="text_mica_3ccf84" formatted="false">"माइका"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"पूरे पेज में खोलें"</string>
+    <string name="output_dropouts">"ड्रॉपआउट: %1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"Aurora शुरू होने के बाद से चलते समय कितनी बार आउटपुट के पास ऑडियो खत्म हुआ। कंप्यूटर व्यस्त हो तो बड़ा आउटपुट बफ़र मदद कर सकता है।"</string>
     <string name="text_output_buffer_61b372" formatted="false">"आउटपुट बफ़र"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"पैनल फ़्रॉस्ट"</string>
     <string name="text_playing_music_af9695" formatted="false">"संगीत चल रहा है"</string>

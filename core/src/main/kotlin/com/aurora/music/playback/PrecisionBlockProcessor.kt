@@ -12,7 +12,6 @@ import com.aurora.music.playback.engine.PrecisionEffectsKernel
 import com.aurora.music.playback.engine.ProductionRackProcessor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.math.abs
 
 /** binary64 pipeline; accepted input is copied, output is take-once, eos drains the graph and the reverb tail. */
 class PrecisionBlockProcessor {
@@ -41,6 +40,7 @@ class PrecisionBlockProcessor {
     @Volatile private var rackManaged = false
     private val rackProcessor = ProductionRackProcessor()
     private val reverb = com.aurora.music.playback.engine.ReverbKernel(concertCapable = true)
+    private val room = com.aurora.music.playback.engine.ReverbRingOut(reverb)
     var reverbSettings: com.aurora.music.data.ReverbPrefs
         get() = reverb.settings
         set(value) { reverb.settings = value; requestMeasuredRoom() }
@@ -57,8 +57,7 @@ class PrecisionBlockProcessor {
     val rackLatencyFrames: Int get() = rackProcessor.latencyFrames
     /** how much later than the input the output runs, what a graph gives before the first real frame is left out. */
     val outputDelayFrames: Int get() = if (lead < 0 && !directPlayed) 0 else rackProcessor.latencyFrames - maxOf(lead, 0)
-    val rackTailFrames: Int get() = rackProcessor.tailFrames + reverbTailFrames
-    private val reverbTailFrames: Int get() = minOf(reverb.tailFrames, activeRate * MAX_RING_SECONDS)
+    val rackTailFrames: Int get() = rackProcessor.tailFrames + room.tailFrames
     fun rackMeters() = rackProcessor.meterSnapshot()
     fun setRackImpulses(impulses: Map<String, ImpulseResponse>) {
         rackImpulses = impulses.toMap()
@@ -83,7 +82,9 @@ class PrecisionBlockProcessor {
         }
     }
     val rackActive: Boolean get() = rackManaged && processingActive && rackProcessor.rackActive
-    val processingChangesSamples: Boolean get() = reverb.active || if (rackManaged) rackProcessor.processingChangesSamples
+    val processingChangesSamples: Boolean get() = gainApplied || effectsChangeSamples
+    /** the same without the level of the song. */
+    val effectsChangeSamples: Boolean get() = reverb.active || if (rackManaged) rackProcessor.processingChangesSamples
         else processingActive
     val rackDescription: String get() = if (rackManaged) rackProcessor.description else "Legacy processing"
     val convolutionUnavailableReason: String? get() = if (rackManaged) rackProcessor.convolutionUnavailableReason else null
@@ -105,11 +106,14 @@ class PrecisionBlockProcessor {
     private var dropped = 0
     private var endOfStream = false
     private var ringOut = false
-    private var ringFrames = 0
-    private var ringLeft = -1 // not known before the last block has gone through the reverb
-    private var quietFrames = 0
     private var ringTimeUs = AUDIO_TIME_UNSET
     private var ringFramePosition = AUDIO_TIME_UNSET
+    /** The level of the song, in front of everything else. A change while it plays is a short ramp. */
+    @Volatile var inputGain = 1.0
+        set(value) { field = if (value.isFinite()) value.coerceIn(0.0, 16.0) else 1.0 }
+    private var gainNow = 1.0
+    private var gained: AudioBlock? = null
+    @Volatile private var gainApplied = false
 
     private val controlLock = Any()
     @Volatile private var rawImpulse: ImpulseResponse? = null
@@ -119,7 +123,7 @@ class PrecisionBlockProcessor {
         if (rackEverRequested) rackProcessor.preparationState else ConvolutionPreparationState.IDLE
     val preparationFailure: String? get() = if (rackEverRequested) rackProcessor.preparationFailure else null
     private val dryEnded: Boolean get() = if (rackManaged) rackProcessor.isEnded else endOfStream && !outputReady
-    private val ringing: Boolean get() = ringOut && if (ringLeft < 0) reverbTailFrames > 0 else ringLeft > 0
+    private val ringing: Boolean get() = ringOut && room.pending
     val hasPendingData: Boolean get() = ringing || if (rackManaged) rackProcessor.hasPendingData else outputReady
     val isEnded: Boolean get() = dryEnded && !ringing
 
@@ -190,8 +194,10 @@ class PrecisionBlockProcessor {
         format = nextFormat
         effects = PrecisionEffectsKernel(nextFormat)
         reverb.configure(sampleRate)
+        room.configure(sampleRate)
         requestMeasuredRoom()
         output = AudioBlock(nextFormat, OUTPUT_FRAMES)
+        gained = AudioBlock(nextFormat, INPUT_FRAMES)
         while (true) {
             val previous = effectsControl.get()
             val coefficients = PrecisionDspCoeffBuilder.build(previous.params, sampleRate)
@@ -208,9 +214,28 @@ class PrecisionBlockProcessor {
         }
     }
 
+    /** The next input is another song, which begins at its own level. */
+    fun startInputGain(gain: Double) { inputGain = gain; gainNow = inputGain }
+
     fun queueInput(block: AudioBlock): Boolean {
         require(block.format == format && block.frameCount <= INPUT_FRAMES)
         if (block.frameCount == 0) return true
+        val wanted = inputGain
+        if (gainNow == 1.0 && wanted == 1.0) return accept(block).also { if (it) gainApplied = false }
+        // a refused block comes again, so it is left as it is
+        val target = checkNotNull(gained)
+        target.begin(block.frameCount, block.presentationTimeUs, block.firstFramePosition)
+        var gain = gainNow
+        val slope = 1000.0 / (GAIN_RAMP_MS * block.format.sampleRate)
+        for (i in 0 until block.frameCount) {
+            if (gain != wanted) gain = if (gain < wanted) minOf(wanted, gain + slope) else maxOf(wanted, gain - slope)
+            target.samples[i * 2] = block.samples[i * 2] * gain
+            target.samples[i * 2 + 1] = block.samples[i * 2 + 1] * gain
+        }
+        return accept(target).also { if (it) { gainNow = gain; gainApplied = true } }
+    }
+
+    private fun accept(block: AudioBlock): Boolean {
         manageRackAtBoundary()
         if (rackManaged) {
             val accepted = rackProcessor.queueInput(block)
@@ -240,27 +265,8 @@ class PrecisionBlockProcessor {
         return block
     }
 
-    /** The room goes on after the last sample until it is quiet, or fades out when that takes too long. */
-    private fun nextRingOut(): AudioBlock? {
-        if (ringLeft < 0) { ringFrames = reverbTailFrames; ringLeft = ringFrames }
-        if (ringLeft == 0) return null
-        val target = checkNotNull(output)
-        val count = minOf(ringLeft, OUTPUT_FRAMES)
-        target.begin(count, timeAt(ringTimeUs, ringFrames - ringLeft), frameAt(ringFramePosition, ringFrames - ringLeft))
-        target.samples.fill(0.0, 0, count * 2)
-        reverb.process(target)
-        val fade = ringFrames / 3 + 1
-        var peak = 0.0
-        for (i in 0 until count) {
-            val gain = minOf(1.0, (ringLeft - i).toDouble() / fade)
-            for (sample in i * 2..i * 2 + 1) {
-                target.samples[sample] *= gain
-                peak = maxOf(peak, abs(target.samples[sample]))
-            }
-        }
-        quietFrames = if (peak < RING_FLOOR) quietFrames + count else 0
-        ringLeft = if (quietFrames >= activeRate / 4) 0 else ringLeft - count
-        return target
+    private fun nextRingOut(): AudioBlock? = checkNotNull(output).takeIf {
+        room.next(it, timeAt(ringTimeUs, room.position), frameAt(ringFramePosition, room.position))
     }
 
     private fun takeOutput(): AudioBlock? {
@@ -297,10 +303,11 @@ class PrecisionBlockProcessor {
     /** Seek drops pending samples and histories but keeps the prepared format and controls. */
     fun flush() {
         effects?.reset()
+        gainNow = inputGain; gainApplied = gainNow != 1.0
         directPlayed = false; lead = -1; dropped = 0
         outputReady = false; endOfStream = false
         processingActive = false; convolutionProcessingActive = false
-        ringOut = false; ringLeft = -1; quietFrames = 0
+        ringOut = false; room.reset()
         ringTimeUs = AUDIO_TIME_UNSET; ringFramePosition = AUDIO_TIME_UNSET
         rackProcessor.flush()
         reverb.reset()
@@ -308,7 +315,7 @@ class PrecisionBlockProcessor {
 
     fun reset() {
         flush()
-        format = null; effects = null; output = null
+        format = null; effects = null; output = null; gained = null
         while (true) {
             val previous = effectsControl.get()
             if (effectsControl.compareAndSet(previous, previous.copy(rate = 0, coefficients = null))) break
@@ -324,8 +331,7 @@ class PrecisionBlockProcessor {
     companion object {
         const val INPUT_FRAMES = 256
         const val OUTPUT_FRAMES = 1024
-        private const val MAX_RING_SECONDS = 5
-        private const val RING_FLOOR = 3e-5 // -90 dB
+        private const val GAIN_RAMP_MS = 50
         private val PREPARATION = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "Aurora-precision-IR").apply { isDaemon = true }
         }

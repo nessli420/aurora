@@ -435,6 +435,8 @@ data class PlexStream(
     val bitDepth: Int? = null,
     val gain: Float? = null,
     val albumGain: Float? = null,
+    val peak: Float? = null,
+    val albumPeak: Float? = null,
     val key: String? = null,
     val format: String? = null,
     val codec: String? = null,

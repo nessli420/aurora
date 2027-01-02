@@ -244,6 +244,7 @@ fun ProcessingRackScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                                                 addMenu = false
                                                 val node = ProcessingRackNode(UUID.randomUUID().toString(), kind.label(), kind,
                                                     wet = if (kind == RackNodeKind.SPACE) .25f else 1f,
+                                                    oversampling = RackStages.oversamplingFor(kind, current),
                                                     audio = AudioPrefs(dspLimiterEnabled = false, dspLimiterCeilingDb = -1f))
                                                 change { RackStages.append(it, listOf(node)) }
                                                 editingId = node.id

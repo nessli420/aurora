@@ -22,6 +22,7 @@ import com.aurora.music.playback.chain.applyDsp
 import com.aurora.music.playback.engine.ProductionSerialRack
 import com.aurora.music.playback.engine.RackNodeMeter
 import com.google.common.util.concurrent.Futures
+import com.aurora.music.playback.loudness.gainTags
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,7 @@ import kotlin.math.*
 
 data class MixAudioConfig(val params: DspParams = DspParams(), val mode: Int = DspMode.OFF,
     val mono: Boolean = false, val impulse: ImpulseResponse? = null, val convolution: Boolean = false,
-    val convolutionGain: Float = 0f, val audioSessionId: Int = 0, val replayGain: Int = 0,
+    val convolutionGain: Float = 0f, val audioSessionId: Int = 0, val replayGain: com.aurora.music.playback.loudness.GainPolicy = com.aurora.music.playback.loudness.GainPolicy(),
     val rack: com.aurora.music.data.ProcessingRack? = null,
     val rackImpulses: Map<String, ImpulseResponse> = emptyMap(), val tpdfDither: Boolean = false,
     val relativeVolume: Double = 1.0, val noiseShaping: Boolean = false, val reverb: ReverbPrefs = ReverbPrefs())
@@ -292,10 +293,8 @@ class MixPlayer(
         timeline.changing(position, .5f) || timeline.between(position, position).isEmpty() ||
         decks.any { !it.started && it.clip.startSec <= position }
 
-    private fun replayGain(song: Song): Float {
-        val db = when (globalConfig.replayGain) { 1 -> song.replayGainTrack; 2 -> song.replayGainAlbum; else -> 0f }
-        return if (db.isFinite()) MixMath.amplitude(db).coerceIn(0.1f, 1f) else 1f
-    }
+    // a player's volume can only go down
+    private fun replayGain(song: Song): Float = globalConfig.replayGain.level(song.gainTags).linear.toFloat().coerceAtMost(1f)
 
     private fun tick() {
         val beforeTrack = if (tracklist) currentTrack() else 0

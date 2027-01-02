@@ -13,6 +13,9 @@ import com.aurora.music.desktop.platform.pathKey
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Song
+import com.aurora.music.desktop.audio.gainTags
+import com.aurora.music.playback.loudness.GainTags
+import com.aurora.music.playback.loudness.withGain
 import com.aurora.music.util.AppLog
 import com.aurora.music.util.accentArgbFor
 import kotlinx.coroutines.CancellationException
@@ -51,7 +54,7 @@ class FolderLibrary(
     private val folders: suspend () -> List<String>,
     private val fileUri: (String) -> String,
     private val scope: CoroutineScope,
-    private val gainProvider: (String) -> Pair<Float, Float>? = { null },
+    private val gainProvider: (String) -> GainTags? = { null },
     private val separatorsProvider: suspend () -> ArtistSeparators = { ArtistSeparators() },
     private val probe: (File, AtomicBoolean) -> ProbeResult = FfmpegDecoder::probe,
     // the folder a drive is mounted on is still there without the drive, but empty; on windows it goes with the drive
@@ -115,6 +118,13 @@ class FolderLibrary(
         val cached = if (loaded) null else withContext(Dispatchers.IO) { index.read() }
         scan(if (loaded) tracks else cached?.tracks.orEmpty(), if (loaded) cues else cached?.cues.orEmpty(), separatorsProvider(), indexedFolders)
         loaded = true
+    }
+
+    /** the store of measured levels has new ones. */
+    suspend fun takeLevels() = mutex.withLock {
+        if (!loaded) return@withLock
+        withContext(Dispatchers.IO) { publish(tracks, cues, separatorsProvider()) }
+        _revision.value++
     }
 
     // for coming back to the window: shows no progress, and does nothing more when the folders are as they were
@@ -280,6 +290,7 @@ class FolderLibrary(
             return previous?.takeIf { !file.isFile } // the drive went away meanwhile
         }
         val tags = result.tags
+        val gains = tags.gainTags
         val info = result.info
         return IndexedTrack(
             path = file.path,
@@ -300,8 +311,10 @@ class FolderLibrary(
             channels = info.channels,
             bitDepth = if (info.sampleFormat.kind == SampleKind.LOSSY) 0 else info.sampleFormat.bits,
             bitrate = info.bitrate,
-            trackGainDb = tags.trackGainDb ?: tags.r128TrackGainDb?.plus(R128_TO_REPLAYGAIN_DB),
-            albumGainDb = tags.albumGainDb ?: tags.r128AlbumGainDb?.plus(R128_TO_REPLAYGAIN_DB),
+            trackGainDb = gains.track,
+            albumGainDb = gains.album,
+            trackPeak = gains.trackPeak,
+            albumPeak = gains.albumPeak,
             cover = result.cover?.let(::saveCover).orEmpty(),
         )
     }
@@ -390,7 +403,10 @@ class FolderLibrary(
         val owner = track.albumArtist.clean()?.lowercase(Locale.ROOT) ?: key(albumFolder(file))
         val dsd = track.codec.startsWith("dsd_")
         val sampleRate = if (dsd) track.sampleRate * 8 else track.sampleRate
-        val gains = gainProvider(track.path)
+        val own = GainTags(track.trackGainDb, track.albumGainDb, track.trackPeak, track.albumPeak)
+        val stored = gainProvider(track.path)
+        // songs indexed by an earlier version know no peaks
+        val gains = if (own.trackPeak == null && own.albumPeak == null) stored ?: own else own.or(stored)
         return Song(
             id = id,
             title = track.title.clean() ?: file.nameWithoutExtension,
@@ -410,13 +426,11 @@ class FolderLibrary(
             },
             sampleRateHz = sampleRate,
             bitDepth = if (dsd) 1 else track.bitDepth,
-            replayGainTrack = gains?.first ?: track.trackGainDb ?: 0f,
-            replayGainAlbum = gains?.second ?: track.albumGainDb ?: 0f,
             path = track.path,
             genre = track.genre.clean().orEmpty(),
             dateAddedSec = track.addedSec,
             year = track.year,
-        )
+        ).withGain(gains)
     }
 
     private fun folderImage(folder: String): String =
@@ -446,7 +460,6 @@ class FolderLibrary(
         const val ROOT = "Computer"
         const val UNKNOWN_ARTIST = "Unknown Artist"
         const val UNKNOWN_ALBUM = "Unknown Album"
-        const val R128_TO_REPLAYGAIN_DB = 5f
         val EXTENSIONS = setOf(
             "flac", "mp3", "m4a", "aac", "alac", "ogg", "oga", "opus", "wav", "wave", "aif", "aiff", "aifc",
             "wv", "ape", "dsf", "dff", "wma", "mpc", "tta", "mka",

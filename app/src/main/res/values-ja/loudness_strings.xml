@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"ReplayGain のない曲"</string>
+    <string name="loudness_about" formatted="false">"レベルはイコライザーとリミッターの前で調整されます。曲の音量が上がるのはピークがわかっている場合だけで、フルスケールを超えることはありません。ビットパーフェクトの USB 出力と元のファイルのキャストには適用されません。"</string>
+    <string name="loudness_scan_hint" formatted="false">"ReplayGain タグのないファイルの曲を測定します (EBU R128)"</string>
+    <string name="loudness_failed">"読み取れなかった曲: %1$d"</string>
+</resources>

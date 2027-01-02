@@ -1,4 +1,4 @@
-package com.aurora.music.data
+package com.aurora.music.playback.loudness
 
 import com.aurora.music.model.Song
 import org.junit.Assert.assertEquals

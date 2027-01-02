@@ -126,9 +126,9 @@ internal class ParallelSchedule(rack: ProcessingRack, private val format: AudioS
             val node = nodes[index]; val block = blocks[index]
             block.begin(OUTPUT_FRAMES, nextTime, nextFrame); mix(connections[index], block)
             if (!node.bypass && node.wet > 0.0) {
-                if (node.wet < 1.0) { block.samples.copyInto(wetScratch); dryDelays[index].process(wetScratch, OUTPUT_FRAMES) }
+                if (node.blends) { block.samples.copyInto(wetScratch); dryDelays[index].process(wetScratch, OUTPUT_FRAMES) }
                 node.volume = relativeVolume; node.process(block)
-                if (node.wet < 1.0) for (i in 0 until block.sampleCount) if (node.affectsChannel(i and 1))
+                if (node.blends) for (i in 0 until block.sampleCount) if (node.affectsChannel(i and 1))
                     block.samples[i] = wetScratch[i] * (1 - node.wet) + block.samples[i] * node.wet
             }
             node.measure(block)

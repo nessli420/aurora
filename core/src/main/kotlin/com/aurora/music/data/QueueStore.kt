@@ -40,6 +40,8 @@ data class SavedTrack(
     val spokenPart: SpokenPart? = null,
     // left out of the file for the many songs without one
     val mbid: String? = null,
+    val trackPeak: Float? = null,
+    val albumPeak: Float? = null,
 ) {
     fun toSong(): Song = Song(
         id = id ?: "", title = title ?: "", artist = artist ?: "", album = album ?: "",
@@ -48,6 +50,7 @@ data class SavedTrack(
         suffix = suffix ?: "", bitrateKbps = bitrateKbps, sampleRateHz = sampleRateHz, bitDepth = bitDepth,
         replayGainTrack = replayGainTrack, replayGainAlbum = replayGainAlbum, path = path ?: "", genre = genre ?: "",
         playbackSource = playbackSource, playbackCollection = playbackCollection, spokenPart = spokenPart, mbid = mbid.orEmpty(),
+        replayGainTrackPeak = trackPeak ?: 0f, replayGainAlbumPeak = albumPeak ?: 0f,
     )
 }
 
@@ -58,6 +61,7 @@ fun Song.toSavedTrack(): SavedTrack = SavedTrack(
     replayGainTrack = replayGainTrack, replayGainAlbum = replayGainAlbum, liked = liked, explicit = explicit,
     genre = genre,
     playbackSource = playbackSource, playbackCollection = playbackCollection, spokenPart = spokenPart, mbid = mbid.ifEmpty { null },
+    trackPeak = replayGainTrackPeak.takeIf { it > 0 }, albumPeak = replayGainAlbumPeak.takeIf { it > 0 },
 )
 
 data class SavedQueue(

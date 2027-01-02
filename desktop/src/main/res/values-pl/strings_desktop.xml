@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"Dzienniki"</string>
     <string name="text_mica_3ccf84" formatted="false">"Mika"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"Otwórz na pełnej stronie"</string>
+    <string name="output_dropouts">"Przerwy w dźwięku: %1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"Ile razy podczas odtwarzania zabrakło dźwięku na wyjściu od uruchomienia Aurory. Większy bufor wyjścia może pomóc, gdy komputer jest obciążony."</string>
     <string name="text_output_buffer_61b372" formatted="false">"Bufor wyjścia"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"Matowienie paneli"</string>
     <string name="text_playing_music_af9695" formatted="false">"Odtwarzanie muzyki"</string>

@@ -66,6 +66,7 @@ internal class PlaybackAudioOutput(
     private val usePrecisionProcessing = initialPrefs.preferHighRes || bitPerfect
     @Volatile var preferHighResPref: Boolean = false
     @Volatile var gapless: Boolean = initialPrefs.gapless
+    @Volatile var gainPolicy = com.aurora.music.playback.loudness.GainPolicy()
     private fun gapMs() = if (gapless) 0 else GaplessAudioSink.GAP_MS
     var exclusiveUsbPref = false
     var usbModePref = UsbOutputMode.DIRECT
@@ -85,7 +86,8 @@ internal class PlaybackAudioOutput(
     @Volatile private var usbFailure: String? = null
     @Volatile private var grantedBitPerfect: Boolean = false
     @Volatile private var deviceSupportsBitPerfect: Boolean = false
-    private class SinkEvidence {
+    private class SinkEvidence(policy: () -> com.aurora.music.playback.loudness.GainPolicy) {
+        val levels = StreamLevels(policy)
         @Volatile var routedOutput: ConfirmedAudioRoute? = null
         val beforeMeter = PcmLevelMeter()
         val afterMeter = PcmLevelMeter()
@@ -144,7 +146,7 @@ internal class PlaybackAudioOutput(
                 android.hardware.usb.UsbManager.EXTRA_DEVICE, android.hardware.usb.UsbDevice::class.java))
         }
     }
-    private val initialEvidence = SinkEvidence()
+    private val initialEvidence = SinkEvidence { gainPolicy }
 
     init {
         initialEvidence.compatibilityProcessor.tpdfDither = processing.outputRatePolicy.tpdfDither
@@ -180,6 +182,7 @@ internal class PlaybackAudioOutput(
                 super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
                     audioSink, eventHandler, eventListener, out)
                 GaplessAudioRenderer.install(out, context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink)
+                LevelRenderer.install(out, initialEvidence.levels)
             }
             override fun buildAudioSink(
                 context: Context,
@@ -233,7 +236,7 @@ internal class PlaybackAudioOutput(
                 return GaplessAudioSink(TappingAudioSink(exclusiveSink, visualizer, initialEvidence.beforeMeter, haptics,
                     onVolume = { initialEvidence.downstreamGain = it },
                     onEnding = { initialEvidence.compatibilityProcessor.ending = true }) { initialEvidence.decoded = it }, ::gapMs,
-                    inert = bitPerfect && usbMode == UsbOutputMode.DIRECT)
+                    inert = bitPerfect && usbMode == UsbOutputMode.DIRECT, levels = initialEvidence.levels) { gain, start -> level(initialEvidence, gain, start) }
             }
         }
         // prefer ffmpeg decoder so non-flac content decodes to float32
@@ -287,7 +290,7 @@ internal class PlaybackAudioOutput(
     }
 
     fun newFadeDeck(build: (DefaultRenderersFactory) -> ExoPlayer): ExoPlayer {
-        val fadeEvidence = SinkEvidence()
+        val fadeEvidence = SinkEvidence { gainPolicy }
         fadeEvidence.spectrumTaps(signalPath.subscriptionCount.value > 0)
         processing.addCompatibility(fadeEvidence.compatibilityProcessor.engine)
         if (usePrecisionProcessing) fadeEvidence.precisionProcessor = PrecisionBlockProcessor().also { processing.addPrecision(it) }
@@ -307,6 +310,7 @@ internal class PlaybackAudioOutput(
                 super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
                     audioSink, eventHandler, eventListener, out)
                 GaplessAudioRenderer.install(out, context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink)
+                LevelRenderer.install(out, fadeEvidence.levels)
             }
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
                 val routedOutput = ConfirmedAudioRoute(context) { changed() }
@@ -324,10 +328,16 @@ internal class PlaybackAudioOutput(
                 } ?: base
                 return GaplessAudioSink(TappingAudioSink(sink, visualizer, fadeEvidence.beforeMeter,
                     onVolume = { fadeEvidence.downstreamGain = it },
-                    onEnding = { fadeEvidence.compatibilityProcessor.ending = true }) { fadeEvidence.decoded = it }, ::gapMs)
+                    onEnding = { fadeEvidence.compatibilityProcessor.ending = true }) { fadeEvidence.decoded = it }, ::gapMs, levels = fadeEvidence.levels) { gain, start -> level(fadeEvidence, gain, start) }
             }
         }
         return build(factory).also { attachSignalEvidence(it, fadeEvidence) }
+    }
+
+    // in front of everything else, so a limiter knows how loud the song really gets
+    private fun level(evidence: SinkEvidence, gain: Double, start: Boolean) {
+        for (engine in listOfNotNull(evidence.compatibilityProcessor.engine, evidence.precisionProcessor, usbProcessor.takeIf { evidence === initialEvidence }))
+            if (start) engine.startInputGain(gain) else engine.inputGain = gain
     }
 
     private fun attachSignalEvidence(owner: ExoPlayer, evidence: SinkEvidence) {
@@ -476,12 +486,14 @@ internal class PlaybackAudioOutput(
             val mode = if (rawDsd.wire == com.aurora.music.playback.dsd.DsdWireFormat.DOP) "DoP" else "Native DSD"
             val status = rawDsd.status
             val good = rawDsd.active && rawDsd.failure == null && status.error == null
+            val lost = if (good && status.packetErrors > 0) "${status.packetErrors} USB packets failed since the USB stream started, so some DSD bits did not arrive" else null
+            val exact = good && lost == null
             signalPath.value = SignalPath(active = good, codec = "${info?.container ?: "DSD"} / DSD",
                 sampleRateHz = info?.bitRate ?: 0, bitDepth = 1, channels = info?.channels ?: 0,
-                output = "$mode · USB", bitPerfect = good,
-                preservation = if (good) com.aurora.music.data.Preservation.PRESERVED else com.aurora.music.data.Preservation.UNKNOWN,
+                output = "$mode · USB", bitPerfect = exact,
+                preservation = if (exact) com.aurora.music.data.Preservation.PRESERVED else com.aurora.music.data.Preservation.UNKNOWN,
                 note = rawDsd.failure ?: status.error ?: "Raw DSD bypasses PCM processing and software volume.",
-                reasons = listOf(rawDsd.failure ?: status.error ?: "Source DSD bits retained through USB packing"),
+                reasons = listOf(rawDsd.failure ?: status.error ?: lost ?: "Source DSD bits retained through USB packing"),
                 source = com.aurora.music.data.SignalStage("Source", "${info?.container} / DSD${(info?.bitRate ?: 0) / 44100}", "Container header", sourceFormat),
                 decoder = com.aurora.music.data.SignalStage("Decoder", "Raw DSD", "No PCM conversion", sourceFormat),
                 processing = com.aurora.music.data.SignalStage("Processing", "Bypassed", "EQ, gain, ReplayGain, speed, dither and PCM meters bypassed"),
@@ -564,7 +576,8 @@ internal class PlaybackAudioOutput(
             engine?.convolutionUnavailableReason?.let { unknown += it }
             if (processing.monoAudioPref) unknown += "The rack owns channel routing; the standard mono setting does not override its nodes"
         } else if (processing.lastRack?.enabled == true && ap?.dspMode == DspMode.CUSTOM) {
-            unknown += "Processing rack requested; waiting for a supported stereo stream and prepared schedule"
+            if (usb && !processedUsb) bypassed += "Processing rack"
+            else unknown += "Processing rack requested; waiting for a supported stereo stream and prepared schedule"
         }
         node(processing.reverbPrefs.enabled, engine?.reverbActive == true, processing.reverbPrefs.concertPrefs.takeIf { it.enabled }?.let { "Concert venue simulation (${if (it.binaural) "binaural" else "stereo"}${if (engine?.measuredRoomLoaded == true) " in a measured room" else ""}, ${com.aurora.music.data.ConcertVenue.ALL[it.venue].name}, ${com.aurora.music.data.ConcertSound.ALL[it.sound].name} rig at ${it.showDb.toInt()} dB, ${(it.amount * 100).toInt()}% amount)" }
             ?: "Reverb (binary64 feedback delay network, ${(processing.reverbPrefs.mix * 100).toInt()}% mix)")
@@ -611,13 +624,13 @@ internal class PlaybackAudioOutput(
             // an enabled effect may not be attached to a reused or changed player session
             unknown += "System effects report enabled (${systemEffects.joinToString()}); attachment and processing on the current AudioTrack are not independently measured"
         }
-        val rg = fades.replayGainMultiplier()
+        val level = gainPolicy.level(item.gainTags)
         if (usb && !processedUsb) {
             hardwareVolume?.state?.let { hw ->
                 nodes += "DAC hardware volume " + (if (hw.muted) "muted" else String.format(java.util.Locale.US, "%.1f dB", hw.current / 256.0)) +
                     " (USB feature unit; samples unchanged)"
             }
-            if (rg != 1f) bypassed += "ReplayGain (native output ignores player volume)"
+            if (level.db != 0.0) bypassed += "ReplayGain (native output keeps the samples of the file)"
             if (player.volume != 1f) bypassed += "Player volume / fades (native output ignores player volume)"
             if (nativeFlac && kotlin.math.abs(native!!.nativeSpeed - 1.0) > 0.00001) {
                 nodes += "Native linear varispeed (${native.nativeSpeed}×)"
@@ -625,7 +638,12 @@ internal class PlaybackAudioOutput(
             } else if (!nativeFlac && player.playbackParameters.speed != 1f) bypassed += "Speed (decoded USB path keeps native rate)"
             if (native?.tailSubmitted == true) unknown += "Native crossfade request submitted; driver does not expose applied/completed state"
         } else {
-            if (rg != 1f && player.volume != 1f) nodes += "ReplayGain attenuation ($rg×)"
+            if (level.db != 0.0) {
+                val db = String.format(java.util.Locale.US, "%+.1f dB", level.db)
+                nodes.add(0, (if (level.tagged) "ReplayGain $db" else "Level for songs without ReplayGain $db") + " before processing" +
+                    if (level.held > 0.05) String.format(java.util.Locale.US, ", %.1f dB held back so the peak of the song fits", level.held) else "")
+                modifications += "The level of the song is adjusted"
+            }
             if (player.volume != 1f) { nodes += "Player gain (${player.volume}×)"; modifications += "Player volume/fade gain differs from unity" }
             if (fades.sleepFadeActive || fades.wakeFadeActive) { nodes += "Sleep / alarm fade"; modifications += "A playback fade is active" }
             if (fades.xfadeActive) { nodes += "Crossfade"; modifications += "Two player outputs overlap with fade gains" }
@@ -710,6 +728,7 @@ internal class PlaybackAudioOutput(
             nativeTailSubmitted = native?.tailSubmitted == true,
             nativeContainerBits = if (processedUsb) processed?.containerBits else native?.transportContainerBits?.takeIf { it > 0 },
             nativeClockRate = if (processedUsb) processed?.status?.clockRate else native?.observedClockRate,
+            nativePacketErrors = (if (processedUsb) processed?.status?.packetErrors else native?.packetErrors) ?: 0,
             mixerGrant = grantedBitPerfect, mixerGrantMatchesFormat = grantedMixerFormat != null && grantedMixerFormat == trackFormat,
             mixerRequestDetail = if (automaticMixerCandidate != null)
                 "Automatic-output USB candidate (route unverified). ${mixerRequestDetail ?: "Request result unknown"}"

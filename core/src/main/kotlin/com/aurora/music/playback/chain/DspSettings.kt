@@ -7,11 +7,13 @@ import com.aurora.music.playback.DspBand
 import com.aurora.music.playback.DspCoeffBuilder
 import com.aurora.music.playback.DspParams
 import com.aurora.music.playback.PrecisionBlockProcessor
+import com.aurora.music.playback.loudness.GainPolicy
 
 data class DspChainSettings(
     val audio: AudioPrefs = AudioPrefs(dspMode = DspMode.OFF),
     val mono: Boolean = false,
     val rack: ProcessingRack? = null,
+    val level: GainPolicy = GainPolicy(audio.replayGain),
 )
 
 fun AudioPrefs.dspParams(mono: Boolean): DspParams {

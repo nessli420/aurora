@@ -6,6 +6,8 @@
 
 #define USB_AUDIO_PACKETS_PER_URB 8
 #define USB_AUDIO_NUM_URBS 80
+#define USB_AUDIO_MIN_URBS 8
+#define USB_AUDIO_QUEUE_MS 80
 #define USB_AUDIO_URB_BUFFER_SIZE (3072 * USB_AUDIO_PACKETS_PER_URB)
 #define USB_AUDIO_CONVERSION_BUFFER_SIZE 1048576
 
@@ -51,7 +53,9 @@ struct UsbAudioContext {
     std::atomic<double> calibratedFpmf{0};
     uint8_t *transferBuffer = nullptr;
     UrbSlot ring[USB_AUDIO_NUM_URBS];
+    int ringSize = USB_AUDIO_NUM_URBS;
     int submitIdx = 0;
+    int failedPackets = 0;
     double frameAccumulator = 0;
     uint8_t residualBuffer[USB_AUDIO_URB_BUFFER_SIZE]{};
     int residualBytes = 0;
@@ -61,6 +65,7 @@ struct UsbAudioContext {
     usbdevfs_urb *feedbackUrb = nullptr;
     uint8_t feedbackBuffer[4]{};
     bool feedbackInFlight = false;
+    bool feedbackLate = false;
     bool startedAudio = false;
 };
 

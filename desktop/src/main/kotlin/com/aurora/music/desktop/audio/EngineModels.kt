@@ -5,6 +5,7 @@ import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.model.Song
 import com.aurora.music.playback.ConvolutionPreparationState
 import com.aurora.music.playback.engine.OutputRatePolicy
+import com.aurora.music.playback.loudness.GainPolicy
 
 enum class RepeatMode { OFF, ALL, ONE }
 
@@ -37,6 +38,7 @@ data class ProcessingFacts(
     val preparation: ConvolutionPreparationState = ConvolutionPreparationState.IDLE,
     val resampling: Boolean = false,
     val gainApplied: Boolean = false,
+    val level: GainPolicy.Level? = null,
     val ditherLabel: String? = null,
     val bitPerfect: Boolean = false,
     val rateFallbackReason: String? = null,
@@ -62,6 +64,8 @@ data class EngineState(
     val decoderName: String? = null,
     val output: OutputInfo? = null,
     val processing: ProcessingFacts = ProcessingFacts(),
+    // how often the output ran dry while it played, null while no output could tell
+    val dropouts: Long? = null,
     val error: PlaybackFailure? = null,
 ) {
     val current: QueueEntry? get() = entries.getOrNull(index)
@@ -88,7 +92,7 @@ data class EngineConfig(
     val crossfadeCurve: String = "SMOOTH",
     val crossfadeHeadroom: Boolean = true,
     val gapless: Boolean = true,
-    val replayGain: Int = 0,
+    val replayGain: GainPolicy = GainPolicy(),
     val outputRatePolicy: OutputRatePolicy = OutputRatePolicy(),
     val bufferMs: Int = 250,
     val maxConsecutiveFailures: Int = 5,

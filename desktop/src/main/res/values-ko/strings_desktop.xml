@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"로그"</string>
     <string name="text_mica_3ccf84" formatted="false">"마이카"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"전체 페이지로 열기"</string>
+    <string name="output_dropouts">"끊김: %1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"Aurora를 시작한 뒤 재생 중에 출력할 오디오가 부족했던 횟수입니다. 컴퓨터가 바쁠 때는 출력 버퍼를 늘리면 도움이 될 수 있습니다."</string>
     <string name="text_output_buffer_61b372" formatted="false">"출력 버퍼"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"패널 젖빛 유리"</string>
     <string name="text_playing_music_af9695" formatted="false">"음악 재생 중"</string>

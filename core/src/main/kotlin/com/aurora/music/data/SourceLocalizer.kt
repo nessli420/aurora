@@ -72,6 +72,8 @@ class SourceLocalizer(
         artworkUrl = song.artworkUrl.ifBlank { local.artworkUrl },
         replayGainTrack = local.replayGainTrack,
         replayGainAlbum = local.replayGainAlbum,
+        replayGainTrackPeak = local.replayGainTrackPeak,
+        replayGainAlbumPeak = local.replayGainAlbumPeak,
         suffix = local.suffix,
         bitrateKbps = local.bitrateKbps,
         sampleRateHz = local.sampleRateHz,

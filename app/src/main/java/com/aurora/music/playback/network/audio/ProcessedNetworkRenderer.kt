@@ -12,6 +12,7 @@ import com.aurora.music.data.DspMode
 import com.aurora.music.data.ProcessingPlaybackPrefs
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingSnapshot
+import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
@@ -65,10 +66,12 @@ object ProcessedNetworkRenderer {
         impulses: Map<String, ImpulseResponse> = emptyMap(),
         legacyImpulse: ImpulseResponse? = null,
         relativeVolume: Double = 1.0,
-        outputGain: Double = 1.0,
+        inputGain: Double = 1.0,
         outputDirectory: File = File(context.cacheDir, "network-audio"),
         // the part of the file to keep, for a cue sheet's track
         clip: CueClip? = null,
+        // its measured room comes out of [impulses]
+        reverb: ReverbPrefs = ReverbPrefs(),
         onProgress: (Long) -> Unit = {},
     ): RenderedNetworkAudio {
         var published: File? = null
@@ -82,7 +85,7 @@ object ProcessedNetworkRenderer {
                 }
                 if (snapshot.audio.dspMode == DspMode.SYSTEM)
                     throw NetworkRenderingException("Use Custom DSP or Off for processed output.", RenderingProblem.SETUP)
-                if (!relativeVolume.isFinite() || relativeVolume !in 0.0..1.0 || !outputGain.isFinite() || outputGain !in 0.0..1.0) {
+                if (!relativeVolume.isFinite() || relativeVolume !in 0.0..1.0 || !inputGain.isFinite() || inputGain !in 0.0..16.0) {
                     throw NetworkRenderingException("Invalid network output volume.")
                 }
                 NetworkSourceCopy.validate(mediaItem)
@@ -96,7 +99,7 @@ object ProcessedNetworkRenderer {
                 try {
                     NetworkSourceCopy.copy(mediaItem, dataSourceFactory, source, checkCancelled)
                     checkCancelled()
-                    val result = decode(source, partial, snapshot, impulses, legacyImpulse, relativeVolume, outputGain, clip, checkCancelled, onProgress)
+                    val result = decode(source, partial, snapshot, impulses, legacyImpulse, relativeVolume, inputGain, clip, reverb, checkCancelled, onProgress)
                     checkCancelled()
                     if (!partial.renameTo(destination)) throw NetworkRenderingException("Processed audio could not be saved.")
                     published = destination
@@ -125,7 +128,7 @@ object ProcessedNetworkRenderer {
     private fun decode(
         source: File, destination: File, snapshot: ProcessingSnapshot,
         impulses: Map<String, ImpulseResponse>, legacyImpulse: ImpulseResponse?,
-        relativeVolume: Double, outputGain: Double, clip: CueClip?, checkCancelled: () -> Unit, onProgress: (Long) -> Unit,
+        relativeVolume: Double, inputGain: Double, clip: CueClip?, reverb: ReverbPrefs, checkCancelled: () -> Unit, onProgress: (Long) -> Unit,
     ): RenderedNetworkAudio {
         var writer: NetworkWaveWriter? = null
         try {
@@ -155,7 +158,7 @@ object ProcessedNetworkRenderer {
                 writer = outputWriter
                 val frames = if (clip == null) 0L..Long.MAX_VALUE
                     else clip.startMs * rate / 1000 until (clip.endMs?.let { it * rate / 1000 } ?: Long.MAX_VALUE)
-                processor = NetworkPcmProcessor(prepared, outputWriter, outputGain, delay, padding, checkCancelled, frames)
+                processor = NetworkPcmProcessor(prepared, outputWriter, inputGain, delay, padding, checkCancelled, frames, reverb, impulses)
                 decoded = AudioBlock(AudioStreamFormat(rate, if (channels == 1) ChannelLayout.MONO else ChannelLayout.STEREO), 256)
             }
             fun accept(buffer: ByteBuffer) {
@@ -210,10 +213,20 @@ object ProcessedNetworkRenderer {
             val rate = prepared.format.sampleRate
             return RenderedNetworkAudio(destination, checkNotNull(writer).framesWritten * 1000 / NetworkWaveWriter.SAMPLE_RATE,
                 rendered.sourceFrames, rate, rendered.graphLatencyFrames, rendered.graphTailFrames,
-                prepared.description, prepared.processingChangesSamples || outputGain != 1.0 || rate != NetworkWaveWriter.SAMPLE_RATE ||
+                prepared.description + reverbSummary(reverb, rendered.measuredRoomLoaded),
+                prepared.processingChangesSamples || reverb.enabled || inputGain != 1.0 || rate != NetworkWaveWriter.SAMPLE_RATE ||
                     encoding != AudioFormat.ENCODING_PCM_16BIT || decoded?.format?.channelCount == 1 || snapshot.playback.outputRatePolicy.tpdfDither)
         } finally { runCatching { writer?.close() } }
     }
+
+    private fun reverbSummary(reverb: ReverbPrefs, measured: Boolean): String = when {
+        !reverb.enabled -> ""
+        !reverb.concertPrefs.enabled -> " → Reverb"
+        measured -> " → Concert venue in a measured room"
+        reverb.concertPrefs.roomImpulse != null -> " → Concert venue in the modelled room, the measured one is unavailable"
+        else -> " → Concert venue"
+    }
+
     private fun pcmEncoding(value: Int): PcmEncoding? = when (value) {
         AudioFormat.ENCODING_PCM_16BIT -> PcmEncoding.SIGNED_16_LE
         AudioFormat.ENCODING_PCM_24BIT_PACKED -> PcmEncoding.SIGNED_24_LE

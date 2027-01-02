@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"Nummers zonder ReplayGain"</string>
+    <string name="loudness_about" formatted="false">" Het niveau wordt vóór de equalizer en de limiter ingesteld. Een nummer wordt alleen harder als de piek bekend is, en nooit boven volle schaal. Bit-perfecte USB-uitvoer en het casten van het originele bestand spelen zonder."</string>
+    <string name="loudness_scan_hint" formatted="false">"Meet de nummers waarvan de bestanden geen ReplayGain-tags hebben (EBU R128)"</string>
+    <string name="loudness_failed">"Niet te lezen: %1$d"</string>
+</resources>

@@ -3,6 +3,7 @@ package com.aurora.music.desktop.audio
 import com.aurora.music.desktop.natives.AlsaErrors
 import com.aurora.music.desktop.natives.AlsaException
 import com.aurora.music.desktop.natives.AudioDevice
+import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.desktop.natives.DeviceKind
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.natives.OutputStatus
@@ -42,7 +43,8 @@ class LinuxOutputBackendTest {
     ) : ExclusiveHardware {
         val probes = CopyOnWriteArrayList<String>()
         val opens = CopyOnWriteArrayList<OutputEncoding>()
-        override fun devices() = listOf(analog, hdmi, usb)
+        @Volatile var plugged = listOf(analog, hdmi, usb)
+        override fun devices() = plugged
         override fun capabilities(deviceId: String, rates: IntArray): HardwareProbe {
             probes += deviceId
             val found = probe(deviceId)
@@ -72,6 +74,20 @@ class LinuxOutputBackendTest {
         val plain = LinuxOutputBackend(shared, null, "PipeWire")
         assertEquals(shared.devices, plain.devices())
         assertFalse(plain.exclusiveAvailable)
+    }
+
+    @Test fun aDeviceMissedByItsStreamIsReportedGoneAndBack() {
+        val hardware = Hardware()
+        val backend = LinuxOutputBackend(shared, hardware, "PipeWire")
+        val events = CopyOnWriteArrayList<DeviceEvent>()
+        backend.listen { events += it }.use {
+            assertFalse(backend.isGone(usb.id))
+            hardware.plugged = listOf(analog, hdmi)
+            assertTrue(backend.isGone(usb.id))
+            hardware.plugged = listOf(analog, hdmi, usb)
+            assertFalse(backend.isGone(usb.id))
+            eventually { events.toList() == listOf(DeviceEvent.Removed(usb.id), DeviceEvent.Added(usb.id)) }
+        }
     }
 
     @Test fun capabilitiesAreProbedOnceAndDriveNegotiation() {

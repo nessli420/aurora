@@ -75,6 +75,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,7 +84,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import com.aurora.music.data.settings.skipsDevice
@@ -179,6 +182,10 @@ class DesktopContainer(
 
     val folderLibrary = FolderLibrary(paths.library, folders = { desktopSettings.musicFolders.first() }, fileUri = ::desktopFileUri,
         scope = scope, gainProvider = replayGainStore::gainsFor, separatorsProvider = { settingsStore.artistSeparators.first() })
+
+    val loudnessScanner = com.aurora.music.playback.loudness.LoudnessScanner(scope, java.util.concurrent.Executors.newSingleThreadExecutor {
+        Thread(it, "aurora-loudness").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+    }.asCoroutineDispatcher(), replayGainStore, com.aurora.music.desktop.library.LoudnessFiles(folderLibrary))
 
     val authenticator = AccountAuthenticator(clientInfo)
 
@@ -652,6 +659,14 @@ class DesktopContainer(
             desktopSettings.musicFolders.drop(1).collect { runCatching { folderLibrary.refresh() } }
         }
         scope.launch {
+            // songs an earlier version indexed have no peaks yet
+            combine(settingsStore.audioPrefs.map { it.replayGain != 0 }.distinctUntilChanged(), folderLibrary.revision, libraryReload) { on, _, _ -> on }.collectLatest { on ->
+                if (!on) return@collectLatest
+                kotlinx.coroutines.delay(5_000)
+                if (folderLibrary.isLoaded) loudnessScanner.readTags()
+            }
+        }
+        scope.launch {
             folderLibrary.revision.drop(1).collect { if (isLocal || backend is MergedBackend) sessions.reloadLibrary() }
         }
         scope.launch {
@@ -711,6 +726,7 @@ class DesktopContainer(
     // when the computer shuts down nobody gets to close this
     fun saveForShutdown() {
         folderLibrary.close()
+        loudnessScanner.cancel()
         queueStore.flushNow()
         playHistory.flushNow()
         ratings.flushNow()
@@ -720,6 +736,7 @@ class DesktopContainer(
 
     override fun close() {
         folderLibrary.close()
+        loudnessScanner.cancel()
         downloadManager.flushNow()
         queueStore.flushNow()
         resumePoints.flushNow()

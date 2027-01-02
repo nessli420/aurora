@@ -2,7 +2,7 @@ package com.aurora.music.playback.engine
 
 import kotlin.math.*
 
-class OversampledSaturator(val factor: Int, private val drive: Double) {
+class OversampledSaturator(val factor: Int, private val drive: Double, sampleRate: Int) {
     init { require(factor in listOf(2, 4, 8) && drive.isFinite() && drive in 0.0..1.0) }
     val latencyFrames: Int = 32
     val tailFrames: Int = latencyFrames * 2
@@ -18,6 +18,7 @@ class OversampledSaturator(val factor: Int, private val drive: Double) {
     private val up = Array(2) { DoubleArray(ring * 2) }
     private val down = Array(2) { DoubleArray(ring * 2) }
     private var position = 0
+    private val dc = Array(2) { DcBlocker(sampleRate) }
 
     fun process(block: AudioBlock) {
         require(block.format.channelCount == 2)
@@ -37,12 +38,12 @@ class OversampledSaturator(val factor: Int, private val drive: Double) {
                         tap += factor
                     }
                     val saturated = if (drive == 0.0) interpolated else tanh(k * interpolated) / k
-                    val output = if (drive == 0.0) saturated else saturated + drive * 0.2 * (saturated * saturated - 0.33)
+                    val output = if (drive == 0.0) saturated else saturated + drive * 0.2 * saturated * saturated
                     shaped[position] = output; shaped[newest] = output
                     if (phase == 0) {
                         var filtered = 0.0
                         for (tap in 0 until ring) filtered += coefficients[tap] * shaped[newest - tap]
-                        block.samples[frame * 2 + channel] = filtered
+                        block.samples[frame * 2 + channel] = if (drive == 0.0) filtered else dc[channel].next(filtered)
                     }
                 }
                 position = (position + 1) % ring
@@ -50,13 +51,14 @@ class OversampledSaturator(val factor: Int, private val drive: Double) {
         }
     }
 
-    fun reset() { up.forEach { it.fill(0.0) }; down.forEach { it.fill(0.0) }; position = 0 }
+    fun reset() { up.forEach { it.fill(0.0) }; down.forEach { it.fill(0.0) }; dc.forEach { it.reset() }; position = 0 }
 
     fun copyStateFrom(previous: OversampledSaturator): Boolean {
         if (factor != previous.factor || drive != previous.drive) return false
         for (channel in 0..1) {
             previous.up[channel].copyInto(up[channel])
             previous.down[channel].copyInto(down[channel])
+            dc[channel].copyStateFrom(previous.dc[channel])
         }
         position = previous.position
         return true

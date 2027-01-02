@@ -67,6 +67,7 @@ class JellyfinBackend(
             bitrateKbps = (source?.Bitrate ?: 0) / 1000,
             sampleRateHz = audioStream?.SampleRate ?: 0,
             bitDepth = audioStream?.BitDepth ?: 0,
+            replayGainTrack = NormalizationGain ?: 0f,
             path = Path ?: "",
             genre = Genres?.firstOrNull().orEmpty(),
             playCount = UserData?.PlayCount ?: 0,

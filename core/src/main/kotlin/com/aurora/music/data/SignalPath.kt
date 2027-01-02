@@ -57,6 +57,8 @@ data class SignalPath(
     val measurements: AudioMeasurements? = null,
     /** Media3 AudioTrack underrun notifications for the primary player's lifetime; null elsewhere. */
     val audioTrackUnderruns: Long? = null,
+    /** How often a desktop output ran dry while it played, since the app started; null where nothing tells. */
+    val dropouts: Long? = null,
     val usbDiagnostics: UsbDiagnostics? = null,
     val nodeMeters: List<com.aurora.music.playback.engine.RackNodeMeter> = emptyList(),
     /** The song this describes, where the player tells; never part of the report. */
@@ -74,6 +76,7 @@ data class SignalPath(
         appendLine("Sample preservation: ${preservation.name.lowercase().replaceFirstChar { it.uppercase() }}")
         reasons.forEach { appendLine("- $it") }
         audioTrackUnderruns?.let { appendLine("Primary player AudioTrack underruns since creation: $it") }
+        dropouts?.let { appendLine("Output dropouts since the app started: $it") }
         usbDiagnostics?.let {
             appendLine("USB completed/pending frames: ${it.completedFrames} / ${it.pendingFrames}")
             appendLine("USB packet errors/timeouts: ${it.packetErrors} / ${it.timeouts}")
@@ -138,6 +141,7 @@ data class SignalPathFacts(
     val nativeTailSubmitted: Boolean = false,
     val nativeContainerBits: Int? = null,
     val nativeClockRate: Int? = null,
+    val nativePacketErrors: Long = 0,
     val mixerGrant: Boolean = false,
     val mixerGrantMatchesFormat: Boolean = false,
     val mixerRequestDetail: String? = null,
@@ -146,6 +150,19 @@ data class SignalPathFacts(
     val exclusiveRequested: Boolean = false,
     val restartRequired: Boolean = false,
 )
+
+// lossless source samples, written as they were to an exclusive usb stream that holds all of them
+private fun reachesUsbUnchanged(f: SignalPathFacts): Boolean {
+    val source = f.sourceFormat ?: return false
+    val decoded = f.decodedFormat ?: return false
+    val transport = f.nativeTransportFormat ?: return false
+    val bits = source.bitDepth ?: return false
+    return f.kind in setOf(PlaybackPathKind.NATIVE_USB, PlaybackPathKind.DECODED_USB) && f.nativeClockAccepted &&
+        PlayContext.losslessCodec(f.codec) == true && listOf(source, decoded, transport).all { it.encoding == "integer PCM" } &&
+        source.rateHz != null && source.rateHz == decoded.rateHz && source.rateHz == transport.rateHz &&
+        source.channels != null && source.channels == decoded.channels && source.channels == transport.channels &&
+        bits <= (decoded.bitDepth ?: 0) && bits <= (transport.bitDepth ?: 0)
+}
 
 /** No preference alone, connected device or mixer grant is proof of preserved samples. */
 fun buildSignalPath(f: SignalPathFacts): SignalPath {
@@ -189,7 +206,7 @@ fun buildSignalPath(f: SignalPathFacts): SignalPath {
     if (f.nativeTailSubmitted) unknown += "Native crossfade was submitted; completion is not reported by the driver"
     if (usb) {
         if (!f.nativeClockAccepted) unknown += "USB clock or alternate-setting request was not confirmed"
-        unknown += "USB transport conversion and downstream DAC behavior are not independently verified"
+        if (f.nativePacketErrors > 0) unknown += "${f.nativePacketErrors} USB packets failed since the USB stream started, so some samples did not arrive"
     } else {
         if (f.mixerGrant && !f.mixerGrantMatchesFormat) unknown += "Mixer grant does not match the current AudioTrack format"
         unknown += if (f.mixerGrant && f.mixerGrantMatchesFormat)
@@ -197,8 +214,11 @@ fun buildSignalPath(f: SignalPathFacts): SignalPath {
             else "Matching mixer preference accepted; actual route and HAL behavior are not observed"
         else "Android mixer, active hardware format and downstream processing are not observed"
     }
+    val preserved = modified.isEmpty() && unknown.isEmpty() && reachesUsbUnchanged(f)
+    if (usb) unknown += if (preserved) "Source samples are sent to the USB DAC unchanged; what the DAC does with them is not verified"
+        else "USB transport conversion and downstream DAC behavior are not independently verified"
     val reasons = (modified + unknown).distinct()
-    val verdict = if (modified.isNotEmpty()) Preservation.MODIFIED else Preservation.UNKNOWN
+    val verdict = if (modified.isNotEmpty()) Preservation.MODIFIED else if (preserved) Preservation.PRESERVED else Preservation.UNKNOWN
     val processing = buildList {
         add(f.processorPath)
         if (f.activeNodes.isNotEmpty()) add("Active: " + f.activeNodes.joinToString(" → "))
@@ -210,7 +230,7 @@ fun buildSignalPath(f: SignalPathFacts): SignalPath {
     return SignalPath(
         active = true, codec = f.codec, sampleRateHz = f.sourceFormat?.rateHz ?: 0,
         bitDepth = f.sourceFormat?.bitDepth ?: 0, channels = f.sourceFormat?.channels ?: 0,
-        output = outputName, note = reasons.firstOrNull() ?: "Unknown", preservation = verdict, reasons = reasons,
+        output = outputName, bitPerfect = preserved, note = reasons.firstOrNull() ?: "Unknown", preservation = verdict, reasons = reasons,
         source = SignalStage("Source", listOfNotNull(f.sourceCopy, f.codec.takeIf { it.isNotBlank() },
             f.sourceBitrate?.let { "$it bit/s" }).joinToString(" · "),
             "Selected playable copy and current decoder metadata; upstream original format and transcoding history may be unknown", f.sourceFormat),

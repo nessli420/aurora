@@ -16,11 +16,11 @@ class OversampledSaturatorTest {
             for (i in 1024 until samples.size) { real += samples[i] * cos(2 * PI * frequency * i / rate); imaginary += samples[i] * sin(2 * PI * frequency * i / rate) }
             return hypot(real, imaginary) * 2 / (samples.size - 1024)
         }
-        val direct = DoubleArray(size) { val y = tanh(6 * input[it]) / 6; y + .2 * (y * y - .33) }
+        val direct = DoubleArray(size) { val y = tanh(6 * input[it]) / 6; y + .2 * y * y }
         val alias = amplitude(direct, 19_875)
         assertTrue(alias > .01)
         for (factor in listOf(2, 4, 8)) {
-            val processor = OversampledSaturator(factor, 1.0)
+            val processor = OversampledSaturator(factor, 1.0, rate)
             val output = process(processor, input)
             assertTrue("$factor times alias: ${amplitude(output, 19_875)} vs $alias", amplitude(output, 19_875) < alias / 10)
             assertTrue(amplitude(output, 9375) > .1)
@@ -40,20 +40,21 @@ class OversampledSaturatorTest {
                 var sum = 0.0
                 for (tap in i % factor until filter.size step factor) sum += filter[tap] * raised.getOrElse(i - tap) { 0.0 }
                 val value = tanh(k * sum) / k
-                value + drive * .2 * (value * value - .33)
+                value + drive * .2 * value * value
             }
+            val blocker = DcBlocker(rate)
             val expected = DoubleArray(input.size) { frame ->
                 var sum = 0.0
                 for (tap in filter.indices) sum += filter[tap] * shaped.getOrElse(frame * factor - tap) { 0.0 }
-                sum
+                blocker.next(sum)
             }
-            assertArrayEquals("$factor times", expected, process(OversampledSaturator(factor, drive), input), 1e-15)
+            assertArrayEquals("$factor times", expected, process(OversampledSaturator(factor, drive, rate), input), 1e-15)
         }
     }
 
     @Test fun neutralOversamplingHasDeclaredDelayAndResetClearsHistory() {
         for (factor in listOf(2, 4, 8)) {
-            val processor = OversampledSaturator(factor, 0.0)
+            val processor = OversampledSaturator(factor, 0.0, rate)
             val impulse = DoubleArray(512).apply { this[0] = 1.0 }
             val output = process(processor, impulse)
             assertEquals(processor.latencyFrames, output.indices.maxBy { abs(output[it]) })
@@ -72,12 +73,12 @@ class OversampledSaturatorTest {
             return block.samples.copyOf(input.size * 2)
         }
         for (factor in listOf(2, 4, 8)) {
-            val previous = OversampledSaturator(factor, .6)
-            val replacement = OversampledSaturator(factor, .6)
+            val previous = OversampledSaturator(factor, .6, rate)
+            val replacement = OversampledSaturator(factor, .6, rate)
             stereo(previous, DoubleArray(377) { .7 * sin(it * .23) })
             stereo(replacement, DoubleArray(83) { -.2 })
-            assertFalse(replacement.copyStateFrom(OversampledSaturator(factor, .4)))
-            assertFalse(replacement.copyStateFrom(OversampledSaturator(if (factor == 2) 4 else 2, .6)))
+            assertFalse(replacement.copyStateFrom(OversampledSaturator(factor, .4, rate)))
+            assertFalse(replacement.copyStateFrom(OversampledSaturator(if (factor == 2) 4 else 2, .6, rate)))
             assertTrue(replacement.copyStateFrom(previous))
             val suffix = DoubleArray(503) { .5 * cos(it * .17) }
             assertArrayEquals(stereo(previous, suffix), stereo(replacement, suffix), 0.0)

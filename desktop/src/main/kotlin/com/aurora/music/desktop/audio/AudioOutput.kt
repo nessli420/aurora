@@ -33,6 +33,8 @@ interface OutputBackend {
     /** For how long it is worth asking again after [error], because another program may be about to let go of the device. */
     fun busyMs(error: Exception): Long = 0
     fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable
+    /** Whether [deviceId] was unplugged; asked when its stream broke off. An empty or failed listing says nothing. */
+    fun isGone(deviceId: String): Boolean = runCatching { devices() }.getOrDefault(emptyList()).let { found -> found.isNotEmpty() && found.none { it.id == deviceId } }
     fun keepAwake(enabled: Boolean)
     /** The player and a mix each have their own hold, as one may start before the other has let go. */
     fun keepAwake(enabled: Boolean, holder: Any) = keepAwake(enabled)

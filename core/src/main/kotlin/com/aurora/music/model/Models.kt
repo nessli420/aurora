@@ -31,6 +31,8 @@ data class Song(
     val year: Int = 0,   // 0 where the source gives none for a song
     val mbid: String = "",   // the recording on musicbrainz, never a track or a release
     val trackMbid: String = "",   // its track on one release there, all that some servers know
+    val replayGainTrackPeak: Float = 0f,   // 1 is full scale, 0 where nobody measured it
+    val replayGainAlbumPeak: Float = 0f,
 )
 
 /** Times are absolute in the complete book or episode, including when it spans multiple files. */

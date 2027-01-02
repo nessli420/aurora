@@ -62,7 +62,10 @@ object RouteIdentity {
     }
 }
 
-data class RouteApplicationStatus(val message: String = "No output rule applied.", val presetId: String? = null)
+/** [waitingEq]: the device eq that is not heard because the rack is on. */
+data class RouteApplicationStatus(val message: String = "No output rule applied.", val presetId: String? = null, val waitingEq: String? = null)
+
+enum class DeviceEqResult { APPLIED, RACK_IS_ON, NOT_APPLIED }
 
 object RouteRuleDecision {
     fun preset(observation: RouteObservation, rules: ProcessingRouteRules): String? {

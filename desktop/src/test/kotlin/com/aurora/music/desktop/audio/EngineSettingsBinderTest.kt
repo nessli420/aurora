@@ -30,7 +30,7 @@ class EngineSettingsBinderTest {
             val observingEngine = object : PlaybackEngine by engine {
                 override fun configure(config: EngineConfig) {
                     engine.configure(config)
-                    if (config.replayGain == 2) applied.complete(Unit)
+                    if (config.replayGain.mode == 2) applied.complete(Unit)
                 }
             }
             observingEngine.bindSettings(store, scope)
@@ -44,7 +44,7 @@ class EngineSettingsBinderTest {
             }
             assertEquals(4_000, engine.config.crossfadeMs)
             assertEquals("POWER", engine.config.crossfadeCurve)
-            assertEquals(2, engine.config.replayGain)
+            assertEquals(2, engine.config.replayGain.mode)
             Tracks().use { tracks ->
                 val file = tracks.wav("level", 48_000, 16, 9_600) { _, _ -> 16_384 }
                 EventLog(engine).use { log ->

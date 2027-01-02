@@ -21,7 +21,12 @@ data class StreamInfo(
     val seekable: Boolean,
     // worked out from the file's size and the bit rate it starts with
     val durationGuessed: Boolean = false,
-)
+    // the rate it decodes at when that is more than the chain takes, else 0
+    val decimatedFrom: Int = 0,
+) {
+    val fileRate: Int get() = if (decimatedFrom > 0) decimatedFrom else sampleRate
+    val dsd: Boolean get() = codec.startsWith("dsd_") || codec == "dst"
+}
 
 data class AudioTags(
     val title: String? = null,

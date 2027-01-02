@@ -34,6 +34,11 @@ class UsbAudioDevice private constructor(private val context: Context) {
         }
         private const val MUTE = 1
         private const val VOLUME = 2
+        private const val CLOCK_RATE = 1
+        private const val CLOCK_VALID = 2
+        private const val CLOCK_SELECTOR = 1
+        private const val CLOCK_NUMERATOR = 1
+        private const val CLOCK_DENOMINATOR = 2
     }
 
     fun isAudioOutput(device: UsbDevice): Boolean = (0 until device.interfaceCount).any { index ->
@@ -126,10 +131,19 @@ class UsbAudioDevice private constructor(private val context: Context) {
         val conn = connection ?: return emptyList()
         if (cachedDeviceInfo?.formats.orEmpty().none { it === format } || format.transportUnsupportedReason(experimentalDsd) != null) return emptyList()
         if (format.protocol == 0) return format.descriptorRates
-        val key = format.controlInterfaceId to format.clockSourceId
-        rates[key]?.let { return it }
         if (!claimInterface(format.controlInterfaceId)) return emptyList()
-        val index = format.clockSourceId shl 8 or format.controlInterfaceId
+        return UsbAudioDescriptors.usableClocks(format.clockPaths) { readPin(conn, format, it) }.flatMap { pathRates(conn, format, it) }.distinct()
+    }
+
+    private fun pathRates(conn: UsbDeviceConnection, format: UsbAudioFormat, clock: UsbClockPath): List<UsbRateRange> {
+        val ratio = readRatio(conn, format, clock) ?: return emptyList()
+        return sourceRates(conn, format, clock.source).mapNotNull { ratio.output(it) }
+    }
+
+    private fun sourceRates(conn: UsbDeviceConnection, format: UsbAudioFormat, source: Int): List<UsbRateRange> {
+        val key = format.controlInterfaceId to source
+        rates[key]?.let { return it }
+        val index = source shl 8 or format.controlInterfaceId
         val countBytes = ByteArray(2)
         if (conn.controlTransfer(0xa1, 2, 0x0100, index, countBytes, 2, 500) != 2) return emptyList()
         val count = (countBytes[0].toInt() and 255) or ((countBytes[1].toInt() and 255) shl 8)
@@ -160,21 +174,36 @@ class UsbAudioDevice private constructor(private val context: Context) {
         selectedFormat = format
         if (!setAltSetting(0)) return fail("The USB stream could not be stopped.")
         if (format.protocol == 0) return configureEndpointRate(conn, format, rate, ::fail)
-        val observedBefore = readSampleRate().takeIf { it > 0 }
+        var status = fail("The USB clock could not be verified.")
+        for (clock in UsbAudioDescriptors.clocksFor(rate, format.clockPaths, { readPin(conn, format, it) }) { pathRates(conn, format, it) }) {
+            status = configureClock(conn, format, clock, rate, ::fail)
+            if (!status.verified) continue
+            if (!setAltSetting(format.alternateSetting)) return fail("The USB streaming setting was rejected.", status.observedHz, status.clockValid)
+            lastFailure = null
+            return status
+        }
+        return status
+    }
+
+    private fun configureClock(conn: UsbDeviceConnection, format: UsbAudioFormat, clock: UsbClockPath, rate: Int,
+        fail: (String, Int?, Boolean?) -> UsbClockStatus): UsbClockStatus {
+        for (pin in clock.pins) if (readPin(conn, format, pin.selector) != pin.pin) {
+            if (!setFeature(conn, format, pin.selector, CLOCK_SELECTOR, 0, byteArrayOf(pin.pin.toByte())) || readPin(conn, format, pin.selector) != pin.pin)
+                return fail("The USB clock selector rejected the clock source.", null, null)
+        }
+        val observedBefore = readSampleRate(conn, format, clock)
         if (observedBefore != rate) {
-            if (format.clockControls and 2 == 0) return fail("The USB clock is read-only.", observedBefore)
-            val data = ByteArray(4) { (rate shr (it * 8)).toByte() }
-            if (conn.controlTransfer(0x21, 1, 0x0100, format.clockSourceId shl 8 or format.controlInterfaceId, data, 4, 1000) != 4)
-                return fail("The USB clock rejected the requested rate.", observedBefore)
+            if (clock.controls and 2 == 0) return fail("The USB clock is read-only.", observedBefore, null)
+            val sourceRate = readRatio(conn, format, clock)?.sourceHz(rate)
+                ?: return fail("The USB clock multiplier does not fit the requested rate.", observedBefore, null)
+            val data = ByteArray(4) { (sourceRate shr (it * 8)).toByte() }
+            if (conn.controlTransfer(0x21, 1, 0x0100, clock.source shl 8 or format.controlInterfaceId, data, 4, 1000) != 4)
+                return fail("The USB clock rejected the requested rate.", observedBefore, null)
         }
         var observed: Int? = null; var valid: Boolean? = null
         repeat(10) {
-            observed = readSampleRate().takeIf { it > 0 }; valid = readClockValidity()
-            if (observed == rate && valid != false) {
-                if (!setAltSetting(format.alternateSetting)) return fail("The USB streaming setting was rejected.", observed, valid)
-                lastFailure = null
-                return UsbClockStatus(rate, observed, valid, null)
-            }
+            observed = readSampleRate(conn, format, clock); valid = readClockValidity(conn, format, clock)
+            if (observed == rate && valid != false) return UsbClockStatus(rate, observed, valid, null)
             Thread.sleep(10)
         }
         return fail("The USB clock could not be verified.", observed, valid)
@@ -224,21 +253,28 @@ class UsbAudioDevice private constructor(private val context: Context) {
         return conn.setInterface(iface)
     }
 
-    @Synchronized fun readSampleRate(): Int {
-        val conn = connection ?: return -1
-        val format = selectedFormat?.takeIf { it.protocol == 0x20 } ?: return -1
-        val bytes = ByteArray(4)
-        if (conn.controlTransfer(0xa1, 1, 0x0100, format.clockSourceId shl 8 or format.controlInterfaceId, bytes, 4, 500) != 4) return -1
-        return UsbAudioDescriptors.parseClockRate(bytes) ?: -1
+    // the rate that reaches the terminal, behind any multiplier
+    private fun readSampleRate(conn: UsbDeviceConnection, format: UsbAudioFormat, clock: UsbClockPath): Int? {
+        val ratio = readRatio(conn, format, clock) ?: return null
+        return getFeature(conn, format, clock.source, CLOCK_RATE, 0, 4)?.let { UsbAudioDescriptors.parseClockRate(it, ratio) }
     }
 
-    @Synchronized fun readClockValidity(): Boolean? {
-        val conn = connection ?: return null
-        val format = selectedFormat ?: return null
-        if (format.protocol != 0x20 || format.clockControls and 4 == 0) return null
-        val value = ByteArray(1)
-        if (conn.controlTransfer(0xa1, 1, 0x0200, format.clockSourceId shl 8 or format.controlInterfaceId, value, 1, 500) != 1) return false
-        return value[0].toInt() == 1
+    private fun readClockValidity(conn: UsbDeviceConnection, format: UsbAudioFormat, clock: UsbClockPath): Boolean? {
+        if (clock.controls and 4 == 0) return null
+        return getFeature(conn, format, clock.source, CLOCK_VALID, 0, 1)?.get(0)?.toInt() == 1
+    }
+
+    private fun readPin(conn: UsbDeviceConnection, format: UsbAudioFormat, selector: Int): Int? =
+        getFeature(conn, format, selector, CLOCK_SELECTOR, 0, 1)?.let { it[0].toInt() and 255 }
+
+    private fun readRatio(conn: UsbDeviceConnection, format: UsbAudioFormat, clock: UsbClockPath): UsbClockRatio? {
+        var ratio = UsbClockRatio()
+        for (id in clock.multipliers) {
+            val numerator = getFeature(conn, format, id, CLOCK_NUMERATOR, 0, 2) ?: return null
+            val denominator = getFeature(conn, format, id, CLOCK_DENOMINATOR, 0, 2) ?: return null
+            ratio = ratio.times(UsbAudioDescriptors.u16(numerator, 0), UsbAudioDescriptors.u16(denominator, 0)) ?: return null
+        }
+        return ratio
     }
 
     // dac feature unit volume, null when the open device has no writable volume

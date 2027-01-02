@@ -13,6 +13,7 @@ import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.PlaybackPrefs
 import com.aurora.music.data.ProcessingSettings
+import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.YoutubeStreamException
 import com.aurora.music.playback.network.audio.DirectNetworkPreparer
 import com.aurora.music.playback.network.audio.NetworkWaveWriter
@@ -33,6 +34,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 class NetworkMediaPreparerDeviceTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val settings = MutableStateFlow(ProcessingSettings(AudioPrefs(dspMode = DspMode.OFF), PlaybackPrefs()))
+    private val reverb = MutableStateFlow(ReverbPrefs())
     private val opened = CopyOnWriteArrayList<String>()
     private val refusals = ArrayDeque<IOException>()
     private var online = true
@@ -131,6 +133,23 @@ class NetworkMediaPreparerDeviceTest {
         }
     }
 
+    @Test fun theReverbIsPartOfAPreparedFile() = runBlocking {
+        preparer().use { preparer ->
+            val dry = preparer.prepare(item("https://media.invalid/song"), Speaker("DLNA"), processed = true)
+            reverb.value = ReverbPrefs(enabled = true)
+            assertFalse(dry.fits())
+            val wet = preparer.prepare(item("https://media.invalid/song"), Speaker("DLNA"), processed = true)
+            assertTrue(wet.fits())
+            assertTrue("the room goes on after the song", wet.durationMs > dry.durationMs)
+            assertTrue(wet.processing, "Reverb" in wet.processing)
+            reverb.value = ReverbPrefs(enabled = true, mix = 0.6f)
+            assertFalse(wet.fits())
+            val original = preparer.prepare(item("https://media.invalid/song"), Speaker("Cast"), processed = false)
+            assertArrayEquals(wave, read(original.url))
+            dry.release(); wet.release(); original.release()
+        }
+    }
+
     @Test fun aProtectedPlaylistIsSkippedAndLeavesNothingBehind() = runBlocking {
         val folder = File(context.cacheDir, "network-audio")
         val before = folder.list().orEmpty().toSet()
@@ -153,7 +172,7 @@ class NetworkMediaPreparerDeviceTest {
                 return bytes.open(dataSpec)
             }
         }
-    }, locate, OkHttpClient(), settings, { null }, { emptyMap() }, { online }, { false })
+    }, locate, OkHttpClient(), settings, reverb, { null }, { emptyMap() }, { online }, { false })
 
     private suspend fun failure(preparer: NetworkMediaPreparer, item: MediaItem, speaker: Speaker = Speaker("Cast"),
         processed: Boolean = speaker.kind == "DLNA"): Throwable? = try { preparer.prepare(item, speaker, processed).release(); null }

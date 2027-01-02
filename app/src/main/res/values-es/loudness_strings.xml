@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"Canciones sin ReplayGain"</string>
+    <string name="loudness_about" formatted="false">" El nivel se ajusta antes del ecualizador y del limitador. Una canción solo suena más fuerte si se conoce su pico, y nunca por encima de la escala completa. La salida USB bit-perfect y la transmisión del archivo original suenan sin él."</string>
+    <string name="loudness_scan_hint" formatted="false">"Mide las canciones cuyos archivos no tienen etiquetas ReplayGain (EBU R128)"</string>
+    <string name="loudness_failed">"No se pudieron leer: %1$d"</string>
+</resources>

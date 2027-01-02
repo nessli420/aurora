@@ -164,7 +164,7 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
         val exact = format != null && bitExact(format)
         val dither = format != null && format.policy.ditherMode != OutputDitherMode.OFF && needsQuantization(gain)
         return DspChainReport(
-            processingChangesSamples = engine.processingChangesSamples,
+            processingChangesSamples = engine.effectsChangeSamples,
             processingActive = engine.processingActive || engine.convolutionProcessingActive,
             rackActive = engine.rackActive,
             description = engine.rackDescription,

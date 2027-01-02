@@ -72,6 +72,8 @@ internal fun songOf(item: MediaItem): Song {
         genre = PresetContextPublisher.genre(extras),
         replayGainTrack = extras.getFloat("rgTrack", 0f),
         replayGainAlbum = extras.getFloat("rgAlbum", 0f),
+        replayGainTrackPeak = extras.getFloat("rgTrackPeak", 0f),
+        replayGainAlbumPeak = extras.getFloat("rgAlbumPeak", 0f),
         playbackSource = PresetContextPublisher.source(source),
         playbackCollection = PresetContextPublisher.collection(extras),
         spokenPart = extras.spokenPart(),

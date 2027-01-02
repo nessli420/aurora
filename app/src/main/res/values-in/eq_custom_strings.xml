@@ -5,4 +5,5 @@
     <string name="eq_fewer_sliders">"Lebih sedikit penggeser"</string>
     <string name="eq_more_sliders">"Lebih banyak penggeser"</string>
     <string name="eq_simple_layers">"%1$s penggeser di sini, ditambah %2$s band dari Lanjutan di atasnya."</string>
+    <string name="eq_waits_for_rack">"Rak sedang aktif, jadi EQ perangkat %1$s menunggu. EQ ini diterapkan saat kamu mematikan rak."</string>
 </resources>

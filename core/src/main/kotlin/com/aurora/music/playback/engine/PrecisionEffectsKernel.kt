@@ -3,6 +3,7 @@ package com.aurora.music.playback.engine
 import com.aurora.music.playback.DspCoeffBuilder
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.tanh
@@ -31,7 +32,10 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
     private val delayR = DoubleArray(DspCoeffBuilder.MAX_CHANNEL_DELAY + 1)
     private var crossfeedWrite = 0; private var delayWrite = 0
     private var crossfeedLpfL = 0.0; private var crossfeedLpfR = 0.0
+    private val dcL = DcBlocker(format.sampleRate); private val dcR = DcBlocker(format.sampleRate)
     private var compressorGain = 1.0
+    /** what the compressor takes off right now. */
+    @Volatile var reductionDb = 0.0; private set
     private val smoothCoefficient = exp(-1.0 / (0.005 * format.sampleRate))
     private var preamp = 1.0; private var balanceL = 1.0; private var balanceR = 1.0; private var width = 1.0
     private var smoothingInitialized = false
@@ -65,9 +69,8 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
             if (c.satDrive > 0.0) {
                 val saturatedL = tanh(satK * left) / satK
                 val saturatedR = tanh(satK * right) / satK
-                // Preserve the existing asymmetric saturation, including its DC component.
-                left = saturatedL + c.satDrive * 0.2 * (saturatedL * saturatedL - 0.33)
-                right = saturatedR + c.satDrive * 0.2 * (saturatedR * saturatedR - 0.33)
+                left = dcL.next(saturatedL + c.satDrive * 0.2 * saturatedL * saturatedL)
+                right = dcR.next(saturatedR + c.satDrive * 0.2 * saturatedR * saturatedR)
             }
             val mid = 0.5 * (left + right)
             val side = 0.5 * (left - right) * width
@@ -97,6 +100,19 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
             block.samples[position] = left; block.samples[position + 1] = right
             position += 2
         }
+        reductionDb = if (c.compEnabled) 20 * log10(compressorGain) else 0.0
+        settleStates()
+    }
+
+    private fun settleStates() {
+        var index = 0
+        while (index < used.size) {
+            val i = used[index++]
+            xL1[i] = settled(xL1[i]); xL2[i] = settled(xL2[i]); yL1[i] = settled(yL1[i]); yL2[i] = settled(yL2[i])
+            xR1[i] = settled(xR1[i]); xR2[i] = settled(xR2[i]); yR1[i] = settled(yR1[i]); yR2[i] = settled(yR2[i])
+        }
+        crossfeedLpfL = settled(crossfeedLpfL); crossfeedLpfR = settled(crossfeedLpfR)
+        balanceL = settled(balanceL); balanceR = settled(balanceR); width = settled(width)
     }
 
     // Retain direct-form I state layout so live coefficient changes preserve the existing history.
@@ -141,6 +157,7 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
         inL1 = 0.0; inL2 = 0.0; inR1 = 0.0; inR2 = 0.0
         ringL.fill(0.0); ringR.fill(0.0); delayL.fill(0.0); delayR.fill(0.0)
         crossfeedWrite = 0; delayWrite = 0; crossfeedLpfL = 0.0; crossfeedLpfR = 0.0
+        dcL.reset(); dcR.reset(); reductionDb = 0.0
         compressorGain = 1.0; smoothingInitialized = false
     }
 
@@ -154,6 +171,7 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
         other.delayL.copyInto(delayL); other.delayR.copyInto(delayR)
         crossfeedWrite = other.crossfeedWrite; delayWrite = other.delayWrite
         crossfeedLpfL = other.crossfeedLpfL; crossfeedLpfR = other.crossfeedLpfR
+        dcL.copyStateFrom(other.dcL); dcR.copyStateFrom(other.dcR)
         compressorGain = other.compressorGain
         preamp = other.preamp; balanceL = other.balanceL; balanceR = other.balanceR; width = other.width
         smoothingInitialized = other.smoothingInitialized

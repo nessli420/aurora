@@ -75,6 +75,8 @@
     <string name="text_logs_126dd3" formatted="false">"Protokolle"</string>
     <string name="text_mica_3ccf84" formatted="false">"Mica"</string>
     <string name="text_open_in_full_page_0ec923" formatted="false">"Ganzseitig öffnen"</string>
+    <string name="output_dropouts">"Aussetzer: %1$s"</string>
+    <string name="output_dropouts_detail" formatted="false">"So oft ging der Ausgabe während der Wiedergabe der Ton aus, seit Aurora gestartet wurde. Ein größerer Ausgabepuffer kann helfen, wenn der Computer ausgelastet ist."</string>
     <string name="text_output_buffer_61b372" formatted="false">"Ausgabepuffer"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"Milchglas der Flächen"</string>
     <string name="text_playing_music_af9695" formatted="false">"Musik wird abgespielt"</string>

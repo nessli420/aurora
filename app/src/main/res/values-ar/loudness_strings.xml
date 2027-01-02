@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"\u2067الأغاني التي ليس لها ReplayGain\u2069"</string>
+    <string name="loudness_about" formatted="false">" \u2067يُضبط المستوى قبل المعادل والمحدِّد. لا يرتفع صوت الأغنية إلا إذا كانت ذروتها معروفة، ولا يتجاوز المقياس الكامل أبدًا. يعمل إخراج USB المطابق بت ببت وبث الملف الأصلي من دونه.\u2069"</string>
+    <string name="loudness_scan_hint" formatted="false">"\u2067يقيس الأغاني التي لا تحتوي ملفاتها على وسوم ReplayGain ‏(EBU R128)\u2069"</string>
+    <string name="loudness_failed">"\u2067تعذرت قراءتها: %1$d\u2069"</string>
+</resources>

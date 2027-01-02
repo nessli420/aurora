@@ -114,7 +114,7 @@ object RendererJson {
             EndpointTrack(track.text("id", 128).also { if (it.isEmpty()) invalid() }, track.name("title"), track.name("artist"),
                 track.name("album"), track.long("durationMs").also { if (it !in 0..MAX_POSITION_MS) invalid() },
                 track.text("mimeType", 128).also { if (!it.startsWith("audio/")) invalid() }, url,
-                track.replayGain("rgTrack"), track.replayGain("rgAlbum"))
+                track.replayGain("rgTrack"), track.replayGain("rgAlbum"), track.peak("rgTrackPeak"), track.peak("rgAlbumPeak"))
         }
         if (tracks.map { it.id }.distinct().size != tracks.size) invalid()
         return tracks
@@ -150,6 +150,9 @@ object RendererJson {
         if (!value.isFinite() || value !in -60f..30f) invalid()
         return value
     }
+    // an older sender leaves it out, and an odd one is only not used
+    private fun JsonObject.peak(key: String): Float =
+        if (get(key) == null || get(key).isJsonNull) 0f else number(key).toFloat().takeIf { it.isFinite() && it in 0f..16f } ?: 0f
     private fun JsonObject.repeatMode(): Int = get("repeatMode")?.takeUnless { it.isJsonNull }?.let { int("repeatMode") }
         ?.also { if (it !in 0..2) invalid() } ?: 0
     private fun invalid(): Nothing = throw RendererException("invalid_request", "Invalid renderer request.")

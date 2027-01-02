@@ -511,6 +511,7 @@ class AudioCache(
         val suffix: String? = null, val provider: String? = null, val providerLabel: String? = null, val sourceAlbum: String? = null,
         val trackGain: Float? = null, val albumGain: Float? = null, val length: Long = 0,
         val spokenPart: SpokenPart? = null, val limitKbps: Int? = null, val best: Boolean? = null,
+        val trackPeak: Float? = null, val albumPeak: Float? = null,
     ) {
         // two shows may number their episodes alike
         fun isFor(song: Song): Boolean = !song.isPodcast() || album.orEmpty() == song.album
@@ -525,14 +526,16 @@ class AudioCache(
             return Song(id, title, artist.orEmpty(), album.orEmpty(), artwork.orEmpty(), duration ?: 0,
                 streamUrl = "$SCHEME://$key", albumId = albumId.orEmpty(), artistId = artistId.orEmpty(),
                 suffix = suffix.orEmpty(), replayGainTrack = trackGain ?: 0f, replayGainAlbum = albumGain ?: 0f,
-                playbackSource = PlaybackSourceIdentity(provider, providerLabel, RuleSource.STREAM, sourceAlbum), spokenPart = spokenPart)
+                playbackSource = PlaybackSourceIdentity(provider, providerLabel, RuleSource.STREAM, sourceAlbum), spokenPart = spokenPart,
+                replayGainTrackPeak = trackPeak ?: 0f, replayGainAlbumPeak = albumPeak ?: 0f)
         }
 
         companion object {
             fun of(song: Song, best: Boolean) = Record(song.id, song.title, song.artist, song.album, song.albumId, song.artistId, song.artworkUrl,
                 song.durationSec, song.suffix, song.playbackSource?.providerId, song.playbackSource?.providerLabel,
                 song.playbackSource?.albumId, song.replayGainTrack, song.replayGainAlbum, spokenPart = song.spokenPart,
-                limitKbps = limitIn(song.streamUrl), best = best.takeIf { it })
+                limitKbps = limitIn(song.streamUrl), best = best.takeIf { it },
+                trackPeak = song.replayGainTrackPeak.takeIf { it > 0 }, albumPeak = song.replayGainAlbumPeak.takeIf { it > 0 })
         }
     }
 

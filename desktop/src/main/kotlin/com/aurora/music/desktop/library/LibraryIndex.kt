@@ -25,6 +25,8 @@ internal data class IndexedTrack(
     val bitrate: Long = 0,
     val trackGainDb: Float? = null,
     val albumGainDb: Float? = null,
+    val trackPeak: Float? = null,
+    val albumPeak: Float? = null,
     val cover: String = "",
 )
 

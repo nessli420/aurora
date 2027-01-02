@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -103,14 +104,26 @@ class AutoEqController(
         }
         val binding = if (output.legacyEnabled) output.legacy.firstOrNull { it.deviceKey == key }
             ?: output.legacy.firstOrNull { it.deviceKey == route.legacyKey } else null
-        val target = Applied(observation.generation, rules.headphones[key].orEmpty(), legacy = binding)
-        if (binding != null && applied == target) return
-        if (binding != null && settingsStore.applyEqBindingIfEnabled(binding, observation)) {
-            applied = target
-            mutableStatus.value = RouteApplicationStatus("Applied ${binding.profileName}.")
-        } else {
+        if (binding == null) {
             applied = null
             mutableStatus.value = RouteApplicationStatus("No output binding. Current sound retained.")
+            return
+        }
+        val target = Applied(observation.generation, rules.headphones[key].orEmpty(), legacy = binding)
+        // the rack doesn't read this eq, so it waits until the rack goes off
+        settingsStore.processingRack.map { it.enabled }.distinctUntilChanged().collect { rackOn ->
+            if (rackOn || applied != target) applyDeviceEq(target, binding, observation)
+        }
+    }
+
+    private suspend fun applyDeviceEq(target: Applied, binding: EqBinding, observation: RouteObservation) {
+        val result = settingsStore.applyEqBindingIfEnabled(binding, observation)
+        applied = target.takeIf { result == DeviceEqResult.APPLIED }
+        mutableStatus.value = when (result) {
+            DeviceEqResult.APPLIED -> RouteApplicationStatus("Applied ${binding.profileName}.")
+            DeviceEqResult.RACK_IS_ON -> RouteApplicationStatus(
+                "The rack is on, so the device EQ ${binding.profileName} is waiting. It is applied when you turn the rack off.", waitingEq = binding.profileName)
+            DeviceEqResult.NOT_APPLIED -> RouteApplicationStatus("No output binding. Current sound retained.")
         }
     }
 }

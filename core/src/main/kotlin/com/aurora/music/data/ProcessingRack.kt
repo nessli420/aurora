@@ -45,7 +45,7 @@ data class ProcessingRack(
                 node("gain", "Input Gain", RackNodeKind.GAIN, AudioPrefs(dspPreampDb = audio.dspPreampDb)),
                 node("eq", "Equalizer", RackNodeKind.EQ, AudioPrefs(dspGraphicLayout = audio.dspGraphicLayout,
                     dspGraphicBands = audio.dspGraphicBands.take(31), dspParametric = audio.dspParametric.take(64))),
-                node("saturation", "Saturation", RackNodeKind.SATURATION, AudioPrefs(dspSaturation = audio.dspSaturation), audio.dspSaturation == 0f),
+                node("saturation", "Saturation", RackNodeKind.SATURATION, AudioPrefs(dspSaturation = audio.dspSaturation), audio.dspSaturation == 0f).copy(oversampling = 4),
                 node("stereo", "Stereo And Trim", RackNodeKind.STEREO, AudioPrefs(dspBalance = audio.dspBalance,
                     dspWidth = if (mono) 0f else audio.dspWidth, dspTrimLeftDb = audio.dspTrimLeftDb, dspTrimRightDb = audio.dspTrimRightDb)),
                 node("crossfeed", "Crossfeed", RackNodeKind.CROSSFEED, AudioPrefs(dspCrossfeed = audio.dspCrossfeed), audio.dspCrossfeed == 0f),

@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import com.aurora.music.data.SettingsKeys as Keys
 import com.aurora.music.lights.LightsPrefs
+import com.aurora.music.playback.loudness.GainPolicy
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
@@ -136,7 +137,11 @@ internal fun readPlaybackPrefs(p: Preferences): PlaybackPrefs =
         usbHardwareVolume = p[Keys.USB_HARDWARE_VOLUME] ?: true,
         independentOutput = p[Keys.INDEPENDENT_OUTPUT] ?: false,
         outputRatePolicy = decodeOutputPolicy(p[Keys.OUTPUT_RATE_POLICY]).getOrThrow(),
+        replayGainPreampDb = readTrim(p[Keys.REPLAY_GAIN_PREAMP]),
+        replayGainUntaggedDb = readTrim(p[Keys.REPLAY_GAIN_UNTAGGED]),
     )
+
+private fun readTrim(value: Float?) = value?.takeIf(Float::isFinite)?.coerceIn(-GainPolicy.MAX_TRIM_DB, GainPolicy.MAX_TRIM_DB) ?: 0f
 
 internal fun readThemeStyle(p: Preferences): Int = ThemeStyle.resolve(p[Keys.UI_THEME_STYLE] ?: ThemeStyle.LIGHTS.takeIf { p[Keys.UI_THEME_LIGHTS] == true },
     choseLook = listOf(Keys.UI_ACCENT_MODE, Keys.UI_ACCENT_PRESET, Keys.UI_ACCENT_COLOR, Keys.UI_CORNER_STYLE).any { p[it] != null })

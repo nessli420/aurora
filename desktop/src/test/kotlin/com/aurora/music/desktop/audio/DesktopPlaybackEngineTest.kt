@@ -3,6 +3,7 @@ package com.aurora.music.desktop.audio
 import com.aurora.music.R
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
+import com.aurora.music.data.Preservation
 import com.aurora.music.desktop.audio.decode.RawServer
 import com.aurora.music.desktop.audio.decode.loudThenQuiet
 import com.aurora.music.desktop.audio.decode.sendFile
@@ -27,6 +28,8 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import okio.Buffer
+import com.aurora.music.playback.loudness.GainPolicy
+import com.aurora.music.playback.loudness.GainTags
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -203,6 +206,53 @@ class DesktopPlaybackEngineTest {
         }
     }
 
+    @Test fun aSurroundFileMixedDownToStereoIsNotBitPerfect() {
+        val file = tracks.wav("surround", 48_000, 16, 4_000, channels = 6) { frame, channel -> (frame * 7 + channel * 11) % 8_000 - 4_000 }
+        val engine = engine(FakeBackend(exclusive = hiRes))
+        engine.setOutput(null, exclusive = true)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(tracks.song(file)))
+            log.await { EngineEvent.Ended in it }
+        }
+        val state = engine.await { it.phase == EnginePhase.ENDED }
+        assertTrue(state.output!!.exclusive)
+        assertFalse(state.processing.bitPerfect)
+        assertEquals(Preservation.MODIFIED, state.signalPath(null, null, null, emptyList()).preservation)
+    }
+
+    // what dsd256 decodes to
+    @Test fun aRateAboveWhatTheChainTakesPlaysDecimated() {
+        val file = tracks.wav("fast", 1_411_200, 16, 282_240) { frame, _ -> (sin(2 * Math.PI * 1_000 * frame / 1_411_200) * 8_000).roundToInt() }
+        val backend = FakeBackend(exclusive = setOf(352_800 to OutputEncoding.S24_IN_32))
+        val engine = engine(backend)
+        engine.setOutput(null, exclusive = true)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(tracks.song(file)))
+            log.await { EngineEvent.Ended in it || it.any { event -> event is EngineEvent.Failed } }
+            assertEquals(emptyList<EngineEvent>(), log.all<EngineEvent.Failed>())
+        }
+        val state = engine.await { it.phase == EnginePhase.ENDED }
+        assertEquals(352_800, state.source!!.sampleRate)
+        assertEquals(1_411_200, state.source!!.decimatedFrom)
+        assertEquals(352_800, backend.last.sampleRate)
+        assertEquals(70_560.0, backend.last.heardFrames().toDouble(), 16.0)
+        assertFalse(state.processing.bitPerfect)
+    }
+
+    @Test fun theSpectrumIsOnlyTakenWhileSomebodyLooks() {
+        val (file, _) = tone("spectrum", 48_000, 16, 960_000) { frame, _ -> (sin(2 * Math.PI * 1_000 * frame / 48_000) * 8_000).roundToInt() }
+        val engine = engine(FakeBackend(speed = 1.0, ringFrames = 4_800))
+        engine.setQueue(listOf(tracks.song(file)))
+        engine.await { it.isPlaying && it.positionMs > 200 }
+        assertNotNull(engine.signalPath().measurements!!.before)
+        assertNull(engine.signalPath().measurements!!.spectrum)
+        assertTrue(engine.beforeMeter.spectrum.windows().isEmpty())
+        engine.takeSpectrum(true)
+        eventually { engine.signalPath().measurements!!.spectrum?.afterDb != null }
+        engine.takeSpectrum(false)
+        assertNull(engine.signalPath().measurements!!.spectrum)
+    }
+
     @Test fun activeDspChangesSamplesAndDithersTheIntegerOutput() {
         val (file, samples) = hiResTone()
         val backend = FakeBackend(exclusive = hiRes)
@@ -227,12 +277,14 @@ class DesktopPlaybackEngineTest {
     @Test fun replayGainAttenuatesPerTrackAtTheExactBoundary() {
         val (file, samples) = tone("rg", 48_000, 16, 2_000) { frame, channel -> (frame * 31 + channel) % 30_000 - 15_000 }
         val backend = FakeBackend()
-        val engine = engine(backend, EngineConfig(replayGain = ReplayGain.TRACK))
+        val engine = engine(backend, EngineConfig())
+        // set later, as the app does
+        engine.configure(EngineConfig(replayGain = GainPolicy(GainPolicy.TRACK)))
         EventLog(engine).use { log ->
             engine.setQueue(listOf(tracks.song(file, "quiet", rgTrack = -6f), tracks.song(file, "loud", rgTrack = 3f)))
             log.await { EngineEvent.Ended in it }
         }
-        val gain = ReplayGain.multiplier(-6f)
+        val gain = GainPolicy(GainPolicy.TRACK).level(GainTags(-6f)).linear
         val expected = FloatArray(samples.size * 2) { i ->
             val value = samples[i % samples.size] / 32_768.0
             (if (i < samples.size) value * gain else value).toFloat()

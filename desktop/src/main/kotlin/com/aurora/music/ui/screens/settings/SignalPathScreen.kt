@@ -140,11 +140,11 @@ fun SignalPathScreen(contentPadding: PaddingValues, signalPath: StateFlow<Signal
                             }
                         }
                     }
-                    path.audioTrackUnderruns?.let { count -> item {
+                    path.dropouts?.takeIf { it > 0 }?.let { count -> item {
                         SettingsGroup {
                             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(appString(R.string.text_audiotrack_underruns_6c9f5b, (count)), style = MaterialTheme.typography.titleSmall)
-                                Text(appString(R.string.text_primary_player_since_creation_a2795e),
+                                Text(appString(R.string.output_dropouts, count), style = MaterialTheme.typography.titleSmall)
+                                Text(appString(R.string.output_dropouts_detail),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }

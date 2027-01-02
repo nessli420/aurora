@@ -1,10 +1,13 @@
 package com.aurora.music.playback.network.audio
 
 import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.ConcertPrefs
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.RackNodeKind
+import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.ImpulseResponse
+import com.aurora.music.playback.PrecisionBlockProcessor
 import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
@@ -105,6 +108,31 @@ class NetworkPcmProcessorTest {
         assertEquals(-2048, pcm[320 * 2 + 1].toInt())
     }
 
+    @Test fun theReverbIsTheOneThatPlaysOnThisDeviceWithItsTail() {
+        val source = DoubleArray(24_000 * 2) { .3 * sin(it / 2 * .05) }
+        for (reverb in listOf(ReverbPrefs(enabled = true, mix = .5f, decaySec = 1.5f),
+            ReverbPrefs(enabled = true, concert = ConcertPrefs(enabled = true)))) {
+            val here = played(source, reverb)
+            assertTrue("${here.size / 2} frames", here.size > source.size + 48_000)
+            val (frames, sent) = render(source, 48_000, reverb = reverb)
+            assertEquals(24_000L, frames)
+            assertArrayEquals(here, sent)
+            assertTrue("the tail is resampled too", render(source, 44_100, reverb = reverb).second.size > source.size * 48_000L / 44_100 + 48_000)
+        }
+        val off = ReverbPrefs(enabled = false, mix = 1f)
+        assertArrayEquals(render(source, 48_000).second, render(source, 48_000, reverb = off).second)
+    }
+
+    @Test fun aConcertPlaysInItsMeasuredRoomAndInTheModelledOneWithoutIt() {
+        val source = DoubleArray(12_000 * 2) { .3 * sin(it / 2 * .05) }
+        val room = FloatArray(9_600) { if (it == 0) 1f else if (it < 480) 0f else .2f * sin(it * 1.7f) * (1f - it / 9_600f) }
+        val rooms = mapOf("room" to ImpulseResponse(room, room, 48_000))
+        fun concert(id: String?) = ReverbPrefs(enabled = true, concert = ConcertPrefs(enabled = true, roomImpulse = id))
+        val modelled = render(source, 48_000, reverb = concert(null), rooms = rooms).second
+        assertFalse(modelled.contentEquals(render(source, 48_000, reverb = concert("room"), rooms = rooms).second))
+        assertArrayEquals(modelled, render(source, 48_000, reverb = concert("gone"), rooms = rooms).second)
+    }
+
     @Test fun rateConversionPreservesPitchDurationAndChannelSeparation() {
         val source = DoubleArray(44_100 * 2) { index ->
             if (index % 2 == 0) .4 * sin(2 * PI * 997 * (index / 2) / 44_100) else 0.0
@@ -154,14 +182,14 @@ class NetworkPcmProcessorTest {
     private fun render(
         samples: DoubleArray, rate: Int, rack: ProcessingRack = ProcessingRack(enabled = true),
         channels: Int = 2, impulse: ImpulseResponse? = null, delay: Int = 0, padding: Int = 0, gain: Double = 1.0,
-        clip: LongRange = 0L..Long.MAX_VALUE,
+        clip: LongRange = 0L..Long.MAX_VALUE, reverb: ReverbPrefs = ReverbPrefs(), rooms: Map<String, ImpulseResponse> = emptyMap(),
     ): Pair<Long, ShortArray> {
         val file = File.createTempFile("aurora-network-test-", ".wav")
         try {
             var sourceFrames = 0L
             NetworkWaveWriter(file).use { writer ->
                 val graph = ProductionSerialRack.compile(rack, rate, impulse)
-                val processor = NetworkPcmProcessor(graph, writer, gain, delay, padding, clip = clip)
+                val processor = NetworkPcmProcessor(graph, writer, gain, delay, padding, clip = clip, reverb = reverb, rooms = rooms)
                 val block = AudioBlock(AudioStreamFormat(rate, if (channels == 1) ChannelLayout.MONO else ChannelLayout.STEREO), 193)
                 var frame = 0
                 while (frame < samples.size / channels) {
@@ -184,6 +212,29 @@ class NetworkPcmProcessorTest {
             val pcm = header.asShortBuffer()
             return sourceFrames to ShortArray(pcm.remaining()).also { pcm.get(it) }
         } finally { file.delete() }
+    }
+
+    // what local playback gives for the same song, as 16-bit samples
+    private fun played(source: DoubleArray, reverb: ReverbPrefs): ShortArray {
+        val processor = PrecisionBlockProcessor().apply { reverbSettings = reverb; configure(48_000) }
+        val result = ArrayList<Short>()
+        fun take() {
+            while (true) {
+                val output = processor.getOutput() ?: return
+                repeat(output.sampleCount) { result += floor(output.samples[it] * 32768 + .5).toInt().toShort() }
+            }
+        }
+        val block = AudioBlock(AudioStreamFormat(48_000, ChannelLayout.STEREO), PrecisionBlockProcessor.INPUT_FRAMES)
+        for (frame in 0 until source.size / 2 step block.capacityFrames) {
+            block.begin(minOf(block.capacityFrames, source.size / 2 - frame))
+            source.copyInto(block.samples, 0, frame * 2, (frame + block.frameCount) * 2)
+            assertTrue(processor.queueInput(block))
+            take()
+        }
+        processor.queueEndOfStream()
+        take()
+        assertTrue(processor.isEnded)
+        return result.toShortArray()
     }
 
     private fun node(kind: RackNodeKind, audio: AudioPrefs = AudioPrefs()) =

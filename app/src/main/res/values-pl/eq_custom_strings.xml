@@ -5,4 +5,5 @@
     <string name="eq_fewer_sliders">"Mniej suwaków"</string>
     <string name="eq_more_sliders">"Więcej suwaków"</string>
     <string name="eq_simple_layers">"Suwaki tutaj: %1$s, a do tego %2$s pasm z trybu zaawansowanego."</string>
+    <string name="eq_waits_for_rack">"Rack jest włączony, więc korektor urządzenia %1$s czeka. Zostanie zastosowany po wyłączeniu racka."</string>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"Titel ohne ReplayGain"</string>
+    <string name="loudness_about" formatted="false">" Der Pegel wird vor dem Equalizer und dem Limiter eingestellt. Ein Titel wird nur lauter, wenn sein Spitzenwert bekannt ist, und nie über die Vollaussteuerung hinaus. Bitgenaue USB-Ausgabe und das Streamen der Originaldatei spielen ohne ihn."</string>
+    <string name="loudness_scan_hint" formatted="false">"Misst die Titel, deren Dateien keine ReplayGain-Tags haben (EBU R128)"</string>
+    <string name="loudness_failed">"Nicht lesbar: %1$d"</string>
+</resources>

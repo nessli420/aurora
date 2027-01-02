@@ -5,4 +5,5 @@
     <string name="eq_fewer_sliders">"슬라이더 줄이기"</string>
     <string name="eq_more_sliders">"슬라이더 늘리기"</string>
     <string name="eq_simple_layers">"여기 슬라이더 %1$s개, 그 위에 고급 모드 밴드 %2$s개가 더해집니다."</string>
+    <string name="eq_waits_for_rack">"랙이 켜져 있어 기기 EQ %1$s이(가) 대기 중입니다. 랙을 끄면 적용됩니다."</string>
 </resources>

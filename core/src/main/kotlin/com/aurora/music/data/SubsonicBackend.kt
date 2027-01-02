@@ -77,6 +77,8 @@ class SubsonicBackend(
             bitDepth = bitDepth,
             replayGainTrack = replayGain?.trackGain?.toFloat() ?: 0f,
             replayGainAlbum = replayGain?.albumGain?.toFloat() ?: 0f,
+            replayGainTrackPeak = replayGain?.trackPeak?.toFloat() ?: 0f,
+            replayGainAlbumPeak = replayGain?.albumPeak?.toFloat() ?: 0f,
             path = path ?: "",
             genre = genre ?: "",
             playCount = playCount,

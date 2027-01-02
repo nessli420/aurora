@@ -27,6 +27,8 @@ interface PlaybackSettings {
     suspend fun setCrossfadeCurve(curve: String): Preferences
     suspend fun setCrossfadeHeadroom(on: Boolean): Preferences
     suspend fun setGapless(v: Boolean): Preferences
+    suspend fun setReplayGainPreamp(v: Float): Preferences
+    suspend fun setReplayGainUntagged(v: Float): Preferences
     suspend fun setDefaultSpeed(v: Float): Preferences
     suspend fun setMono(v: Boolean): Preferences
     suspend fun setStreamWifi(v: Int): Preferences
@@ -90,6 +92,8 @@ internal class PlaybackSettingsStore(private val dataStore: DataStore<Preference
     override suspend fun setCrossfadeCurve(curve: String) = editManualProcessing { it[Keys.CROSSFADE_CURVE] = curve }
     override suspend fun setCrossfadeHeadroom(on: Boolean) = editManualProcessing { it[Keys.CROSSFADE_HEADROOM] = on }
     override suspend fun setGapless(v: Boolean) = editManualProcessing { it[Keys.GAPLESS] = v }
+    override suspend fun setReplayGainPreamp(v: Float) = dataStore.edit { it[Keys.REPLAY_GAIN_PREAMP] = v }
+    override suspend fun setReplayGainUntagged(v: Float) = dataStore.edit { it[Keys.REPLAY_GAIN_UNTAGGED] = v }
     override suspend fun setDefaultSpeed(v: Float) = editManualProcessing { it[Keys.DEFAULT_SPEED] = v }
     override suspend fun setMono(v: Boolean) = editManualProcessing { it[Keys.MONO] = v }
     override suspend fun setStreamWifi(v: Int) = dataStore.edit { it[Keys.STREAM_WIFI] = v }

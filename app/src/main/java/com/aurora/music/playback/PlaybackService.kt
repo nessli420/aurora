@@ -199,7 +199,8 @@ class PlaybackService : MediaLibraryService() {
         )
         val dataSourceFactory = com.aurora.music.playback.sacd.SacdDataSource.Factory(this, container.audioCache.factory(resolvedDataSourceFactory, resolver.failover))
         networkMedia = NetworkMediaPreparer(this, dataSourceFactory, { musicSourceFactory.located(it) }, container.http,
-            container.settingsStore.processingSettings, { processing.currentImpulse }, { processing.rackImpulses },
+            container.settingsStore.processingSettings, container.settingsStore.reverbPrefs,
+            { processing.currentImpulse }, { processing.rackImpulses },
             { container.networkUp }, { networkDisposed })
         val mediaSourceFactory = YoutubeMediaSourceFactory(
             KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output::rawDsd))
@@ -461,7 +462,7 @@ class PlaybackService : MediaLibraryService() {
                 val prefs = snapshot.playback
                 processing.lastAudioPrefs = snapshot.audio
                 processing.lastRack = snapshot.rack
-                fades.replayGainMode = snapshot.audio.replayGain
+                output.gainPolicy = com.aurora.music.playback.loudness.GainPolicy.of(snapshot.audio, prefs)
                 player.skipSilenceEnabled = prefs.skipSilence
                 processing.monoAudioPref = prefs.monoAudio
                 fades.crossfadeMs = prefs.crossfadeSec * 1000
@@ -1194,7 +1195,7 @@ class PlaybackService : MediaLibraryService() {
         publishNowPlaying()
     }
 
-    private fun mixAudioConfig(volume: Double = 1.0): com.aurora.music.mix.MixAudioConfig = processing.mixAudioConfig(volume, fades.replayGainMode, container.audioSessionId)
+    private fun mixAudioConfig(volume: Double = 1.0): com.aurora.music.mix.MixAudioConfig = processing.mixAudioConfig(volume, output.gainPolicy, container.audioSessionId)
 
     private val buttons by lazy { WidgetButtons(scope, foreground::holdForButton, foreground::releaseForButton,
         transport = { mediaSession?.player ?: player }, ownQueue = { remotePlayer == null }, savedQueue = ::resumeQueue, nothingToPlay = foreground::endService) }

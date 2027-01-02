@@ -99,6 +99,8 @@ interface PlayerController {
     val exclusiveAvailable: Boolean get() = true
     val volume: StateFlow<Float>
     val signalPath: StateFlow<SignalPath> get() = IdleSignalPath
+    /** [signalPath] with the spectrum, which costs work for every sample as long as somebody looks. */
+    val measuredPath: StateFlow<SignalPath> get() = signalPath
     val messages: Flow<String> get() = emptyFlow()
     val queueUndo: StateFlow<Long?> get() = NoQueueUndo
     fun undoQueueReplacement(token: Long) {}

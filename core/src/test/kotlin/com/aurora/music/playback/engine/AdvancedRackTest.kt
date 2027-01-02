@@ -123,6 +123,20 @@ class AdvancedRackTest {
             assertEquals("$rate/$frequency", 1.0, rms(output, rate) / rms(input, rate), 2e-7)
         }
     }
+    @Test fun anIdleMultibandStaysFlatHoweverMuchOfItIsMixedIn() {
+        for (wet in listOf(.25f, .5f, .75f)) for (routed in listOf(false, true)) for (frequency in listOf(150.0, 200.0, 700.0, 2500.0, 3000.0)) {
+            val m = node(RackNodeKind.MULTIBAND).copy(wet = wet, multiband = RackMultiband(bands = List(3) { RackDynamics(ratio = 1.0) }))
+            val rack = ProcessingRack(nodes = listOf(m), output = if (routed) listOf(RackInput(m.id)) else null)
+            val input = tone(48000, frequency)
+            assertEquals("$wet/$frequency", 1.0, rms(render(rack, input), 48000) / rms(input, 48000), 2e-7)
+        }
+    }
+    @Test fun halfAMultibandGivesHalfItsGain() {
+        val bands = List(3) { RackDynamics(ratio = 1.0, makeupDb = 6.0) }
+        val m = node(RackNodeKind.MULTIBAND).copy(wet = .5f, multiband = RackMultiband(bands = bands))
+        val input = tone(48000, 1000.0)
+        assertEquals((1 + 10.0.pow(6.0 / 20)) / 2, rms(render(ProcessingRack(nodes = listOf(m)), input), 48000) / rms(input, 48000), 1e-6)
+    }
     @Test fun multibandSoloMuteAndStereoLinkWorkIndependently() {
         val input = tone(48000, 60.0, level = .5)
         val base = RackMultiband(bands = List(3) { RackDynamics(thresholdDb = -30.0, ratio = 4.0, attackMs = .1) })
@@ -293,7 +307,7 @@ class AdvancedRackTest {
         }
         processor.queueEndOfStream(); drain(); assertTrue(processor.isEnded)
         assertArrayEquals(expected, actual.toDoubleArray(), 1e-12)
-        assertEquals(-.033, actual.last(), 1e-12)
+        assertEquals(0.0, actual.last(), 1e-3)
         processor.reset()
     }
     @Test fun sameStreamDrainTruncatesALongImpulseButGivesTheDelayedInput() {

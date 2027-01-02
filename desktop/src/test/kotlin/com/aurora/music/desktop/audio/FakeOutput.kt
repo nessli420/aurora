@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 internal class FakeBackend(
     var devices: List<AudioDevice> = listOf(AudioDevice("speakers", "Speakers", DeviceKind.SPEAKERS, true)),
-    private val mixRate: Int = 48_000,
+    @Volatile var mixRate: Int = 48_000,
     private val exclusive: Set<Pair<Int, OutputEncoding>> = emptySet(),
     private val speed: Double = Double.POSITIVE_INFINITY,
     private val ringFrames: Int = 8_192,
@@ -83,6 +83,9 @@ internal class FakeOutput(
     @Volatile var closed = false; private set
     @Volatile var invalidated = false
     @Volatile var stuck = false
+    @Volatile var underruns = 0L
+    // like wasapi, which also counts the silence after the last sample
+    @Volatile var countsTheEnd = false
     @Volatile var resumeFailure = 0
     @Volatile var flushes = 0; private set
     @Volatile var looks = 0; private set
@@ -132,7 +135,8 @@ internal class FakeOutput(
     override fun status(): OutputStatus {
         looks++
         advance()
-        return OutputStatus(played, (buffered / frameBytes).toLong(), 0, playing, invalidated, exclusive, 0, 0,
+        if (countsTheEnd && playing && played > 0 && buffered == 0) underruns++
+        return OutputStatus(played, (buffered / frameBytes).toLong(), underruns, playing, invalidated, exclusive, 0, 0,
             System.nanoTime(), 480, ring.size / frameBytes)
     }
 

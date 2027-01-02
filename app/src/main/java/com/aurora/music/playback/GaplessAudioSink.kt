@@ -28,6 +28,9 @@ class GaplessAudioSink(
     delegate: AudioSink,
     private val gapMs: () -> Int,
     private val inert: Boolean = false,
+    private val levels: StreamLevels? = null,
+    // the level of the audio that follows, with true where a song starts
+    private val onLevel: (gain: Double, start: Boolean) -> Unit = { _, _ -> },
 ) : ForwardingAudioSink(delegate) {
     private class Pending(val format: Format, val bufferSize: Int, val channels: IntArray?, val delay: Int, val padding: Int, val lead: Int)
 
@@ -62,10 +65,18 @@ class GaplessAudioSink(
     private var written = 0L
     private var nextSource = NONE
     private var holdUs = 0L
+    // a block that spans the end of a song is passed on in two parts, each at its own level
+    private var blockAt = 0
+    private var blockLeft = 0
+    private var blockSource = 0L
+    private class Song(val from: Long, val tags: com.aurora.music.playback.loudness.GainTags?)
+    private val songs = ArrayDeque<Song>()
+    private var playing: Song? = null
+    private var level = 1.0
     private val segments = ArrayDeque<LongArray>()
 
     override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
-        if (inert) return super.configure(inputFormat, specifiedBufferSize, outputChannels)
+        if (inert) { anchorPending = true; return super.configure(inputFormat, specifiedBufferSize, outputChannels) }
         val stripped = inputFormat.buildUpon().setEncoderDelay(0).setEncoderPadding(0).build()
         val delay = inputFormat.encoderDelay.coerceAtLeast(0)
         val padding = inputFormat.encoderPadding.coerceAtLeast(0)
@@ -83,7 +94,7 @@ class GaplessAudioSink(
         }
         nextStream = null
         pending = Pending(stripped, specifiedBufferSize, outputChannels?.copyOf(), delay, padding, timelineLead)
-        if (t?.holding != true && !staging.hasRemaining() && !refused) applyPending()
+        if (t?.holding != true && blockLeft == 0 && !staging.hasRemaining() && !refused) applyPending()
     }
 
     private fun applyPending() {
@@ -95,7 +106,7 @@ class GaplessAudioSink(
         if (baseUs != C.TIME_UNSET && rate > 0) { baseUs += written * 1_000_000L / rate; written = 0 }
         trimmer?.let { referenceDb = it.referenceDb }
         // the new trimmer counts its frames from zero again
-        source = 0; anchors.clear(); nextSource = NONE
+        source = 0; anchors.clear(); songs.clear(); blockLeft = 0; nextSource = NONE
         val bytes = sampleBytes(next.format.pcmEncoding)
         val format = next.format
         if (format.sampleMimeType != MimeTypes.AUDIO_RAW || bytes == 0 || format.channelCount <= 0 || format.sampleRate <= 0) {
@@ -128,13 +139,13 @@ class GaplessAudioSink(
     override fun playToEndOfStream() = orWriteFailure { finish() }
 
     private fun feed(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
-        if (inert) return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+        if (inert) return untrimmed(buffer, presentationTimeUs, encodedAccessUnitCount)
         if (pending != null) {
             finishBoundary(presentationTimeUs)
             if (!drain()) return false
             applyPending()
         }
-        val t = trimmer ?: return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+        val t = trimmer ?: return untrimmed(buffer, presentationTimeUs, encodedAccessUnitCount)
         finishBoundary(presentationTimeUs)
         if (!drain()) return false
         val frameBytes = sampleBytes * channels
@@ -142,6 +153,7 @@ class GaplessAudioSink(
         if (anchorPending && buffer.hasRemaining()) {
             // media3 keeps trimmed priming out of media time, so the first kept frame sits at the buffer time
             anchors.addLast(longArrayOf(source + streamDelay, presentationTimeUs, rate.toLong()))
+            if (levels != null) songs.addLast(Song(source, levels.at(presentationTimeUs)))
             anchorPending = false
             streamDelay = 0
         }
@@ -156,6 +168,17 @@ class GaplessAudioSink(
             if (!drain()) return false
         }
         return true
+    }
+
+    // audio that passes as it is still tells the engines how loud its song should be
+    private fun untrimmed(buffer: ByteBuffer, timeUs: Long, units: Int): Boolean {
+        if (levels != null && buffer.hasRemaining()) {
+            val start = anchorPending
+            if (start) { playing = Song(0, levels.at(timeUs)); anchorPending = false }
+            val gain = levels.gain(playing?.tags)
+            if (start || gain != level) { level = gain; onLevel(gain, start) }
+        }
+        return super.handleBuffer(buffer, timeUs, units)
     }
 
     // the next track's first timestamp is where this one ends on the timeline; audio past it is codec padding
@@ -179,9 +202,14 @@ class GaplessAudioSink(
                 if (refused) return false
             }
             val t = trimmer ?: return true
-            val frames = t.read(block, 0, BLOCK_FRAMES)
-            if (frames == 0) return true
-            val from = t.readSource
+            if (blockLeft == 0) {
+                blockAt = 0
+                blockLeft = t.read(block, 0, BLOCK_FRAMES)
+                if (blockLeft == 0) return true
+                blockSource = t.readSource
+            }
+            val from = if (blockSource == GaplessTrimmer.GAP) blockSource else blockSource + blockAt
+            val frames = playable(from)
             if (baseUs == C.TIME_UNSET) baseUs = if (from == GaplessTrimmer.GAP) 0 else mediaUs(from).also { nextSource = from }
             val now = baseUs + written * 1_000_000L / rate
             if (from == GaplessTrimmer.GAP) {
@@ -192,10 +220,22 @@ class GaplessAudioSink(
                 if (from != nextSource) segments.addLast(longArrayOf(now, mediaUs(from), now))
                 nextSource = from + frames
             }
-            encode(frames)
+            encode(blockAt, frames)
+            blockAt += frames; blockLeft -= frames
             stagingTimeUs = now
             written += frames
         }
+    }
+
+    // sets the level for the frame at [from] and says how many follow before the next song
+    private fun playable(from: Long): Int {
+        val levels = levels ?: return blockLeft
+        var start = false
+        if (from != GaplessTrimmer.GAP) while (songs.isNotEmpty() && songs.first().from <= from) { playing = songs.removeFirst(); start = true }
+        val gain = levels.gain(playing?.tags)
+        if (start || gain != level) { level = gain; onLevel(gain, start) }
+        val next = songs.firstOrNull()?.from
+        return if (next == null || from == GaplessTrimmer.GAP) blockLeft else minOf(blockLeft.toLong(), next - from).toInt()
     }
 
     private fun mediaUs(at: Long): Long {
@@ -217,9 +257,9 @@ class GaplessAudioSink(
     }
 
     override fun handleDiscontinuity() {
+        anchorPending = true
         if (inert || trimmer == null) return super.handleDiscontinuity()
         boundaryPending = true
-        anchorPending = true
     }
 
     private fun finish() {
@@ -236,12 +276,12 @@ class GaplessAudioSink(
     }
 
     override fun isEnded(): Boolean = if (inert) super.isEnded()
-        else pending == null && !staging.hasRemaining() && trimmer?.holding != true && super.isEnded()
+        else pending == null && !staging.hasRemaining() && blockLeft == 0 && trimmer?.holding != true && super.isEnded()
 
     // the tail held back for the next join doesn't count: it only plays once more audio or the end comes, and a player
     // told otherwise would stay on "playing" in silence when a stream dries up, and never report why
     override fun hasPendingData(): Boolean = if (inert) super.hasPendingData()
-        else staging.hasRemaining() || (trimmer?.available ?: 0) > 0 || super.hasPendingData()
+        else staging.hasRemaining() || blockLeft > 0 || (trimmer?.available ?: 0) > 0 || super.hasPendingData()
 
     override fun setSkipSilenceEnabled(skipSilenceEnabled: Boolean) {
         if (inert) return super.setSkipSilenceEnabled(skipSilenceEnabled)
@@ -254,6 +294,7 @@ class GaplessAudioSink(
 
     override fun flush() {
         super.flush()
+        anchorPending = true
         if (inert) return
         trimmer?.flush()
         clearTimeline()
@@ -279,6 +320,8 @@ class GaplessAudioSink(
         staging.limit(0)
         refused = false
         source = 0
+        blockLeft = 0
+        songs.clear()
         anchors.clear()
         anchorPending = true
         baseUs = C.TIME_UNSET
@@ -303,10 +346,12 @@ class GaplessAudioSink(
         }
     }
 
-    private fun encode(frames: Int) {
+    private fun encode(first: Int, frames: Int) {
         staging.clear()
-        for (i in 0 until frames * channels) {
-            val v = block[i]
+        // the processors behind this only take stereo
+        val gain = if (channels > 2) level else 1.0
+        for (i in first * channels until (first + frames) * channels) {
+            val v = block[i] * gain
             when (encoding) {
                 C.ENCODING_PCM_16BIT -> staging.putShort((v * 32768.0).roundToLong().coerceIn(-32768L, 32767L).toInt().toShort())
                 C.ENCODING_PCM_24BIT -> (v * 8388608.0).roundToLong().coerceIn(-8388608L, 8388607L).toInt()
@@ -321,7 +366,8 @@ class GaplessAudioSink(
     companion object {
         const val GAP_MS = 1000
         private const val END_TRIM_MS = 50
-        private const val BLOCK_FRAMES = 2048
+        // what the engine takes at once, so a song's last frames are through before the next one's level is set
+        private const val BLOCK_FRAMES = 256
         private const val NONE = -2L
 
         private fun sampleBytes(encoding: Int): Int = when (encoding) {

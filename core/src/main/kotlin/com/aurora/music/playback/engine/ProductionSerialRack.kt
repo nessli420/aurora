@@ -121,10 +121,10 @@ class ProductionSerialRack private constructor(
         while (index < until) {
             val node = nodes[index++]
             if (node.bypass || node.wet == 0.0) { node.measure(block); continue }
-            if (node.wet < 1.0) System.arraycopy(block.samples, 0, wetScratch, 0, block.sampleCount)
+            if (node.blends) System.arraycopy(block.samples, 0, wetScratch, 0, block.sampleCount)
             node.volume = relativeVolume
             node.process(block)
-            if (node.wet < 1.0) {
+            if (node.blends) {
                 var sample = 0
                 while (sample < block.sampleCount) {
                     if (node.affectsChannel(sample and 1)) {
@@ -209,7 +209,7 @@ class ProductionSerialRack private constructor(
                 RackNodeKind.UTILITY, RackNodeKind.DYNAMIC_EQ, RackNodeKind.MULTIBAND, RackNodeKind.LOUDNESS, RackNodeKind.DYNAMICS, RackNodeKind.TONE -> AdvancedNode(spec, sampleRate)
                 RackNodeKind.LIMITER -> LimiterNode(spec.id, spec.bypass, spec.wet.toDouble(), sampleRate, spec.audio.dspLimiterCeilingDb.toDouble())
                 RackNodeKind.ALIGNMENT_DELAY -> AlignmentNode(spec, sampleRate)
-                RackNodeKind.SATURATION -> if ((spec.oversampling ?: 1) > 1) OversampledNode(spec) else EffectsNode(spec.id, spec.kind, spec.bypass, spec.wet.toDouble(), format, params(spec.kind, spec.audio))
+                RackNodeKind.SATURATION -> if ((spec.oversampling ?: 1) > 1) OversampledNode(spec, sampleRate) else EffectsNode(spec.id, spec.kind, spec.bypass, spec.wet.toDouble(), format, params(spec.kind, spec.audio))
                 else -> EffectsNode(spec.id, spec.kind, spec.bypass, spec.wet.toDouble(), format, params(spec.kind, spec.audio))
             } }.toTypedArray()
             val index = stages.indexOfFirst { it.kind == RackNodeKind.CONVOLUTION && it.runs }

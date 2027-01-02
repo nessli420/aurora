@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loudness_untagged" formatted="false">"ReplayGain\'i olmayan şarkılar"</string>
+    <string name="loudness_about" formatted="false">" Düzey, ekolayzırdan ve sınırlayıcıdan önce ayarlanır. Bir şarkı yalnızca tepe değeri biliniyorsa yükseltilir ve hiçbir zaman tam ölçeği aşmaz. Bit-perfect USB çıkışı ve özgün dosyanın yayınlanması bu ayar olmadan çalar."</string>
+    <string name="loudness_scan_hint" formatted="false">"Dosyalarında ReplayGain etiketi olmayan şarkıları ölçer (EBU R128)"</string>
+    <string name="loudness_failed">"Okunamayan: %1$d"</string>
+</resources>

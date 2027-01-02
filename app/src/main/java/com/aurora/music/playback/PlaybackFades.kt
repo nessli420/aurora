@@ -31,7 +31,6 @@ internal class PlaybackFades(
     var fadePlayer: ExoPlayer? = null
         private set
     @Volatile var crossfadeMs: Int = 0
-    @Volatile var replayGainMode: Int = 0
     @Volatile var sleepFadeActive = false
         private set
     private var sleepFadeStartMs = 0L
@@ -59,12 +58,10 @@ internal class PlaybackFades(
     private var activeHeadroom = true
     private var xfadeExpectedId: String? = null
     private var xfadeTailIndex = C.INDEX_UNSET
-    private var xfadeInGain = 1f
-    private var xfadeOutGain = 1f
 
     fun applyIdleGain() {
         if (!isLocal() || xfadeActive || sleepFadeActive || wakeFadeActive) return
-        player.volume = replayGainMultiplier() * alarmGain
+        player.volume = alarmGain
     }
 
     fun tick() {
@@ -85,7 +82,7 @@ internal class PlaybackFades(
             if (player.currentMediaItem?.mediaId != xfadeExpectedId || player.playerError != null) endXfade()
             else driveXfade(master)
         } else {
-            player.volume = replayGainMultiplier() * master
+            player.volume = master
             if (!sleepFadeActive && !wakeFadeActive) maybeBeginXfade()
         }
     }
@@ -149,14 +146,12 @@ internal class PlaybackFades(
         val incoming = fadePlayer ?: return
         if (incoming.playerError != null) { preparedFailedKey = key; clearPrepared(); return }
         if (remaining > fade || remaining < 150 || incoming.playbackState != Player.STATE_READY) return
-        // snapshot duration, shape and gain so a prefs edit cannot jump an in-flight fade
+        // snapshot duration and shape so a prefs edit cannot jump an in-flight fade
         xfadeDurationMs = remaining.coerceAtLeast(1)
         xfadeElapsedMs = 0
         xfadeStartMs = android.os.SystemClock.elapsedRealtime()
         activeCurve = crossfadeCurve
         activeHeadroom = crossfadeHeadroom
-        xfadeOutGain = replayGainMultiplier()
-        xfadeInGain = replayGainMultiplier(incoming.currentMediaItem)
         val outgoing = player
         // keep physical order so shuffle can still restore it
         incoming.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(incoming.mediaItemCount))
@@ -194,8 +189,8 @@ internal class PlaybackFades(
         tail.playbackParameters = player.playbackParameters
         val t = (xfadeElapsedMs.toFloat() / xfadeDurationMs).coerceIn(0f, 1f)
         val gains = com.aurora.music.mix.MixMath.crossfade(t, activeCurve, activeHeadroom)
-        player.volume = gains.second * xfadeInGain * master
-        tail.volume = gains.first * xfadeOutGain * master
+        player.volume = gains.second * master
+        tail.volume = gains.first * master
         if (t >= 1f) endXfade(master)
     }
 
@@ -211,7 +206,7 @@ internal class PlaybackFades(
         xfadeActive = false
         xfadeExpectedId = null
         clearPrepared()
-        player.volume = replayGainMultiplier() * master
+        player.volume = master
     }
 
     fun clearPrepared() {
@@ -264,16 +259,7 @@ internal class PlaybackFades(
         return newDeck().also { fadePlayer = it; onNewDeck() }
     }
 
-    fun replayGainMultiplier(item: MediaItem? = player.currentMediaItem): Float {
-        if (replayGainMode == 0) return 1f
-        val extras = item?.mediaMetadata?.extras ?: return 1f
-        val db = if (replayGainMode == 2) extras.getFloat("rgAlbum", 0f) else extras.getFloat("rgTrack", 0f)
-        return replayGainLinear(db)
-    }
-
     companion object {
-        fun replayGainLinear(db: Float): Float = if (db.isFinite()) Math.pow(10.0, db / 20.0).toFloat().coerceIn(0.1f, 1f) else 1f
-
         fun mayFade(crossfadeMs: Int, stopsAtEnd: Boolean): Boolean = crossfadeMs > 0 && !stopsAtEnd
 
         fun remainingMs(durationMs: Long, positionMs: Long, speed: Float): Long = ((durationMs - positionMs) / speed).toLong()

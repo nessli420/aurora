@@ -12,12 +12,19 @@ import com.aurora.music.playback.PcmLevelMeter
 import com.aurora.music.playback.chain.ChainFormat
 import com.aurora.music.playback.chain.DspChain
 import com.aurora.music.playback.engine.SamplePrecision
+import com.aurora.music.playback.loudness.GainPolicy
+import com.aurora.music.playback.loudness.GainTags
+import com.aurora.music.playback.loudness.gainTags
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal const val BLOCK_FRAMES = 1024
 internal const val DECODE_FRAMES = 1024
+
+// r128 gains aim 5 dB lower
+internal val AudioTags.gainTags: GainTags get() = GainTags(trackGainDb ?: r128TrackGainDb?.plus(5f), albumGainDb ?: r128AlbumGainDb?.plus(5f),
+    trackPeak?.takeIf { it > 0 && it <= 16 }, albumPeak?.takeIf { it > 0 && it <= 16 })
 
 // the dj's spoken lines carry the radio prefix too, but they are short files
 internal fun Song.isStation() = isRadio() && !isDjSpeech()
@@ -34,6 +41,8 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
     val live: Boolean = entry.song.isStation() && durationMs <= 0
     val precision: SamplePrecision = info.sampleFormat.let { format ->
         when {
+            // a downmix and a decimation both leave values between the file's steps
+            info.channels > 2 || info.decimatedFrom > 0 -> SamplePrecision.FLOAT_64
             format.kind == SampleKind.INTEGER && format.bits in 1..8 -> SamplePrecision.PCM_SIGNED_8
             format.kind == SampleKind.INTEGER && format.bits in 9..16 -> SamplePrecision.PCM_SIGNED_16
             format.kind == SampleKind.INTEGER && format.bits in 17..24 -> SamplePrecision.PCM_SIGNED_24
@@ -54,16 +63,11 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
     val fellShort: Boolean get() = decoder.overHttp && !info.seekable && startFrame < target - 2 * rate
     // how far it got since it was opened or last moved
     val decodedMs: Long get() = (decoder.positionFrames - startFrame) * 1000 / rate
-    private var gainMode = -1
-    private var gain = 1.0
+    private val gainTags = entry.song.gainTags.or(tags.gainTags)
+    private var leveled: Pair<GainPolicy, GainPolicy.Level>? = null
 
-    fun replayGain(mode: Int): Double {
-        if (mode != gainMode) {
-            gainMode = mode
-            gain = ReplayGain.multiplier(ReplayGain.gainDb(entry.song, tags, mode))
-        }
-        return gain
-    }
+    fun level(policy: GainPolicy): GainPolicy.Level = leveled?.takeIf { it.first == policy }?.second
+        ?: policy.level(gainTags).also { leveled = policy to it }
 
     fun isAt(frame: Long) = !places || target == frame
 
@@ -118,7 +122,7 @@ internal class FloatTap(private val meter: PcmLevelMeter) {
     }
 }
 
-internal class Deck(val chain: DspChain, private val watch: ReadWatch) {
+internal class Deck(val chain: DspChain, private val watch: ReadWatch, private val policy: () -> GainPolicy) {
     val out = DoubleArray(BLOCK_FRAMES * 2)
     private val decoded = DoubleArray(DECODE_FRAMES * 2)
     private val silence = DoubleArray(DECODE_FRAMES * 2)
@@ -126,9 +130,6 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch) {
     private var decodedCount = 0
     private var decodedOffset = 0
     private var configuredAt = 0L
-    private var gainTrack: OpenTrack? = null
-    private var nextGainTrack: OpenTrack? = null
-    private var nextGainFrame = Long.MAX_VALUE
     var track: OpenTrack? = null; private set
     var pending: PendingStart? = null
     var fill = 0; private set
@@ -156,9 +157,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch) {
         fill = 0
         draining = false
         resetInput()
-        gainTrack = track
-        nextGainTrack = null
-        nextGainFrame = Long.MAX_VALUE
+        startLevel(track)
         trackStart = chain.latencyFrames.toLong()
         return trackStart
     }
@@ -170,7 +169,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch) {
         this.track = track
         resetInput()
         gapLeft = gap
-        scheduleGain(track, boundary)
+        startLevel(track)
         trackStart = boundary
         return boundary
     }
@@ -186,7 +185,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch) {
         resetInput()
         gapLeft = gap
         val boundary = produced + ceilDiv(gap.toLong() * next.format.outputRate, next.format.resampleRate.toLong()) + chain.latencyFrames
-        scheduleGain(next.track, boundary)
+        startLevel(next.track)
         trackStart = boundary
         return boundary
     }
@@ -218,6 +217,7 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch) {
                 continue
             }
             if (decodedOffset == decodedCount && !read(track)) break
+            chain.engine.inputGain = track.level(policy()).linear
             val accepted = chain.queueInput(decoded, decodedOffset, decodedCount - decodedOffset)
             if (accepted == 0) break
             decodedOffset += accepted
@@ -230,15 +230,6 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch) {
     fun outputFrames(sourceFrames: Long): Long {
         val format = chain.format ?: return 0
         return ceilDiv(sourceFrames * format.outputRate, format.resampleRate.toLong())
-    }
-
-    fun gain(frame: Long, mode: Int): Double {
-        if (frame >= nextGainFrame) {
-            gainTrack = nextGainTrack
-            nextGainTrack = null
-            nextGainFrame = Long.MAX_VALUE
-        }
-        return gainTrack?.replayGain(mode) ?: 1.0
     }
 
     fun consume(frames: Int) {
@@ -260,9 +251,6 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch) {
         pending?.track?.close()
         track = null
         pending = null
-        gainTrack = null
-        nextGainTrack = null
-        nextGainFrame = Long.MAX_VALUE
         chain.flush()
         fill = 0
         draining = false
@@ -290,15 +278,8 @@ internal class Deck(val chain: DspChain, private val watch: ReadWatch) {
         return true
     }
 
-    private fun scheduleGain(track: OpenTrack, frame: Long) {
-        if (frame <= mixed) {
-            gainTrack = track
-            return
-        }
-        if (nextGainTrack != null) gainTrack = nextGainTrack
-        nextGainTrack = track
-        nextGainFrame = frame
-    }
+    // the frames of the song before it went in at theirs already
+    private fun startLevel(track: OpenTrack) = chain.engine.startInputGain(track.level(policy()).linear)
 
     private fun resetInput() {
         gapLeft = 0

@@ -164,6 +164,8 @@ internal object SettingsSearchIndex {
         e(R.string.text_output_mix_a04a0e, null, Routes.SETTINGS_PROCESSING_RACK),
         e(R.string.text_copy_standard_settings_d03497, R.string.text_copy_software_dsp_and_current_channel_settings_7c4573, Routes.SETTINGS_PROCESSING_RACK),
         e(R.string.text_import_eq_text_337ca7, R.string.text_load_filters_and_preamp_ae1cab, Routes.SETTINGS_PROCESSING_RACK),
+        e(R.string.text_preamp_fa89ca, R.string.text_volume_leveling_a9df98, Routes.SETTINGS_LOUDNESS),
+        e(R.string.loudness_untagged, R.string.text_volume_leveling_a9df98, Routes.SETTINGS_LOUDNESS),
         e(R.string.text_compressor_b23f61, null, Routes.SETTINGS_PROCESSING_RACK),
         e(R.string.text_legacy_dsp_settings_9a91d5, null, Routes.SETTINGS_PROCESSING_RACK),
         e(R.string.text_saved_subchains_46c948, R.string.text_save_or_append_stages_5f0cc3, Routes.SETTINGS_PROCESSING_RACK),

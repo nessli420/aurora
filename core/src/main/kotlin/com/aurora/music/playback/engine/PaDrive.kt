@@ -30,6 +30,8 @@ class PaDrive {
 
     fun reset() { state.fill(0.0); dcIn.fill(0.0); dcOut.fill(0.0); left = 0.0; right = 0.0 }
 
+    fun settle() { settle(state); settle(dcOut) }
+
     fun copyStateFrom(previous: PaDrive) {
         previous.state.copyInto(state); previous.dcIn.copyInto(dcIn); previous.dcOut.copyInto(dcOut)
         left = previous.left; right = previous.right

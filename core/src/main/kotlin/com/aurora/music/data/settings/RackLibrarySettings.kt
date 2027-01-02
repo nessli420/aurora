@@ -224,7 +224,7 @@ internal class RackLibrarySettingsStore(private val dataStore: DataStore<Prefere
                 val current = editor.readProcessingRack(p, readAudioPrefs(p), readPlaybackPrefs(p).monoAudio)
                 require(current == expectedRack) { "The rack changed. Remove the correction stages manually." }
                 p[Keys.PROCESSING_RACK] = encoded
-                editor.holdManualRoute(p)
+                editor.holdManualRoute(p, rackEdit = true)
             }
             Unit
         }
@@ -269,7 +269,7 @@ internal class RackLibrarySettingsStore(private val dataStore: DataStore<Prefere
                 val library = TuningProjectCodec.upsert(TuningProjectCodec.decodeLibrary(p[Keys.TUNING_PROJECTS]).getOrThrow(), validated).getOrThrow()
                 p[Keys.PROCESSING_RACK] = ProcessingRackCodec.encode(updatedRack)
                 p[Keys.TUNING_PROJECTS] = TuningProjectCodec.encodeLibrary(library)
-                editor.holdManualRoute(p)
+                editor.holdManualRoute(p, rackEdit = true)
             }
             requireNotNull(snapshots)
         }
@@ -318,7 +318,7 @@ internal class RackLibrarySettingsStore(private val dataStore: DataStore<Prefere
                 val updated = RackSubchainCodec.append(rack, saved)
                 p[Keys.ACTIVE_RACK_IMPULSES] = ImpulseLibraryCodec.encodeLibrary(editor.resolveRackAssets(p, updated))
                 p[Keys.PROCESSING_RACK] = ProcessingRackCodec.encode(updated)
-                editor.holdManualRoute(p)
+                editor.holdManualRoute(p, rackEdit = true)
             }
             Unit
         }

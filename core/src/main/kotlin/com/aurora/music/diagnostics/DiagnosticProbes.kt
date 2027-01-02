@@ -81,7 +81,7 @@ object DiagnosticProbes {
             val changed = now.filter { it !in before }
             if (changed.isNotEmpty()) Diagnostics.note(DiagnosticArea.AUDIO) { "signal path: " + changed.joinToString("; ") }
             before = now
-            val dry = path.audioTrackUnderruns ?: 0
+            val dry = path.audioTrackUnderruns ?: path.dropouts ?: 0
             if (dry > underruns) Diagnostics.note(DiagnosticArea.AUDIO, DiagnosticLevel.WARN) { "the output ran dry ${dry - underruns} times" }
             underruns = dry
             val usb = path.usbDiagnostics?.let { it.packetErrors + it.timeouts } ?: 0

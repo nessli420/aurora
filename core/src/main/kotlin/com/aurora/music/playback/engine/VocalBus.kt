@@ -51,6 +51,10 @@ class VocalBus {
         pitch.fill(0.0); pitchPos = 0; tick = 0; pushes = 0; voiced = 0.0
     }
 
+    fun settle() {
+        settle(midState); settle(sideState); settle(midEnergy); settle(sideEnergy); settle(fast); settle(slow); settle(mask)
+    }
+
     fun copyStateFrom(previous: VocalBus) {
         previous.midState.copyInto(midState); previous.sideState.copyInto(sideState)
         previous.midEnergy.copyInto(midEnergy); previous.sideEnergy.copyInto(sideEnergy)

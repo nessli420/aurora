@@ -42,6 +42,8 @@ internal object SettingsKeys {
     val CROSSFADE_CURVE = stringPreferencesKey("crossfade_curve")
     val CROSSFADE_HEADROOM = booleanPreferencesKey("crossfade_headroom")
     val GAPLESS = booleanPreferencesKey("gapless")
+    val REPLAY_GAIN_PREAMP = floatPreferencesKey("replay_gain_preamp")
+    val REPLAY_GAIN_UNTAGGED = floatPreferencesKey("replay_gain_untagged")
     val DEFAULT_SPEED = floatPreferencesKey("default_speed")
     val MONO = booleanPreferencesKey("mono_audio")
     val STREAM_WIFI = intPreferencesKey("stream_wifi")

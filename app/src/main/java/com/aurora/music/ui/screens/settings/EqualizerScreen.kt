@@ -130,6 +130,7 @@ fun EqualizerScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLou
     val prefs by store.audioPrefs.collectAsStateWithLifecycle(initialValue = AudioPrefs())
     val playbackPrefs by store.playbackPrefs.collectAsStateWithLifecycle(initialValue = PlaybackPrefs())
     val rack by store.processingRack.collectAsStateWithLifecycle(initialValue = ProcessingRack())
+    val status by container.autoEqController.status.collectAsStateWithLifecycle()
     val reverb by store.reverbPrefs.collectAsStateWithLifecycle(initialValue = com.aurora.music.data.ReverbPrefs())
     val scope = rememberCoroutineScope()
     val draft = remember { EqDraft(store) }
@@ -152,6 +153,9 @@ fun EqualizerScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLou
                     Text(appString(R.string.text_edit_the_active_rack_to_change_your_sound_792bcb),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp))
+                    status.waitingEq?.let { Text(appString(R.string.eq_waits_for_rack, it),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp)) }
                     TextButton(onClick = { scope.launch {
                         store.setProcessingRack(rack.copy(enabled = false)).onFailure {
                             android.widget.Toast.makeText(context, appString(R.string.text_could_not_switch_processing_mode_a22224), android.widget.Toast.LENGTH_SHORT).show()

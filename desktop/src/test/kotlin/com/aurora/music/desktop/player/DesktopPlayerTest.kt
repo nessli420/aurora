@@ -1049,4 +1049,18 @@ class DesktopPlayerTest {
         runBlocking { player.releasingFile(java.io.File(file.parentFile, "other.m4a").path) { } }
         assertFalse(engine.calls.contains("stop"))
     }
+
+    @Test fun theSpectrumIsTakenOnlyWhileItsPathIsWatched() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        fun taken() = listOf(engine.beforeMeter, engine.afterMeter).map { it.spectrumEnabled }
+        listOf(engine.beforeMeter, engine.afterMeter).forEach { it.spectrumEnabled = false }
+        val plain = scope.launch { player.signalPath.collect {} }
+        val watched = scope.launch { player.measuredPath.collect {} }
+        waitFor { taken() == listOf(true, true) }
+        watched.cancel()
+        waitFor { taken() == listOf(false, false) }
+        assertTrue(plain.isActive)
+        plain.cancel()
+    }
 }

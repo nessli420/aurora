@@ -33,6 +33,12 @@ static void fail(UsbAudioContext *ctx, int code) {
         (long long)ctx->completedFrames.load(), ctx->urbsInFlight.load(),
         (long long)ctx->feedbackPackets.load(), (long long)ctx->invalidFeedbackPackets.load());
 }
+// a full-speed packet lasts eight times as long as a high-speed one
+static int queueTransfers(int packetsPerSecond) {
+    const int transfers = USB_AUDIO_QUEUE_MS * packetsPerSecond / (1000 * USB_AUDIO_PACKETS_PER_URB);
+    return std::max(USB_AUDIO_MIN_URBS, std::min(USB_AUDIO_NUM_URBS, transfers));
+}
+static bool deviceGone(int status) { return status == -ENODEV || status == -ESHUTDOWN; }
 template <typename Submit>
 static bool submitFeedback(UsbAudioContext *ctx, Submit submit) {
     if (!ctx->running.load() || ctx->endpointFeedback <= 0 || ctx->feedbackInFlight) return true;
@@ -58,9 +64,12 @@ static bool completeUrb(UsbAudioContext *ctx, usbdevfs_urb *u, bool cancelling) 
         if (!cancelling && ctx->running.load() && u->status == 0 && u->iso_frame_desc[0].status == 0 && (length == 4 || (fullSpeed && length == 3))) {
             const auto *b = ctx->feedbackBuffer;
             const uint32_t raw = uint32_t(b[0]) | (uint32_t(b[1]) << 8) | (uint32_t(b[2]) << 16) | (length == 4 ? uint32_t(b[3]) << 24 : 0);
-            const double measured = raw / (length == 3 ? 16384.0 : 65536.0);
             const double nominal = double(ctx->sampleRate) / ctx->packetsPerSecond;
-            if (measured >= nominal * .99 && measured <= nominal * 1.01) {
+            const auto fits = [nominal](double value) { return value >= nominal * .99 && value <= nominal * 1.01; };
+            double measured = raw / (length == 3 ? 16384.0 : 65536.0);
+            // some dacs send the other speed's format in four bytes
+            if (length == 4 && !fits(measured)) measured = raw / 16384.0;
+            if (fits(measured)) {
                 ctx->calibratedFpmf.store(measured); ctx->feedbackPackets.fetch_add(1);
             } else ctx->invalidFeedbackPackets.fetch_add(1);
         } else if (!cancelling && ctx->running.load()) ctx->invalidFeedbackPackets.fetch_add(1);
@@ -69,15 +78,20 @@ static bool completeUrb(UsbAudioContext *ctx, usbdevfs_urb *u, bool cancelling) 
     for (auto &slot : ctx->ring) if (u == slot.urb && slot.pending) {
         slot.pending = false; ctx->urbsInFlight.fetch_sub(1);
         if (cancelling) return true;
-        int bytes = 0; int errors = u->status == 0 ? 0 : 1; int firstBadPacket = -1;
+        int errors = 0; int firstBadPacket = -1;
+        bool gone = deviceGone(u->status);
+        const bool wasFailing = ctx->failedPackets > 0;
         for (int p = 0; p < u->number_of_packets; ++p) {
-            if (u->iso_frame_desc[p].status != 0 || u->iso_frame_desc[p].actual_length != u->iso_frame_desc[p].length) {
-                ++errors;
+            const int status = int(u->iso_frame_desc[p].status);
+            if (u->status != 0 || status != 0 || u->iso_frame_desc[p].actual_length != u->iso_frame_desc[p].length) {
+                ++errors; ++ctx->failedPackets;
+                gone = gone || deviceGone(status);
                 if (firstBadPacket < 0) firstBadPacket = p;
             }
-            else bytes += u->iso_frame_desc[p].actual_length;
+            else if (ctx->failedPackets > 0) --ctx->failedPackets;
         }
-        if (errors) {
+        if (errors) ctx->packetErrors.fetch_add(errors);
+        if (errors && !wasFailing) {
             __android_log_print(ANDROID_LOG_ERROR, "UsbAudioOutput", "USB completion: status=%d errors=%d endpoint=%u",
                 u->status, errors, u->endpoint);
             if (firstBadPacket >= 0) {
@@ -85,10 +99,15 @@ static bool completeUrb(UsbAudioContext *ctx, usbdevfs_urb *u, bool cancelling) 
                 __android_log_print(ANDROID_LOG_ERROR, "UsbAudioOutput", "USB packet %d: status=%d actual=%u expected=%u",
                     firstBadPacket, int(packet.status), packet.actual_length, packet.length);
             }
-            ctx->packetErrors.fetch_add(errors); fail(ctx, u->status < 0 ? -u->status : EIO);
         }
-        else ctx->completedFrames.fetch_add(std::min(slot.validFrames, bytes / ctx->bytesPerFrame));
-        return errors == 0;
+        // a lost packet is only a tick, a tenth of a second of them is a dead stream
+        if (gone || ctx->failedPackets >= ctx->packetsPerSecond / 10) {
+            fail(ctx, gone ? ENODEV : u->status < 0 ? -u->status : EIO);
+            return false;
+        }
+        // the time of lost frames has passed too
+        ctx->completedFrames.fetch_add(slot.validFrames);
+        return true;
     }
     fail(ctx, EPROTO);
     return false;
@@ -173,13 +192,15 @@ static bool startUsbStream(UsbAudioContext *ctx) {
     const int64_t feedbackBefore = ctx->feedbackPackets.load();
     ctx->running.store(true);
     if (!submitFeedback(ctx)) return false;
-    if (ctx->endpointFeedback > 0) {
+    if (ctx->endpointFeedback > 0 && !ctx->feedbackLate) {
         const int wait = ctx->packetsPerSecond == 1000 ? 1000 : 100;
         const int64_t deadline = nowMs() + wait;
         while (ctx->feedbackPackets.load() == feedbackBefore && ctx->running.load() && nowMs() < deadline)
             if (reap(ctx, wait) < 0) return false;
         if (!ctx->running.load()) return false;
-        if (ctx->feedbackPackets.load() == feedbackBefore) { fail(ctx, EPROTO); return false; }
+        // some dacs only send feedback once audio flows, so begin at the nominal rate
+        ctx->feedbackLate = ctx->feedbackPackets.load() == feedbackBefore;
+        if (ctx->feedbackLate) __android_log_print(ANDROID_LOG_WARN, "UsbAudioOutput", "No USB feedback before audio, starting at the nominal rate");
     }
     return ctx->running.load();
 }
@@ -210,7 +231,7 @@ static bool submitPending(UsbAudioContext *ctx, int validFrames) {
     if (ioctl(ctx->fd, USBDEVFS_SUBMITURB, u) < 0) { ctx->submitErrors.fetch_add(1); fail(ctx, errno); return false; }
     slot.pending = true; slot.validFrames = validFrames;
     ctx->urbsInFlight.fetch_add(1); ctx->submittedFrames.fetch_add(validFrames);
-    ctx->submitIdx = (ctx->submitIdx + 1) % USB_AUDIO_NUM_URBS;
+    ctx->submitIdx = (ctx->submitIdx + 1) % ctx->ringSize;
     ctx->frameAccumulator = ctx->plannedAccumulator; ctx->plannedBytes = 0; ctx->residualBytes = 0; ctx->startedAudio = true;
     return true;
 }
@@ -272,6 +293,7 @@ template<class ResetInterface> static void flushUsbStreamWithReset(UsbAudioConte
         return;
     }
     ctx->frameAccumulator = 0; ctx->plannedBytes = 0; ctx->residualBytes = 0; ctx->submitIdx = 0; ctx->startedAudio = false;
+    ctx->failedPackets = 0;
     ctx->framesWritten.store(0); ctx->submittedFrames.store(0); ctx->completedFrames.store(0);
     if (ctx->startRequested.load() && !ctx->lastError.load()) {
         if (!resetInterface(ctx)) return;
@@ -333,7 +355,9 @@ JNIEXPORT jlong JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCr
     ctx->bytesPerFrame = channels * ctx->bytesPerSample; ctx->maxPacketSize = maxPacket;
     ctx->packetsPerSecond = packetsPerSecond;
     ctx->calibratedFpmf.store(double(rate) / packetsPerSecond);
-    for (auto &slot : ctx->ring) {
+    ctx->ringSize = queueTransfers(packetsPerSecond);
+    for (int i = 0; i < ctx->ringSize; ++i) {
+        auto &slot = ctx->ring[i];
         slot.urb = static_cast<usbdevfs_urb *>(calloc(1, sizeof(usbdevfs_urb) + USB_AUDIO_PACKETS_PER_URB * sizeof(usbdevfs_iso_packet_desc)));
         slot.buffer = static_cast<uint8_t *>(malloc(maxPacket * USB_AUDIO_PACKETS_PER_URB));
         if (!slot.urb || !slot.buffer) { freeMemory(ctx); delete ctx; return 0; }
@@ -522,11 +546,29 @@ JNIEXPORT jlongArray JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport
     }
     if (errorMode == 1) ctx.ring[7].urb->iso_frame_desc[0].actual_length = 32;
     if (errorMode == 2) ctx.ring[7].urb->status = -ENODEV;
-    if (errorMode == 3) { ctx.ring[7].urb->iso_frame_desc[0].status = -EXDEV; ctx.ring[7].urb->iso_frame_desc[0].actual_length = 0; }
+    if (errorMode >= 3) { ctx.ring[7].urb->iso_frame_desc[0].status = -EXDEV; ctx.ring[7].urb->iso_frame_desc[0].actual_length = 0; }
+    if (errorMode == 4) ctx.failedPackets = ctx.packetsPerSecond / 10 - 1;
     completeUrb(&ctx, ctx.ring[7].urb, false); completeUrb(&ctx, ctx.ring[0].urb, false);
     const jlong values[] = {ctx.completedFrames.load(), ctx.packetErrors.load(), ctx.lastError.load(), ctx.urbsInFlight.load()};
     free(ctx.ring[0].urb); free(ctx.ring[7].urb);
     auto result = env->NewLongArray(4); if (result) env->SetLongArrayRegion(result, 0, 4, values); return result;
+}
+JNIEXPORT jint JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_queueTransfers(JNIEnv *, jobject, jint packetsPerSecond) {
+    return queueTransfers(packetsPerSecond);
+}
+JNIEXPORT jint JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_feedbackRate(
+        JNIEnv *env, jobject, jint packetsPerSecond, jint rate, jbyteArray value) {
+    UsbAudioContext ctx; ctx.packetsPerSecond = packetsPerSecond; ctx.sampleRate = rate;
+    const int length = env->GetArrayLength(value);
+    if (length > int(sizeof(ctx.feedbackBuffer))) return -1;
+    ctx.feedbackUrb = static_cast<usbdevfs_urb *>(calloc(1, sizeof(usbdevfs_urb) + sizeof(usbdevfs_iso_packet_desc)));
+    if (!ctx.feedbackUrb) return -1;
+    env->GetByteArrayRegion(value, 0, length, reinterpret_cast<jbyte *>(ctx.feedbackBuffer));
+    ctx.feedbackUrb->iso_frame_desc[0].actual_length = length;
+    ctx.running.store(true);
+    completeUrb(&ctx, ctx.feedbackUrb, false);
+    free(ctx.feedbackUrb);
+    return ctx.feedbackPackets.load() ? jint(std::lround(ctx.calibratedFpmf.load() * packetsPerSecond)) : 0;
 }
 JNIEXPORT jlongArray JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_flushLifecycle(JNIEnv *env, jobject) {
     UsbAudioContext ctx; ctx.alternateSetting = 1;

@@ -993,7 +993,7 @@ private fun Shell(
             )
         }
         composable(Routes.SIGNAL_PATH) {
-            SignalPathScreen(padding, player.signalPath, onBack = pop, onOpenOutput = { nav.navigate(Routes.SETTINGS_OUTPUT) })
+            SignalPathScreen(padding, player.measuredPath, onBack = pop, onOpenOutput = { nav.navigate(Routes.SETTINGS_OUTPUT) })
         }
         composable(Routes.SETTINGS_OUTPUT) {
             AudioOutputSettingsScreen(padding, onBack = pop, onOpenSignalPath = { nav.navigate(Routes.SIGNAL_PATH) })

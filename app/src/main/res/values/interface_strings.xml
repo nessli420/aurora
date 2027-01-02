@@ -216,7 +216,6 @@
     <string name="text_audio_presets_fbf3f8" formatted="false">"Audio Presets"</string>
     <string name="text_audio_presets_library_sources_and_metadata_4155ea" formatted="false">"Audio presets, library sources and metadata"</string>
     <string name="text_audiotrack_underruns_6c9f5b">"AudioTrack underruns: %1$s"</string>
-    <string name="text_aurora_currently_applies_attenuation_only_missing_or_positive_gai_20c829" formatted="false">" Aurora currently applies attenuation only. Missing or positive gain values leave volume unchanged. Availability depends on the active playback path."</string>
     <string name="text_aurora_eeee9b" formatted="false">"Aurora"</string>
     <string name="text_aurora_players_373351" formatted="false">"Aurora Players"</string>
     <string name="text_aurora_signal_path_b2764e" formatted="false">"Aurora Signal Path"</string>

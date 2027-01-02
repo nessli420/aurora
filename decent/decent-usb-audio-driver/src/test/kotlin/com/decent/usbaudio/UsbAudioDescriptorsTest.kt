@@ -90,6 +90,84 @@ class UsbAudioDescriptorsTest {
         assertNull(format.unsupportedReason); assertTrue(format.fits(384000))
     }
 
+    // uac2() with its input terminal on another clock entity, and the units that entity needs
+    private fun uac2WithClocks(terminalClock: Int, vararg units: Int): ByteArray {
+        val base = uac2()
+        val at = (0 until base.size - 2).first { base[it] == 17.toByte() && base[it + 1] == 0x24.toByte() && base[it + 2] == 2.toByte() }
+        base[at + 7] = terminalClock.toByte()
+        return base.copyOfRange(0, at) + bytes(*units) + base.copyOfRange(at, base.size)
+    }
+    private fun only(hz: Int) = listOf(UsbRateRange(hz, hz, 0))
+
+    @Test fun aSelectorWithOneClockIsFollowedToItsSource() {
+        val format = UsbAudioDescriptors.parse(uac2WithClocks(40, 8, 0x24, 0x0b, 40, 1, 23, 3, 0)).formats.single()
+        assertNull(format.unsupportedReason)
+        assertEquals(23, format.clockSourceId); assertEquals(7, format.clockControls)
+        assertEquals(listOf(UsbClockPath(23, 7, true)), format.clockPaths)
+        assertEquals(format.clockPaths, UsbAudioDescriptors.usableClocks(format.clockPaths) { fail("nothing to choose"); null })
+    }
+
+    @Test fun aSelectorSwitchesOnlyWhenItsClockCannotRunAtTheRate() {
+        val paths = UsbAudioDescriptors.parse(uac2WithClocks(40, 9, 0x24, 0x0b, 40, 2, 23, 24, 3, 0)).formats.single().clockPaths
+        assertEquals(listOf(listOf(UsbClockPin(40, 1, true)), listOf(UsbClockPin(40, 2, true))), paths.map { it.pins })
+        fun chosen(rate: Int, pin: Int?) = UsbAudioDescriptors.clocksFor(rate, paths, { pin }) { path ->
+            only(if (path.source == 23) 44_100 else 48_000) + only(96_000)
+        }.map { it.source }
+        assertEquals(listOf(23), chosen(44_100, 2)); assertEquals(listOf(24), chosen(48_000, 1))
+        assertEquals(listOf(24, 23), chosen(96_000, 2)); assertEquals(listOf(23, 24), chosen(96_000, 1))
+        assertEquals(listOf(23), chosen(44_100, null))
+        assertTrue(chosen(192_000, 1).isEmpty())
+    }
+
+    @Test fun aReadOnlySelectorKeepsTheClockItIsOn() {
+        val paths = UsbAudioDescriptors.parse(uac2WithClocks(40, 9, 0x24, 0x0b, 40, 2, 23, 24, 1, 0)).formats.single().clockPaths
+        assertEquals(listOf(24), UsbAudioDescriptors.usableClocks(paths) { 2 }.map { it.source })
+        assertTrue(UsbAudioDescriptors.usableClocks(paths) { null }.isEmpty())
+    }
+
+    @Test fun anOutsideClockIsTheLastChoiceUnlessItIsInUse() {
+        val paths = UsbAudioDescriptors.parse(uac2WithClocks(40,
+            8, 0x24, 0x0a, 25, 0, 5, 0, 0, 10, 0x24, 0x0b, 40, 3, 25, 23, 24, 3, 0)).formats.single().clockPaths
+        assertEquals(listOf(24, 23, 25), UsbAudioDescriptors.usableClocks(paths) { 3 }.map { it.source })
+        assertEquals(listOf(25, 23, 24), UsbAudioDescriptors.usableClocks(paths) { 1 }.map { it.source })
+    }
+
+    @Test fun aMultiplierScalesTheRatesOfItsSource() {
+        val format = UsbAudioDescriptors.parse(uac2WithClocks(50, 7, 0x24, 0x0c, 50, 23, 5, 0)).formats.single()
+        assertNull(format.unsupportedReason)
+        assertEquals(listOf(UsbClockPath(23, 7, true, multipliers = listOf(50))), format.clockPaths)
+        val double = UsbClockRatio().times(4, 2)!!
+        assertEquals(UsbClockRatio(2, 1), double)
+        assertEquals(UsbRateRange(88_200, 192_000, 2), double.output(UsbRateRange(44_100, 96_000, 1)))
+        assertEquals(48_000, double.sourceHz(96_000)); assertNull(double.sourceHz(44_101))
+        val divided = UsbClockRatio().times(1, 256)!!
+        assertEquals(only(48_000).single(), divided.output(UsbRateRange(12_288_000, 12_288_000, 0)))
+        assertNull(divided.output(UsbRateRange(44_100, 44_100, 0)))
+        assertEquals(UsbRateRange(22_050, 48_000, 1), UsbClockRatio().times(1, 2)!!.output(UsbRateRange(44_100, 96_001, 1)))
+        assertEquals(48_000, UsbAudioDescriptors.parseClockRate(ByteArray(4) { (12_288_000 shr (8 * it)).toByte() }, divided))
+        assertNull(UsbClockRatio().times(0, 1)); assertNull(UsbClockRatio().times(1, 0))
+        assertNull(UsbClockRatio().times(65_535, 1)!!.times(65_535, 1))
+        assertEquals(UsbClockRatio(), double.times(1, 2))
+    }
+
+    @Test fun selectorsAndMultipliersCanFollowEachOther() {
+        val format = UsbAudioDescriptors.parse(uac2WithClocks(50, 7, 0x24, 0x0c, 50, 40, 5, 0,
+            9, 0x24, 0x0b, 40, 2, 23, 51, 3, 0, 7, 0x24, 0x0c, 51, 24, 5, 0)).formats.single()
+        assertNull(format.unsupportedReason)
+        assertEquals(listOf(UsbClockPath(23, 7, true, listOf(UsbClockPin(40, 1, true)), listOf(50)),
+            UsbClockPath(24, 7, true, listOf(UsbClockPin(40, 2, true)), listOf(50, 51))), format.clockPaths)
+    }
+
+    @Test fun clocksThatLeadBackToThemselvesEnd() {
+        val stuck = UsbAudioDescriptors.parse(uac2WithClocks(40,
+            8, 0x24, 0x0b, 40, 1, 50, 3, 0, 7, 0x24, 0x0c, 50, 40, 5, 0)).formats.single()
+        assertTrue(stuck.clockPaths.isEmpty())
+        assertNotNull(stuck.unsupportedReason)
+        val partly = UsbAudioDescriptors.parse(uac2WithClocks(40, 9, 0x24, 0x0b, 40, 2, 40, 23, 3, 0)).formats.single()
+        assertEquals(listOf(UsbClockPath(23, 7, true, listOf(UsbClockPin(40, 2, true)))), partly.clockPaths)
+        assertNull(partly.unsupportedReason)
+    }
+
     @Test fun captureInterfaceDoesNotReplaceOutputEndpointsOrClock() {
         val capture = bytes(9, 4, 5, 1, 1, 1, 2, 0x20, 0,
             16, 0x24, 1, 8, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0,
@@ -199,7 +277,8 @@ class UsbAudioDescriptorsTest {
         val uac1 = bytes(9, 2, 0, 0, 2, 1, 0, 0x80, 50, 9, 4, 0, 0, 0, 1, 1, 0, 0,
             12, 0x24, 2, 1, 1, 1, 0, 2, 3, 0, 0, 0, 10, 0x24, 6, 2, 1, 1, 1, 2, 2, 0, 9, 0x24, 3, 3, 1, 3, 0, 2, 0,
             9, 4, 1, 1, 1, 1, 2, 0, 0, 7, 0x24, 1, 1, 0, 1, 0, 11, 0x24, 2, 1, 2, 3, 24, 1, 0x80, 0xbb, 0, 7, 5, 1, 9, 0x20, 1, 1)
-        for (source in listOf(uac1, uac2(), uac2WithVolume())) {
+        val clocks = uac2WithClocks(50, 7, 0x24, 0x0c, 50, 40, 5, 0, 9, 0x24, 0x0b, 40, 2, 23, 24, 3, 0)
+        for (source in listOf(uac1, uac2(), uac2WithVolume(), clocks)) {
             var at = 0
             while (at < source.size) {
                 // the last one claims to be this short, and nothing follows it
